@@ -1,0 +1,41 @@
+# NEX Performance - regras permanentes de trabalho
+
+Este arquivo orienta qualquer agente ou desenvolvedor que continuar o projeto.
+
+## Missao do produto
+
+Construir um aplicativo Windows confiavel para diagnostico, otimizacao reversivel e preparacao para jogos. O visual parte da clareza do RESET EXPLODE; o fluxo de otimizacao, Anti-Cheat e demais modulos aproveita somente o que for tecnicamente valido no NEX Optimizer.
+
+## Como trabalhar neste PC
+
+- Trabalhar somente dentro de `C:\Users\Henrique\Pictures\teste\NEX-Performance`, salvo pedido explicito do usuario.
+- Tratar `ResetExplode` e `NEXT-Optimizer` como fontes de referencia; nao alterar esses projetos durante a construcao deste aplicativo.
+- Antes de editar, verificar o diretorio atual, a raiz Git e o estado do repositorio.
+- Preservar alteracoes existentes do usuario e nunca usar comandos destrutivos como `git reset --hard`.
+- Nao copiar credenciais, bancos, `.env`, tokens ou configuracoes privadas dos projetos de origem.
+- Toda informacao exibida como real deve vir do Windows ou de uma medicao local. Nunca inventar FPS, temperatura, pontuacao, compatibilidade ou ganho de desempenho.
+- Alteracoes no Windows devem ser documentadas, reversiveis e guardar o valor original antes da primeira mudanca.
+- Nao desativar Defender, UAC, Windows Update, Secure Boot, Integridade de Memoria ou protecoes de Anti-Cheat em nome de desempenho.
+- Funcoes experimentais, de overclock ou dependentes de hardware devem ficar fora do fluxo principal e mostrar compatibilidade antes de habilitar controles.
+- Se sensores estiverem indisponiveis, mostrar `Indisponivel`; nunca usar zero, traco ou valor padrao como se fosse uma leitura valida.
+- Antes de declarar uma tarefa concluida, compilar e executar os testes relevantes. Para mudancas visuais, abrir o aplicativo e verificar a tela.
+- Manter o aplicativo aberto ao final de cada marco visual para o usuario acompanhar.
+
+## Arquitetura de produto
+
+- `Visao geral`: hardware e indicadores reais, recomendacoes explicaveis e acesso ao proximo passo.
+- `Otimizar`: diagnostico, preparacao segura, registro das alteracoes e restauracao.
+- `Modo de jogo`: sessao temporaria, disponivel quando a otimizacao obrigatoria estiver valida por sete dias.
+- `Anti-Cheat`: somente leitura e diagnostico de TPM, Secure Boot, integridade e servicos reconhecidos.
+- `Defender`: modulo reservado para a funcao exclusiva que sera definida pelo usuario.
+- `Diagnosticos`: benchmark, stress e estabilidade ficam avancados, nunca misturados ao botao principal.
+
+## Criterios de qualidade
+
+- Interface em portugues primeiro, responsiva para 1366x768 ou superior.
+- Tema escuro, alto contraste, tipografia legivel e estados claros.
+- Botoes devem dizer a acao real que executam.
+- Cada alteracao persistente precisa de restauracao individual ou global.
+- A validade de sete dias deve ser baseada na ultima otimizacao concluida com sucesso, nao apenas no clique do botao.
+- O Modo de Jogo deve restaurar configuracoes temporarias quando a sessao terminar ou o app for aberto novamente apos interrupcao.
+
