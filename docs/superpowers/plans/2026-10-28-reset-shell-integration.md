@@ -29,13 +29,13 @@
 
 ### Task 1: Consolidar a copia integral do RESET
 
-- [ ] Verificar build da copia com identidade independente.
-- [ ] Registrar a base completa em Git sem alterar os repositorios originais.
+- [x] Verificar build da copia com identidade independente.
+- [x] Registrar a base completa em Git sem alterar os repositorios originais.
 
 ### Task 2: Integrar navegacao de primeiro nivel
 
-- [ ] Adicionar Otimizar, Modo de Jogo, Anti-Cheat e Defender antes dos grupos avancados.
-- [ ] Adicionar as tres novas paginas usando componentes visuais do RESET.
-- [ ] Incluir as paginas em `ShowPage` e preservar `InitOptimize()`.
-- [ ] Compilar, abrir e navegar visualmente pelas quatro entradas.
+- [x] Adicionar Otimizar, Modo de Jogo, Anti-Cheat e Defender antes dos grupos avancados.
+- [x] Adicionar as tres novas paginas usando componentes visuais do RESET.
+- [x] Incluir as paginas em `ShowPage` e preservar `InitOptimize()`.
+- [x] Compilar, abrir e verificar as quatro rotas; o clique automatizado ficou indisponivel por diferenca de integridade, mas a arvore UIA confirmou os atalhos e o processo permaneceu responsivo.
 

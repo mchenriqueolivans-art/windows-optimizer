@@ -183,6 +183,31 @@
                                     <TextBlock Text="Visão geral" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
+                            <RadioButton x:Name="NavOptimizeMain" Style="{StaticResource NavItem}" Tag="PageOptimize" Checked="Nav_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE9F3;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Otimizar" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavGameMode" Style="{StaticResource NavItem}" Tag="PageGameMode" Checked="Nav_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Modo de Jogo" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavAntiCheat" Style="{StaticResource NavItem}" Tag="PageAntiCheat" Checked="Nav_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE72E;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Anti-Cheat" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavDefender" Style="{StaticResource NavItem}" Tag="PageDefender" Checked="Nav_Checked">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE83D;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Defender" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <Border Height="1" Background="{DynamicResource Line}" Margin="10,10,10,8"/>
                             <ToggleButton x:Name="GrpExplode" Style="{StaticResource NavGroup}" Content="RESET EXPLODE"/>
                             <StackPanel x:Name="GrpExplodeItems" Margin="10,0,0,4" Visibility="{Binding IsChecked, ElementName=GrpExplode, Converter={StaticResource BoolVis}}">
                             <RadioButton x:Name="NavSystem" Style="{StaticResource NavItem}" Tag="PageSystem" Checked="Nav_Checked">
@@ -571,6 +596,87 @@
                                 </DockPanel>
                             </Border>
                         </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ===== MODO DE JOGO ===== -->
+                <ScrollViewer x:Name="PageGameMode" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="36,30,36,30">
+                        <Grid Margin="0,0,0,20">
+                            <StackPanel>
+                                <TextBlock Text="NEX PERFORMANCE" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Modo de Jogo" Style="{StaticResource H1}" Margin="0,5,0,0"/>
+                                <TextBlock Text="Uma sessão temporária para preparar o Windows antes de abrir o jogo e restaurar tudo ao terminar." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="18" Padding="14,8">
+                                <TextBlock Text="BLOQUEADO · OTIMIZAÇÃO PENDENTE" Foreground="{DynamicResource Muted}" FontSize="11" FontWeight="SemiBold"/>
+                            </Border>
+                        </Grid>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="2*"/>
+                                <ColumnDefinition Width="18"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="O QUE ESTA SESSÃO FARÁ" Style="{StaticResource Label}"/>
+                                    <TextBlock Text="Preparação reversível, não uma otimização permanente" FontSize="22" FontWeight="SemiBold" Margin="0,8,0,18"/>
+                                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,0,0,14" Margin="0,0,0,14">
+                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="32" Height="32" CornerRadius="10" Background="{DynamicResource Soft}" VerticalAlignment="Top"><TextBlock Text="1" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/></Border><StackPanel Grid.Column="1"><TextBlock Text="Fechar somente os programas autorizados" FontWeight="SemiBold"/><TextBlock Text="Nada será encerrado sem aparecer na revisão da sessão." Foreground="{DynamicResource Muted}" Margin="0,4,0,0"/></StackPanel></Grid>
+                                    </Border>
+                                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,0,0,14" Margin="0,0,0,14">
+                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="32" Height="32" CornerRadius="10" Background="{DynamicResource Soft}" VerticalAlignment="Top"><TextBlock Text="2" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/></Border><StackPanel Grid.Column="1"><TextBlock Text="Aplicar perfil temporário de energia e prioridade" FontWeight="SemiBold"/><TextBlock Text="O estado anterior será guardado para restauração automática." Foreground="{DynamicResource Muted}" Margin="0,4,0,0"/></StackPanel></Grid>
+                                    </Border>
+                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="32" Height="32" CornerRadius="10" Background="{DynamicResource Soft}" VerticalAlignment="Top"><TextBlock Text="3" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/></Border><StackPanel Grid.Column="1"><TextBlock Text="Acompanhar o jogo e restaurar ao fechar" FontWeight="SemiBold"/><TextBlock Text="Uma interrupção não deve deixar o PC preso no perfil de jogo." Foreground="{DynamicResource Muted}" Margin="0,4,0,0"/></StackPanel></Grid>
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                                <StackPanel>
+                                    <TextBlock Text="ACESSO" Style="{StaticResource Label}"/>
+                                    <TextBlock Text="Primeira otimização necessária" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,8"/>
+                                    <TextBlock Text="O botão será liberado por sete dias somente depois que o fluxo de otimização terminar e verificar as alterações." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" LineHeight="20"/>
+                                    <Border Background="{DynamicResource Soft}" CornerRadius="10" Padding="12" Margin="0,18,0,14"><TextBlock Text="Validade: ainda não iniciada" FontSize="12" FontWeight="SemiBold"/></Border>
+                                    <Button Style="{StaticResource PrimaryButton}" Content="IR PARA OTIMIZAR" Padding="18,11" Click="DashOptimize_Click"/>
+                                    <TextBlock Text="Integração funcional em andamento" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,12,0,0"/>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ===== ANTI-CHEAT ===== -->
+                <ScrollViewer x:Name="PageAntiCheat" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="36,30,36,30">
+                        <TextBlock Text="COMPATIBILIDADE COMPETITIVA" Style="{StaticResource Label}"/>
+                        <TextBlock Text="Anti-Cheat" Style="{StaticResource H1}" Margin="0,5,0,0"/>
+                        <TextBlock Text="Leitura de TPM, Secure Boot, integridade do sistema e serviços dos jogos — sem alterar a segurança do Windows." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                        <Border Style="{StaticResource CardBorder}" Margin="0,24,0,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel><TextBlock Text="Diagnóstico real será conectado ao backend local" FontSize="21" FontWeight="SemiBold"/><TextBlock Text="A interface não mostrará score, compatibilidade ou status demonstrativo. Cada item aparecerá somente quando houver leitura confirmada do Windows." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,9,30,0" MaxWidth="760"/></StackPanel>
+                                <Border Grid.Column="1" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="18" Padding="14,8" VerticalAlignment="Top"><TextBlock Text="EM INTEGRAÇÃO" Foreground="{DynamicResource Muted}" FontWeight="SemiBold" FontSize="11"/></Border>
+                            </Grid>
+                        </Border>
+                        <UniformGrid Columns="2" Margin="0,14,0,0">
+                            <Border Style="{StaticResource CardBorder}" Margin="0,0,7,7"><StackPanel><TextBlock Text="TPM 2.0 e Secure Boot" FontWeight="SemiBold" FontSize="17"/><TextBlock Text="Leitura local, sem habilitar ou desabilitar firmware." Foreground="{DynamicResource Muted}" Margin="0,7,0,0"/></StackPanel></Border>
+                            <Border Style="{StaticResource CardBorder}" Margin="7,0,0,7"><StackPanel><TextBlock Text="Integridade e assinatura" FontWeight="SemiBold" FontSize="17"/><TextBlock Text="Core Isolation, assinatura de drivers e erros relevantes." Foreground="{DynamicResource Muted}" Margin="0,7,0,0"/></StackPanel></Border>
+                            <Border Style="{StaticResource CardBorder}" Margin="0,7,7,0"><StackPanel><TextBlock Text="Riot Vanguard" FontWeight="SemiBold" FontSize="17"/><TextBlock Text="Presença e estado de serviços, apenas leitura." Foreground="{DynamicResource Muted}" Margin="0,7,0,0"/></StackPanel></Border>
+                            <Border Style="{StaticResource CardBorder}" Margin="7,7,0,0"><StackPanel><TextBlock Text="EAC, FACEIT e BattlEye" FontWeight="SemiBold" FontSize="17"/><TextBlock Text="Detecção baseada em instalação e serviços existentes." Foreground="{DynamicResource Muted}" Margin="0,7,0,0"/></StackPanel></Border>
+                        </UniformGrid>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- ===== DEFENDER ===== -->
+                <ScrollViewer x:Name="PageDefender" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="36,30,36,30">
+                        <TextBlock Text="MÓDULO EXCLUSIVO" Style="{StaticResource Label}"/>
+                        <TextBlock Text="Defender" Style="{StaticResource H1}" Margin="0,5,0,0"/>
+                        <TextBlock Text="Espaço reservado para a função que será definida com você." Style="{StaticResource Sub}"/>
+                        <Border Style="{StaticResource CardBorder}" Margin="0,24,0,0" Padding="30">
+                            <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="70"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="50" Height="50" CornerRadius="15" Background="{DynamicResource Soft}" VerticalAlignment="Top"><TextBlock Text="&#xE83D;" FontFamily="{StaticResource Icons}" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><StackPanel Grid.Column="1"><TextBlock Text="Nenhuma alteração de segurança foi implementada" FontSize="22" FontWeight="SemiBold"/><TextBlock Text="Quando a função for especificada, primeiro documentaremos exatamente o que ela lê, altera e restaura. Defender, UAC e Integridade de Memória não serão desativados silenciosamente." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" LineHeight="21" Margin="0,9,0,0" MaxWidth="760"/><TextBlock Text="AGUARDANDO DEFINIÇÃO" Foreground="{DynamicResource Faint}" FontSize="11" FontWeight="SemiBold" Margin="0,20,0,0"/></StackPanel></Grid>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
 
