@@ -116,9 +116,10 @@ public partial class MainWindow
 
         // Backups antigos do settings.json (antes do diário): voltam também, se ainda houver.
         string? legacyFailure = null;
+        IReadOnlyList<string> legacyNotes = Array.Empty<string>(); // R16: avisos de uma vez só
         if (_settings.TweakBackup.Count > 0)
         {
-            try { WindowsTweaks.RestoreAll(_tweaks, _settings); }
+            try { legacyNotes = WindowsTweaks.RestoreAll(_tweaks, _settings); }
             catch (Exception ex) { legacyFailure = ex.Message; }
             foreach (var tweak in _tweaks) tweak.Refresh();
         }
@@ -139,6 +140,7 @@ public partial class MainWindow
 
         var line = RestoreSummaryText.Line(result) + (RestoreSummaryText.NeedsRestart(result) ? " Reinicie o PC para concluir." : "");
         if (legacyFailure is not null) line += " " + legacyFailure;
+        if (legacyNotes.Count > 0) line += " " + string.Join(" ", legacyNotes);
         ShowAccountStatus(line);
         if (result.Items.Count > 0) OfferRestoreReport(result.Succeeded ? "Otimização desfeita" : "Restauração incompleta", line, result);
     }

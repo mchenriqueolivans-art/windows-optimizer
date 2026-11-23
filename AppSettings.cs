@@ -55,6 +55,10 @@ public sealed class AppSettings
     [System.Text.Json.Serialization.JsonIgnore]
     public string? RecoveryNote { get; private set; }
 
+    /// <summary>Avisos de uma restauração dos backups antigos, mostrados uma vez (ex.: plano de energia inválido descartado, R16).</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public List<string> PendingRestoreNotes { get; } = new();
+
     public static string BackupPathFor(string path) => Path.GetFullPath(path) + ".copia";
 
     public OptimizationLifecycle OptimizationWorkflow { get; set; } = new();

@@ -196,7 +196,14 @@ public static class WindowsTweaks
                     PowerCfg(PowerCommands.SetActive(prev));
                 else PowerCfg(PowerCommands.SetActive("381b4222-f694-41f0-9685-ff5bb260df2e")); // Equilibrado
             },
-            Restore = s => { if (s.TweakBackup.GetValueOrDefault("power") is string prev) PowerCfg(PowerCommands.SetActive(prev)); },
+            Restore = s =>
+            {
+                if (s.TweakBackup.GetValueOrDefault("power") is not string prev) return;
+                // Auditoria R16: backup de versão antiga fora do formato de GUID nunca vai para o powercfg; em vez de
+                // falhar em todo "Desfazer", é descartado (o plano atual fica) e avisado uma vez.
+                if (DiscardInvalidPowerBackup(s)) return;
+                PowerCfg(PowerCommands.SetActive(prev));
+            },
             VerifyRestore = s => VerifyPowerScheme(s),
             Targets = new[] { new TweakTarget(ActivePowerSchemeTarget, "power", ChangeDataKinds.PowerScheme) },
         },
@@ -313,8 +320,11 @@ public static class WindowsTweaks
         },
     };
 
-    /// <summary>Desfaz tudo que foi alterado pelo app (valores guardados antes da primeira alteração).</summary>
-    public static void RestoreAll(IEnumerable<Tweak> tweaks, AppSettings s, ChangeRecorder? recorder = null)
+    /// <summary>
+    /// Restaura os backups antigos (settings.json). Devolve os avisos de uma vez só (ex.: backup inválido descartado);
+    /// lança com as falhas quando algo não voltou (o backup fica para outra tentativa).
+    /// </summary>
+    public static IReadOnlyList<string> RestoreAll(IEnumerable<Tweak> tweaks, AppSettings s, ChangeRecorder? recorder = null)
     {
         recorder ??= ChangeRecorder.Ambient;
         var failures = new List<string>();
@@ -328,7 +338,23 @@ public static class WindowsTweaks
         // Keep recovery data if any restoration failed; retry remains possible.
         if (failures.Count == 0) s.TweakBackup.Clear();
         s.Save();
-        if (failures.Count > 0) throw new InvalidOperationException(string.Join("\n", failures));
+        var notes = s.PendingRestoreNotes.ToArray();
+        s.PendingRestoreNotes.Clear();
+        if (failures.Count > 0) throw new InvalidOperationException(string.Join("\n", failures.Concat(notes)));
+        return notes;
+    }
+
+    /// <summary>R16: remove o backup do plano de energia que não é um GUID puro e guarda o aviso. Verdadeiro quando descartou.</summary>
+    internal static bool DiscardInvalidPowerBackup(AppSettings s)
+    {
+        if (s.TweakBackup.GetValueOrDefault("power") is not string prev) return false;
+        try { PowerCommands.ActiveScheme(prev); return false; }
+        catch (InvalidOperationException)
+        {
+            s.TweakBackup.Remove("power");
+            s.PendingRestoreNotes.Add("O plano de energia guardado por uma versão antiga estava fora do formato e foi descartado; o plano atual ficou.");
+            return true;
+        }
     }
 
     // ------------------------------------------------------------------ registro

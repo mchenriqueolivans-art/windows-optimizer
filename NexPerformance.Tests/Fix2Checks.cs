@@ -23,6 +23,7 @@ static class Fix2Checks
         ProtectedRootChecks(check, root);
         MachineRunChecks(check, root);
         ReceiptAccountChecks(check);
+        LegacyPowerBackupChecks(check);
     }
 
     // ---------------------------------------------------------------- utilidades
@@ -678,5 +679,31 @@ static class Fix2Checks
         check(runtime.Contains("expectedAccountId: SubscriptionAccountBinding.ExpectedAccount(", StringComparison.Ordinal) &&
               Source("SubscriptionReceipt.cs").Contains("O servidor de licenças precisa emitir recibos v2", StringComparison.Ordinal),
             "R14: the logon check passes expectedAccountId and the code documents that the server must issue v2 receipts");
+    }
+
+    // ---------------------------------------------------------------- R16: plano de energia antigo inválido
+
+    private static void LegacyPowerBackupChecks(Action<bool, string> check)
+    {
+        var sandbox = Sandbox("r16");
+        try
+        {
+            var settings = AppSettings.LoadFrom(Path.Combine(sandbox, "settings.json"));
+            settings.TweakBackup["power"] = "381b4222-f694-41f0-9685-ff5bb260df2e /hibernate off";
+            var power = WindowsTweaks.All().Single(tweak => tweak.Id == "power");
+            IReadOnlyList<string>? notes = null;
+            var threw = false;
+            try { notes = WindowsTweaks.RestoreAll(new[] { power }, settings, ChangeRecorder.Disabled); }
+            catch (InvalidOperationException) { threw = true; }
+            var saved = AppSettings.LoadFrom(Path.Combine(sandbox, "settings.json"));
+            check(!threw && !saved.TweakBackup.ContainsKey("power") && notes is { Count: 1 } && notes[0].Contains("plano de energia", StringComparison.OrdinalIgnoreCase),
+                "R16: an invalid legacy power-plan backup is cleared and reported once (Desfazer no longer fails every time)");
+            var again = WindowsTweaks.RestoreAll(new[] { power }, saved, ChangeRecorder.Disabled);
+            check(again.Count == 0, "R16: the note is not repeated on the next Desfazer");
+            check(Source("MainWindow.Account.cs").Contains("WindowsTweaks.RestoreAll(_tweaks, _settings)", StringComparison.Ordinal) &&
+                  Source("MainWindow.Account.cs").Contains("legacyNotes", StringComparison.Ordinal),
+                "R16: the account screen shows the one-time note");
+        }
+        finally { Cleanup(sandbox); }
     }
 }
