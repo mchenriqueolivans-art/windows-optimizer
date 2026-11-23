@@ -1,21 +1,13 @@
 @echo off
-rem Gera o RESET EXPLODE pronto para levar a outro PC (nao precisa instalar o .NET la).
-rem Saida: ..\ResetExplode-dist\ResetExplode.exe + LEIA-ME.txt
-rem Sempre recompila do zero a partir do codigo atual desta pasta.
+rem Gera o BLACK HOLE pronto para levar a outro PC (substitui o antigo publicar do RESET EXPLODE).
+rem Todo o trabalho esta em publish.ps1: BlackHole.exe + DLLs nativas em ..\BlackHole-dist e um .zip.
+rem Na outra maquina: extrair a pasta inteira e rodar "BlackHole.exe --install".
 cd /d "%~dp0"
-echo Fechando o ResetExplode se estiver aberto ...
-taskkill /f /im ResetExplode.exe >nul 2>&1
-echo Gerando ResetExplode.exe a partir do codigo atual ...
-rmdir /s /q obj\Release >nul 2>&1
-dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o "..\ResetExplode-dist" -nologo -v q
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "%~dp0publish.ps1" -Zip %*
 if errorlevel 1 (
     echo.
-    echo FALHOU. Veja os erros acima. O .exe antigo NAO foi atualizado.
+    echo FALHOU. Veja os erros acima. Nada foi distribuido.
     pause
     exit /b 1
 )
-copy /y "LEIA-ME.txt" "..\ResetExplode-dist\LEIA-ME.txt" >nul
-echo.
-echo Pronto: %~dp0..\ResetExplode-dist
-for %%F in ("..\ResetExplode-dist\ResetExplode.exe") do echo Arquivo gerado em %%~tF (confira se e de agora^)
 pause
