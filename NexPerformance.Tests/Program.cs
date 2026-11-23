@@ -641,16 +641,9 @@ try
         "DNS engine accepts only reviewed provider IDs");
     Check(NexDnsOptimizationEngine.ProviderIds.SequenceEqual(new[] { "cloudflare", "google", "opendns", "quad9", "adguard" }),
         "DNS provider catalog matches the bounded NEXT provider set");
-    string? generatedDnsScript = null;
-    var windowsDnsBackend = new WindowsNexDnsBackend(script => { generatedDnsScript = script; return "ok"; });
-    windowsDnsBackend.SetIpv4Servers("Ethernet", new[] { "1.1.1.1", "1.0.0.1" });
-    var getDnsCommand = generatedDnsScript!.IndexOf("Get-DnsClientServerAddress", StringComparison.Ordinal);
-    var setDnsCommand = generatedDnsScript.IndexOf("Set-DnsClientServerAddress", StringComparison.Ordinal);
-    Check(getDnsCommand >= 0 && setDnsCommand > getDnsCommand &&
-          generatedDnsScript.Contains("-AddressFamily IPv4", StringComparison.Ordinal) &&
-          generatedDnsScript.Contains("-InputObject $client", StringComparison.Ordinal) &&
-          !generatedDnsScript.Contains("Set-DnsClientServerAddress -InterfaceAlias", StringComparison.Ordinal),
-        "Windows DNS backend targets the IPv4 client object without replacing IPv6 DNS");
+    // O backend do Windows não usa mais PowerShell (auditoria I2): a conferência dele está em FixSecurityChecks.
+    RejectArgument(() => new WindowsNexDnsBackend(new EmptyDnsSource()).SetIpv4Servers("Ethernet", new[] { "fe80::1" }),
+        "Windows DNS backend accepts only IPv4 servers, leaving IPv6 DNS untouched");
     var noAdapterEngine = new NexDnsOptimizationEngine(new FakeDnsBackend(Array.Empty<NexDnsAdapterState>()), dnsStore);
     var noAdapterRun = noAdapterEngine.Apply("google", confirmed: true, dryRun: false);
     Check(noAdapterRun.Status == NexDnsRunStatus.Failed && noAdapterRun.Transaction?.Snapshot is null &&
@@ -884,4 +877,10 @@ sealed class TemporarySettingsDirectory : IDisposable
     {
         if (Directory.Exists(Root)) Directory.Delete(Root, recursive: true);
     }
+}
+
+sealed class EmptyDnsSource : IDnsAdapterSource
+{
+    public IReadOnlyList<DnsAdapterInfo> Adapters() => Array.Empty<DnsAdapterInfo>();
+    public void SetStaticServers(DnsAdapterInfo adapter, IReadOnlyList<string> servers) => throw new InvalidOperationException("não deveria gravar");
 }

@@ -51,6 +51,8 @@ public enum ChangeStatus
     /// <summary>Mantido como está: mudou fora do aplicativo depois da alteração.</summary>
     Kept,
     Failed,
+    /// <summary>O alvo ficou indisponível em várias restaurações seguidas (ex.: adaptador removido): não é mais tentado.</summary>
+    Obsolete,
 }
 
 /// <summary>Formato do dado guardado em <see cref="ChangeValue.Data"/>.</summary>
@@ -117,7 +119,8 @@ public sealed record ChangeEntry(
     DateTimeOffset TimestampUtc,
     ChangeStatus Status,
     long Sequence = 0,
-    string? Note = null);
+    string? Note = null,
+    int? UnavailableRuns = null);
 
 /// <summary>Alteração prestes a acontecer. <see cref="KnownBefore"/> informa o original quando ele já é conhecido.</summary>
 public sealed record PlannedChange(string ActionId, string Title, ChangeTarget Target, ChangeValue? KnownBefore = null);

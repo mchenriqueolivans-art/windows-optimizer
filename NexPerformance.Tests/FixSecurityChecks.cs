@@ -84,6 +84,110 @@ static class FixSecurityChecks
     {
         ProtectedFolderChecks(check);
         StorageChecks(check, root);
+        RestoreContractChecks(check, root);
+        DnsChecks(check, root);
+    }
+
+    private static ChangeJournal FreshJournal(string root, string name)
+    {
+        var directory = Path.Combine(root, name);
+        if (Directory.Exists(directory)) Directory.Delete(directory, recursive: true);
+        return new ChangeJournal(directory);
+    }
+
+    private static void RestoreContractChecks(Action<bool, string> check, string root)
+    {
+        // BUGS 3: uma leitura que falha (DISM ocupado, hive de outro usuário) nunca vira "mantido pelo usuário".
+        var journal = FreshJournal(root, "fix-unreadable");
+        var state = new FakeSystemState();
+        var target = Reg("NetFx3Probe");
+        state[target] = Dword(1);
+        journal.Append(Applied("x", target, Dword(0), Dword(1)));
+        state.FailReadsFor.Add(target.Key);
+        var result = new RestoreEngine(journal, state, () => T0, TestPolicy.Any).Run("teste");
+        var item = result.Items.Single();
+        check(item.Outcome == RestoreOutcome.Unreadable && !result.Succeeded && result.ArchivePath is null &&
+              journal.Load().Entries.Single().Status == ChangeStatus.Applied && state.Writes.Count == 0 &&
+              result.ToReport().Contains("NÃO LIDOS", StringComparison.Ordinal) && !result.ToReport().Contains("MANTIDOS — ALTERADOS FORA DO APLICATIVO (1)", StringComparison.Ordinal),
+            "BUGS 3: a read failure is Unreadable — kept in the journal for a later retry, never 'changed outside the app', and reported");
+        var loadedHives = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { UserSid };
+        var otherUser = @"HKEY_USERS\S-1-5-21-1111-2222-3333-1050\Software\X";
+        check(RegistryHiveGuard.Problem(otherUser, loadedHives.Contains, runningAsSystem: false) is not null &&
+              RegistryHiveGuard.Problem(@"HKEY_USERS\" + UserSid + @"\Software\X", loadedHives.Contains, runningAsSystem: false) is null &&
+              RegistryHiveGuard.Problem(@"HKEY_CURRENT_USER\Software\X", loadedHives.Contains, runningAsSystem: true) is not null &&
+              RegistryHiveGuard.Problem(@"HKEY_CURRENT_USER\Software\X", loadedHives.Contains, runningAsSystem: false) is null &&
+              RegistryHiveGuard.Problem(@"HKEY_LOCAL_MACHINE\SOFTWARE\X", loadedHives.Contains, runningAsSystem: true) is null,
+            "BUGS 3: another user's hive that is not loaded (or HKCU while running as SYSTEM) is a read failure, never 'value missing'");
+        state.FailReadsFor.Clear();
+        var retry = new RestoreEngine(journal, state, () => T0, TestPolicy.Any).Run("teste");
+        check(retry.Succeeded && retry.Restored.Count == 1 && retry.ArchivePath is not null && state[target].SameAs(Dword(0)),
+            "BUGS 3: once the read works again the same entry is restored and the journal archived");
+    }
+
+    private sealed class FakeDnsSource : IDnsAdapterSource
+    {
+        public List<DnsAdapterInfo> List { get; } = new();
+        public List<(string Id, string[] Servers)> Sets { get; } = new();
+
+        public IReadOnlyList<DnsAdapterInfo> Adapters() => List.ToArray();
+
+        public void SetStaticServers(DnsAdapterInfo adapter, IReadOnlyList<string> servers)
+        {
+            Sets.Add((adapter.Id, servers.ToArray()));
+            var index = List.FindIndex(item => item.Id == adapter.Id);
+            List[index] = List[index] with { StaticNameServer = string.Join(",", servers) };
+        }
+    }
+
+    private static void DnsChecks(Action<bool, string> check, string root)
+    {
+        const string wifiId = "{11111111-2222-3333-4444-555555555555}";
+        const string cableId = "{66666666-2222-3333-4444-555555555555}";
+        var source = new FakeDnsSource();
+        // Wi-Fi em DHCP: o Windows resolveria pelo 192.168.0.1 do roteador, mas nada está fixo no adaptador.
+        source.List.Add(new DnsAdapterInfo(wifiId, "Wi-Fi", IsUp: true, HasIpv4Gateway: true, StaticNameServer: ""));
+        source.List.Add(new DnsAdapterInfo(cableId, "Ethernet", IsUp: false, HasIpv4Gateway: false, StaticNameServer: "192.0.2.53 192.0.2.54"));
+        var backend = new WindowsNexDnsBackend(source);
+        var accessor = new DnsStateAccessor(backend);
+        var wifi = DnsStateAccessor.TargetFor("Wi-Fi");
+        check(backend.CaptureIpv4Adapters().Single().InterfaceAlias == "Wi-Fi" &&
+              backend.CaptureIpv4Adapters().Single().ServerAddresses.Count == 0 &&
+              accessor.Read(wifi).SameAs(ChangeValue.Of("", ChangeDataKinds.DnsIpv4)),
+            "BUGS 1: an adapter on automatic DNS (DHCP) is recorded as automatic, never as the router address");
+
+        accessor.Write(wifi, ChangeValue.Of("1.1.1.1,1.0.0.1", ChangeDataKinds.DnsIpv4));
+        accessor.Write(wifi, ChangeValue.Of("", ChangeDataKinds.DnsIpv4));
+        check(source.Sets.Count == 2 && source.Sets[1].Id == wifiId && source.Sets[1].Servers.Length == 0 &&
+              accessor.Read(wifi).SameAs(ChangeValue.Of("", ChangeDataKinds.DnsIpv4)),
+            "BUGS 1: restoring an automatic adapter resets it to DHCP (empty list), not to a fixed server");
+
+        check(accessor.Read(DnsStateAccessor.TargetFor("Ethernet")).SameAs(ChangeValue.Of("192.0.2.53,192.0.2.54", ChangeDataKinds.DnsIpv4)),
+            "BUGS 4: a disconnected adapter is still read from its own configuration");
+
+        // Adaptador que sumiu (USB removido): fica guardado, e só depois de N execuções vira obsoleto.
+        var journal = FreshJournal(root, "fix-dns-gone");
+        var gone = DnsStateAccessor.TargetFor("Adaptador USB");
+        journal.Append(Applied("dns", gone, ChangeValue.Of("", ChangeDataKinds.DnsIpv4), ChangeValue.Of("1.1.1.1,1.0.0.1", ChangeDataKinds.DnsIpv4)));
+        var unreachable = false;
+        try { accessor.Read(gone); }
+        catch (TargetUnavailableException) { unreachable = true; }
+        RestoreResult? last = null;
+        var outcomes = new List<RestoreOutcome>();
+        for (var run = 0; run < RestoreEngine.MaxUnavailableRuns; run++)
+        {
+            last = new RestoreEngine(journal, accessor, () => T0, TestPolicy.Any).Run("teste");
+            outcomes.Add(last.Items.Single().Outcome);
+        }
+        check(unreachable && outcomes.Take(RestoreEngine.MaxUnavailableRuns - 1).All(outcome => outcome == RestoreOutcome.Unavailable) &&
+              outcomes.Last() == RestoreOutcome.Obsolete && last!.Succeeded && last.ArchivePath is not null &&
+              journal.Load().Entries.Count == 0 && last.ToReport().Contains("OBSOLETOS", StringComparison.Ordinal),
+            "BUGS 4: a missing adapter is 'unavailable — kept for later', and after MaxUnavailableRuns runs it is archived as obsolete");
+
+        check(NexDnsOptimizationEngine.GetProviderAddresses("adguard")!.SequenceEqual(new[] { "94.140.14.140", "94.140.14.141" }),
+            "AJUSTES I1: AdGuard uses its non-filtering addresses");
+        check(WindowsNexDnsBackend.ParseNameServer("1.1.1.1, 1.0.0.1 8.8.8.8;x").SequenceEqual(new[] { "1.1.1.1", "1.0.0.1", "8.8.8.8" }) &&
+              WindowsNexDnsBackend.ParseNameServer(null).Count == 0,
+            "I2: the adapter's NameServer value is parsed without PowerShell");
     }
 
     private static ProtectedFolderResult Ensure(FakeProtectedFolders fs, string leaf) =>

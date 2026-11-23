@@ -15,8 +15,23 @@ namespace ResetExplode;
 /// </summary>
 public sealed class WindowsRegistryAccessor : ISystemStateAccessor
 {
+    private static readonly bool RunningAsSystem = System.Security.Principal.WindowsIdentity.GetCurrent().IsSystem;
+
+    /// <summary>Lança quando o perfil do alvo não pode ser lido (BUGS 3): nunca responde "não existia" por engano.</summary>
+    private static void RequireReadableHive(ChangeTarget target)
+    {
+        var problem = RegistryHiveGuard.Problem(target.Location, sid =>
+        {
+            using var users = RegistryKey.OpenBaseKey(RegistryHive.Users, RegistryView.Registry64);
+            using var hive = users.OpenSubKey(sid, writable: false);
+            return hive is not null;
+        }, RunningAsSystem);
+        if (problem is not null) throw new InvalidOperationException(problem);
+    }
+
     public ChangeValue Read(ChangeTarget target)
     {
+        RequireReadableHive(target);
         var (hive, path) = Split(target.Location);
         using var root = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
         using var key = root.OpenSubKey(path, writable: false);
@@ -38,6 +53,7 @@ public sealed class WindowsRegistryAccessor : ISystemStateAccessor
 
     public void Write(ChangeTarget target, ChangeValue value)
     {
+        RequireReadableHive(target);
         var (hive, path) = Split(target.Location);
         using var root = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
         var name = target.Name ?? "";
@@ -209,5 +225,96 @@ public static class WindowsStateAccessors
             .Register(ChangeKind.PagefileSetting, new PagefileAccessor(new WindowsPagefileBackend()))
             .Register(ChangeKind.WindowsFeature, new WindowsFeatureAccessor(WindowsProcessRunner.Run))
             .Register(ChangeKind.ScheduledTaskState, new ScheduledTaskAccessor(WindowsProcessRunner.Run));
+    }
+}
+
+public sealed partial class WindowsNexDnsBackend
+{
+    public WindowsNexDnsBackend() : this(new WindowsDnsAdapterSource()) { }
+}
+
+/// <summary>
+/// Adaptadores e DNS fixo IPv4 sem PowerShell (auditoria I2): a lista vem de <see cref="System.Net.NetworkInformation"/>
+/// e do Registro (adaptadores desativados também aparecem), o DNS fixo é o valor <c>NameServer</c> da interface
+/// (o que veio do DHCP fica em DhcpNameServer e nunca é lido), e a gravação usa o WMI
+/// <c>Win32_NetworkAdapterConfiguration.SetDNSServerSearchOrder</c> (lista vazia = volta ao automático).
+/// </summary>
+public sealed class WindowsDnsAdapterSource : IDnsAdapterSource
+{
+    private const string Interfaces = @"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\";
+    private const string NetworkConnections = @"SYSTEM\CurrentControlSet\Control\Network\{4D36E972-E325-11CE-BFC1-08002BE10318}";
+    private static readonly Regex InterfaceId = new(@"^\{[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\}$", RegexOptions.CultureInvariant);
+
+    public IReadOnlyList<DnsAdapterInfo> Adapters()
+    {
+        var found = new Dictionary<string, DnsAdapterInfo>(StringComparer.OrdinalIgnoreCase);
+        foreach (var nic in System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces())
+        {
+            if (!InterfaceId.IsMatch(nic.Id) || nic.NetworkInterfaceType is System.Net.NetworkInformation.NetworkInterfaceType.Loopback
+                    or System.Net.NetworkInformation.NetworkInterfaceType.Tunnel) continue;
+            bool gateway;
+            try
+            {
+                gateway = nic.GetIPProperties().GatewayAddresses.Any(address =>
+                    address.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork && !address.Address.Equals(System.Net.IPAddress.Any));
+            }
+            catch (System.Net.NetworkInformation.NetworkInformationException) { gateway = false; }
+            found[nic.Id] = new DnsAdapterInfo(nic.Id, nic.Name, nic.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up,
+                gateway, ReadNameServer(nic.Id));
+        }
+        // Adaptador desativado não aparece acima: o nome da conexão fica no Registro.
+        using var connections = Registry.LocalMachine.OpenSubKey(NetworkConnections);
+        foreach (var id in connections?.GetSubKeyNames() ?? Array.Empty<string>())
+        {
+            if (!InterfaceId.IsMatch(id) || found.ContainsKey(id)) continue;
+            using var connection = connections!.OpenSubKey(id + @"\Connection");
+            if (connection?.GetValue("Name") is not string name || string.IsNullOrWhiteSpace(name)) continue;
+            using var tcpip = Registry.LocalMachine.OpenSubKey(Interfaces + id);
+            if (tcpip is null) continue;
+            found[id] = new DnsAdapterInfo(id, name, IsUp: false, HasIpv4Gateway: false, ReadNameServer(id));
+        }
+        return found.Values.ToArray();
+    }
+
+    public void SetStaticServers(DnsAdapterInfo adapter, IReadOnlyList<string> servers)
+    {
+        if (!InterfaceId.IsMatch(adapter.Id)) throw new ArgumentException("Id de interface inválido.", nameof(adapter));
+        foreach (var server in servers)
+            if (!System.Net.IPAddress.TryParse(server, out var parsed) || parsed.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
+                throw new ArgumentException("Apenas servidores DNS IPv4 são aceitos.", nameof(servers));
+
+        using var searcher = new System.Management.ManagementObjectSearcher(
+            "SELECT * FROM Win32_NetworkAdapterConfiguration WHERE SettingID = '" + adapter.Id + "'");
+        using var results = searcher.Get();
+        var configuration = results.Cast<System.Management.ManagementObject>().FirstOrDefault();
+        uint code = uint.MaxValue;
+        if (configuration is not null)
+        {
+            using (configuration)
+            using (var input = configuration.GetMethodParameters("SetDNSServerSearchOrder"))
+            {
+                // Nulo apaga o DNS fixo: o adaptador volta a usar o que o DHCP entregar.
+                input["DNSServerSearchOrder"] = servers.Count == 0 ? null : servers.ToArray();
+                using var output = configuration.InvokeMethod("SetDNSServerSearchOrder", input, null);
+                code = Convert.ToUInt32(output?["ReturnValue"] ?? uint.MaxValue);
+            }
+        }
+        if (code is 0 or 1) return;
+        // Adaptador desligado (o WMI recusa com "IP não habilitado"): grava a configuração da interface, que vale
+        // quando ele voltar.
+        if (!adapter.IsUp)
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(Interfaces + adapter.Id, writable: true)
+                ?? throw new TargetUnavailableException($"O adaptador {adapter.InterfaceAlias} não existe mais neste PC.");
+            key.SetValue("NameServer", string.Join(",", servers), RegistryValueKind.String);
+            return;
+        }
+        throw new InvalidOperationException($"O Windows recusou o DNS do adaptador {adapter.InterfaceAlias} (código {code}).");
+    }
+
+    private static string? ReadNameServer(string id)
+    {
+        using var key = Registry.LocalMachine.OpenSubKey(Interfaces + id);
+        return key?.GetValue("NameServer") as string;
     }
 }
