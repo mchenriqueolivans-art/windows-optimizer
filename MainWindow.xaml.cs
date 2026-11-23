@@ -34,6 +34,7 @@ public partial class MainWindow : Window
 
     // Jogos
     private readonly AppSettings _settings = AppSettings.Load();
+    private GamePreferenceRestoreService _gamePreferenceRestore = null!;
     private readonly HowManyFpsClient _fpsApi = new();
     private List<GameRow> _gameRows = new();
     private ListCollectionView? _gameView;
@@ -80,8 +81,19 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        _gamePreferenceRestore = new GamePreferenceRestoreService(
+            GameLauncher.CreatePreferenceStore(), _settings.GamePreferenceBackups, _settings.Save);
+        var pendingGamePreferenceFailures = App.StartInOptimizationTestMode
+            ? Array.Empty<string>()
+            : _gamePreferenceRestore.RestoreAll();
+        if (pendingGamePreferenceFailures.Count > 0)
+            MessageBox.Show(this,
+                "O RESET não conseguiu restaurar algumas preferências temporárias de jogos. Elas continuam salvas para nova tentativa:\n\n" +
+                string.Join("\n", pendingGamePreferenceFailures),
+                "RESET JOGOS · restauração pendente", MessageBoxButton.OK, MessageBoxImage.Warning);
         ThemeManager.Apply(_settings.LightTheme);
         UpdateThemeButton();
+        RefreshOptimizationPageState();
         ShowPage("PageDash");
 
         // Sensores: a lista começa vazia e é preenchida quando a detecção do hardware termina (LoadHardwareAsync).
@@ -97,6 +109,14 @@ public partial class MainWindow : Window
         RefreshDrives();
         TitlePage.Text = "Visão geral";
         UpdateDashboard();
+
+        if (App.StartInOptimizationTestMode)
+        {
+            _optimizationTestSession = _optimizationTestSession.Enable();
+            RefreshTestModeIsolation();
+            RefreshWorkflow();
+            NavOptimizeMain.IsChecked = true;
+        }
 
         // A janela aparece já; as coletas pesadas (WMI, sensores, GPU) rodam em paralelo fora da thread da janela.
         Loaded += async (_, _) => await LoadHardwareAsync();
@@ -115,7 +135,11 @@ public partial class MainWindow : Window
             CollectDashSample();
             UpdateBottleneck();
             if (PageBench.IsVisible) UpdateBenchLive();
-            if (PageOptimize.IsVisible) UpdateRamStatus();
+            if (PageOptimize.IsVisible)
+            {
+                UpdateRamStatus();
+                RefreshOptimizationPageState();
+            }
         };
         _timer.Start();
 
@@ -136,6 +160,11 @@ public partial class MainWindow : Window
             UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(this).Handle, HotkeyId);
             ShutdownInteg();
             _launchCts?.Cancel();
+            if (!App.StartInOptimizationTestMode)
+            {
+                var restoreFailures = _gamePreferenceRestore.RestoreAll();
+                if (restoreFailures.Count > 0) System.Diagnostics.Debug.WriteLine("Game preference restore pending: " + string.Join("; ", restoreFailures));
+            }
             _monitor.Dispose();
         };
     }
@@ -283,9 +312,17 @@ public partial class MainWindow : Window
         }
     }
 
+    private FrameworkElement[] ContentPages => new FrameworkElement[]
+    {
+        PageDash, PageAntiCheat, PageDefender, PageSystem, PageSensors, PageGpu, PageGames,
+        PageBottleneck, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher,
+        PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy,
+        PageNet, PageStress
+    };
+
     private void ShowPage(string name)
     {
-        foreach (var p in new FrameworkElement[] { PageDash, PageGameMode, PageAntiCheat, PageDefender, PageSystem, PageSensors, PageGpu, PageGames, PageBottleneck, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher, PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy, PageNet, PageStress })
+        foreach (var p in ContentPages)
             p.Visibility = p.Name == name ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -828,12 +865,17 @@ public partial class MainWindow : Window
     /// <summary>Carrega a página RESET OTIMIZA quando ela é aberta (os ajustes do Windows só na primeira vez).</summary>
     private void InitOptimize()
     {
+        RefreshWorkflow();
         if (!_optInit)
         {
             _optInit = true;
             foreach (var t in _tweaks)
                 try { t.Refresh(); } catch (Exception ex) { t.Status = $"Não foi possível ler: {ex.Message}"; }
-            OptTweaks.ItemsSource = _tweaks;
+            var tweaksById = _tweaks.ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
+            OptTweaks.ItemsSource = OptimizationPageState.GameModeTweakOrder
+                .Where(tweaksById.ContainsKey)
+                .Select(id => tweaksById[id])
+                .ToList();
         }
         RefreshApps();
         UpdateRamStatus();
@@ -858,14 +900,23 @@ public partial class MainWindow : Window
 
     private async void BtnOptimize_Click(object sender, RoutedEventArgs e)
     {
+        if (IsOptimizationTestMode)
+        {
+            var selected = _apps.Where(a => a.Selected).Select(a => a.Title).ToList();
+            OptResult.Text = selected.Count == 0
+                ? "SIMULAÇÃO: memória seria limpa; nenhum programa foi selecionado para fechar. Nenhuma ação real foi executada."
+                : $"SIMULAÇÃO: memória seria limpa e estes programas receberiam o pedido para fechar: {string.Join(", ", selected)}. Nenhuma ação real foi executada.";
+            return;
+        }
+
         var toClose = _apps.Where(a => a.Selected).ToList();
         string list = toClose.Count == 0 ? "nenhum programa marcado"
                                          : string.Join("\n", toClose.Select(a => $"  • {a.Title}"));
-        var r = MessageBox.Show("O RESET OTIMIZA vai:\n\n" +
+        var r = MessageBox.Show("O Modo de Jogo vai preparar o PC agora:\n\n" +
                                 "1. Limpar a memória em espera e enxugar a RAM dos programas.\n" +
                                 $"2. Fechar os programas marcados:\n{list}\n\n" +
                                 "Salve o que estiver aberto nesses programas antes. Continuar?",
-                                "RESET OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                                "Preparar para jogar", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
 
         BtnOptimize.IsEnabled = false;
@@ -874,7 +925,7 @@ public partial class MainWindow : Window
         var closeResult = await Task.Run(() => Optimizer.CloseApps(toClose));
         var mem = await Task.Run(Optimizer.CleanMemory); // depois de fechar, para contar a memória liberada por eles também
         BtnOptimize.IsEnabled = true;
-        BtnOptimize.Content = "RESET OTIMIZA";
+        BtnOptimize.Content = "PREPARAR PARA JOGAR";
 
         var parts = new List<string> { $"Memória liberada: {mem.FreedBytes / 1048576.0:N0} MB" };
         parts.Add(mem.StandbyPurged ? "memória em espera limpa" : $"memória em espera não limpa ({mem.StandbyError})");
@@ -890,6 +941,16 @@ public partial class MainWindow : Window
     {
         if (sender is not CheckBox { Tag: Tweak t } box) return;
         bool turnOn = box.IsChecked == true;
+        if (IsOptimizationTestMode)
+        {
+            t.IsOn = turnOn;
+            t.Status = turnOn
+                ? "Simulação: seria ativado; nenhuma alteração foi aplicada."
+                : "Simulação: seria desativado; nenhuma alteração foi aplicada.";
+            box.IsChecked = turnOn;
+            return;
+        }
+
         try
         {
             t.Write(turnOn, _settings);
@@ -1014,6 +1075,17 @@ public partial class MainWindow : Window
 
     private void BtnRestoreTweaks_Click(object sender, RoutedEventArgs e)
     {
+        if (IsOptimizationTestMode)
+        {
+            foreach (var tweak in _tweaks)
+            {
+                try { tweak.Refresh(); tweak.Status = "Simulação restaurada; estado real não foi alterado."; }
+                catch (Exception ex) { tweak.Status = "Não foi possível reler: " + ex.Message; }
+            }
+            OptResult.Text = "A prévia foi restaurada. Nenhum valor real precisou ser desfeito.";
+            return;
+        }
+
         if (_settings.TweakBackup.Count == 0)
         {
             MessageBox.Show("Nenhum ajuste foi alterado pelo RESET EXPLODE ainda.", "RESET OTIMIZA",
@@ -1024,7 +1096,14 @@ public partial class MainWindow : Window
                                 "RESET OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
         bool restart = _tweaks.Any(t => t.NeedsRestart && _settings.TweakBackup.ContainsKey(t.Id));
-        WindowsTweaks.RestoreAll(_tweaks, _settings);
+        try { WindowsTweaks.RestoreAll(_tweaks, _settings); }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, "Restauração incompleta. Os backups foram preservados para tentar novamente.\n\n" + ex.Message, "Restaurar originais");
+            foreach (var t in _tweaks) t.Refresh();
+            return;
+        }
+        RefreshWorkflow();
         foreach (var t in _tweaks) { t.Refresh(); t.Status = "Restaurado."; }
         if (restart) MessageBox.Show("Alguns ajustes só voltam ao original depois de reiniciar o PC.", "RESET OTIMIZA");
     }

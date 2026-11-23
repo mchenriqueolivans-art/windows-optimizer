@@ -7,26 +7,19 @@ using LibreHardwareMonitor.Hardware;
 namespace ResetExplode;
 
 /// <summary>
-/// Visão geral: painel de blocos com gráfico de área (CPU × GPU), desempenho, tabela de componentes, anéis de
-/// memória/disco, eventos recentes e lista de verificação da saúde do PC.
+/// Visão geral: gráfico de área (CPU × GPU), memória/disco e tabela de componentes.
 /// </summary>
 public partial class MainWindow
 {
     public sealed record DashComponent(string Icon, string Name, string Model, string Temp, string Load, string Clock, string Power, string Target);
-    public sealed record DashEvent(string Icon, string Title, string Detail, string Value, DateTime At)
-    {
-        public string When => At.Date == DateTime.Today ? $"hoje {At:HH:mm}" : $"{At:dd/MM HH:mm}";
-    }
+    public sealed record DashEvent(string Icon, string Title, string Detail, string Value, DateTime At);
     public sealed record DashRingItem(Brush Swatch, string Label, string Value);
-    public sealed record DashCheck(string Title, string Detail, bool Ok);
 
     private readonly record struct DashSample(float? CpuT, float? GpuT, float? CpuL, float? GpuL, float? CpuW, float? GpuW);
 
     private const int DashMax = 900; // 15 min a 1 amostra/s
     private readonly List<DashSample> _dash = new();
     private readonly List<DashEvent> _events = new();
-    private List<DashCheck> _health = new();
-    private DateTime _healthAt = DateTime.MinValue;
 
     // ---------------- coleta (a cada segundo, mesmo com a página fechada) ----------------
 
@@ -53,47 +46,13 @@ public partial class MainWindow
     {
         _events.Insert(0, new DashEvent(icon, title, detail, value, DateTime.Now));
         if (_events.Count > 30) _events.RemoveAt(_events.Count - 1);
-        if (PageDash.IsVisible) ShowEvents();
-    }
-
-    /// <summary>Eventos já registrados antes desta sessão (resultados de benchmark e verificações salvos).</summary>
-    private IEnumerable<DashEvent> SavedEvents()
-    {
-        foreach (var r in _settings.BenchRuns)
-        {
-            if (r.Multi is double m) yield return new DashEvent("", "RESET BENCH", "Render · multi-core", $"{m:N0} pts", r.Date);
-            else if (r.Single is double s) yield return new DashEvent("", "RESET BENCH", "Render · single-core", $"{s:N0} pts", r.Date);
-        }
-        foreach (var r in _settings.BenchRecords)
-        {
-            var (icon, title) = r.Test switch
-            {
-                "gpu" => ("", "Cena de jogo (GPU)"),
-                "sim" => ("", "Simulação de jogo"),
-                "mem" => ("", "Memória e carregamento"),
-                "oc" => ("", "Verificação de estabilidade"),
-                "disk" => ("", "Benchmark de disco"),
-                _ => ("", r.Test)
-            };
-            string first = r.Summary.Split('·')[0].Trim();
-            string rest = r.Summary.Contains('·') ? r.Summary[(r.Summary.IndexOf('·') + 1)..].Trim() : "";
-            yield return new DashEvent(icon, title, rest, first, r.Date);
-        }
-    }
-
-    private void ShowEvents()
-    {
-        var list = _events.Concat(SavedEvents()).OrderByDescending(e => e.At).Take(4).ToList();
-        DashEvents.ItemsSource = list;
-        DashEventsEmpty.Visibility = list.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     // ---------------- atualização ----------------
 
     private void DashOption_Checked(object sender, RoutedEventArgs e) { if (DashChart != null) DrawDashChart(); }
     private void DashChart_SizeChanged(object sender, SizeChangedEventArgs e) => DrawDashChart();
-    private void DashBench_Click(object sender, RoutedEventArgs e) => NavBench.IsChecked = true;
-    private void DashOptimize_Click(object sender, RoutedEventArgs e) => NavOptimize.IsChecked = true;
+    private void DashOptimize_Click(object sender, RoutedEventArgs e) => NavOptimizeMain.IsChecked = true;
 
     private void DashGo_Click(object sender, RoutedEventArgs e)
     {
@@ -107,12 +66,6 @@ public partial class MainWindow
         DrawDashChart();
         UpdateDashComponents();
         UpdateDashRings();
-        if (full)
-        {
-            UpdateDashScores();
-            ShowEvents();
-        }
-        if (full || (DateTime.Now - _healthAt).TotalSeconds > 60) UpdateDashHealth();
     }
 
     private static string F(float? v, string fmt, string unit) => v is float x ? x.ToString(fmt) + unit : "—";
@@ -143,34 +96,6 @@ public partial class MainWindow
             rows.Add(new("", $"Disco {c0.Letter}", c0.Disk.Length > 0 ? c0.Disk : c0.Kind, "—", c0.UsedPercent, "—",
                          $"{DriveCard.Fmt(c0.Free)} livres", "PageDisks"));
         DashComponents.ItemsSource = rows;
-    }
-
-    private void UpdateDashScores()
-    {
-        var runs = _settings.BenchRuns.Where(r => r.Multi != null).ToList();
-        if (runs.Count > 0)
-        {
-            DashScore.Text = $"{runs[0].Multi:N0}";
-            DashScoreSub.Text = $"pts · render multi-core · {runs[0].Date:dd/MM HH:mm}";
-            if (runs.Count > 1)
-            {
-                double d = runs[0].Multi!.Value - runs[1].Multi!.Value;
-                DashScoreDelta.Text = d >= 0 ? $"▲ {d:N0}" : $"▼ {-d:N0}";
-            }
-            else DashScoreDelta.Text = "";
-        }
-        else { DashScore.Text = "—"; DashScoreDelta.Text = ""; DashScoreSub.Text = "rode o RESET BENCH para ter uma nota"; }
-
-        string Last(string test) => _settings.BenchRecords.FirstOrDefault(r => r.Test == test)?.Summary.Split('·')[0].Trim() ?? "—";
-        var single = _settings.BenchRuns.FirstOrDefault(r => r.Single != null)?.Single;
-        DashScores.ItemsSource = new[]
-        {
-            new KeyValuePair<string, string>("Render single-core", single is double s ? $"{s:N0} pts" : "—"),
-            new KeyValuePair<string, string>("Cena de jogo (GPU)", Last("gpu")),
-            new KeyValuePair<string, string>("Simulação de jogo", Last("sim")),
-        };
-        DashCpuName.Text = GameCatalog.ShortCpuName(_cpuName);
-        DashGpuName.Text = _gpus.Count > 0 ? GameCatalog.ShortGpuName(_gpus[0].Name) : "—";
     }
 
     // ---------------- gráfico de área ----------------
@@ -331,44 +256,4 @@ public partial class MainWindow
         return g;
     }
 
-    // ---------------- saúde do PC ----------------
-
-    private void UpdateDashHealth()
-    {
-        _healthAt = DateTime.Now;
-        DashCheck Item(bool ok, string title, string okText, string badText) => new(title, ok ? okText : badText, ok);
-
-        var list = new List<DashCheck>();
-        if (_monitor.IsOpen) // enquanto detecta o hardware, ainda não dá para saber
-        {
-            var sensors = _monitor.DiagnoseCpuSensors();
-            list.Add(Item(sensors == SensorMonitor.CpuSensorProblem.None, "Sensores da CPU",
-                          "Temperatura e consumo disponíveis.", SensorMonitor.Explain(sensors).Split('.')[0] + "."));
-        }
-
-        var errs = OcCheck.ErrorsSince(DateTime.Now.AddDays(-7));
-        list.Add(Item(errs.Error == null && errs.Total == 0, "Sem erros de hardware",
-                      "Nenhum WHEA ou reinício do driver de vídeo em 7 dias.",
-                      errs.Error != null ? "Não foi possível ler o registro do Windows."
-                                         : $"{errs.Whea} WHEA · {errs.GpuResets} reinícios do driver em 7 dias."));
-
-        var gm = _tweaks.FirstOrDefault(t => t.Id == "gamemode");
-        var dvr = _tweaks.FirstOrDefault(t => t.Id == "gamedvr");
-        try { gm?.Refresh(); dvr?.Refresh(); } catch { }
-        if (gm != null) list.Add(Item(gm.IsOn, "Modo de Jogo ligado", "O Windows prioriza o jogo.", "Desligado: ligue em RESET OTIMIZA."));
-        if (dvr != null) list.Add(Item(dvr.IsOn, "Gravação em segundo plano desligada", "O Game Bar não grava o tempo todo.",
-                                       "O Game DVR está gravando: custa FPS."));
-
-        try
-        {
-            var (reserved, inUse) = UsbCleaner.ComStatus();
-            int stuck = reserved.Except(inUse).Count();
-            list.Add(Item(stuck == 0, "Portas COM livres", "Nenhum número COM preso.",
-                          $"{stuck} números presos por dispositivos antigos."));
-        }
-        catch { }
-
-        _health = list;
-        DashHealth.ItemsSource = _health;
-    }
 }

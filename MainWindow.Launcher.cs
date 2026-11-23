@@ -267,6 +267,12 @@ public partial class MainWindow
 
     private async void BtnPlay_Click(object sender, RoutedEventArgs e)
     {
+        if (App.StartInOptimizationTestMode || !_optimizationTestSession.AllowsSystemMutation)
+        {
+            LStatus.Text = "Modo de teste: abrir jogos e aplicar preferências reais está bloqueado. Nenhuma alteração foi feita.";
+            return;
+        }
+
         if (_launchCts != null) { _launchCts.Cancel(); return; }
         var g = _lg;
         var p = _lp;
@@ -287,7 +293,7 @@ public partial class MainWindow
                         if (_lg == g) LExeText.Text = "Executável: " + exe;
                     }
                 })),
-                _launchCts.Token);
+                _gamePreferenceRestore, _launchCts.Token);
         }
         finally
         {

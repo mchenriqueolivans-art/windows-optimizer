@@ -1,0 +1,283 @@
+using System.IO;
+using System.Management;
+using System.Text.Json;
+using System.Windows;
+
+namespace ResetExplode;
+
+public partial class MainWindow
+{
+    private string? _workflowBootId;
+    private bool _workflowOperationRunning;
+
+    private string? ReadWorkflowBoot()
+    {
+        if (_workflowBootId != null) return _workflowBootId;
+        using var query = new ManagementObjectSearcher("SELECT LastBootUpTime FROM Win32_OperatingSystem");
+        using var results = query.Get();
+        foreach (ManagementObject item in results)
+            using (item) { _workflowBootId = item["LastBootUpTime"]?.ToString(); break; }
+        return _workflowBootId;
+    }
+
+    private void RefreshWorkflow()
+    {
+        if (IsOptimizationTestMode)
+        {
+            var page = OptimizationPageState.From(null, DateTimeOffset.UtcNow,
+                testModeEnabled: true,
+                testModeCompleted: _optimizationTestSession.IsCompleted,
+                canFinish: _optimizationTestSession.CanFinish,
+                workflowActionInProgress: AnySystemOperationInProgress);
+            BtnWorkflowPrepare.IsEnabled = page.CanPrepare;
+            BtnWorkflowFinish.IsEnabled = page.CanFinish;
+            WorkflowStatus.Text = _optimizationTestSession.IsCompleted
+                ? "Simulação concluída. O visual do Modo de Jogo está aberto; o estado real continua intacto."
+                : _optimizationTestSession.IsPrepared
+                    ? "Preparação simulada. A etapa 2 foi liberada sem reiniciar o computador."
+                    : "Modo teste ativo. Comece pela preparação simulada.";
+            RefreshOptimizationPageState();
+            return;
+        }
+
+        try
+        {
+            var state = _settings.OptimizationWorkflow ?? new();
+            var now = DateTimeOffset.UtcNow;
+            bool preparationSnapshotVerified = HasVerifiedPreparationSnapshot(state);
+            var page = OptimizationPageState.From(state, now,
+                canFinish: _settings.LoadFailure is null && preparationSnapshotVerified && state.CompletedAtUtc == null && state.CanFinish(ReadWorkflowBoot(), now),
+                workflowActionInProgress: AnySystemOperationInProgress,
+                workflowPersistenceAvailable: _settings.LoadFailure is null);
+            BtnWorkflowPrepare.IsEnabled = page.CanPrepare;
+            BtnWorkflowFinish.IsEnabled = page.CanFinish;
+            WorkflowStatus.Text = _settings.LoadFailure is { } loadFailure ? "Trava segura: " + loadFailure :
+                state.HasGameAccess(DateTimeOffset.UtcNow) ? "Otimização válida por sete dias após a conclusão." :
+                state.PreparedAtUtc != null && !preparationSnapshotVerified ? "Snapshot de preparação ausente ou inválido. Inicie uma nova preparação." :
+                state.CompletedAtUtc != null ? "Validade encerrada. Inicie uma nova preparação." :
+                BtnWorkflowFinish.IsEnabled ? "Reinicialização confirmada. A segunda etapa está disponível." :
+                state.PreparedAtUtc != null ? "Preparação salva. Reinicie o Windows e volte a esta página." :
+                "Comece pela preparação. O aplicativo não reinicia o computador automaticamente.";
+            RefreshOptimizationPageState();
+        }
+        catch (Exception ex)
+        {
+            BtnWorkflowFinish.IsEnabled = false;
+            WorkflowStatus.Text = "Não foi possível verificar a inicialização: " + ex.Message;
+            RefreshOptimizationPageState();
+        }
+    }
+
+    private async void WorkflowPrepare_Click(object sender, RoutedEventArgs e)
+    {
+        if (AnySystemOperationInProgress) return;
+        if (IsOptimizationTestMode)
+        {
+            _workflowOperationRunning = true;
+            RefreshWorkflow();
+            try
+            {
+                await RunWorkflowAnimationAsync(applying: false);
+                _optimizationTestSession = _optimizationTestSession.Prepare();
+            }
+            finally
+            {
+                _workflowOperationRunning = false;
+                RefreshWorkflow();
+            }
+            return;
+        }
+
+        if (_settings.LoadFailure is { } loadFailure)
+        {
+            WorkflowStatus.Text = "Preparação bloqueada: " + loadFailure;
+            RefreshWorkflow();
+            return;
+        }
+
+        string? resultStatus = null;
+        try
+        {
+            var current = _settings.OptimizationWorkflow ?? new OptimizationLifecycle();
+            if (!current.CanStartNewCycle(DateTimeOffset.UtcNow))
+            {
+                RefreshWorkflow();
+                return;
+            }
+            var selected = WorkflowTweaks();
+            if (selected.Count != NexOptimizationCatalog.DefaultWorkflowIds.Count)
+                throw new InvalidOperationException("O lote de preparação não corresponde ao catálogo seguro revisado.");
+            if (MessageBox.Show(this,
+                    "Preparar o PC com o lote seguro do NEX?\n\n• Ativar Modo de Jogo e desativar Game DVR\n• Aplicar transparências, animações e sombras reduzidas\n• Remover o atraso artificial do logon\n\nO estado atual será salvo num snapshot, cada ação será verificada e falhas serão revertidas. Depois, reinicie o Windows para liberar a etapa 2.",
+                    "Preparar PC · fase 1", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+            _workflowOperationRunning = true;
+            RefreshWorkflow();
+            await RunWorkflowAnimationAsync(applying: false);
+            var boot = ReadWorkflowBoot();
+            if (string.IsNullOrWhiteSpace(boot)) throw new InvalidOperationException("Identificação da inicialização indisponível.");
+            var snapshots = WorkflowSnapshotStore();
+            var result = OptimizationPreparationService.Execute(current, DateTimeOffset.UtcNow, boot,
+                WorkflowSteps(selected), snapshots, next =>
+                {
+                    _settings.OptimizationWorkflow = next;
+                    try { _settings.Save(); }
+                    catch { _settings.OptimizationWorkflow = current; throw; }
+                });
+            if (!result.Succeeded)
+            {
+                var recovery = result.Compensation?.Succeeded == true || result.Transaction.RollbackCompleted
+                    ? "Os estados capturados foram restaurados e verificados."
+                    : "A restauração não foi confirmada: " + string.Join("; ",
+                        result.Compensation?.RollbackFailures ?? result.Transaction.RollbackFailures);
+                throw new InvalidOperationException((result.Failure ?? "Preparação não concluída.") + " " + recovery);
+            }
+            foreach (var tweak in selected) tweak.Refresh();
+            resultStatus = $"Preparação concluída e verificada. Snapshot: {result.Lifecycle.PreparationSnapshotId}. Reinicie o Windows para liberar a etapa 2.";
+        }
+        catch (Exception ex)
+        {
+            resultStatus = "Preparação não concluída: " + ex.Message;
+        }
+        finally
+        {
+            _workflowOperationRunning = false;
+            RefreshWorkflow();
+            if (resultStatus != null) WorkflowStatus.Text = resultStatus;
+        }
+    }
+
+    private async void WorkflowFinish_Click(object sender, RoutedEventArgs e)
+    {
+        if (AnySystemOperationInProgress) return;
+        if (IsOptimizationTestMode)
+        {
+            _workflowOperationRunning = true;
+            RefreshWorkflow();
+            string? simulationStatus = null;
+            try
+            {
+                await RunWorkflowAnimationAsync(applying: true);
+                _optimizationTestSession = _optimizationTestSession.Complete();
+            }
+            catch (Exception ex)
+            {
+                simulationStatus = "Simulação não concluída: " + ex.Message;
+            }
+            finally
+            {
+                _workflowOperationRunning = false;
+                RefreshWorkflow();
+                if (simulationStatus != null) WorkflowStatus.Text = simulationStatus;
+            }
+            return;
+        }
+
+        if (_settings.LoadFailure is { } loadFailure)
+        {
+            WorkflowStatus.Text = "Aplicação bloqueada: " + loadFailure;
+            RefreshWorkflow();
+            return;
+        }
+
+        var state = _settings.OptimizationWorkflow ?? new();
+        string? resultStatus = null;
+        try
+        {
+            var boot = ReadWorkflowBoot();
+            if (state.CompletedAtUtc != null || !state.CanFinish(boot, DateTimeOffset.UtcNow))
+                throw new InvalidOperationException("Conclua a preparação verificada e reinicie o Windows primeiro.");
+            if (!HasVerifiedPreparationSnapshot(state))
+                throw new InvalidOperationException("Snapshot da preparação ausente ou inválido; rode Preparar PC novamente.");
+            if (MessageBox.Show(this, "Aplicar o núcleo seguro do NEXT?\n\n• Ativar Modo de Jogo completo\n• Desativar captura do Game DVR\n• Desativar transparências\n• Reduzir animações do Windows\n• Reduzir sombras do Explorer\n• Remover o atraso artificial do logon\n\nOs valores originais serão salvos antes de alterar. Use Restaurar originais para desfazer.", "Aplicar perfil NEX", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            _workflowOperationRunning = true;
+            RefreshWorkflow();
+            await RunWorkflowAnimationAsync(applying: true);
+            var selected = WorkflowTweaks();
+            var report = Guid.NewGuid().ToString("N");
+            var folder = Path.Combine(AppSettings.Folder, "reports");
+            Directory.CreateDirectory(folder);
+            var snapshotStore = WorkflowSnapshotStore();
+            var sourceById = NexOptimizationCatalog.Actions.ToDictionary(action => action.Id, action => action.SourceId, StringComparer.Ordinal);
+            var transaction = OptimizationTransaction.Execute(WorkflowSteps(selected, sourceById), snapshotStore);
+            _settings.Save();
+            File.WriteAllText(Path.Combine(folder, report + ".json"), JsonSerializer.Serialize(new
+            {
+                Date = DateTimeOffset.UtcNow,
+                Boot = boot,
+                transaction.Succeeded,
+                SnapshotId = transaction.Snapshot?.Id,
+                Actions = selected.Select(tweak => new
+                {
+                    tweak.Id,
+                    SourceId = sourceById.GetValueOrDefault(tweak.Id, tweak.Id)
+                }).ToArray(),
+                transaction.AppliedIds,
+                transaction.RolledBackIds,
+                transaction.RollbackFailures,
+                transaction.FailedActionId,
+                transaction.Failure,
+                SnapshotStatus = transaction.Snapshot?.Status
+            }, new JsonSerializerOptions { WriteIndented = true }));
+            if (!transaction.Succeeded)
+            {
+                var rollback = transaction.RollbackCompleted
+                    ? "As ações já executadas foram restauradas."
+                    : "A restauração teve falhas: " + string.Join("; ", transaction.RollbackFailures);
+                throw new InvalidOperationException($"Falha em {transaction.FailedActionId}: {transaction.Failure} {rollback} Relatório: {report}.");
+            }
+            OptimizationLifecycle previous = _settings.OptimizationWorkflow ?? new OptimizationLifecycle();
+            _settings.OptimizationWorkflow = state.Complete(DateTimeOffset.UtcNow, boot!, report, verified: true);
+            try { _settings.Save(); } catch { _settings.OptimizationWorkflow = previous; throw; }
+            foreach (var tweak in _tweaks) tweak.Refresh();
+            RefreshWorkflow();
+            resultStatus = "Otimização concluída e verificada. O Modo de Jogo está liberado por sete dias. Relatório: " + report + ".";
+        }
+        catch (Exception ex)
+        {
+            resultStatus = "Fluxo não concluído: " + ex.Message + " Ajustes já aplicados podem ser desfeitos em Restaurar originais.";
+        }
+        finally
+        {
+            _workflowOperationRunning = false;
+            RefreshWorkflow();
+            if (resultStatus != null) WorkflowStatus.Text = resultStatus;
+        }
+    }
+
+    private static List<Tweak> WorkflowTweaks()
+    {
+        var ids = NexOptimizationCatalog.DefaultWorkflowIds.ToHashSet(StringComparer.Ordinal);
+        return WindowsTweaks.All().Where(tweak => ids.Contains(tweak.Id)).ToList();
+    }
+
+    private IEnumerable<OptimizationTransactionStep> WorkflowSteps(
+        IEnumerable<Tweak> tweaks,
+        IReadOnlyDictionary<string, string>? sourceById = null)
+    {
+        sourceById ??= NexOptimizationCatalog.Actions.ToDictionary(
+            action => action.Id, action => action.SourceId, StringComparer.Ordinal);
+        return tweaks.Select(tweak => new OptimizationTransactionStep(
+            tweak.Id,
+            sourceById.GetValueOrDefault(tweak.Id, tweak.Id),
+            tweak.CaptureState,
+            () => tweak.Write(true, _settings),
+            () => tweak.Read() == true,
+            tweak.RestoreState,
+            before => string.Equals(tweak.CaptureState(), before, StringComparison.Ordinal))).ToArray();
+    }
+
+    private static OptimizationRunSnapshotStore WorkflowSnapshotStore() =>
+        new(Path.Combine(AppSettings.Folder, "reports", "snapshots"));
+
+    private static bool HasVerifiedPreparationSnapshot(OptimizationLifecycle state)
+    {
+        if (string.IsNullOrWhiteSpace(state.PreparationSnapshotId)) return false;
+        try
+        {
+            var snapshot = WorkflowSnapshotStore().Load(state.PreparationSnapshotId);
+            return OptimizationPreparationService.IsVerifiedPreparationSnapshot(snapshot, state.PreparationSnapshotId);
+        }
+        catch { return false; }
+    }
+}

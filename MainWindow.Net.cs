@@ -79,6 +79,11 @@ public partial class MainWindow
     private void Theme_Click(object sender, RoutedEventArgs e)
     {
         ThemeManager.Apply(!ThemeManager.IsLight);
+        if (IsOptimizationTestMode)
+        {
+            UpdateThemeButton();
+            return;
+        }
         _settings.LightTheme = ThemeManager.IsLight;
         try { _settings.Save(); } catch { }
         UpdateThemeButton();

@@ -6,6 +6,8 @@ namespace ResetExplode;
 
 public partial class App : Application
 {
+    internal static bool StartInOptimizationTestMode { get; private set; }
+
     // Uma única instância desta base derivada, independente do RESET original.
     private static Mutex? _single;
 
@@ -16,8 +18,9 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        StartInOptimizationTestMode = OptimizationTestSession.IsRequested(e.Args);
         bool first;
-        try { _single = new Mutex(true, @"Local\NexPerformance.ResetBase.SingleInstance", out first); }
+        try { _single = new Mutex(true, OptimizationTestSession.GetInstanceMutexName(StartInOptimizationTestMode), out first); }
         catch (UnauthorizedAccessException) { first = false; } // criado por outra instância com outro nível de permissão
 
         if (!first)

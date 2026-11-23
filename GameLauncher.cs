@@ -13,6 +13,38 @@ public static class GameLauncher
 {
     private const string HighPerformance = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
 
+    public static IGamePreferenceStore CreatePreferenceStore() => new RegistryGamePreferenceStore();
+
+    private sealed class RegistryGamePreferenceStore : IGamePreferenceStore
+    {
+        public GamePreferenceRegistryValue Read(string keyPath, string executablePath)
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(keyPath, writable: false);
+            if (key is null || !key.GetValueNames().Contains(executablePath, StringComparer.OrdinalIgnoreCase))
+                return GamePreferenceRegistryValue.Missing;
+
+            var kind = key.GetValueKind(executablePath);
+            if (kind is not (RegistryValueKind.String or RegistryValueKind.ExpandString) || key.GetValue(executablePath) is not string value)
+                throw new InvalidOperationException($"A preferência {keyPath}\\{executablePath} não é texto; ela não será alterada sem um backup compatível.");
+            return new GamePreferenceRegistryValue(true, value, (int)kind);
+        }
+
+        public void Write(string keyPath, string executablePath, GamePreferenceRegistryValue value)
+        {
+            if (!value.Exists)
+            {
+                using var existing = Registry.CurrentUser.OpenSubKey(keyPath, writable: true);
+                existing?.DeleteValue(executablePath, throwOnMissingValue: false);
+                return;
+            }
+
+            if (value.Value is null || value.Kind is not ((int)RegistryValueKind.String) and not ((int)RegistryValueKind.ExpandString))
+                throw new InvalidOperationException("O backup da preferência do jogo está inválido.");
+            using var key = Registry.CurrentUser.CreateSubKey(keyPath);
+            key.SetValue(executablePath, value.Value, (RegistryValueKind)value.Kind);
+        }
+    }
+
     // ---------------- Argumentos de gráficos ----------------
 
     /// <summary>Monta a linha de argumentos do perfil (modo de janela, resolução, taxa e extras) no estilo da engine escolhida.</summary>
@@ -134,9 +166,11 @@ public static class GameLauncher
     /// Aplica o perfil, inicia o jogo e acompanha o processo até ele fechar. Ao terminar (ou cancelar) desfaz o que for temporário.
     /// <paramref name="learnedExe"/> é chamado quando o .exe real do jogo é descoberto.
     /// </summary>
-    public static async Task RunAsync(LibGame g, GameProfile p, Action<string> status, Action<string> learnedExe, CancellationToken ct)
+    public static async Task RunAsync(LibGame g, GameProfile p, Action<string> status, Action<string> learnedExe,
+        GamePreferenceRestoreService preferenceRestore, CancellationToken ct)
     {
         string? oldPlan = null;
+        string? preferenceExe = null;
         var helpers = new List<(Process Proc, bool Close)>();
         try
         {
@@ -156,8 +190,12 @@ public static class GameLauncher
             string? exe = p.ExePath ?? g.ExePath ?? FindMainExe(g.InstallDir, g.Name);
             if (exe != null && File.Exists(exe))
             {
-                try { SetGpuPreference(exe, p.GpuHigh); } catch { }
-                try { SetDisableFso(exe, p.DisableFso); } catch { }
+                preferenceRestore.ApplyTemporarily(exe, () =>
+                {
+                    try { SetGpuPreference(exe, p.GpuHigh); } catch { }
+                    try { SetDisableFso(exe, p.DisableFso); } catch { }
+                });
+                preferenceExe = exe;
             }
 
             foreach (var h in p.Helpers.Where(h => File.Exists(h.Path)))
@@ -218,6 +256,11 @@ public static class GameLauncher
         catch (Exception ex) { status("Falhou: " + ex.Message); }
         finally
         {
+            if (preferenceExe != null)
+            {
+                var failures = preferenceRestore.RestoreAll();
+                if (failures.Count > 0) status("Não foi possível restaurar todas as preferências temporárias do jogo. O RESET tentará novamente ao abrir: " + string.Join("; ", failures));
+            }
             if (oldPlan != null) { try { PowerCfg($"/setactive {oldPlan}"); } catch { } }
             foreach (var (proc, close) in helpers)
             {

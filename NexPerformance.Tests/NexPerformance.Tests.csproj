@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0-windows</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../OptimizationLifecycle.cs" Link="OptimizationLifecycle.cs" />
+    <Compile Include="../OptimizationPageState.cs" Link="OptimizationPageState.cs" />
+    <Compile Include="../OptimizationTestSession.cs" Link="OptimizationTestSession.cs" />
+    <Compile Include="../NexOptimizationCatalog.cs" Link="NexOptimizationCatalog.cs" />
+    <Compile Include="../OptimizationTransaction.cs" Link="OptimizationTransaction.cs" />
+    <Compile Include="../OptimizationRunSnapshot.cs" Link="OptimizationRunSnapshot.cs" />
+    <Compile Include="../OptimizationPreparationService.cs" Link="OptimizationPreparationService.cs" />
+    <Compile Include="../GamePreferenceRestoreService.cs" Link="GamePreferenceRestoreService.cs" />
+    <Compile Include="../NexCleanQuarantineEngine.cs" Link="NexCleanQuarantineEngine.cs" />
+    <Compile Include="../NexDnsOptimizationEngine.cs" Link="NexDnsOptimizationEngine.cs" />
+    <Compile Include="../WindowsTweaks.cs" Link="WindowsTweaks.cs" />
+    <Compile Include="../AppSettings.cs" Link="AppSettings.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.2" />
+  </ItemGroup>
+</Project>

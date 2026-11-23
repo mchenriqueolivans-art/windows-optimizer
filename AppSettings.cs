@@ -47,10 +47,15 @@ public sealed class CustomGame
 public sealed class AppSettings
 {
     public static string Folder { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ResetExplode");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NexPerformance");
     private static string FilePath => Path.Combine(Folder, "settings.json");
+    private string? _storagePath;
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? LoadFailure { get; private set; }
 
     public string? HowManyFpsKeyProtected { get; set; }
+    public OptimizationLifecycle OptimizationWorkflow { get; set; } = new();
 
     // RESET BENCH: últimos resultados (mais recente primeiro)
     public List<BenchRun> BenchRuns { get; set; } = new();
@@ -65,6 +70,8 @@ public sealed class AppSettings
 
     // RESET JOGOS
     public Dictionary<string, GameProfile> GameProfiles { get; set; } = new();
+    /// <summary>Valores anteriores de preferências temporárias do launcher, restaurados no fim da sessão ou na próxima abertura.</summary>
+    public Dictionary<string, GamePreferenceBackup> GamePreferenceBackups { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public List<CustomGame> CustomGames { get; set; } = new();
 
     // Aparência
@@ -97,20 +104,46 @@ public sealed class AppSettings
         }
     }
 
-    public static AppSettings Load()
+    public static AppSettings Load() => LoadFrom(FilePath);
+
+    public static AppSettings LoadFrom(string path)
     {
+        string fullPath = Path.GetFullPath(path);
+        if (!File.Exists(fullPath)) return new AppSettings { _storagePath = fullPath };
         try
         {
-            if (File.Exists(FilePath))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(FilePath)) ?? new AppSettings();
+            var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(fullPath))
+                ?? throw new JsonException("O arquivo não contém configurações válidas.");
+            settings._storagePath = fullPath;
+            return settings;
         }
-        catch { }
-        return new AppSettings();
+        catch (Exception ex)
+        {
+            return new AppSettings
+            {
+                _storagePath = fullPath,
+                LoadFailure = "O arquivo de configurações não pôde ser lido; o original foi preservado. " + ex.Message,
+            };
+        }
     }
 
-    public void Save()
+    public void Save() => SaveTo(_storagePath ?? FilePath);
+
+    public void SaveTo(string path)
     {
-        Directory.CreateDirectory(Folder);
-        File.WriteAllText(FilePath, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+        if (LoadFailure is not null)
+            throw new InvalidOperationException("As configurações estão em estado de recuperação; restaure um backup antes de salvar.");
+
+        string fullPath = Path.GetFullPath(path);
+        string? directory = Path.GetDirectoryName(fullPath);
+        if (directory is null) throw new InvalidOperationException("O caminho das configurações é inválido.");
+        Directory.CreateDirectory(directory);
+        string temporary = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporary, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            File.Move(temporary, fullPath, overwrite: true);
+        }
+        finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 }

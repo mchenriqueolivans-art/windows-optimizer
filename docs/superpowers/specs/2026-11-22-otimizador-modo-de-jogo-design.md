@@ -1,0 +1,106 @@
+# Otimizador + Modo de Jogo — desenho
+
+Data: 22 Nov 2026. Estado: rascunho para aprovação do dono.
+
+## Para que serve
+
+Um otimizador de Windows para quem joga, em que a pessoa não faz trabalho manual: clica uma vez e o app decide o resto. É o primeiro módulo de um app maior (Otimizador + Treino de Mira agora; Call depois).
+
+Sucesso: a pessoa instala, clica em otimizar, joga melhor, e consegue voltar tudo ao que era com um clique.
+
+## Decisões do dono (22 Nov 2026)
+
+- Base: este projeto (NEX-Performance), mantendo o visual do Reset.
+- Aproveitar o motor que já existe aqui e as ideias observadas no P3ninha (relatório em `C:\Users\Henrique\Videos\Black-Hole-Cup\analise-p3ninha\RELATORIO.md`).
+- Nada manual: sem listas para o usuário marcar.
+- Trazer também os seis comportamentos agressivos do P3ninha (abaixo).
+- Windows Update: bloqueado até o usuário religar, sem prazo.
+- Reinício: aviso com botão "Adiar 10 minutos".
+- Modo de Jogo "meio a meio": congela o que tem valor, fecha o que só pesa.
+- A regra antiga do `AGENTS.md` que proibia mexer no Windows Update foi liberada pelo dono para estes itens.
+
+## Fora do escopo
+
+- Login com Discord, Treino de Mira e Call (outros módulos, depois).
+- Desligar Defender, UAC, Secure Boot ou anti-cheat: ninguém pediu e continua proibido.
+- Copiar código, nome, telas ou textos do P3ninha.
+
+## Caminhos considerados
+
+1. **Este projeto como base (escolhido).** Reaproveita snapshot, rollback, modo de teste, biblioteca de jogos e o visual do Reset.
+2. Casca nova em Tauri, como o NEXT-Optimizer. Visual mais livre, mas desfaz a migração já feita.
+3. Dois programas com um lançador. Rápido, mas não é um app só.
+
+## Parte 1 — Fluxo de três botões (decidido pelo dono)
+
+Sem níveis. Um botão por vez na tela:
+
+1. **Botão 1 — Preparar o PC.** Ao terminar, pede o reinício. O botão 2 aparece bloqueado até o PC reiniciar.
+2. **Depois do reinício, o botão 1 some.** Fica só o **Botão 2 — Otimizar**. Ao terminar, pede outro reinício.
+3. **Depois do segundo reinício, fica só o botão Modo de Jogo.**
+4. **Modo de Jogo: uma vez por inicialização.** Depois de usado, fica bloqueado até o PC ser reiniciado.
+
+O projeto já tem a trava entre as etapas por inicialização diferente (`OptimizationLifecycle`), então isto é ajuste do que existe. Os seis itens abaixo entram dentro dos botões 1 e 2, não num nível separado.
+
+| Item | Como entra |
+|---|---|
+| Windows Update | Bloqueia até o usuário religar. Botão "Religar" sempre visível e lembrete discreto de que está desligado. |
+| Logs de eventos | Apaga, depois de salvar uma cópia em pasta do app. |
+| Avisos do firewall e Defender | Silencia só os avisos; a proteção continua ligada. |
+| Pagefile | Tamanho fixo calculado pela RAM. Nunca remove. |
+| Reinício | Aviso com "Reiniciar agora", "Adiar 10 minutos" e "Depois". Não aparece com jogo aberto. |
+| bcdedit | Só ajustes conhecidos, com o valor anterior gravado. |
+
+Toda ação, nos dois níveis, passa pela transação que já existe: guarda o valor antigo, aplica, confere, e desfaz se falhar. "Restaurar originais" desfaz tudo.
+
+## Parte 2 — Modo de Jogo
+
+Uma sessão temporária: começa quando o jogo escolhido abre e se desfaz sozinha quando ele fecha, inclusive depois de queda de energia ou travamento.
+
+O app classifica cada programa aberto:
+
+| Grupo | Exemplos | Ação |
+|---|---|---|
+| Intocável | Jogo escolhido, launcher e anti-cheat dele, navegador principal, Discord em call, OBS em live ou gravando | Nada |
+| Congela | Discord fora de call, OBS parado, editores, Office, Spotify, mensageiros | Suspende; retoma ao sair |
+| Fecha | Outros jogos, launchers de outras lojas, atualizadores, apps de fundo sem janela | Pede fechamento normal; força só se não responder |
+
+Critério: se a pessoa perderia algo, congela; se não, fecha.
+
+Regras:
+
+- Não mexe no processo do jogo (anti-cheat bloqueia e pode punir).
+- Com pouca RAM livre, sobe o rigor sozinho e fecha mais, poupando o que tem trabalho aberto.
+- Junto com a sessão: plano de energia, avisos silenciados, memória liberada. Tudo registrado para desfazer.
+- Entrada: automática ao detectar o jogo abrindo, com botão para forçar. Proposta minha, a confirmar.
+
+## O que precisa ser construído
+
+- Vigia de fundo que detecta o jogo abrindo e fechando (hoje só funciona para jogo lançado pelo app).
+- Detecção de Riot, Battle.net, EA e Xbox na biblioteca (hoje: Steam, Epic, GOG, Ubisoft).
+- Suspender e retomar processos (não existe).
+- Detectar Discord em call e OBS em live.
+- Descobrir o navegador padrão do Windows.
+- Registro da sessão em disco para restaurar após interrupção, no molde do `GamePreferenceRestoreService`.
+- Migrar os ~38 ajustes "não migrados" do catálogo, cada um com captura e restauração.
+- Os seis itens do nível Extremo.
+- Aviso de reinício com adiar.
+- Tema preto e roxo sobre o visual do Reset.
+
+## Riscos
+
+- **Nada aqui rodou num Windows real ainda.** Antes de entregar, cada ação precisa de teste em máquina virtual ou Windows Sandbox.
+- Suspender o programa errado pode travar algo que o jogo usa (overlay, driver de áudio, software de periférico). Começar com lista conservadora.
+- Bloqueio do Windows Update sem prazo deixa o PC sem correções; o lembrete precisa ser visível.
+- `bcdedit` errado impede o Windows de iniciar.
+- 44 arquivos alterados sem commit neste repositório: salvar um commit antes de começar.
+
+## Em aberto para o dono
+
+1. ~~Dois níveis ou um botão?~~ Respondido: fluxo de três botões, sem níveis.
+2. ~~Modo de Jogo sozinho ou no clique?~~ Respondido: no clique, uma vez por inicialização.
+O dono mandou iniciar em 22 Nov 2026 sem responder os três abaixo. Ficam como escolhas minhas, fáceis de trocar depois:
+
+3. Aviso de reinício ignorado: **nunca reinicia sozinho**; o aviso volta a cada 10 minutos.
+4. Botões 1 e 2: **voltam após 7 dias**, como o código já faz.
+5. Modo de Jogo: a sessão **continua valendo se o jogo escolhido for reaberto** na mesma inicialização; encerrada a sessão, só reiniciando.

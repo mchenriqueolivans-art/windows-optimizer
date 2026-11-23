@@ -186,13 +186,7 @@
                             <RadioButton x:Name="NavOptimizeMain" Style="{StaticResource NavItem}" Tag="PageOptimize" Checked="Nav_Checked">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE9F3;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Otimizar" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="NavGameMode" Style="{StaticResource NavItem}" Tag="PageGameMode" Checked="Nav_Checked">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Modo de Jogo" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="OptimizationNavLabel" Text="Otimizar" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavAntiCheat" Style="{StaticResource NavItem}" Tag="PageAntiCheat" Checked="Nav_Checked">
@@ -297,12 +291,6 @@
                             </StackPanel>
                             <ToggleButton x:Name="GrpTools" Style="{StaticResource NavGroup}" Content="RESET FERRAMENTAS"/>
                             <StackPanel x:Name="GrpToolsItems" Margin="10,0,0,4" Visibility="{Binding IsChecked, ElementName=GrpTools, Converter={StaticResource BoolVis}}">
-                            <RadioButton x:Name="NavOptimize" Style="{StaticResource NavItem}" Tag="PageOptimize" Checked="Nav_Checked">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE9F3;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Otimização" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </RadioButton>
                             <RadioButton x:Name="NavStartup" Style="{StaticResource NavItem}" Tag="PageStartup" Checked="Nav_Checked">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE823;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
@@ -399,38 +387,27 @@
                                 </StackPanel>
                             </Border>
 
-                            <!-- Desempenho (como o "Total Balance" da referência) -->
+                            <!-- Estado atual: memória e disco ao lado da telemetria -->
                             <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="22,20">
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="RODAR BENCHMARK" Margin="0,14,0,0"
-                                            Padding="20,13" Click="DashBench_Click"/>
-                                    <StackPanel>
-                                        <TextBlock Text="DESEMPENHO · RESET BENCH" Style="{StaticResource Label}" Margin="0,0,0,4"/>
-                                        <Grid>
-                                            <TextBlock x:Name="DashScore" Text="—" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}"/>
-                                            <TextBlock x:Name="DashScoreDelta" Foreground="{DynamicResource Muted}" FontSize="12"
-                                                       HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                        </Grid>
-                                        <TextBlock x:Name="DashScoreSub" Text="multi-core · nenhum teste ainda" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,2,0,0"/>
-                                        <Border Height="1" Background="{DynamicResource Line}" Margin="0,16"/>
-                                        <ItemsControl x:Name="DashScores" ItemTemplate="{StaticResource KeyValueRow}"/>
-                                        <!-- Caixa interna, como o widget de troca da referência -->
-                                        <Border Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="14"
-                                                Padding="14,4" Margin="0,14,0,0">
-                                            <StackPanel>
-                                                <Grid Margin="0,10">
-                                                    <TextBlock Text="CPU" Foreground="{DynamicResource Muted}"/>
-                                                    <TextBlock x:Name="DashCpuName" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="50,0,0,0"/>
+                                <StackPanel>
+                                    <TextBlock Text="MEMÓRIA E DISCO" Style="{StaticResource Label}" Margin="0,0,0,4"/>
+                                    <TextBlock x:Name="DashMemHero" Text="—" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}" FontSize="28"/>
+                                    <TextBlock x:Name="DashMemSub" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,2,0,8"/>
+                                    <Canvas x:Name="DashRings" Width="190" Height="190" HorizontalAlignment="Center" Margin="0,4,0,8"/>
+                                    <ItemsControl x:Name="DashRingLegend">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,3">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Ellipse Width="8" Height="8" Fill="{Binding Swatch}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Muted}" FontSize="12"/>
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontSize="12" HorizontalAlignment="Right"/>
                                                 </Grid>
-                                                <Border Height="1" Background="{DynamicResource Line}"/>
-                                                <Grid Margin="0,10">
-                                                    <TextBlock Text="GPU" Foreground="{DynamicResource Muted}"/>
-                                                    <TextBlock x:Name="DashGpuName" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" Margin="50,0,0,0"/>
-                                                </Grid>
-                                            </StackPanel>
-                                        </Border>
-                                    </StackPanel>
-                                </DockPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
                             </Border>
                         </Grid>
 
@@ -490,159 +467,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Linha 3: anéis de memória, eventos e saúde -->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="16"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="16"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-
-                            <!-- Anéis concêntricos (como o "Annual Profit" da referência) -->
-                            <Border Style="{StaticResource CardBorder}" Padding="22,20">
-                                <StackPanel>
-                                    <TextBlock Text="MEMÓRIA E DISCO" Style="{StaticResource Label}" Margin="0,0,0,4"/>
-                                    <TextBlock x:Name="DashMemHero" Text="—" Style="{StaticResource Hero}" FontFamily="{StaticResource Mono}" FontSize="28"/>
-                                    <TextBlock x:Name="DashMemSub" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,2,0,8"/>
-                                    <Canvas x:Name="DashRings" Width="190" Height="190" HorizontalAlignment="Center" Margin="0,4,0,8"/>
-                                    <ItemsControl x:Name="DashRingLegend">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Grid Margin="0,3">
-                                                    <StackPanel Orientation="Horizontal">
-                                                        <Ellipse Width="8" Height="8" Fill="{Binding Swatch}" Margin="0,0,8,0" VerticalAlignment="Center"/>
-                                                        <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Muted}" FontSize="12"/>
-                                                    </StackPanel>
-                                                    <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontSize="12" HorizontalAlignment="Right"/>
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- Eventos recentes (como "Transactions") -->
-                            <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="22,20">
-                                <StackPanel>
-                                    <TextBlock Text="Eventos recentes" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                                    <TextBlock x:Name="DashEventsEmpty" Text="Nada ainda. Benchmarks, testes e dispositivos conectados aparecem aqui."
-                                               Foreground="{DynamicResource Faint}" TextWrapping="Wrap" FontSize="12"/>
-                                    <ItemsControl x:Name="DashEvents">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,12">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                            <ColumnDefinition Width="*"/>
-                                                            <ColumnDefinition Width="Auto"/>
-                                                        </Grid.ColumnDefinitions>
-                                                        <Border Width="34" Height="34" CornerRadius="17" Background="{DynamicResource Fg}" Margin="0,0,12,0">
-                                                            <TextBlock Text="{Binding Icon}" FontFamily="{StaticResource Icons}" FontSize="14" Foreground="{DynamicResource Ink}"
-                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                        </Border>
-                                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                                            <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
-                                                        </StackPanel>
-                                                        <StackPanel Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="10,0,0,0">
-                                                            <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" FontWeight="SemiBold" HorizontalAlignment="Right"/>
-                                                            <TextBlock Text="{Binding When}" Foreground="{DynamicResource Muted}" FontSize="11" HorizontalAlignment="Right"/>
-                                                        </StackPanel>
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- Saúde do PC (como "Rewards"): lista de verificação + ação -->
-                            <Border Grid.Column="4" Style="{StaticResource CardBorder}" Padding="22,20">
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Content="RESET OTIMIZA" Padding="20,13"
-                                            Margin="0,14,0,0" Click="DashOptimize_Click"/>
-                                    <StackPanel>
-                                        <TextBlock Text="Saúde do PC" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10"/>
-                                        <ItemsControl x:Name="DashHealth">
-                                            <ItemsControl.ItemTemplate>
-                                                <DataTemplate>
-                                                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,11">
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="Auto"/>
-                                                                <ColumnDefinition Width="*"/>
-                                                            </Grid.ColumnDefinitions>
-                                                            <TextBlock x:Name="chk" Text="&#xE739;" FontFamily="{StaticResource Icons}" FontSize="18" Foreground="{DynamicResource Faint}"
-                                                                       Margin="0,0,12,0" VerticalAlignment="Top"/>
-                                                            <StackPanel Grid.Column="1">
-                                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                                <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                                                            </StackPanel>
-                                                        </Grid>
-                                                    </Border>
-                                                    <DataTemplate.Triggers>
-                                                    <DataTrigger Binding="{Binding Ok}" Value="True">
-                                                        <Setter TargetName="chk" Property="Text" Value="&#xE73D;"/>
-                                                        <Setter TargetName="chk" Property="Foreground" Value="{DynamicResource Fg}"/>
-                                                    </DataTrigger>
-                                                </DataTemplate.Triggers>
-                                            </DataTemplate>
-                                            </ItemsControl.ItemTemplate>
-                                        </ItemsControl>
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                        </Grid>
-                    </StackPanel>
-                </ScrollViewer>
-
-                <!-- ===== MODO DE JOGO ===== -->
-                <ScrollViewer x:Name="PageGameMode" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="36,30,36,30">
-                        <Grid Margin="0,0,0,20">
-                            <StackPanel>
-                                <TextBlock Text="NEX PERFORMANCE" Style="{StaticResource Label}"/>
-                                <TextBlock Text="Modo de Jogo" Style="{StaticResource H1}" Margin="0,5,0,0"/>
-                                <TextBlock Text="Uma sessão temporária para preparar o Windows antes de abrir o jogo e restaurar tudo ao terminar." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <Border HorizontalAlignment="Right" VerticalAlignment="Top" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="18" Padding="14,8">
-                                <TextBlock Text="BLOQUEADO · OTIMIZAÇÃO PENDENTE" Foreground="{DynamicResource Muted}" FontSize="11" FontWeight="SemiBold"/>
-                            </Border>
-                        </Grid>
-
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="2*"/>
-                                <ColumnDefinition Width="18"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Style="{StaticResource CardBorder}">
-                                <StackPanel>
-                                    <TextBlock Text="O QUE ESTA SESSÃO FARÁ" Style="{StaticResource Label}"/>
-                                    <TextBlock Text="Preparação reversível, não uma otimização permanente" FontSize="22" FontWeight="SemiBold" Margin="0,8,0,18"/>
-                                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,0,0,14" Margin="0,0,0,14">
-                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="32" Height="32" CornerRadius="10" Background="{DynamicResource Soft}" VerticalAlignment="Top"><TextBlock Text="1" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/></Border><StackPanel Grid.Column="1"><TextBlock Text="Fechar somente os programas autorizados" FontWeight="SemiBold"/><TextBlock Text="Nada será encerrado sem aparecer na revisão da sessão." Foreground="{DynamicResource Muted}" Margin="0,4,0,0"/></StackPanel></Grid>
-                                    </Border>
-                                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,0,0,1" Padding="0,0,0,14" Margin="0,0,0,14">
-                                        <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="32" Height="32" CornerRadius="10" Background="{DynamicResource Soft}" VerticalAlignment="Top"><TextBlock Text="2" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/></Border><StackPanel Grid.Column="1"><TextBlock Text="Aplicar perfil temporário de energia e prioridade" FontWeight="SemiBold"/><TextBlock Text="O estado anterior será guardado para restauração automática." Foreground="{DynamicResource Muted}" Margin="0,4,0,0"/></StackPanel></Grid>
-                                    </Border>
-                                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Border Width="32" Height="32" CornerRadius="10" Background="{DynamicResource Soft}" VerticalAlignment="Top"><TextBlock Text="3" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/></Border><StackPanel Grid.Column="1"><TextBlock Text="Acompanhar o jogo e restaurar ao fechar" FontWeight="SemiBold"/><TextBlock Text="Uma interrupção não deve deixar o PC preso no perfil de jogo." Foreground="{DynamicResource Muted}" Margin="0,4,0,0"/></StackPanel></Grid>
-                                </StackPanel>
-                            </Border>
-                            <Border Grid.Column="2" Style="{StaticResource CardBorder}">
-                                <StackPanel>
-                                    <TextBlock Text="ACESSO" Style="{StaticResource Label}"/>
-                                    <TextBlock Text="Primeira otimização necessária" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,10,0,8"/>
-                                    <TextBlock Text="O botão será liberado por sete dias somente depois que o fluxo de otimização terminar e verificar as alterações." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" LineHeight="20"/>
-                                    <Border Background="{DynamicResource Soft}" CornerRadius="10" Padding="12" Margin="0,18,0,14"><TextBlock Text="Validade: ainda não iniciada" FontSize="12" FontWeight="SemiBold"/></Border>
-                                    <Button Style="{StaticResource PrimaryButton}" Content="IR PARA OTIMIZAR" Padding="18,11" Click="DashOptimize_Click"/>
-                                    <TextBlock Text="Integração funcional em andamento" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,12,0,0"/>
-                                </StackPanel>
-                            </Border>
-                        </Grid>
                     </StackPanel>
                 </ScrollViewer>
 
@@ -2165,10 +1989,83 @@
                 <ScrollViewer x:Name="PageOptimize" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="36,30,36,30">
                         <StackPanel Margin="0,0,0,20">
-                            <TextBlock Text="RESET OTIMIZA" Style="{StaticResource H1}"/>
-                            <TextBlock Text="Libera memória, fecha o que atrapalha e ajusta o Windows para jogos" Style="{StaticResource Sub}"/>
+                            <TextBlock x:Name="OptimizePageTitle" Text="RESET OTIMIZA" Style="{StaticResource H1}"/>
+                            <TextBlock x:Name="OptimizePageSubtitle" Text="Conclua as duas etapas para liberar o Modo de Jogo por sete dias" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         </StackPanel>
 
+                        <Border x:Name="OptimizationTestModeBanner" Style="{StaticResource CardBorder}" Margin="0,0,0,14" Padding="20,16">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Margin="0,0,20,0">
+                                    <TextBlock Text="PRÉVIA SEGURA" Style="{StaticResource Label}"/>
+                                    <TextBlock x:Name="OptimizationTestModeStatus" Text="Veja o fluxo completo sem reiniciar e sem alterar o Windows." FontSize="16" FontWeight="SemiBold" Margin="0,5,0,2" TextWrapping="Wrap"/>
+                                    <TextBlock Text="No teste, nada é salvo, nenhum programa é fechado e nenhum ajuste é aplicado." Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap"/>
+                                </StackPanel>
+                                <Button x:Name="BtnOptimizationTestMode" Grid.Column="1" Style="{StaticResource OutlineButton}" Content="ATIVAR MODO TESTE"
+                                        Padding="18,10" VerticalAlignment="Center" Click="OptimizationTestMode_Click"/>
+                            </Grid>
+                        </Border>
+
+                        <Border x:Name="OptimizationSetupPanel" Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="PREPARAR E OTIMIZAR" Style="{StaticResource Label}"/>
+                                <TextBlock x:Name="WorkflowSequenceTitle" Text="Preparação → reinicialização → ajustes verificados" FontSize="22" Margin="0,8,0,12"/>
+                                <TextBlock x:Name="WorkflowDescription" Text="O perfil verifica o ambiente, ativa o Modo de Jogo do Windows, desativa a captura do Game DVR e aplica os ajustes NEX de transparências e sombras. Os valores originais ficam salvos para restauração." TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,0,0,16"/>
+                                <Border x:Name="WorkflowAnimationPanel" Visibility="Collapsed" Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="16" Padding="20" Margin="0,0,0,16">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="150"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid Width="118" Height="118" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                            <Ellipse Stroke="{DynamicResource Line}" StrokeThickness="8"/>
+                                            <Ellipse Stroke="{DynamicResource Faint}" StrokeThickness="2" Margin="12"/>
+                                            <Ellipse Stroke="{DynamicResource Fg}" StrokeThickness="4" StrokeDashArray="1,4" Margin="4" RenderTransformOrigin="0.5,0.5">
+                                                <Ellipse.RenderTransform>
+                                                    <RotateTransform x:Name="WorkflowOrbitRotation" Angle="0"/>
+                                                </Ellipse.RenderTransform>
+                                            </Ellipse>
+                                            <Border Width="62" Height="62" CornerRadius="31" Background="{DynamicResource Soft}" BorderBrush="{DynamicResource Fg}" BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <TextBlock Text="✦" FontSize="27" Foreground="{DynamicResource Fg}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                        </Grid>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock x:Name="WorkflowAnimationEyebrow" Text="NEX ENGINE · PREPARAÇÃO" Style="{StaticResource Label}"/>
+                                            <TextBlock x:Name="WorkflowAnimationTitle" Text="Analisando o sistema" FontSize="22" FontWeight="SemiBold" Margin="0,6,0,2"/>
+                                            <TextBlock x:Name="WorkflowAnimationDetail" Text="Iniciando diagnóstico seguro…" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
+                                            <Border Height="5" Background="{DynamicResource Line}" CornerRadius="3" Margin="0,14,0,13">
+                                                <Border Background="{DynamicResource Fg}" CornerRadius="3" RenderTransformOrigin="0,0.5">
+                                                    <Border.RenderTransform>
+                                                        <ScaleTransform x:Name="WorkflowProgressScale" ScaleX="0"/>
+                                                    </Border.RenderTransform>
+                                                </Border>
+                                            </Border>
+                                            <WrapPanel>
+                                                <TextBlock x:Name="WorkflowStage1" Text="01  Sistema" Foreground="{DynamicResource Faint}" FontSize="11" FontWeight="SemiBold" Margin="0,0,24,4"/>
+                                                <TextBlock x:Name="WorkflowStage2" Text="02  Rede" Foreground="{DynamicResource Faint}" FontSize="11" FontWeight="SemiBold" Margin="0,0,24,4"/>
+                                                <TextBlock x:Name="WorkflowStage3" Text="03  Jogos" Foreground="{DynamicResource Faint}" FontSize="11" FontWeight="SemiBold" Margin="0,0,24,4"/>
+                                                <TextBlock x:Name="WorkflowStage4" Text="04  Segurança" Foreground="{DynamicResource Faint}" FontSize="11" FontWeight="SemiBold" Margin="0,0,0,4"/>
+                                            </WrapPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                                <WrapPanel>
+                                    <Button x:Name="BtnWorkflowPrepare" Content="1 · PREPARAR PC" Style="{StaticResource PrimaryButton}" Click="WorkflowPrepare_Click" Margin="0,0,12,8"/>
+                                    <Button x:Name="BtnWorkflowFinish" Content="2 · APLICAR E VERIFICAR" Style="{StaticResource OutlineButton}" Click="WorkflowFinish_Click" IsEnabled="False" Margin="0,0,0,8"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="WorkflowStatus" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,8,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        <StackPanel x:Name="GameModePanel" Visibility="Collapsed">
+                        <Grid Margin="0,0,0,14">
+                            <Button Style="{StaticResource OutlineButton}" Content="←  VOLTAR À VISÃO GERAL" Padding="16,9" HorizontalAlignment="Left" Click="BackFromGameMode_Click"/>
+                            <Border HorizontalAlignment="Right" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="16" Padding="14,8">
+                                <TextBlock x:Name="GameModeStateBadge" Text="OTIMIZAÇÃO VÁLIDA" FontSize="10.5" FontWeight="SemiBold"/>
+                            </Border>
+                        </Grid>
                         <!-- Botão principal -->
                         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14" Padding="24,20">
                             <Grid>
@@ -2188,13 +2085,13 @@
                                             </Border.RenderTransform>
                                         </Border>
                                     </Grid>
-                                    <TextBlock Foreground="{DynamicResource Muted}" TextWrapping="Wrap">
+                                    <TextBlock x:Name="GamePrepareDescription" Foreground="{DynamicResource Muted}" TextWrapping="Wrap">
                                         Um clique: limpa a memória em espera e fecha os programas marcados na lista abaixo.
                                         Use antes de abrir um jogo.
                                     </TextBlock>
                                     <TextBlock x:Name="OptResult" TextWrapping="Wrap" Margin="0,10,0,0"/>
                                 </StackPanel>
-                                <Button x:Name="BtnOptimize" Grid.Column="1" Style="{StaticResource PrimaryButton}" Content="RESET OTIMIZA"
+                                <Button x:Name="BtnOptimize" Grid.Column="1" Style="{StaticResource PrimaryButton}" Content="PREPARAR PARA JOGAR"
                                         FontSize="16" Padding="34,16" VerticalAlignment="Center" Click="BtnOptimize_Click"/>
                             </Grid>
                         </Border>
@@ -2248,10 +2145,10 @@
                                 <StackPanel>
                                     <Grid Margin="0,0,0,6">
                                         <TextBlock Text="AJUSTES DO WINDOWS PARA JOGOS" Style="{StaticResource Label}"/>
-                                        <Button Style="{StaticResource OutlineButton}" Content="RESTAURAR ORIGINAIS" Padding="10,4" FontSize="11"
+                                        <Button x:Name="BtnRestoreTweaks" Style="{StaticResource OutlineButton}" Content="RESTAURAR ORIGINAIS" Padding="10,4" FontSize="11"
                                                 HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnRestoreTweaks_Click"/>
                                     </Grid>
-                                    <TextBlock Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10">
+                                    <TextBlock x:Name="GameTweaksDescription" Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,10">
                                         O interruptor mostra o estado atual e aplica na hora. O valor original é guardado na primeira
                                         alteração. Não mexemos em segurança (Defender, Integridade de Memória, UAC, Windows Update).
                                     </TextBlock>
@@ -2284,6 +2181,74 @@
                                 </StackPanel>
                             </Border>
                         </Grid>
+                        <Border x:Name="DnsPanel" Style="{StaticResource CardBorder}" Margin="0,14,0,0" Padding="18,16">
+                            <StackPanel>
+                                <TextBlock Text="DNS IPv4 · OPCIONAL" Style="{StaticResource Label}"/>
+                                <TextBlock Text="Troca o DNS dos adaptadores ativos com gateway IPv4. Também oferece uma limpeza transitória do cache DNS; nenhuma das ações garante redução de ping."
+                                           Foreground="{DynamicResource Muted}" FontSize="11" TextWrapping="Wrap" Margin="0,5,0,12"/>
+                                <WrapPanel>
+                                    <ComboBox x:Name="DnsProviderPicker" Width="190" MinHeight="34" SelectedValuePath="Tag" SelectedIndex="0" Margin="0,0,10,8">
+                                        <ComboBoxItem Content="Cloudflare" Tag="cloudflare"/>
+                                        <ComboBoxItem Content="Google" Tag="google"/>
+                                        <ComboBoxItem Content="OpenDNS" Tag="opendns"/>
+                                        <ComboBoxItem Content="Quad9" Tag="quad9"/>
+                                        <ComboBoxItem Content="AdGuard DNS" Tag="adguard"/>
+                                    </ComboBox>
+                                    <Button x:Name="BtnApplyDns" Style="{StaticResource OutlineButton}" Content="APLICAR DNS" Padding="14,8" Margin="0,0,10,8" Click="ApplyDns_Click"/>
+                                    <Button x:Name="BtnRestoreDns" Style="{StaticResource OutlineButton}" Content="RESTAURAR DNS ANTERIOR" Padding="14,8" Margin="0,0,0,8" Click="RestoreDns_Click"/>
+                                    <Button x:Name="BtnFlushDnsCache" Style="{StaticResource OutlineButton}" Content="LIMPAR CACHE DNS" Padding="14,8" Margin="0,0,0,8" Click="FlushDnsCache_Click"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="DnsStatus" Text="Nenhuma alteração DNS foi feita." Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                <TextBlock x:Name="DnsCacheStatus" Text="Cache DNS não foi limpo." Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        </StackPanel>
+                        <Border x:Name="CleanPanel" Style="{StaticResource CardBorder}" Margin="0,14,0,0">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,6">
+                                    <StackPanel Margin="0,0,130,0">
+                                        <TextBlock Text="LIMPEZA REVERSÍVEL" Style="{StaticResource Label}"/>
+                                        <TextBlock Text="TEMP do usuário e caches gráficos · arquivos com mais de 10 minutos" Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                    <Button x:Name="BtnCleanScan" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" Padding="14,7"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top" Click="CleanScan_Click"/>
+                                </Grid>
+                                <TextBlock x:Name="CleanStatus" Text="Nada foi verificado ainda." Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                                <ItemsControl x:Name="CleanCandidates">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,9">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <CheckBox IsChecked="{Binding Selected, Mode=TwoWay}" VerticalAlignment="Top" Margin="0,2,12,0"/>
+                                                    <StackPanel Grid.Column="1">
+                                                        <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Candidate.Path}"/>
+                                                        <TextBlock Text="{Binding Location}" Foreground="{DynamicResource Faint}" FontSize="11" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" HorizontalAlignment="Right">
+                                                        <TextBlock Text="{Binding Size}" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
+                                                        <TextBlock Text="{Binding Modified}" Foreground="{DynamicResource Faint}" FontSize="10" HorizontalAlignment="Right" Margin="0,2,0,0"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <WrapPanel Margin="0,10,0,0">
+                                    <Button x:Name="BtnCleanQuarantine" Style="{StaticResource OutlineButton}" Content="MOVER SELECIONADOS À QUARENTENA"
+                                            Padding="14,8" Margin="0,0,10,8" Click="CleanQuarantine_Click"/>
+                                    <ComboBox x:Name="CleanSnapshotPicker" Width="310" MinHeight="34" DisplayMemberPath="Label"
+                                              SelectionChanged="CleanSnapshotPicker_SelectionChanged" Margin="0,0,10,8"/>
+                                    <Button x:Name="BtnCleanRestore" Style="{StaticResource OutlineButton}" Content="RESTAURAR SNAPSHOT"
+                                            Padding="14,8" Margin="0,0,0,8" Click="CleanRestore_Click"/>
+                                </WrapPanel>
+                                <TextBlock Text="A quarentena não apaga arquivos. A restauração exige confirmação e nunca sobrescreve um caminho ocupado. No Modo Teste, mover e restaurar ficam bloqueados." Foreground="{DynamicResource Faint}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
 

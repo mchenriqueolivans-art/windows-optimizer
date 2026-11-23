@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 using Microsoft.Win32;
 
 namespace ResetExplode;
@@ -20,6 +21,9 @@ public sealed class Tweak : INotifyPropertyChanged
     internal Func<bool?> Read { get; init; } = () => null;
     internal Action<bool, AppSettings> Write { get; init; } = (_, _) => { };
     internal Action<AppSettings> Restore { get; init; } = _ => { };
+    internal Func<AppSettings, bool> VerifyRestore { get; init; } = _ => false;
+    internal Func<string> CaptureState { get; init; } = () => "{}";
+    internal Action<string> RestoreState { get; init; } = _ => { };
 
     private bool _isOn;
     public bool IsOn { get => _isOn; set { _isOn = value; Changed(nameof(IsOn)); } }
@@ -39,6 +43,69 @@ public static class WindowsTweaks
 
     public static List<Tweak> All() => new()
     {
+        // Ported from NEXT-Optimizer/src-tauri/src/performance.rs controlled actions.
+        RegTweak("nex-transparency", "NEX · Desativar transparências",
+            "Desativa os efeitos de transparência do Windows.",
+            "Reduz o custo visual; o resultado depende do computador.",
+            Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", on: 0, off: 1, absentMeansOn: false),
+        new Tweak
+        {
+            Id = "nex-animations", Title = "NEX · Reduzir animações do Windows",
+            Description = "Desativa animações de janela, barra de tarefas e seleção suave do Explorer.",
+            Effect = "Deixa a interface mais direta e reduz trabalho visual em computadores modestos.",
+            Read = () => ReadString(Registry.CurrentUser, @"Control Panel\Desktop\WindowMetrics", "MinAnimate") == "0" &&
+                         (ReadDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAnimations") ?? 1) == 0 &&
+                         (ReadDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ListviewAlphaSelect") ?? 1) == 0,
+            Write = (on, s) =>
+            {
+                if (on)
+                {
+                    SetString(s, "nex-animations.min", Registry.CurrentUser, @"Control Panel\Desktop\WindowMetrics", "MinAnimate", "0");
+                    SetDword(s, "nex-animations.taskbar", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAnimations", 0);
+                    SetDword(s, "nex-animations.selection", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ListviewAlphaSelect", 0);
+                }
+                else
+                {
+                    RestoreString(s, "nex-animations.min", Registry.CurrentUser, @"Control Panel\Desktop\WindowMetrics", "MinAnimate");
+                    RestoreDword(s, "nex-animations.taskbar", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAnimations");
+                    RestoreDword(s, "nex-animations.selection", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ListviewAlphaSelect");
+                }
+            },
+            Restore = s =>
+            {
+                RestoreString(s, "nex-animations.min", Registry.CurrentUser, @"Control Panel\Desktop\WindowMetrics", "MinAnimate");
+                RestoreDword(s, "nex-animations.taskbar", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAnimations");
+                RestoreDword(s, "nex-animations.selection", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ListviewAlphaSelect");
+            },
+            VerifyRestore = s => VerifyString(s, "nex-animations.min", Registry.CurrentUser, @"Control Panel\Desktop\WindowMetrics", "MinAnimate") &&
+                                 VerifyDword(s, "nex-animations.taskbar", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAnimations") &&
+                                 VerifyDword(s, "nex-animations.selection", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ListviewAlphaSelect"),
+            CaptureState = () => CaptureValues(
+                (Registry.CurrentUser, @"Control Panel\Desktop\WindowMetrics", "MinAnimate"),
+                (Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAnimations"),
+                (Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ListviewAlphaSelect")),
+            RestoreState = RestoreValues,
+        },
+        RegTweak("nex-shadows", "NEX · Reduzir sombras do Explorer",
+            "Desativa as sombras de lista do Explorer.",
+            "A aparência pode atualizar após sair e entrar na conta.",
+            Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ListviewShadow", on: 0, off: 1, absentMeansOn: false),
+        new Tweak
+        {
+            Id = "nex-startup-delay", Title = "NEX · Remover atraso de inicialização",
+            Description = "Remove o atraso artificial aplicado pelo Windows aos programas após o logon.",
+            Effect = "Os aplicativos de inicialização começam mais cedo; não reduz o tempo da BIOS nem do boot do Windows.",
+            Read = () => ReadDword(Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec") == 0,
+            Write = (on, s) =>
+            {
+                if (on) SetDword(s, "nex-startup-delay", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", 0);
+                else RestoreDword(s, "nex-startup-delay", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec");
+            },
+            Restore = s => RestoreDword(s, "nex-startup-delay", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec"),
+            VerifyRestore = s => VerifyDword(s, "nex-startup-delay", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec"),
+            CaptureState = () => CaptureValues((Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec")),
+            RestoreState = RestoreValues,
+        },
         new Tweak
         {
             Id = "power", Title = "Plano de energia: Alto desempenho",
@@ -60,11 +127,32 @@ public static class WindowsTweaks
                 else PowerCfg("/setactive 381b4222-f694-41f0-9685-ff5bb260df2e"); // Equilibrado
             },
             Restore = s => { if (s.TweakBackup.GetValueOrDefault("power") is string prev) PowerCfg($"/setactive {prev}"); },
+            VerifyRestore = s => VerifyPowerScheme(s),
         },
-        RegTweak("gamemode", "Modo de Jogo",
-            "Dá prioridade ao jogo e evita que o Windows Update instale ou reinicie durante a partida.",
-            "Recomendado ligado (é o padrão do Windows 11).",
-            Registry.CurrentUser, @"Software\Microsoft\GameBar", "AutoGameModeEnabled", on: 1, off: 0, absentMeansOn: true),
+        new Tweak
+        {
+            Id = "gamemode", Title = "Modo de Jogo",
+            Description = "Ativa as duas chaves nativas usadas pelo Windows para reconhecer o Modo de Jogo.",
+            Effect = "Prioriza a experiência de jogo e reduz interferências do Windows durante a partida.",
+            Read = () => (ReadDword(Registry.CurrentUser, @"Software\Microsoft\GameBar", "AutoGameModeEnabled") ?? 1) == 1 &&
+                         (ReadDword(Registry.CurrentUser, @"Software\Microsoft\GameBar", "AllowAutoGameMode") ?? 1) == 1,
+            Write = (on, s) =>
+            {
+                SetDword(s, "gamemode.auto", Registry.CurrentUser, @"Software\Microsoft\GameBar", "AutoGameModeEnabled", on ? 1 : 0);
+                SetDword(s, "gamemode.allow", Registry.CurrentUser, @"Software\Microsoft\GameBar", "AllowAutoGameMode", on ? 1 : 0);
+            },
+            Restore = s =>
+            {
+                RestoreDword(s, "gamemode.auto", Registry.CurrentUser, @"Software\Microsoft\GameBar", "AutoGameModeEnabled");
+                RestoreDword(s, "gamemode.allow", Registry.CurrentUser, @"Software\Microsoft\GameBar", "AllowAutoGameMode");
+            },
+            VerifyRestore = s => VerifyDword(s, "gamemode.auto", Registry.CurrentUser, @"Software\Microsoft\GameBar", "AutoGameModeEnabled") &&
+                                 VerifyDword(s, "gamemode.allow", Registry.CurrentUser, @"Software\Microsoft\GameBar", "AllowAutoGameMode"),
+            CaptureState = () => CaptureValues(
+                (Registry.CurrentUser, @"Software\Microsoft\GameBar", "AutoGameModeEnabled"),
+                (Registry.CurrentUser, @"Software\Microsoft\GameBar", "AllowAutoGameMode")),
+            RestoreState = RestoreValues,
+        },
         new Tweak
         {
             Id = "gamedvr", Title = "Desativar gravação em segundo plano (Game DVR)",
@@ -82,6 +170,12 @@ public static class WindowsTweaks
                 RestoreDword(s, "gamedvr.a", Registry.CurrentUser, @"System\GameConfigStore", "GameDVR_Enabled");
                 RestoreDword(s, "gamedvr.b", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled");
             },
+            VerifyRestore = s => VerifyDword(s, "gamedvr.a", Registry.CurrentUser, @"System\GameConfigStore", "GameDVR_Enabled") &&
+                                 VerifyDword(s, "gamedvr.b", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled"),
+            CaptureState = () => CaptureValues(
+                (Registry.CurrentUser, @"System\GameConfigStore", "GameDVR_Enabled"),
+                (Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled")),
+            RestoreState = RestoreValues,
         },
         RegTweak("hags", "Agendamento de GPU acelerado por hardware",
             "A própria placa de vídeo gerencia sua fila de trabalho, em vez da CPU.",
@@ -110,6 +204,7 @@ public static class WindowsTweaks
                 if (prev == "<ausente>") k.DeleteValue("DirectXUserGlobalSettings", false);
                 else k.SetValue("DirectXUserGlobalSettings", prev);
             },
+            VerifyRestore = s => VerifyWindowed(s),
         },
         new Tweak
         {
@@ -120,26 +215,35 @@ public static class WindowsTweaks
             Write = (on, s) =>
             {
                 foreach (var n in new[] { "MouseSpeed", "MouseThreshold1", "MouseThreshold2" })
-                    if (!s.TweakBackup.ContainsKey($"mouse.{n}")) s.TweakBackup[$"mouse.{n}"] = ReadString(Registry.CurrentUser, @"Control Panel\Mouse", n);
+                    if (!s.TweakBackup.ContainsKey($"mouse.{n}"))
+                        s.TweakBackup[$"mouse.{n}"] = ReadString(Registry.CurrentUser, @"Control Panel\Mouse", n) ?? "<ausente>";
                 var v = on ? new[] { "0", "0", "0" } : new[] { "1", "6", "10" }; // padrão do Windows
                 ApplyMouse(v);
             },
             Restore = s =>
             {
                 if (!s.TweakBackup.ContainsKey("mouse.MouseSpeed")) return;
-                ApplyMouse(new[] { "MouseSpeed", "MouseThreshold1", "MouseThreshold2" }
-                    .Select(n => s.TweakBackup.GetValueOrDefault($"mouse.{n}") ?? "0").ToArray());
+                RestoreMouse(s);
             },
+            VerifyRestore = s => VerifyMouse(s),
         },
     };
 
     /// <summary>Desfaz tudo que foi alterado pelo app (valores guardados antes da primeira alteração).</summary>
     public static void RestoreAll(IEnumerable<Tweak> tweaks, AppSettings s)
     {
+        var failures = new List<string>();
         foreach (var t in tweaks)
-            try { t.Restore(s); } catch { }
-        s.TweakBackup.Clear();
+            try
+            {
+                t.Restore(s);
+                if (!t.VerifyRestore(s)) failures.Add(t.Title + ": o estado original não foi confirmado; backup mantido.");
+            }
+            catch (Exception ex) { failures.Add(t.Title + ": " + ex.Message); }
+        // Keep recovery data if any restoration failed; retry remains possible.
+        if (failures.Count == 0) s.TweakBackup.Clear();
         s.Save();
+        if (failures.Count > 0) throw new InvalidOperationException(string.Join("\n", failures));
     }
 
     // ------------------------------------------------------------------ registro
@@ -151,7 +255,46 @@ public static class WindowsTweaks
         Read = () => (ReadDword(hive, path, name) is int v) ? v == on : absentMeansOn,
         Write = (enable, s) => SetDword(s, id, hive, path, name, enable ? on : off),
         Restore = s => RestoreDword(s, id, hive, path, name),
+        VerifyRestore = s => VerifyDword(s, id, hive, path, name),
+        CaptureState = () => CaptureValues((hive, path, name)),
+        RestoreState = RestoreValues,
     };
+
+    private sealed record CapturedRegistryValue(string Hive, string Path, string Name, bool Exists, RegistryValueKind Kind, string? Value);
+
+    private static string CaptureValues(params (RegistryKey Hive, string Path, string Name)[] values) =>
+        JsonSerializer.Serialize(values.Select(value =>
+        {
+            using var key = value.Hive.OpenSubKey(value.Path);
+            if (key is null || !key.GetValueNames().Contains(value.Name, StringComparer.OrdinalIgnoreCase))
+                return new CapturedRegistryValue(value.Hive.Name, value.Path, value.Name, false, RegistryValueKind.String, null);
+            var kind = key.GetValueKind(value.Name);
+            var data = key.GetValue(value.Name, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+            return new CapturedRegistryValue(value.Hive.Name, value.Path, value.Name, true, kind, data?.ToString());
+        }).ToArray());
+
+    private static void RestoreValues(string serialized)
+    {
+        var values = JsonSerializer.Deserialize<CapturedRegistryValue[]>(serialized)
+            ?? throw new InvalidOperationException("Snapshot do Registro inválido.");
+        foreach (var value in values)
+        {
+            var hive = value.Hive.Equals(Registry.LocalMachine.Name, StringComparison.OrdinalIgnoreCase)
+                ? Registry.LocalMachine
+                : value.Hive.Equals(Registry.CurrentUser.Name, StringComparison.OrdinalIgnoreCase)
+                    ? Registry.CurrentUser
+                    : throw new InvalidOperationException("Hive não reconhecido no snapshot do Registro.");
+            using var key = hive.CreateSubKey(value.Path);
+            if (!value.Exists) key.DeleteValue(value.Name, false);
+            else if (value.Kind == RegistryValueKind.DWord && int.TryParse(value.Value, out int dword))
+                key.SetValue(value.Name, dword, RegistryValueKind.DWord);
+            else if (value.Kind == RegistryValueKind.QWord && long.TryParse(value.Value, out long qword))
+                key.SetValue(value.Name, qword, RegistryValueKind.QWord);
+            else if (value.Kind is RegistryValueKind.String or RegistryValueKind.ExpandString)
+                key.SetValue(value.Name, value.Value ?? "", value.Kind);
+            else throw new InvalidOperationException($"Tipo de Registro não suportado para restauração: {value.Kind}.");
+        }
+    }
 
     private static int? ReadDword(RegistryKey hive, string path, string name)
     {
@@ -169,6 +312,7 @@ public static class WindowsTweaks
     {
         if (!s.TweakBackup.ContainsKey(backupKey))
             s.TweakBackup[backupKey] = ReadDword(hive, path, name)?.ToString() ?? "<ausente>";
+        s.Save(); // Persist recovery evidence before changing Windows.
         using var k = hive.CreateSubKey(path);
         k.SetValue(name, value, RegistryValueKind.DWord);
     }
@@ -179,6 +323,78 @@ public static class WindowsTweaks
         using var k = hive.CreateSubKey(path);
         if (prev == "<ausente>") k.DeleteValue(name, false);
         else k.SetValue(name, int.Parse(prev), RegistryValueKind.DWord);
+    }
+
+    private static bool VerifyDword(AppSettings s, string backupKey, RegistryKey hive, string path, string name) =>
+        !s.TweakBackup.ContainsKey(backupKey) ||
+        s.TweakBackup[backupKey] is string expected &&
+        (ReadDword(hive, path, name)?.ToString() ?? "<ausente>").Equals(expected, StringComparison.Ordinal);
+
+    private static void SetString(AppSettings s, string backupKey, RegistryKey hive, string path, string name, string value)
+    {
+        if (!s.TweakBackup.ContainsKey(backupKey))
+            s.TweakBackup[backupKey] = ReadString(hive, path, name) ?? "<ausente>";
+        s.Save();
+        using var k = hive.CreateSubKey(path);
+        k.SetValue(name, value, RegistryValueKind.String);
+    }
+
+    private static void RestoreString(AppSettings s, string backupKey, RegistryKey hive, string path, string name)
+    {
+        if (s.TweakBackup.GetValueOrDefault(backupKey) is not string previous) return;
+        using var k = hive.CreateSubKey(path);
+        if (previous == "<ausente>") k.DeleteValue(name, false);
+        else k.SetValue(name, previous, RegistryValueKind.String);
+    }
+
+    private static bool VerifyString(AppSettings s, string backupKey, RegistryKey hive, string path, string name) =>
+        !s.TweakBackup.ContainsKey(backupKey) ||
+        s.TweakBackup[backupKey] is string expected &&
+        (ReadString(hive, path, name) ?? "<ausente>").Equals(expected, StringComparison.Ordinal);
+
+    private static bool VerifyPowerScheme(AppSettings s)
+    {
+        if (!s.TweakBackup.ContainsKey("power")) return true;
+        return s.TweakBackup["power"] is string expected && expected != "<ausente>" &&
+               ActiveScheme()?.Equals(expected, StringComparison.OrdinalIgnoreCase) == true;
+    }
+
+    private static bool VerifyWindowed(AppSettings s)
+    {
+        if (!s.TweakBackup.ContainsKey("windowed")) return true;
+        var expected = s.TweakBackup["windowed"];
+        var actual = Registry.CurrentUser.OpenSubKey(DxPath)?.GetValue("DirectXUserGlobalSettings") as string;
+        return expected == "<ausente>" ? actual is null : expected is not null && actual == expected;
+    }
+
+    private static bool VerifyMouse(AppSettings s)
+    {
+        var names = new[] { "MouseSpeed", "MouseThreshold1", "MouseThreshold2" };
+        if (!names.Any(name => s.TweakBackup.ContainsKey($"mouse.{name}"))) return true;
+        using var key = Registry.CurrentUser.OpenSubKey(@"Control Panel\Mouse");
+        return names.All(name =>
+        {
+            if (!s.TweakBackup.TryGetValue($"mouse.{name}", out var expected)) return false;
+            var actual = key?.GetValue(name)?.ToString();
+            return expected is null or "<ausente>" ? actual is null : expected == actual;
+        });
+    }
+
+    private static void RestoreMouse(AppSettings s)
+    {
+        var names = new[] { "MouseSpeed", "MouseThreshold1", "MouseThreshold2" };
+        var restored = names.Select(name => s.TweakBackup.GetValueOrDefault($"mouse.{name}")).ToArray();
+        using (var key = Registry.CurrentUser.CreateSubKey(@"Control Panel\Mouse"))
+        {
+            for (var index = 0; index < names.Length; index++)
+            {
+                if (restored[index] is null or "<ausente>") key.DeleteValue(names[index], false);
+                else key.SetValue(names[index], restored[index]!);
+            }
+        }
+        // Windows' normal defaults when a pointer value is absent.
+        SystemParametersInfo(0x0004, 0, restored.Select((value, index) =>
+            int.Parse(value is null or "<ausente>" ? new[] { "1", "6", "10" }[index] : value)).ToArray(), 0x01 | 0x02);
     }
 
     private const string DxPath = @"Software\Microsoft\DirectX\UserGpuPreferences";

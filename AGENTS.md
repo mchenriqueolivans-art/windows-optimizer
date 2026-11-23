@@ -26,8 +26,7 @@ Construir um aplicativo Windows confiavel para diagnostico, otimizacao reversive
 ## Arquitetura de produto
 
 - `Visao geral`: hardware e indicadores reais, recomendacoes explicaveis e acesso ao proximo passo.
-- `Otimizar`: diagnostico, preparacao segura, registro das alteracoes e restauracao.
-- `Modo de jogo`: sessao temporaria, disponivel quando a otimizacao obrigatoria estiver valida por sete dias.
+- `Otimizar`: unica entrada do fluxo. Antes da conclusao mostra diagnostico e preparacao segura; depois de uma conclusao verificada muda o rotulo para `Modo de Jogo` e exibe a sessao temporaria na mesma pagina.
 - `Anti-Cheat`: somente leitura e diagnostico de TPM, Secure Boot, integridade e servicos reconhecidos.
 - `Defender`: modulo reservado para a funcao exclusiva que sera definida pelo usuario.
 - `Diagnosticos`: benchmark, stress e estabilidade ficam avancados, nunca misturados ao botao principal.
