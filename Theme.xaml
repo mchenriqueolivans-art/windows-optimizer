@@ -19,7 +19,7 @@
     <SolidColorBrush x:Key="Bg" Color="#000000"/>
     <SolidColorBrush x:Key="Fg" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="Muted" Color="#B8B1CF"/>
-    <SolidColorBrush x:Key="Faint" Color="#8A84A0"/>
+    <SolidColorBrush x:Key="Faint" Color="#948EAA"/> <!-- 4,8:1 no vidro elevado, 5,8:1 no cartão -->
     <SolidColorBrush x:Key="Ink" Color="#12062B"/>
     <SolidColorBrush x:Key="Line" Color="#1AFFFFFF"/>
     <SolidColorBrush x:Key="LineStrong" Color="#4DA78BFA"/>
@@ -251,6 +251,23 @@
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="12"/>
         <Setter Property="Padding" Value="16,14"/>
+    </Style>
+    <!-- Ícone em ladrilho de vidro roxo (resumo do PC, Anti-Cheat): mesmo tamanho e traço em todo o app -->
+    <Style x:Key="IconTile" TargetType="Border">
+        <Setter Property="Width" Value="40"/>
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Background" Value="{StaticResource VioletWash}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource LineStrong}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="TileIcon" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="Foreground" Value="{StaticResource VioletSoft}"/>
+        <Setter Property="HorizontalAlignment" Value="Center"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <!-- Selo de estado -->
     <Style x:Key="Pill" TargetType="Border">

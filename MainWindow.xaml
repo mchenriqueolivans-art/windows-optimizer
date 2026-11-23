@@ -341,10 +341,7 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Border Width="40" Height="40" CornerRadius="12" Background="{StaticResource VioletWash}" BorderBrush="{StaticResource LineStrong}" BorderThickness="1">
-                                    <TextBlock Text="&#xE7F8;" FontFamily="{StaticResource Icons}" FontSize="16" Foreground="{StaticResource VioletSoft}"
-                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
+                                <Border Style="{StaticResource IconTile}"><TextBlock Text="&#xE7F8;" Style="{StaticResource TileIcon}"/></Border>
                                 <StackPanel Grid.Column="1" Margin="16,0" VerticalAlignment="Center">
                                     <TextBlock Text="MEU PC" Style="{StaticResource Label}" Margin="0,0,0,3"/>
                                     <TextBlock x:Name="DashPcSummary" Text="Lendo o PC…" FontSize="15" TextTrimming="CharacterEllipsis"/>
@@ -580,7 +577,7 @@
                                 <Border Style="{StaticResource CardBorder}" Margin="7">
                                     <Grid>
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE8D7;" FontFamily="{StaticResource Icons}" FontSize="18" Foreground="{StaticResource VioletSoft}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                            <Border Style="{StaticResource IconTile}" Margin="0,0,14,0"><TextBlock Text="&#xE8D7;" Style="{StaticResource TileIcon}"/></Border>
                                             <TextBlock Text="TPM 2.0 e Secure Boot" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
                                         </StackPanel>
                                         <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock Text="EM BREVE" Style="{StaticResource PillText}"/></Border>
@@ -589,7 +586,7 @@
                                 <Border Style="{StaticResource CardBorder}" Margin="7">
                                     <Grid>
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE83D;" FontFamily="{StaticResource Icons}" FontSize="18" Foreground="{StaticResource VioletSoft}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                            <Border Style="{StaticResource IconTile}" Margin="0,0,14,0"><TextBlock Text="&#xE83D;" Style="{StaticResource TileIcon}"/></Border>
                                             <TextBlock Text="Integridade e assinatura" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
                                         </StackPanel>
                                         <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock Text="EM BREVE" Style="{StaticResource PillText}"/></Border>
@@ -598,7 +595,7 @@
                                 <Border Style="{StaticResource CardBorder}" Margin="7">
                                     <Grid>
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource Icons}" FontSize="18" Foreground="{StaticResource VioletSoft}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                            <Border Style="{StaticResource IconTile}" Margin="0,0,14,0"><TextBlock Text="&#xE7FC;" Style="{StaticResource TileIcon}"/></Border>
                                             <TextBlock Text="Riot Vanguard" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
                                         </StackPanel>
                                         <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock Text="EM BREVE" Style="{StaticResource PillText}"/></Border>
@@ -607,7 +604,7 @@
                                 <Border Style="{StaticResource CardBorder}" Margin="7">
                                     <Grid>
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="&#xE7FC;" FontFamily="{StaticResource Icons}" FontSize="18" Foreground="{StaticResource VioletSoft}" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                            <Border Style="{StaticResource IconTile}" Margin="0,0,14,0"><TextBlock Text="&#xE7FC;" Style="{StaticResource TileIcon}"/></Border>
                                             <TextBlock Text="EAC, FACEIT e BattlEye" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
                                         </StackPanel>
                                         <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock Text="EM BREVE" Style="{StaticResource PillText}"/></Border>

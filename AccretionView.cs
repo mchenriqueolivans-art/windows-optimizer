@@ -45,6 +45,7 @@ public sealed class AccretionView : Viewbox
     private readonly Ellipse _progressTrack;
     private readonly TextBlock _percent, _doneMark;
     private readonly List<Ellipse> _particles = new();
+    private readonly List<AnimationClock> _clocks = new();
     private readonly RotateTransform _outerSpin = new(-28), _dashSpin = new(), _innerSpin = new(140), _spinnerSpin = new();
     private readonly ScaleTransform _flareScale = new(1, 1);
     private AccretionMode _mode = AccretionMode.Idle;
@@ -235,7 +236,7 @@ public sealed class AccretionView : Viewbox
         Spin(_outerSpin, _outerSpin.Angle, 3.4, clockwise: true);
         Spin(_innerSpin, _innerSpin.Angle, 1.9, clockwise: true);
         Spin(_dashSpin, 0, 16, clockwise: false);
-        _flareScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.86, 1.04, TimeSpan.FromSeconds(1.6))
+        Run(_flareScale, ScaleTransform.ScaleXProperty, new DoubleAnimation(0.86, 1.04, TimeSpan.FromSeconds(1.6))
         {
             AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever,
             EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
@@ -255,12 +256,12 @@ public sealed class AccretionView : Viewbox
             particle.RenderTransformOrigin = new Point(0.5, 0.5);
             particle.RenderTransform = new TransformGroup { Children = { travel, turn } };
 
-            travel.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(136, 56, duration)
+            Run(travel, TranslateTransform.XProperty, new DoubleAnimation(136, 56, duration)
             {
                 BeginTime = begin, RepeatBehavior = RepeatBehavior.Forever,
                 EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn },
             });
-            turn.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(startAngle, startAngle + 250, duration)
+            Run(turn, RotateTransform.AngleProperty, new DoubleAnimation(startAngle, startAngle + 250, duration)
             {
                 BeginTime = begin, RepeatBehavior = RepeatBehavior.Forever,
                 EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn },
@@ -270,33 +271,49 @@ public sealed class AccretionView : Viewbox
             fade.KeyFrames.Add(new LinearDoubleKeyFrame(0.95, KeyTime.FromPercent(0.25)));
             fade.KeyFrames.Add(new LinearDoubleKeyFrame(0.95, KeyTime.FromPercent(0.8)));
             fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromPercent(1)));
-            particle.BeginAnimation(OpacityProperty, fade);
+            Run(particle, OpacityProperty, fade);
         }
     }
 
     private void StartBasic() => Spin(_spinnerSpin, 0, 1.1, clockwise: true);
 
+    /// <summary>
+    /// Stops every clock through its controller. Only detaching an animation (BeginAnimation with null) leaves its
+    /// clock "active" in WPF's time manager until the next garbage collection, and an active clock keeps the whole
+    /// window redrawing at full frame rate, even on another page or minimised.
+    /// </summary>
     private void StopClocks()
     {
+        var angles = new[] { _outerSpin, _dashSpin, _innerSpin, _spinnerSpin }.Select(spin => spin.Angle % 360).ToArray();
+        foreach (var clock in _clocks) StopClock(clock);
+        _clocks.Clear();
+        int i = 0;
         foreach (var spin in new[] { _outerSpin, _dashSpin, _innerSpin, _spinnerSpin })
-        {
-            double angle = spin.Angle % 360; // mantém a posição atual para a imagem parada
-            spin.BeginAnimation(RotateTransform.AngleProperty, null);
-            spin.Angle = angle;
-        }
-        _flareScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            spin.Angle = angles[i++]; // mantém a posição atual para a imagem parada
         foreach (var particle in _particles)
         {
-            particle.BeginAnimation(OpacityProperty, null);
             particle.Opacity = 0;
-            particle.RenderTransform = Transform.Identity; // solta os relógios das transformações
+            particle.RenderTransform = Transform.Identity;
         }
     }
 
-    private static void Spin(RotateTransform transform, double from, double seconds, bool clockwise) =>
-        transform.BeginAnimation(RotateTransform.AngleProperty,
-            new DoubleAnimation(from, from + (clockwise ? 360 : -360), TimeSpan.FromSeconds(seconds)) { RepeatBehavior = RepeatBehavior.Forever });
+    /// <summary>Starts an endless animation with its own clock, kept so <see cref="StopClocks"/> can really stop it.</summary>
+    private void Run(IAnimatable target, DependencyProperty property, AnimationTimeline animation)
+    {
+        var clock = animation.CreateClock();
+        target.ApplyAnimationClock(property, clock);
+        _clocks.Add(clock);
+    }
 
+    internal static void StopClock(AnimationClock clock)
+    {
+        clock.Controller?.Stop();
+        clock.Controller?.Remove();
+    }
+
+    private void Spin(RotateTransform transform, double from, double seconds, bool clockwise) =>
+        Run(transform, RotateTransform.AngleProperty,
+            new DoubleAnimation(from, from + (clockwise ? 360 : -360), TimeSpan.FromSeconds(seconds)) { RepeatBehavior = RepeatBehavior.Forever });
     private void DrawProgress()
     {
         double value = Math.Clamp(Progress, 0, 1);
@@ -383,11 +400,17 @@ public static class Pulse
     {
         if (d is not FrameworkElement element || e.NewValue is not true) return;
         Window? window = null;
+        AnimationClock? clock = null;
         void Sync()
         {
             bool run = element.IsVisible && window is { WindowState: not WindowState.Minimized };
-            if (!run) { element.BeginAnimation(UIElement.OpacityProperty, null); return; }
-            if (element.HasAnimatedProperties) return;
+            if (!run)
+            {
+                // Parar pelo controlador: só soltar a animação deixaria o relógio ativo até a próxima coleta de lixo.
+                if (clock != null) { AccretionView.StopClock(clock); clock = null; }
+                return;
+            }
+            if (clock != null) return;
             var breathe = new DoubleAnimation(GetFrom(element), GetTo(element), TimeSpan.FromSeconds(2.6))
             {
                 AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever,
@@ -395,7 +418,8 @@ public static class Pulse
             };
             // Uma respiração lenta não precisa de 60 quadros: 12 por segundo custa uma fração da CPU.
             Timeline.SetDesiredFrameRate(breathe, 12);
-            element.BeginAnimation(UIElement.OpacityProperty, breathe);
+            clock = breathe.CreateClock();
+            element.ApplyAnimationClock(UIElement.OpacityProperty, clock);
         }
         element.IsVisibleChanged += (_, _) => Sync();
         element.Loaded += (_, _) =>
