@@ -181,6 +181,34 @@ public sealed class TweakContext
     }
 }
 
+/// <summary>Relatório em texto simples de uma execução dos botões 1 ou 2: um item por linha, com o resultado.</summary>
+public static class TweakReport
+{
+    private static readonly string[] Months = { "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez" };
+
+    public static string ToText(string title, IReadOnlyList<TweakStep> steps, IReadOnlyList<ItemOutcome> outcomes, DateTimeOffset ranAtUtc,
+        string? failure = null)
+    {
+        var utc = ranAtUtc.UtcDateTime;
+        int Count(ItemOutcomeKind kind) => outcomes.Count(outcome => outcome.Kind == kind);
+        var text = new System.Text.StringBuilder();
+        text.AppendLine("BLACK HOLE — " + title);
+        text.AppendLine($"Data: {utc.Day} {Months[utc.Month - 1]} {utc.Year} {utc:HH:mm} (UTC)");
+        text.AppendLine($"Resultado: {(failure is null ? "concluído" : "interrompido — " + failure)} · " +
+                        $"{Count(ItemOutcomeKind.Applied)} aplicado(s), {Count(ItemOutcomeKind.AlreadySet)} já estavam, " +
+                        $"{Count(ItemOutcomeKind.Skipped)} pulado(s), {Count(ItemOutcomeKind.Failed)} falharam");
+        foreach (var step in steps)
+        {
+            var mine = outcomes.Where(outcome => outcome.StepId == step.Id).ToArray();
+            if (mine.Length == 0) continue;
+            text.AppendLine();
+            text.AppendLine(step.Id + " " + step.Name);
+            foreach (var outcome in mine) text.AppendLine($"- {outcome.Title}: {outcome.Label} — {outcome.Detail}");
+        }
+        return text.ToString();
+    }
+}
+
 /// <summary>
 /// Executa itens e etapas: falha de um item nunca derruba os outros e cada um termina com um resultado.
 /// A única coisa que interrompe é o diário recusar o registro antes da alteração (<see cref="JournalUnavailableException"/>).

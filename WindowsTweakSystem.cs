@@ -347,7 +347,7 @@ public sealed class WindowsTweakSystem : ITweakSystem
 /// <summary>Lê o perfil do PC para as condições das etapas. Somente leitura; qualquer leitura que falhe vira o valor mais cauteloso.</summary>
 public static class MachineProfileProbe
 {
-    public static MachineProfile Read(AppSettings settings, ISystemStateAccessor accessor, INexDnsBackend dnsBackend)
+    public static MachineProfile Read(IReadOnlyList<CustomGame> customGames, ISystemStateAccessor accessor, INexDnsBackend dnsBackend)
     {
         var systemDrive = (Environment.GetEnvironmentVariable("SystemDrive") ?? "C:").TrimEnd('\\');
         long total = 0, free = 0;
@@ -387,7 +387,7 @@ public static class MachineProfileProbe
             PhysicalNetworkIndexes = ClassIndexes(CatalogTargets.NetworkClass, key =>
                 key.GetValue("NetCfgInstanceId") is string id && interfaces.Contains(id, StringComparer.OrdinalIgnoreCase) &&
                 key.GetValue("Characteristics") is int characteristics && (characteristics & 0x4) != 0),
-            GameExecutables = Try(() => GameLibrary.Scan(settings.CustomGames)
+            GameExecutables = Try(() => GameLibrary.Scan(customGames)
                 .Select(game => game.ExePath).Where(path => !string.IsNullOrWhiteSpace(path)).Select(path => Path.GetFileName(path!)).ToArray())
                 ?? Array.Empty<string>(),
         };

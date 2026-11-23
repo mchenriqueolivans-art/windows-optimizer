@@ -175,17 +175,23 @@ public partial class MainWindow
             _workflowOperationRunning = true;
             RefreshWorkflow();
             bool simulated = false;
+            string? simulationStatus = null;
             try
             {
-                await RunWorkflowAnimationAsync(applying: false);
+                await RunCatalogSimulationAsync(prepare: true);
                 _optimizationTestSession = _optimizationTestSession.Prepare();
                 simulated = true;
+            }
+            catch (Exception ex)
+            {
+                simulationStatus = "Simulação não concluída: " + ex.Message;
             }
             finally
             {
                 await EndStageAsync(simulated);
                 _workflowOperationRunning = false;
                 RefreshWorkflow();
+                if (simulationStatus != null) SetWorkflowStatus(simulationStatus);
             }
             return;
         }
@@ -206,33 +212,33 @@ public partial class MainWindow
                 RefreshWorkflow();
                 return;
             }
-            var selected = WorkflowTweaks();
-            if (selected.Count != NexOptimizationCatalog.DefaultWorkflowIds.Count)
-                throw new InvalidOperationException("O lote de preparação não corresponde ao catálogo seguro revisado.");
+            var recorder = RequireJournal();
             if (!GlassDialog.Ask(this, "Etapa 1 · Preparar", "O estado atual é salvo antes. Tudo pode ser desfeito.", "PREPARAR")) return;
 
             _workflowOperationRunning = true;
             RefreshWorkflow();
-            await RunWorkflowAnimationAsync(applying: false);
             var boot = ReadWorkflowBoot();
             if (string.IsNullOrWhiteSpace(boot)) throw new InvalidOperationException("Identificação da inicialização indisponível.");
+            BeginStage(StageAction.Prepare, TweakCatalog.PrepareNames);
+            var run = await CatalogRunAsync(recorder, (profile, settings) => TweakCatalog.Prepare(profile, settings));
             var snapshots = WorkflowSnapshotStore();
-            var result = OptimizationPreparationService.Execute(current, DateTimeOffset.UtcNow, boot,
-                WorkflowSteps(selected), snapshots, next =>
+            var result = await Task.Run(() => OptimizationPreparationService.Execute(current, DateTimeOffset.UtcNow, boot,
+                run.TransactionSteps, snapshots, next => OnUiThread(() =>
                 {
                     _settings.OptimizationWorkflow = next;
                     try { _settings.Save(); }
                     catch { _settings.OptimizationWorkflow = current; throw; }
-                });
+                })));
+            var report = WriteCatalogReport("ETAPA 1 · PREPARAR", boot, run, result.Transaction, result.Failure);
             if (!result.Succeeded)
             {
                 var recovery = result.Compensation?.Succeeded == true || result.Transaction.RollbackCompleted
                     ? "Os estados capturados foram restaurados e verificados."
                     : "A restauração não foi confirmada: " + string.Join("; ",
                         result.Compensation?.RollbackFailures ?? result.Transaction.RollbackFailures);
-                throw new InvalidOperationException((result.Failure ?? "Preparação não concluída.") + " " + recovery);
+                throw new InvalidOperationException((result.Failure ?? "Preparação não concluída.") + " " + recovery + " Relatório: " + report + ".");
             }
-            foreach (var tweak in selected) tweak.Refresh();
+            foreach (var tweak in _tweaks) tweak.Refresh();
             resultStatus = null; // o botão 1 vira CONCLUÍDO e a linha pede o reinício
         }
         catch (Exception ex)
@@ -258,7 +264,7 @@ public partial class MainWindow
             string? simulationStatus = null;
             try
             {
-                await RunWorkflowAnimationAsync(applying: true);
+                await RunCatalogSimulationAsync(prepare: false);
                 _optimizationTestSession = _optimizationTestSession.Complete();
             }
             catch (Exception ex)
@@ -291,36 +297,16 @@ public partial class MainWindow
                 throw new InvalidOperationException("Conclua a preparação verificada e reinicie o Windows primeiro.");
             if (!HasVerifiedPreparationSnapshot(state))
                 throw new InvalidOperationException("Snapshot da preparação ausente ou inválido; rode Preparar PC novamente.");
+            var recorder = RequireJournal();
             if (!GlassDialog.Ask(this, "Etapa 2 · Otimizar", "Os valores originais são salvos antes. Tudo pode ser desfeito.", "OTIMIZAR")) return;
             _workflowOperationRunning = true;
             RefreshWorkflow();
-            await RunWorkflowAnimationAsync(applying: true);
-            var selected = WorkflowTweaks();
-            var report = Guid.NewGuid().ToString("N");
-            var folder = Path.Combine(AppSettings.Folder, "reports");
-            Directory.CreateDirectory(folder);
+            BeginStage(StageAction.Finish, TweakCatalog.FinishNames);
+            var run = await CatalogRunAsync(recorder, (profile, _) => TweakCatalog.Finish(profile));
             var snapshotStore = WorkflowSnapshotStore();
-            var sourceById = NexOptimizationCatalog.Actions.ToDictionary(action => action.Id, action => action.SourceId, StringComparer.Ordinal);
-            var transaction = OptimizationTransaction.Execute(WorkflowSteps(selected, sourceById), snapshotStore);
+            var transaction = await Task.Run(() => OptimizationTransaction.Execute(run.TransactionSteps, snapshotStore));
             _settings.Save();
-            File.WriteAllText(Path.Combine(folder, report + ".json"), JsonSerializer.Serialize(new
-            {
-                Date = DateTimeOffset.UtcNow,
-                Boot = boot,
-                transaction.Succeeded,
-                SnapshotId = transaction.Snapshot?.Id,
-                Actions = selected.Select(tweak => new
-                {
-                    tweak.Id,
-                    SourceId = sourceById.GetValueOrDefault(tweak.Id, tweak.Id)
-                }).ToArray(),
-                transaction.AppliedIds,
-                transaction.RolledBackIds,
-                transaction.RollbackFailures,
-                transaction.FailedActionId,
-                transaction.Failure,
-                SnapshotStatus = transaction.Snapshot?.Status
-            }, new JsonSerializerOptions { WriteIndented = true }));
+            var report = WriteCatalogReport("ETAPA 2 · OTIMIZAR", boot, run, transaction, transaction.Failure);
             if (!transaction.Succeeded)
             {
                 var rollback = transaction.RollbackCompleted
@@ -348,26 +334,87 @@ public partial class MainWindow
         }
     }
 
-    private static List<Tweak> WorkflowTweaks()
+    /// <summary>Uma execução do catálogo: as etapas, o contexto (com os resultados de cada item) e os passos da transação.</summary>
+    private sealed record CatalogRun(IReadOnlyList<TweakStep> Steps, TweakContext Context, IReadOnlyList<OptimizationTransactionStep> TransactionSteps);
+
+    /// <summary>
+    /// O diário do aplicativo, obrigatório para alterar o Windows. Sem administrador (ou com o diário indisponível)
+    /// nada começa: o motivo aparece na linha de estado e nada foi alterado.
+    /// </summary>
+    private static ChangeRecorder RequireJournal() =>
+        ChangeRecorder.Ambient is { IsEnabled: true } recorder
+            ? recorder
+            : throw new InvalidOperationException("O diário de alterações não está disponível; abra o BLACK HOLE como administrador. Nada foi alterado.");
+
+    /// <summary>
+    /// Lê o perfil do PC (somente leitura, fora da tela) e monta as etapas com os leitores reais e o diário.
+    /// Cada etapa avisa a animação quando começa, com o nome curto e o tempo esperado.
+    /// </summary>
+    private async Task<CatalogRun> CatalogRunAsync(ChangeRecorder recorder, Func<MachineProfile, AppSettings, IReadOnlyList<TweakStep>> build)
     {
-        var ids = NexOptimizationCatalog.DefaultWorkflowIds.ToHashSet(StringComparer.Ordinal);
-        return WindowsTweaks.All().Where(tweak => ids.Contains(tweak.Id)).ToList();
+        var accessor = WindowsStateAccessors.Create(_dnsBackend);
+        var customGames = _settings.CustomGames.ToList();
+        // Cópia dos originais antigos: a leitura inicial roda fora da tela sem tocar nas configurações abertas.
+        var legacy = new AppSettings { TweakBackup = new Dictionary<string, string?>(_settings.TweakBackup) };
+        var profile = await Task.Run(() => MachineProfileProbe.Read(customGames, accessor, _dnsBackend));
+        var steps = build(profile, legacy);
+        var context = new TweakContext(accessor, recorder, profile, new WindowsTweakSystem(accessor));
+        IProgress<int> started = new Progress<int>(index => ReportStageStep(index, steps[index].Expected));
+        return new CatalogRun(steps, context, TweakRunner.AsTransactionSteps(steps, context, started.Report));
     }
 
-    private IEnumerable<OptimizationTransactionStep> WorkflowSteps(
-        IEnumerable<Tweak> tweaks,
-        IReadOnlyDictionary<string, string>? sourceById = null)
+    /// <summary>Modo de teste: as mesmas etapas e itens, contra o Windows simulado em memória, sem diário.</summary>
+    private async Task RunCatalogSimulationAsync(bool prepare)
     {
-        sourceById ??= NexOptimizationCatalog.Actions.ToDictionary(
-            action => action.Id, action => action.SourceId, StringComparer.Ordinal);
-        return tweaks.Select(tweak => new OptimizationTransactionStep(
-            tweak.Id,
-            sourceById.GetValueOrDefault(tweak.Id, tweak.Id),
-            tweak.CaptureState,
-            () => tweak.Write(true, _settings),
-            () => tweak.Read() == true,
-            tweak.RestoreState,
-            before => string.Equals(tweak.CaptureState(), before, StringComparison.Ordinal))).ToArray();
+        var context = TweakSimulation.Context();
+        var steps = prepare ? TweakCatalog.Prepare(context.Profile) : TweakCatalog.Finish(context.Profile);
+        BeginStage(prepare ? StageAction.Prepare : StageAction.Finish, steps.Select(step => step.Name).ToArray());
+        var delay = TimeSpan.FromMilliseconds(480);
+        for (int index = 0; index < steps.Count; index++)
+        {
+            ReportStageStep(index, delay);
+            var step = steps[index];
+            await Task.WhenAll(Task.Run(() => TweakRunner.RunStep(step, context)), Task.Delay(delay));
+        }
+    }
+
+    /// <summary>Executa na linha da tela e devolve a falha para quem chamou (a trava do ciclo depende disso).</summary>
+    private void OnUiThread(Action action)
+    {
+        Exception? failure = null;
+        Dispatcher.Invoke(() =>
+        {
+            try { action(); }
+            catch (Exception ex) { failure = ex; }
+        });
+        if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+
+    /// <summary>Relatório da execução: JSON (transação e itens) e texto simples, na pasta de relatórios do app.</summary>
+    private static string WriteCatalogReport(string title, string? boot, CatalogRun run, OptimizationTransactionResult transaction, string? failure)
+    {
+        var report = Guid.NewGuid().ToString("N");
+        var folder = Path.Combine(AppSettings.Folder, "reports");
+        Directory.CreateDirectory(folder);
+        var outcomes = run.Context.Outcomes.ToArray();
+        File.WriteAllText(Path.Combine(folder, report + ".json"), JsonSerializer.Serialize(new
+        {
+            Date = DateTimeOffset.UtcNow,
+            Title = title,
+            Boot = boot,
+            transaction.Succeeded,
+            SnapshotId = transaction.Snapshot?.Id,
+            Steps = run.Steps.Select(step => new { step.Id, step.Name }).ToArray(),
+            Items = outcomes.Select(outcome => new { outcome.StepId, outcome.ItemId, outcome.Title, Result = outcome.Label, outcome.Detail }).ToArray(),
+            transaction.AppliedIds,
+            transaction.RolledBackIds,
+            transaction.RollbackFailures,
+            transaction.FailedActionId,
+            transaction.Failure,
+            SnapshotStatus = transaction.Snapshot?.Status
+        }, new JsonSerializerOptions { WriteIndented = true }));
+        File.WriteAllText(Path.Combine(folder, report + ".txt"), TweakReport.ToText(title, run.Steps, outcomes, DateTimeOffset.UtcNow, failure));
+        return report;
     }
 
     private static OptimizationRunSnapshotStore WorkflowSnapshotStore() =>
