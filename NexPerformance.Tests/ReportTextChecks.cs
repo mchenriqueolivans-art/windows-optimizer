@@ -10,7 +10,7 @@ public static class ReportTextChecks
     {
         Date = new DateTime(2026, 11, 22, 14, 5, 0),
         Machine = "PC-DO-HENRIQUE",
-        AppVersion = "0.16.0",
+        AppVersion = "1.0.0",
         System = new()
         {
             G("Sistema operacional", N("Nome", "Microsoft Windows 11 Pro"), N("Versão", "10.0.26100"), N("Build", "26100"), N("Nome do computador", "PC-DO-HENRIQUE")),
@@ -48,7 +48,7 @@ public static class ReportTextChecks
         string[] lines = text.Split("\r\n");
         if (Environment.GetEnvironmentVariable("NEX_SHOW_REPORT") == "1") Console.WriteLine(text);
 
-        check(lines[0] == "BLACK HOLE · RELATÓRIO DO PC" && lines[1] == "Gerado em 22 Nov 2026, 14:05 · BLACK HOLE v0.16.0", "TXT report is branded BLACK HOLE with a short date");
+        check(lines[0] == "BLACK HOLE · RELATÓRIO DO PC" && lines[1] == "Gerado em 22 Nov 2026, 14:05 · BLACK HOLE v1.0.0", "TXT report is branded BLACK HOLE with a short date");
         string[] sections = { "== SISTEMA ==", "== PROCESSADOR ==", "== MEMÓRIA ==", "== PLACA DE VÍDEO ==", "== ARMAZENAMENTO ==", "== ENERGIA ==", "== REDE ==", "== OTIMIZAÇÃO APLICADA ==" };
         var positions = sections.Select(s => Array.IndexOf(lines, s)).ToList();
         check(positions.All(p => p > 0) && positions.SequenceEqual(positions.OrderBy(p => p)), "TXT report has every section in order");
