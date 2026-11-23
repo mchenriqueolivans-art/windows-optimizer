@@ -8,6 +8,10 @@ public sealed record OptimizationLifecycle
     public string? PreparationSnapshotId { get; init; }
     public DateTimeOffset? CompletedAtUtc { get; init; }
     public string? VerificationReportId { get; init; }
+    /// <summary>Boot in which the second phase finished; Game Mode needs a different one.</summary>
+    public string? CompletionBootId { get; init; }
+    /// <summary>Boot in which Game Mode was last activated; it runs once per boot.</summary>
+    public string? GameModeUsedBootId { get; init; }
 
     public bool CanFinish(string? currentBootId, DateTimeOffset now) =>
         PreparedAtUtc is { } prepared && prepared <= now &&
@@ -19,6 +23,25 @@ public sealed record OptimizationLifecycle
         CompletedAtUtc is { } completed && completed <= now &&
         now - completed < TimeSpan.FromDays(7) &&
         !string.IsNullOrWhiteSpace(VerificationReportId);
+
+    /// <summary>True while the completed optimization still waits for its own restart.</summary>
+    public bool AwaitsSecondRestart(string? currentBootId, DateTimeOffset now) =>
+        HasGameAccess(now) && !string.IsNullOrWhiteSpace(currentBootId) && currentBootId == CompletionBootId;
+
+    /// <summary>
+    /// Game Mode needs a readable boot different from the completion boot and not yet used.
+    /// A completion saved before <see cref="CompletionBootId"/> existed counts as already restarted.
+    /// </summary>
+    public bool CanActivateGameMode(string? currentBootId, DateTimeOffset now) =>
+        HasGameAccess(now) && !string.IsNullOrWhiteSpace(currentBootId) &&
+        currentBootId != CompletionBootId && currentBootId != GameModeUsedBootId;
+
+    public OptimizationLifecycle UseGameMode(string bootId, DateTimeOffset now)
+    {
+        if (!CanActivateGameMode(bootId, now))
+            throw new InvalidOperationException("O Modo de Jogo já foi usado nesta inicialização. Reinicie o PC para ativar de novo.");
+        return this with { GameModeUsedBootId = bootId };
+    }
 
     public bool CanStartNewCycle(DateTimeOffset now) =>
         CompletedAtUtc is not { } completed ||
@@ -38,6 +61,6 @@ public sealed record OptimizationLifecycle
         if (!verified || !CanFinish(bootId, now))
             throw new InvalidOperationException("A conclusão exige reinicialização e verificação bem-sucedida.");
         ArgumentException.ThrowIfNullOrWhiteSpace(reportId);
-        return this with { CompletedAtUtc = now, VerificationReportId = reportId };
+        return this with { CompletedAtUtc = now, VerificationReportId = reportId, CompletionBootId = bootId, GameModeUsedBootId = null };
     }
 }

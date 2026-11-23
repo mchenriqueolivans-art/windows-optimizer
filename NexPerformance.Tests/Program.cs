@@ -151,6 +151,27 @@ Check(!renewed.HasGameAccess(completedAt.AddDays(7)) && renewed.PreparedAtUtc ==
     "New optimization is allowed at exact seven-day expiry");
 var restored = JsonSerializer.Deserialize<OptimizationLifecycle>(JsonSerializer.Serialize(completed))!;
 Check(restored.HasGameAccess(completedAt), "JSON roundtrip retains access evidence");
+Check(completed.CompletionBootId == "boot-2", "Completion records its boot");
+Check(completed.AwaitsSecondRestart("boot-2", completedAt), "Same boot after completion awaits second restart");
+Check(!completed.CanActivateGameMode("boot-2", completedAt), "Game Mode locked until second restart");
+Check(!completed.AwaitsSecondRestart("boot-3", completedAt) && completed.CanActivateGameMode("boot-3", completedAt),
+    "Second restart unlocks Game Mode");
+Check(!completed.CanActivateGameMode(null, completedAt) && !completed.AwaitsSecondRestart(null, completedAt),
+    "Unknown boot neither unlocks nor claims a pending restart");
+var usedGameMode = completed.UseGameMode("boot-3", completedAt);
+Check(usedGameMode.GameModeUsedBootId == "boot-3" && !usedGameMode.CanActivateGameMode("boot-3", completedAt),
+    "Game Mode activates once per boot");
+Check(usedGameMode.CanActivateGameMode("boot-4", completedAt), "Next boot allows Game Mode again");
+Reject(() => usedGameMode.UseGameMode("boot-3", completedAt), "Second activation in the same boot rejected");
+Reject(() => completed.UseGameMode("boot-2", completedAt), "Activation before second restart rejected");
+Check(!completed.CanActivateGameMode("boot-3", completedAt.AddDays(7)), "Expired access cannot activate Game Mode");
+Check(!completed.CanActivateGameMode("boot-3", completedAt.AddMinutes(-1)), "Clock before completion cannot activate Game Mode");
+var legacyCompleted = completed with { CompletionBootId = null };
+Check(!legacyCompleted.AwaitsSecondRestart("boot-2", completedAt) && legacyCompleted.CanActivateGameMode("boot-2", completedAt),
+    "Completion saved by an older version keeps Game Mode access");
+var usedRoundtrip = JsonSerializer.Deserialize<OptimizationLifecycle>(JsonSerializer.Serialize(usedGameMode))!;
+Check(usedRoundtrip.GameModeUsedBootId == "boot-3" && usedRoundtrip.CompletionBootId == "boot-2",
+    "JSON roundtrip retains boot evidence");
 var setupPage = OptimizationPageState.From(initial, now);
 Check(setupPage.NavigationLabel == "Otimizar" && !setupPage.ShowGameMode,
     "Initial state keeps optimization in the shared page");
@@ -161,9 +182,44 @@ var persistenceLockedTestPage = OptimizationPageState.From(initial, now, testMod
     testModeCompleted: false, workflowPersistenceAvailable: false);
 Check(persistenceLockedTestPage.CanPrepare,
     "Isolated test mode remains available when real workflow persistence is faulted");
-var gamePage = OptimizationPageState.From(completed, completedAt);
+var gamePage = OptimizationPageState.From(completed, completedAt, currentBootId: "boot-3");
 Check(gamePage.NavigationLabel == "Modo de Jogo" && gamePage.ShowGameMode,
     "Valid completion transforms the shared optimization page");
+var stagePrepare = OptimizationPageState.From(initial, now, currentBootId: "boot-1");
+Check(stagePrepare.Stage == OptimizationStage.Prepare && stagePrepare.ShowPrepareButton && stagePrepare.ShowFinishButton && !stagePrepare.CanFinish,
+    "First stage shows Prepare and a locked Optimize");
+var stageWait1 = OptimizationPageState.From(prepared, now, currentBootId: "boot-1");
+Check(stageWait1.Stage == OptimizationStage.AwaitingFirstRestart && stageWait1.RestartPending && !stageWait1.CanPrepare,
+    "Prepared in the same boot waits for the first restart");
+var stageFinish = OptimizationPageState.From(prepared, now, canFinish: true, currentBootId: "boot-2");
+Check(stageFinish.Stage == OptimizationStage.Finish && !stageFinish.ShowPrepareButton && stageFinish.ShowFinishButton && stageFinish.CanFinish,
+    "After the first restart only Optimize remains");
+var stageWait2 = OptimizationPageState.From(completed, completedAt, currentBootId: "boot-2");
+Check(stageWait2.Stage == OptimizationStage.AwaitingSecondRestart && stageWait2.RestartPending
+    && !stageWait2.ShowPrepareButton && !stageWait2.ShowFinishButton && !stageWait2.ShowGameMode,
+    "Completed in the same boot waits for the second restart with no action button");
+var stageGame = OptimizationPageState.From(completed, completedAt, currentBootId: "boot-3");
+Check(stageGame.Stage == OptimizationStage.GameMode && stageGame.ShowGameMode && stageGame.CanActivateGameMode
+    && stageGame.NavigationLabel == "Modo de Jogo" && !stageGame.ShowPrepareButton && !stageGame.ShowFinishButton,
+    "After the second restart only Game Mode remains");
+var stageGameUsed = OptimizationPageState.From(usedGameMode, completedAt, currentBootId: "boot-3");
+Check(stageGameUsed.Stage == OptimizationStage.GameMode && !stageGameUsed.CanActivateGameMode,
+    "Used Game Mode stays visible but locked until restart");
+var stageUnknownBoot = OptimizationPageState.From(prepared, now, canFinish: false, currentBootId: null);
+Check(stageUnknownBoot.Stage == OptimizationStage.RestartUnconfirmed && !stageUnknownBoot.CanFinish && !stageUnknownBoot.ShowPrepareButton,
+    "Unreadable boot id unlocks nothing");
+var stageUnknownBootCompleted = OptimizationPageState.From(completed, completedAt, currentBootId: null);
+Check(stageUnknownBootCompleted.Stage == OptimizationStage.RestartUnconfirmed && !stageUnknownBootCompleted.ShowGameMode,
+    "Unreadable boot id keeps Game Mode hidden");
+var stageExpiredWhileWaiting = OptimizationPageState.From(completed, completedAt.AddDays(7), currentBootId: "boot-2");
+Check(stageExpiredWhileWaiting.Stage == OptimizationStage.Prepare && stageExpiredWhileWaiting.CanPrepare,
+    "Expiry during the second wait returns to Prepare");
+var stageTestDone = OptimizationPageState.From(initial, now, testModeEnabled: true, testModeCompleted: true);
+Check(stageTestDone.Stage == OptimizationStage.GameMode && stageTestDone.CanActivateGameMode,
+    "Test mode reaches Game Mode without a boot id");
+var stageTestFinish = OptimizationPageState.From(initial, now, testModeEnabled: true, canFinish: true);
+Check(stageTestFinish.Stage == OptimizationStage.Finish && !stageTestFinish.ShowPrepareButton && stageTestFinish.CanFinish,
+    "Test mode shows only Optimize once preparation was simulated");
 Check(OptimizationPageState.AnyOperationInProgress(dnsActionInProgress: true) &&
       OptimizationPageState.AnyOperationInProgress(cleanupActionInProgress: true) &&
       !OptimizationPageState.AnyOperationInProgress(),
@@ -176,7 +232,7 @@ var preparationInProgressParameter = pageStateFactory?.GetParameters()
     .SingleOrDefault(parameter => parameter.Name == "preparationInProgress");
 var preparingPage = preparationInProgressParameter is null
     ? null
-    : pageStateFactory!.Invoke(null, new object?[] { initial, now, false, false, true, false, false, true }) as OptimizationPageState;
+    : pageStateFactory!.Invoke(null, new object?[] { initial, now, false, false, true, false, false, true, null }) as OptimizationPageState;
 Check(preparingPage?.CanPrepare is false,
     "An in-flight preparation disables the real prepare action against duplicate clicks");
 var operationParameters = pageStateFactory?.GetParameters() ?? Array.Empty<System.Reflection.ParameterInfo>();
