@@ -186,3 +186,20 @@ public static class RestorerDeployment
 ## Fora do escopo
 
 Interface de qualquer parte disto, painel da conta, botão Desinstalar, instalador, servidor de licenças, pagamento, aviso de vencimento, novos ajustes do catálogo, um restaurador pequeno e separado do app.
+
+## Segurança (acréscimo de 23 Nov 2026 — prioridade do dono)
+
+O restaurador roda como administrador e obedece ao diário; o diário não pode virar porta de entrada.
+
+- **Pasta** (`RestoreStorage`, `RestoreFolderSecurity.Definition`): dono Administradores, herança cortada, regras antigas apagadas, só Administradores e SYSTEM com controle total; usuários comuns sem acesso. A ACL é aplicada antes de ler a chave ou qualquer arquivo; o real é `WindowsFolderAclApplier` (só no app).
+- **Chave da máquina** (`IMachineSecretStore`): 32 bytes; no app `DpapiMachineSecretStore` (DPAPI `LocalMachine` + entropia, `chave-maquina.bin`, dono conferido). Chave ilegível = não confiável.
+- **Selo** (`SecureEnvelope`): `"BHSE" | versão | nonce 12 | etiqueta 16 | AES-256-GCM | HMAC-SHA256`; chaves por HKDF; finalidade do arquivo nos dados associados e no HMAC (diário, arquivado, leitura inicial, relógio da assinatura não se trocam). Nonce aleatório por gravação.
+- **Não confiável** (sem selo, adulterado, outra chave, versão desconhecida): nunca reaplicado; cópia em `suspeitos\`; a cópia de recuperação é usada se for autêntica; sem nenhuma autêntica, nada é alterado.
+- **Lista permitida** (`RestoreAllowList`, `IRestoreTargetPolicy` obrigatório no `RestoreEngine`): só alvos do catálogo/ajustes e padrões estreitos (interfaces TCP, placas, jogos, inicialização, quarentena do app), com o formato do valor conferido. Fora dela: `Rejected`, nada gravado, aparece no relatório, diário não é arquivado.
+- **Restaurador**: cópia do app em `restaurador\` dentro da pasta protegida (usuário comum não troca o executável que a tarefa roda elevado).
+
+## Andamento
+
+Feito: diário, leitura inicial com o catálogo inteiro (`CatalogTargets`), motor, fiação (ajustes via Write/Restore/RestoreState, transação, preparação, DNS, quarentena, preferências por jogo, inicialização, plano da sessão de jogo), selo + ACL + lista permitida, recibo, comandos sem janela, tarefa, cópia do restaurador, composição (`RestoreRuntime`, `WindowsStateAccessors`, `WindowsRestoreSecurity`).
+
+Lacunas conhecidas: atalho removido da pasta Inicializar (arquivo movido; só o estado StartupApproved vai ao diário); `-duplicatescheme` do Alto desempenho; leitores/gravadores de BCD, pagefile, recurso do Windows e tarefa agendada (não há ação que os altere ainda; a leitura inicial registra a falha e refaz); `RecordNonRestorable` pronto, mas ainda não há ação que apague temporários ou instale runtimes. Nada disso foi executado contra o Windows real.
