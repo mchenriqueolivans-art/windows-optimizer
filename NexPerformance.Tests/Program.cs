@@ -800,6 +800,15 @@ ReportTextChecks.Run(Check);
 var restoreRoot = Path.Combine(settingsDirectory.Root, "restore");
 ChangeJournalTests.Run(Check, restoreRoot);
 SetupChecks.Run(Check);
+BaselineTests.Run(Check, restoreRoot);
+RestoreEngineTests.Run(Check, restoreRoot);
+ChangeRecorderTests.Run(Check, restoreRoot);
+JournalWiringTests.Run(Check, restoreRoot);
+AllowListTests.Run(Check, restoreRoot);
+SecurityTests.Run(Check, restoreRoot);
+SubscriptionTests.Run(Check);
+HeadlessTests.Run(Check);
+RestoreTaskTests.Run(Check, restoreRoot);
 Console.WriteLine($"{count} checks passed");
 
 sealed class FakeDnsBackend : INexDnsBackend

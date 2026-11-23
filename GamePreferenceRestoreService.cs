@@ -20,7 +20,8 @@ public interface IGamePreferenceStore
 public sealed class GamePreferenceRestoreService(
     IGamePreferenceStore store,
     IDictionary<string, GamePreferenceBackup> pending,
-    Action persist)
+    Action persist,
+    ChangeRecorder? recorder = null)
 {
     public const string GpuPreferenceKey = @"Software\Microsoft\DirectX\UserGpuPreferences";
     public const string CompatibilityFlagsKey = @"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers";
@@ -49,7 +50,7 @@ public sealed class GamePreferenceRestoreService(
                 throw;
             }
 
-            try { apply(); }
+            try { Journaled(backup, restoring: false, apply); }
             catch (Exception applyError)
             {
                 try { RestoreCore(executablePath); }
@@ -77,8 +78,11 @@ public sealed class GamePreferenceRestoreService(
     {
         if (!pending.TryGetValue(executablePath, out var backup)) return;
 
-        store.Write(GpuPreferenceKey, executablePath, backup.GpuPreference);
-        store.Write(CompatibilityFlagsKey, executablePath, backup.CompatibilityFlags);
+        Journaled(backup, restoring: true, () =>
+        {
+            store.Write(GpuPreferenceKey, executablePath, backup.GpuPreference);
+            store.Write(CompatibilityFlagsKey, executablePath, backup.CompatibilityFlags);
+        });
         pending.Remove(executablePath);
         try { persist(); }
         catch
@@ -86,5 +90,26 @@ public sealed class GamePreferenceRestoreService(
             pending[executablePath] = backup;
             throw;
         }
+    }
+
+    /// <summary>As duas preferências do executável passam pelo diário de alterações, com o valor do backup como original.</summary>
+    private void Journaled(GamePreferenceBackup backup, bool restoring, Action action)
+    {
+        var journal = recorder ?? ChangeRecorder.Ambient;
+        if (journal is null)
+        {
+            action();
+            return;
+        }
+        var changes = new[]
+        {
+            new PlannedChange("game-preferences", "Preferência de GPU do jogo",
+                GamePreferenceStateAccessor.TargetFor(GpuPreferenceKey, backup.ExecutablePath),
+                GamePreferenceStateAccessor.ValueOf(backup.GpuPreference)),
+            new PlannedChange("game-preferences", "Otimizações de tela cheia do jogo",
+                GamePreferenceStateAccessor.TargetFor(CompatibilityFlagsKey, backup.ExecutablePath),
+                GamePreferenceStateAccessor.ValueOf(backup.CompatibilityFlags)),
+        };
+        journal.Run(changes, action, new GamePreferenceStateAccessor(store), restoring);
     }
 }

@@ -5,6 +5,9 @@ sealed class FakeSystemState : ISystemStateAccessor
 {
     private readonly Dictionary<string, ChangeValue> _values = new(StringComparer.Ordinal);
 
+    // No Windows real, HKEY_CURRENT_USER e HKEY_USERS\<SID> são o mesmo lugar.
+    private static string Slot(ChangeTarget target) => target.ForUser(RestoreTestData.UserSid).Key;
+
     public List<string> Writes { get; } = new();
     public HashSet<string> FailWritesFor { get; } = new(StringComparer.Ordinal);
     public HashSet<string> FailReadsFor { get; } = new(StringComparer.Ordinal);
@@ -13,11 +16,11 @@ sealed class FakeSystemState : ISystemStateAccessor
 
     public ChangeValue this[ChangeTarget target]
     {
-        get => _values.TryGetValue(target.Key, out var value) ? value : ChangeValue.Missing;
+        get => _values.TryGetValue(Slot(target), out var value) ? value : ChangeValue.Missing;
         set
         {
-            if (value.Exists) _values[target.Key] = value;
-            else _values.Remove(target.Key);
+            if (value.Exists) _values[Slot(target)] = value;
+            else _values.Remove(Slot(target));
         }
     }
 

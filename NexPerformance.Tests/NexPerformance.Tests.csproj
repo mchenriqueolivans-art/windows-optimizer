@@ -34,5 +34,17 @@
     <Compile Include="../DeferredDelete.cs" Link="DeferredDelete.cs" />
     <Compile Include="../UninstallFlow.cs" Link="UninstallFlow.cs" />
     <Compile Include="../SetupCommands.cs" Link="SetupCommands.cs" />
+    <Compile Include="../MachineBaseline.cs" Link="MachineBaseline.cs" />
+    <Compile Include="../RestoreEngine.cs" Link="RestoreEngine.cs" />
+    <Compile Include="../ChangeRecorder.cs" Link="ChangeRecorder.cs" />
+    <Compile Include="../StateAccessors.cs" Link="StateAccessors.cs" />
+    <Compile Include="../CatalogTargets.cs" Link="CatalogTargets.cs" />
+    <Compile Include="../RestoreAllowList.cs" Link="RestoreAllowList.cs" />
+    <Compile Include="../SecureEnvelope.cs" Link="SecureEnvelope.cs" />
+    <Compile Include="../RestoreStorage.cs" Link="RestoreStorage.cs" />
+    <Compile Include="../SubscriptionReceipt.cs" Link="SubscriptionReceipt.cs" />
+    <Compile Include="../HeadlessCommands.cs" Link="HeadlessCommands.cs" />
+    <Compile Include="../RestoreTaskPlanner.cs" Link="RestoreTaskPlanner.cs" />
+    <Compile Include="../RestorerDeployment.cs" Link="RestorerDeployment.cs" />
   </ItemGroup>
 </Project>

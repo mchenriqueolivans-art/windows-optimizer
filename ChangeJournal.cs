@@ -7,17 +7,39 @@ using System.Text.Json.Serialization;
 
 namespace ResetExplode;
 
-/// <summary>O que foi alterado. <see cref="NonRestorable"/> é só informativo: exceção declarada, sem volta.</summary>
+/// <summary>
+/// O que foi alterado. <see cref="RegistryValue"/>, <see cref="PolicyValue"/>, <see cref="IfeoPerfOptions"/> e
+/// <see cref="StartupItem"/> são valores do Registro com regras de alvo próprias na lista permitida.
+/// <see cref="NonRestorable"/> é só informativo: exceção declarada, sem volta (temporários apagados, logs de
+/// eventos limpos depois de exportados, componentes instalados).
+/// Novos nomes só podem ser acrescentados; o diário grava o nome, não o número.
+/// </summary>
 public enum ChangeKind
 {
     RegistryValue,
     ServiceStartType,
+    /// <summary>Configuração do powercfg: "hibernate" ou "esquema\subgrupo\configuração" com nome AC ou DC.</summary>
     PowerSetting,
+    /// <summary>Servidores DNS IPv4 de um adaptador (alvo = nome do adaptador).</summary>
     Dns,
     StartupItem,
     FileQuarantine,
     NonRestorable,
     Other,
+    /// <summary>Valor do BCD (bcdedit), por exemplo useplatformclock ou disabledynamictick.</summary>
+    BootSetting,
+    /// <summary>Configuração do arquivo de paginação (automático ou tamanho fixo por unidade).</summary>
+    PagefileSetting,
+    /// <summary>Estado de um recurso opcional do Windows (DISM), por exemplo NetFx3 ou DirectPlay.</summary>
+    WindowsFeature,
+    /// <summary>Tarefa agendada do Windows ativada ou desativada.</summary>
+    ScheduledTaskState,
+    /// <summary>Valor de política do Registro (…\SOFTWARE\Policies\…).</summary>
+    PolicyValue,
+    /// <summary>Plano de energia ativo (GUID).</summary>
+    PowerScheme,
+    /// <summary>Image File Execution Options\&lt;exe&gt;\PerfOptions (prioridade de CPU de um jogo).</summary>
+    IfeoPerfOptions,
 }
 
 public enum ChangeStatus
@@ -76,7 +98,7 @@ public sealed record ChangeTarget(ChangeKind Kind, string Location, string? Name
     /// <summary>Troca HKEY_CURRENT_USER pelo hive exato do usuário, para o alvo valer em qualquer sessão elevada.</summary>
     public ChangeTarget ForUser(string? userSid)
     {
-        if (string.IsNullOrWhiteSpace(userSid) || Kind is not (ChangeKind.RegistryValue or ChangeKind.StartupItem)) return this;
+        if (string.IsNullOrWhiteSpace(userSid) || Kind is not (ChangeKind.RegistryValue or ChangeKind.StartupItem or ChangeKind.PolicyValue)) return this;
         if (Location.Equals(CurrentUserHive, StringComparison.OrdinalIgnoreCase))
             return this with { Location = @"HKEY_USERS\" + userSid };
         return Location.StartsWith(CurrentUserHive + @"\", StringComparison.OrdinalIgnoreCase)
@@ -131,14 +153,33 @@ public sealed class ChangeJournal
         Converters = { new JsonStringEnumConverter() },
     };
 
+    public const string SealedMainFileName = "diario.bhse";
+    public const string SealedBackupFileName = "diario.copia.bhse";
+    public const string SuspectFolderName = "suspeitos";
+    /// <summary>Finalidade gravada no selo: um arquivo selado para outra coisa não é aceito como diário.</summary>
+    public const string SealPurpose = "diario-de-alteracoes";
+
     private sealed record Document(int SchemaVersion, long Sequence, string Checksum, ChangeEntry[] Entries);
 
-    public ChangeJournal(string directory) => Directory = Path.GetFullPath(directory);
+    private readonly SecureEnvelope? _envelope;
+
+    /// <param name="envelope">
+    /// Proteção do aplicativo (AES-256-GCM + HMAC-SHA256 com chave da máquina). Com ela, arquivos sem selo ou com
+    /// selo inválido são não confiáveis e nunca são usados. Sem ela (testes de comportamento), JSON com soma SHA-256.
+    /// </param>
+    public ChangeJournal(string directory, SecureEnvelope? envelope = null)
+    {
+        Directory = Path.GetFullPath(directory);
+        _envelope = envelope;
+    }
 
     public string Directory { get; }
-    public string MainPath => Path.Combine(Directory, MainFileName);
-    public string BackupPath => Path.Combine(Directory, BackupFileName);
+    public bool IsProtected => _envelope is not null;
+    public string MainPath => Path.Combine(Directory, IsProtected ? SealedMainFileName : MainFileName);
+    public string BackupPath => Path.Combine(Directory, IsProtected ? SealedBackupFileName : BackupFileName);
     public string ArchiveDirectory => Path.Combine(Directory, ArchiveFolderName);
+    /// <summary>Cópias dos arquivos recusados (adulterados ou de outra chave), guardadas para inspeção.</summary>
+    public string SuspectDirectory => Path.Combine(Directory, SuspectFolderName);
 
     public ChangeJournalSnapshot Load()
     {
@@ -202,10 +243,13 @@ public sealed class ChangeJournal
 
         System.IO.Directory.CreateDirectory(ArchiveDirectory);
         var name = "diario-" + now.UtcDateTime.ToString("yyyyMMdd-HHmmss");
-        var destination = Path.Combine(ArchiveDirectory, name + ".json");
+        var extension = IsProtected ? ".bhse" : ".json";
+        var destination = Path.Combine(ArchiveDirectory, name + extension);
         for (var suffix = 2; File.Exists(destination); suffix++)
-            destination = Path.Combine(ArchiveDirectory, name + "-" + suffix + ".json");
-        DurableFile.WriteAllText(destination, JsonSerializer.Serialize(document, JsonOptions));
+            destination = Path.Combine(ArchiveDirectory, name + "-" + suffix + extension);
+        // O arquivado tem finalidade própria no selo: nunca pode ser recolocado como diário ativo.
+        var json = JsonSerializer.Serialize(document, JsonOptions);
+        DurableFile.WriteAllBytes(destination, _envelope is null ? Encoding.UTF8.GetBytes(json) : _envelope.Seal(ArchivePurpose, json));
         if (File.Exists(BackupPath)) File.Delete(BackupPath);
         if (File.Exists(MainPath)) File.Delete(MainPath);
         return destination;
@@ -224,9 +268,14 @@ public sealed class ChangeJournal
         var entries = mutate(document?.Entries ?? Array.Empty<ChangeEntry>(), () => ++sequence).ToArray();
         var json = JsonSerializer.Serialize(
             new Document(SchemaVersion, sequence, Checksum(entries, sequence), entries), JsonOptions);
-        DurableFile.WriteAllText(MainPath, json);
-        DurableFile.WriteAllText(BackupPath, json);
+        // Cada arquivo é selado à parte: nonce novo em cada gravação, nunca reaproveitado.
+        DurableFile.WriteAllBytes(MainPath, Encode(json));
+        DurableFile.WriteAllBytes(BackupPath, Encode(json));
     }
+
+    public const string ArchivePurpose = "diario-arquivado";
+
+    private byte[] Encode(string json) => _envelope is null ? Encoding.UTF8.GetBytes(json) : _envelope.Seal(SealPurpose, json);
 
     private (Document? Document, bool Recovered, string? Note) Read()
     {
@@ -245,12 +294,31 @@ public sealed class ChangeJournal
             $"O diário de alterações não pôde ser lido ({mainFailure}; {backupFailure}). Os arquivos foram preservados.");
     }
 
-    private static bool TryRead(string path, out Document? document, out string? failure)
+    private bool TryRead(string path, out Document? document, out string? failure)
     {
         document = null;
         try
         {
-            var parsed = JsonSerializer.Deserialize<Document>(File.ReadAllText(path), JsonOptions);
+            var bytes = File.ReadAllBytes(path);
+            string text;
+            if (_envelope is not null)
+            {
+                try { text = _envelope.Open(SealPurpose, bytes); }
+                catch (UntrustedDataException ex)
+                {
+                    KeepForInspection(path, bytes);
+                    failure = "não confiável: " + ex.Message;
+                    return false;
+                }
+            }
+            else if (SecureEnvelope.LooksSealed(bytes))
+            {
+                failure = "arquivo protegido; esta leitura não tem a chave";
+                return false;
+            }
+            else text = Encoding.UTF8.GetString(bytes);
+
+            var parsed = JsonSerializer.Deserialize<Document>(text, JsonOptions);
             if (parsed is null || parsed.Entries is null || parsed.SchemaVersion != SchemaVersion)
             {
                 failure = "formato não reconhecido";
@@ -270,6 +338,21 @@ public sealed class ChangeJournal
         {
             failure = "arquivo ilegível: " + ex.Message;
             return false;
+        }
+    }
+
+    /// <summary>Guarda uma cópia do arquivo recusado antes que uma gravação o substitua.</summary>
+    private void KeepForInspection(string path, byte[] bytes)
+    {
+        try
+        {
+            var name = Path.GetFileName(path) + "-" + Convert.ToHexString(SHA256.HashData(bytes))[..16] + ".rejeitado";
+            var destination = Path.Combine(SuspectDirectory, name);
+            if (!File.Exists(destination)) DurableFile.WriteAllBytes(destination, bytes);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Sem espaço para a cópia: o arquivo original continua onde está até a próxima gravação.
         }
     }
 

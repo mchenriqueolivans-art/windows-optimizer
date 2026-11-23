@@ -119,11 +119,17 @@ public sealed class NexDnsOptimizationEngine
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
     private readonly INexDnsBackend _backend;
     private readonly OptimizationRunSnapshotStore _snapshotStore;
+    private readonly ChangeRecorder? _recorder;
 
     public NexDnsOptimizationEngine(INexDnsBackend backend, OptimizationRunSnapshotStore snapshotStore)
+        : this(backend, snapshotStore, recorder: null) { }
+
+    /// <param name="recorder">Diário de alterações; nulo usa o do aplicativo (<see cref="ChangeRecorder.Ambient"/>).</param>
+    public NexDnsOptimizationEngine(INexDnsBackend backend, OptimizationRunSnapshotStore snapshotStore, ChangeRecorder? recorder)
     {
         _backend = backend;
         _snapshotStore = snapshotStore;
+        _recorder = recorder;
     }
 
     public static IReadOnlyCollection<string> ProviderIds => Providers.Keys.ToArray();
@@ -159,16 +165,16 @@ public sealed class NexDnsOptimizationEngine
                 captured = JsonSerializer.Serialize(adapters);
                 return captured;
             },
-            () =>
+            () => Journaled(Deserialize(captured), restoring: false, () =>
             {
                 foreach (var adapter in Deserialize(captured)) _backend.SetIpv4Servers(adapter.InterfaceAlias, servers);
-            },
+            }),
             () => Matches(_backend.CaptureIpv4Adapters(), Deserialize(captured).Select(adapter =>
                 adapter with { ServerAddresses = servers }).ToArray()),
-            before => RestoreState(before),
+            before => Journaled(Deserialize(before), restoring: true, () => RestoreState(before)),
             before => Matches(_backend.CaptureIpv4Adapters(), Deserialize(before)));
 
-        return FromTransaction(providerId, OptimizationTransaction.Execute(new[] { step }, _snapshotStore));
+        return FromTransaction(providerId, OptimizationTransaction.Execute(new[] { step }, _snapshotStore, ChangeRecorder.Disabled));
     }
 
     public NexDnsRun Restore(string snapshotId, bool confirmed, bool dryRun)
@@ -199,12 +205,29 @@ public sealed class NexDnsOptimizationEngine
                 current = JsonSerializer.Serialize(adapters);
                 return current;
             },
-            () => RestoreState(JsonSerializer.Serialize(previous)),
+            // O estado devolvido é o original conhecido: o diário não pode tomar o DNS do provedor como "antes".
+            () => Journaled(previous, restoring: true, () => RestoreState(JsonSerializer.Serialize(previous))),
             () => Matches(_backend.CaptureIpv4Adapters(), previous),
-            before => RestoreState(before),
+            before => Journaled(previous, restoring: true, () => RestoreState(before)),
             before => Matches(_backend.CaptureIpv4Adapters(), Deserialize(before)));
 
-        return FromTransaction("restore", OptimizationTransaction.Execute(new[] { step }, _snapshotStore));
+        return FromTransaction("restore", OptimizationTransaction.Execute(new[] { step }, _snapshotStore, ChangeRecorder.Disabled));
+    }
+
+    /// <summary>Registra no diário o DNS anterior de cada adaptador antes de alterá-lo e confirma o resultado depois.</summary>
+    private void Journaled(IReadOnlyList<NexDnsAdapterState> originals, bool restoring, Action action)
+    {
+        var recorder = _recorder ?? ChangeRecorder.Ambient;
+        if (recorder is null)
+        {
+            action();
+            return;
+        }
+        var changes = originals.Select(adapter => new PlannedChange(
+            "dns", "DNS IPv4 · " + adapter.InterfaceAlias,
+            DnsStateAccessor.TargetFor(adapter.InterfaceAlias),
+            DnsStateAccessor.ValueOf(adapter.ServerAddresses))).ToArray();
+        recorder.Run(changes, action, new DnsStateAccessor(_backend), restoring);
     }
 
     private void RestoreState(string serialized)

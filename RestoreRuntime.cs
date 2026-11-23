@@ -1,0 +1,254 @@
+using System.IO;
+using System.Security.Principal;
+using System.Text.Json;
+using Microsoft.Win32;
+
+namespace ResetExplode;
+
+/// <summary>
+/// Composição real do diário e da restauração (só no aplicativo; nunca chamada pelos testes).
+/// Pasta: <c>%ProgramData%\BlackHole\Restauracao</c> — por máquina (o restaurador mexe em HKLM, serviços e DNS),
+/// fora da pasta do app (apagar o app não leva o diário) e fora do perfil (limpar %AppData% também não).
+/// </summary>
+public static class RestoreRuntime
+{
+    public const string TaskStateFileName = "tarefa.json";
+    public const string ReceiptFileName = "recibo-assinatura.json";
+    public const string ClockFileName = "relogio-assinatura.bhse";
+    public const string ClockPurpose = "relogio-assinatura";
+    private const string RestorerMutexName = @"Global\BlackHole.Restaurador";
+
+    public static string Root { get; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BlackHole", "Restauracao");
+
+    public static string QuarantineRoot { get; } = Path.Combine(AppSettings.Folder, "quarantine", "clean");
+
+    private static readonly object Gate = new();
+    private static RestoreStorage? _storage;
+    private static bool _armedThisSession;
+
+    private sealed record TaskState(string Fingerprint, string Command);
+
+    /// <summary>
+    /// Abertura normal do app. Elevado: prepara a pasta protegida, liga o diário a todos os motores e faz a
+    /// leitura inicial em segundo plano (só acrescenta o que falta). Sem administrador: toda alteração é recusada.
+    /// Modo de teste: nada muda (o modo de teste não altera o Windows).
+    /// </summary>
+    public static void InitializeForApp(bool elevated, bool testMode)
+    {
+        if (testMode) return;
+        if (!elevated)
+        {
+            ChangeRecorder.Ambient = ChangeRecorder.Blocked("Abra o BLACK HOLE como administrador; nada foi alterado.");
+            return;
+        }
+        try
+        {
+            var storage = Storage();
+            var accessor = WindowsStateAccessors.Create(new WindowsNexDnsBackend());
+            var userSid = WindowsIdentity.GetCurrent().User?.Value;
+            var journal = storage.Journal();
+            ChangeRecorder.Ambient = new ChangeRecorder(journal, accessor, currentUserSid: userSid, changeRecorded: () => EnsureRestoreArmed(userSid));
+            _ = Task.Run(() => CaptureBaseline(storage, accessor, journal, userSid));
+        }
+        catch (Exception ex)
+        {
+            ChangeRecorder.Ambient = ChangeRecorder.Blocked(
+                "O diário de alterações não pôde ser preparado; nada será alterado até isso ser resolvido. " + ex.Message);
+        }
+    }
+
+    /// <summary><c>--restore-all</c> e <c>--subscription-check</c>, sem janela.</summary>
+    public static int RunHeadless(HeadlessCommand command, bool elevated)
+    {
+        var environment = new HeadlessEnvironment
+        {
+            IsElevated = elevated,
+            TryAcquireSingleInstance = AcquireRestorerLock,
+            RunRestore = reason => new RestoreEngine(Storage().Journal(), WindowsStateAccessors.Create(new WindowsNexDnsBackend()), null,
+                RestoreAllowList.ForApp(QuarantineRoot)).Run(reason),
+            CheckSubscription = CheckSubscription,
+            DetectAppPresence = () => RestorerDeployment.DetectAppPresence(new LocalRestorerFileSystem(), Root),
+            Armed = !SubscriptionKeys.IsPlaceholder(SubscriptionKeys.ProductionPublicKey),
+            AfterRestore = AfterRestore,
+            Log = Log,
+        };
+        return HeadlessCommands.Run(command, environment);
+    }
+
+    private static RestoreStorage Storage()
+    {
+        lock (Gate)
+        {
+            if (_storage is not null) return _storage;
+            var acl = new WindowsFolderAclApplier();
+            return _storage = RestoreStorage.Open(Root, acl, root => new DpapiMachineSecretStore(root, acl));
+        }
+    }
+
+    private static void CaptureBaseline(RestoreStorage storage, ISystemStateAccessor accessor, ChangeJournal journal, string? userSid)
+    {
+        try
+        {
+            var store = storage.Baseline();
+            var firstRun = store.Load() is null;
+            var activeScheme = accessor.Read(WindowsTweaks.ActivePowerSchemeTarget).Data;
+            var machine = CatalogTargets.ForMachine(
+                SubKeys(CatalogTargets.TcpipInterfaces),
+                firstRun ? DnsAdapters() : Array.Empty<string>(),
+                SubKeys(CatalogTargets.DisplayClass, key => (key.GetValue("ProviderName") as string ?? "").Contains("AMD", StringComparison.OrdinalIgnoreCase) ||
+                                                            (key.GetValue("ProviderName") as string ?? "").Contains("Advanced Micro Devices", StringComparison.OrdinalIgnoreCase)),
+                SubKeys(CatalogTargets.NetworkClass, key => key.GetValue("NetCfgInstanceId") is string));
+            var targets = CatalogTargets.ForBaseline(WindowsTweaks.KnownTargets(AppSettings.Load()), activeScheme, machine);
+            store.CaptureIfMissing(targets, accessor, MachineSummary, DateTimeOffset.UtcNow, userSid, journal.Load());
+        }
+        catch (Exception ex)
+        {
+            Log("Leitura inicial não concluída (será refeita na próxima abertura): " + ex.Message);
+        }
+    }
+
+    private static IReadOnlyDictionary<string, string> MachineSummary()
+    {
+        var summary = new Dictionary<string, string>
+        {
+            ["Windows"] = Environment.OSVersion.VersionString,
+            ["Processadores lógicos"] = Environment.ProcessorCount.ToString(),
+            ["64 bits"] = Environment.Is64BitOperatingSystem ? "sim" : "não",
+        };
+        try
+        {
+            using var cpu = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+            if (cpu?.GetValue("ProcessorNameString") is string name) summary["Processador"] = name.Trim();
+            using var version = Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion");
+            if (version?.GetValue("DisplayVersion") is string display) summary["Versão do Windows"] = display;
+            if (version?.GetValue("CurrentBuild") is string build) summary["Build"] = build;
+        }
+        catch (Exception) { }
+        return summary;
+    }
+
+    private static string[] SubKeys(string location, Func<RegistryKey, bool>? keep = null)
+    {
+        try
+        {
+            using var key = Registry.LocalMachine.OpenSubKey(location["HKEY_LOCAL_MACHINE\\".Length..]);
+            if (key is null) return Array.Empty<string>();
+            return key.GetSubKeyNames().Where(name =>
+            {
+                if (keep is null) return true;
+                try
+                {
+                    using var child = key.OpenSubKey(name);
+                    return child is not null && keep(child);
+                }
+                catch (Exception) { return false; }
+            }).ToArray();
+        }
+        catch (Exception) { return Array.Empty<string>(); }
+    }
+
+    private static string[] DnsAdapters()
+    {
+        try { return new WindowsNexDnsBackend().CaptureIpv4Adapters().Select(adapter => adapter.InterfaceAlias).ToArray(); }
+        catch (Exception) { return Array.Empty<string>(); }
+    }
+
+    /// <summary>Depois da primeira alteração restaurável: copia o restaurador e registra a tarefa de logon.</summary>
+    private static void EnsureRestoreArmed(string? userSid)
+    {
+        lock (Gate)
+        {
+            if (_armedThisSession || userSid is null) return;
+            var storage = Storage();
+            var restorable = storage.Journal().Load().Entries.Count(entry => entry.Target.Kind != ChangeKind.NonRestorable);
+            var appDirectory = AppContext.BaseDirectory;
+            var executable = Path.GetFileName(Environment.ProcessPath ?? "ResetExplode.exe");
+            var restorer = RestorerDeployment.IsRunningFromRestorer(appDirectory, Root)
+                ? Path.Combine(storage.RestorerDirectory, executable)
+                : RestorerDeployment.Deploy(new LocalRestorerFileSystem(), appDirectory, executable, Root, DateTimeOffset.UtcNow).RestorerExecutable;
+            var definition = RestoreTaskPlanner.Define(restorer, userSid);
+            if (RestoreTaskPlanner.AfterChange(restorable, ReadTaskState()?.Fingerprint, definition) == RestoreTaskAction.Register)
+            {
+                new SchtasksRestoreTaskScheduler(Root).Register(definition);
+                DurableFile.WriteAllText(Path.Combine(Root, TaskStateFileName),
+                    JsonSerializer.Serialize(new TaskState(definition.Fingerprint, definition.Command)));
+            }
+            _armedThisSession = true;
+        }
+    }
+
+    private static void AfterRestore(RestoreResult result)
+    {
+        var storage = Storage();
+        storage.WriteReport(result);
+        if (RestoreTaskPlanner.AfterRestore(result, ReadTaskState()?.Fingerprint) != RestoreTaskAction.Remove) return;
+        new SchtasksRestoreTaskScheduler(Root).Remove(RestoreTaskPlanner.TaskName);
+        File.Delete(Path.Combine(Root, TaskStateFileName));
+    }
+
+    private static TaskState? ReadTaskState()
+    {
+        try
+        {
+            var path = Path.Combine(Root, TaskStateFileName);
+            return File.Exists(path) ? JsonSerializer.Deserialize<TaskState>(File.ReadAllText(path)) : null;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException) { return null; }
+    }
+
+    private static SubscriptionDecision CheckSubscription()
+    {
+        var storage = Storage();
+        var receiptPath = Path.Combine(Root, ReceiptFileName);
+        var clockPath = Path.Combine(Root, ClockFileName);
+        SubscriptionClockState? clock = null;
+        try
+        {
+            if (File.Exists(clockPath))
+                clock = JsonSerializer.Deserialize<SubscriptionClockState>(storage.Envelope.Open(ClockPurpose, File.ReadAllBytes(clockPath)));
+        }
+        catch (Exception ex) when (ex is UntrustedDataException or JsonException or IOException) { clock = null; }
+
+        var decision = SubscriptionCheck.Evaluate(File.Exists(receiptPath) ? File.ReadAllText(receiptPath) : null,
+            SubscriptionKeys.ProductionPublicKey, DateTimeOffset.UtcNow, clock);
+        if (decision.ClockState is { } state)
+            DurableFile.WriteAllBytes(clockPath, storage.Envelope.Seal(ClockPurpose, JsonSerializer.Serialize(state)));
+        return decision;
+    }
+
+    private static IDisposable? AcquireRestorerLock()
+    {
+        var mutex = new Mutex(false, RestorerMutexName);
+        try
+        {
+            if (!mutex.WaitOne(0))
+            {
+                mutex.Dispose();
+                return null;
+            }
+        }
+        catch (AbandonedMutexException) { }
+        return new MutexRelease(mutex);
+    }
+
+    private sealed class MutexRelease(Mutex mutex) : IDisposable
+    {
+        public void Dispose()
+        {
+            try { mutex.ReleaseMutex(); } catch (ApplicationException) { }
+            mutex.Dispose();
+        }
+    }
+
+    private static void Log(string line)
+    {
+        try
+        {
+            var path = Path.Combine(Root, RestoreStorage.ReportsFolderName, "restaurador.log");
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.AppendAllText(path, DateTimeOffset.UtcNow.ToString("yyyy-MM-dd HH:mm:ss") + "Z " + line + Environment.NewLine);
+        }
+        catch (Exception) { }
+    }
+}

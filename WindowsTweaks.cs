@@ -19,11 +19,53 @@ public sealed class Tweak : INotifyPropertyChanged
     public string Effect { get; init; } = "";
     public bool NeedsRestart { get; init; }
     internal Func<bool?> Read { get; init; } = () => null;
-    internal Action<bool, AppSettings> Write { get; init; } = (_, _) => { };
-    internal Action<AppSettings> Restore { get; init; } = _ => { };
+    private Action<bool, AppSettings> _write = (_, _) => { };
+    private Action<AppSettings> _restore = _ => { };
+    private Action<string> _restoreState = _ => { };
+
+    // Write, Restore e RestoreState passam pelo diário do aplicativo (ChangeRecorder.Ambient) qualquer que seja
+    // quem chama — tela, fluxo de otimização ou transação. O init guarda a escrita crua do ajuste.
+    internal Action<bool, AppSettings> Write { get => (on, s) => Apply(on, s); init => _write = value; }
+    internal Action<AppSettings> Restore { get => s => RestoreOriginal(s); init => _restore = value; }
     internal Func<AppSettings, bool> VerifyRestore { get; init; } = _ => false;
     internal Func<string> CaptureState { get; init; } = () => "{}";
-    internal Action<string> RestoreState { get; init; } = _ => { };
+    internal Action<string> RestoreState { get => captured => ReturnTo(captured); init => _restoreState = value; }
+    /// <summary>Alvos exatos que este ajuste altera. Alimentam a leitura inicial e o diário de alterações.</summary>
+    public IReadOnlyList<TweakTarget> Targets { get; init; } = Array.Empty<TweakTarget>();
+
+    /// <summary>Alterações que este ajuste pode fazer, com o original já guardado por versões anteriores quando houver.</summary>
+    public IReadOnlyList<PlannedChange> PlanChanges(AppSettings s) =>
+        Targets.Select(target => new PlannedChange(Id, Title, target.Target, target.LegacyOriginal(s))).ToArray();
+
+    private IReadOnlyList<PlannedChange> PlanChanges() =>
+        Targets.Select(target => new PlannedChange(Id, Title, target.Target)).ToArray();
+
+    /// <summary>
+    /// Liga ou desliga o ajuste registrando a alteração no diário (o informado ou o do aplicativo).
+    /// Sem diário configurado, só escreve.
+    /// </summary>
+    public void Apply(bool on, AppSettings s, ChangeRecorder? recorder = null)
+    {
+        recorder ??= ChangeRecorder.Ambient;
+        if (recorder is null) _write(on, s);
+        else recorder.Run(PlanChanges(s), () => _write(on, s));
+    }
+
+    /// <summary>Volta aos originais guardados; só atualiza registros que o diário já tem.</summary>
+    public void RestoreOriginal(AppSettings s, ChangeRecorder? recorder = null)
+    {
+        recorder ??= ChangeRecorder.Ambient;
+        if (recorder is null) _restore(s);
+        else recorder.Run(PlanChanges(s), () => _restore(s), restoring: true);
+    }
+
+    /// <summary>Devolve um estado capturado antes (desfazer de uma transação que falhou).</summary>
+    public void ReturnTo(string captured, ChangeRecorder? recorder = null)
+    {
+        recorder ??= ChangeRecorder.Ambient;
+        if (recorder is null) _restoreState(captured);
+        else recorder.Run(PlanChanges(), () => _restoreState(captured), restoring: true);
+    }
 
     private bool _isOn;
     public bool IsOn { get => _isOn; set { _isOn = value; Changed(nameof(IsOn)); } }
@@ -37,9 +79,29 @@ public sealed class Tweak : INotifyPropertyChanged
     public event PropertyChangedEventHandler? PropertyChanged;
 }
 
+/// <summary>Um alvo de um ajuste e a chave do backup antigo (AppSettings.TweakBackup) que guarda o original dele.</summary>
+public sealed record TweakTarget(ChangeTarget Target, string BackupKey, string LegacyDataKind)
+{
+    public ChangeValue? LegacyOriginal(AppSettings s) =>
+        !s.TweakBackup.TryGetValue(BackupKey, out var saved) || saved is null ? null
+        : saved == "<ausente>" ? ChangeValue.Missing
+        : ChangeValue.Of(saved, LegacyDataKind);
+}
+
 public static class WindowsTweaks
 {
     private const string HighPerformance = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
+    public const string ActivePowerSchemeLocation = "active-scheme";
+
+    /// <summary>O plano de energia ativo (GUID). Usado pelo ajuste "power" e pela sessão de jogo.</summary>
+    public static ChangeTarget ActivePowerSchemeTarget { get; } = new(ChangeKind.PowerScheme, ActivePowerSchemeLocation);
+
+    /// <summary>Tudo que o app sabe alterar hoje. Um ajuste novo com <see cref="Tweak.Targets"/> entra aqui sozinho.</summary>
+    public static IReadOnlyList<PlannedChange> KnownTargets(AppSettings s) =>
+        All().SelectMany(tweak => tweak.PlanChanges(s)).ToArray();
+
+    private static TweakTarget Target(string backupKey, RegistryKey hive, string path, string name, string dataKind = ChangeDataKinds.DWord) =>
+        new(new ChangeTarget(ChangeKind.RegistryValue, hive.Name + @"\" + path, name), backupKey, dataKind);
 
     public static List<Tweak> All() => new()
     {
@@ -85,6 +147,12 @@ public static class WindowsTweaks
                 (Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAnimations"),
                 (Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ListviewAlphaSelect")),
             RestoreState = RestoreValues,
+            Targets = new[]
+            {
+                Target("nex-animations.min", Registry.CurrentUser, @"Control Panel\Desktop\WindowMetrics", "MinAnimate", ChangeDataKinds.String),
+                Target("nex-animations.taskbar", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "TaskbarAnimations"),
+                Target("nex-animations.selection", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ListviewAlphaSelect"),
+            },
         },
         RegTweak("nex-shadows", "NEX · Reduzir sombras do Explorer",
             "Desativa as sombras de lista do Explorer.",
@@ -105,6 +173,7 @@ public static class WindowsTweaks
             VerifyRestore = s => VerifyDword(s, "nex-startup-delay", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec"),
             CaptureState = () => CaptureValues((Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec")),
             RestoreState = RestoreValues,
+            Targets = new[] { Target("nex-startup-delay", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec") },
         },
         new Tweak
         {
@@ -128,6 +197,7 @@ public static class WindowsTweaks
             },
             Restore = s => { if (s.TweakBackup.GetValueOrDefault("power") is string prev) PowerCfg($"/setactive {prev}"); },
             VerifyRestore = s => VerifyPowerScheme(s),
+            Targets = new[] { new TweakTarget(ActivePowerSchemeTarget, "power", ChangeDataKinds.PowerScheme) },
         },
         new Tweak
         {
@@ -152,6 +222,11 @@ public static class WindowsTweaks
                 (Registry.CurrentUser, @"Software\Microsoft\GameBar", "AutoGameModeEnabled"),
                 (Registry.CurrentUser, @"Software\Microsoft\GameBar", "AllowAutoGameMode")),
             RestoreState = RestoreValues,
+            Targets = new[]
+            {
+                Target("gamemode.auto", Registry.CurrentUser, @"Software\Microsoft\GameBar", "AutoGameModeEnabled"),
+                Target("gamemode.allow", Registry.CurrentUser, @"Software\Microsoft\GameBar", "AllowAutoGameMode"),
+            },
         },
         new Tweak
         {
@@ -176,6 +251,11 @@ public static class WindowsTweaks
                 (Registry.CurrentUser, @"System\GameConfigStore", "GameDVR_Enabled"),
                 (Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled")),
             RestoreState = RestoreValues,
+            Targets = new[]
+            {
+                Target("gamedvr.a", Registry.CurrentUser, @"System\GameConfigStore", "GameDVR_Enabled"),
+                Target("gamedvr.b", Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "AppCaptureEnabled"),
+            },
         },
         RegTweak("hags", "Agendamento de GPU acelerado por hardware",
             "A própria placa de vídeo gerencia sua fila de trabalho, em vez da CPU.",
@@ -205,6 +285,7 @@ public static class WindowsTweaks
                 else k.SetValue("DirectXUserGlobalSettings", prev);
             },
             VerifyRestore = s => VerifyWindowed(s),
+            Targets = new[] { Target("windowed", Registry.CurrentUser, DxPath, "DirectXUserGlobalSettings", ChangeDataKinds.String) },
         },
         new Tweak
         {
@@ -226,17 +307,20 @@ public static class WindowsTweaks
                 RestoreMouse(s);
             },
             VerifyRestore = s => VerifyMouse(s),
+            Targets = new[] { "MouseSpeed", "MouseThreshold1", "MouseThreshold2" }
+                .Select(name => Target($"mouse.{name}", Registry.CurrentUser, @"Control Panel\Mouse", name, ChangeDataKinds.String)).ToArray(),
         },
     };
 
     /// <summary>Desfaz tudo que foi alterado pelo app (valores guardados antes da primeira alteração).</summary>
-    public static void RestoreAll(IEnumerable<Tweak> tweaks, AppSettings s)
+    public static void RestoreAll(IEnumerable<Tweak> tweaks, AppSettings s, ChangeRecorder? recorder = null)
     {
+        recorder ??= ChangeRecorder.Ambient;
         var failures = new List<string>();
         foreach (var t in tweaks)
             try
             {
-                t.Restore(s);
+                t.RestoreOriginal(s, recorder);
                 if (!t.VerifyRestore(s)) failures.Add(t.Title + ": o estado original não foi confirmado; backup mantido.");
             }
             catch (Exception ex) { failures.Add(t.Title + ": " + ex.Message); }
@@ -258,6 +342,7 @@ public static class WindowsTweaks
         VerifyRestore = s => VerifyDword(s, id, hive, path, name),
         CaptureState = () => CaptureValues((hive, path, name)),
         RestoreState = RestoreValues,
+        Targets = new[] { Target(id, hive, path, name) },
     };
 
     private sealed record CapturedRegistryValue(string Hive, string Path, string Name, bool Exists, RegistryValueKind Kind, string? Value);

@@ -23,6 +23,18 @@ No rodapé do menu, o quadro CPU/GPU dá lugar a **CONFIGURAR CONTA**, com: e-ma
 
 Proposta minha: o app **não guarda número de cartão**. Mostra só o estado da assinatura, a forma de pagamento mascarada e o histórico vindos do provedor (Mercado Pago), e abre o provedor para trocar cartão ou pagar com Pix. Sem o quadro CPU/GPU, a leitura de sensores a cada segundo pode ser desligada.
 
+## SEGURANÇA E CRIPTOGRAFIA (pedido do dono, 23 Nov 2026 — foco principal depois da entrega)
+
+O dono pediu: caça a bugs, melhorias visuais e, como foco principal, segurança, incluindo criptografia. Como cumprir:
+
+- **Diário protegido:** pasta só de administrador/SYSTEM; conteúdo cifrado (AES-256-GCM) com chave da máquina guardada pelo DPAPI; assinatura HMAC para detectar adulteração; o restaurador só escreve alvos de uma lista permitida. Motivo: o restaurador roda como administrador, então um diário editável viraria porta para elevar privilégio.
+- **Comprovante da assinatura:** assinatura digital ECDSA verificada offline (falsificar a data não funciona).
+- **Dados da conta** (e-mail, nome, sessão do Discord): cifrados por usuário com DPAPI; nunca número de cartão.
+- **Rede** (quando houver servidor): só HTTPS, com fixação de certificado do servidor da BLACK HOLE.
+- **App elevado:** executáveis sempre por caminho absoluto, nada gravado em pasta comum e executado como administrador, sem chaves de API no código.
+- **Executável assinado digitalmente** (certificado de assinatura de código) — evita o alerta do SmartScreen e prova que o arquivo não foi alterado.
+- **Depois de juntar as frentes:** auditoria completa de bugs e segurança, com correção dos itens críticos e importantes, e revisão adversarial independente.
+
 ## META (definida pelo dono em 22 Nov 2026)
 
 Toda a área de Otimização será refeita.

@@ -25,6 +25,15 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // --restore-all e --subscription-check: sem janela, decidem e saem com um código (tarefa de logon).
+        var headless = HeadlessCommands.Parse(e.Args);
+        if (headless != HeadlessCommand.None)
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Shutdown(RestoreRuntime.RunHeadless(headless, IsElevated()));
+            return;
+        }
+
         StartInOptimizationTestMode = OptimizationTestSession.IsRequested(e.Args);
         bool first;
         // A cópia de conferência (manifesto de teste, sem administrador) usa um nome próprio:
@@ -45,6 +54,8 @@ public partial class App : Application
             return;
         }
         base.OnStartup(e);
+        // Diário de alterações ligado a todos os motores antes de a janela poder alterar algo.
+        RestoreRuntime.InitializeForApp(IsElevated(), StartInOptimizationTestMode);
         new MainWindow().Show();
     }
 }
