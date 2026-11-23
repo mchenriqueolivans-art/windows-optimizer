@@ -7,7 +7,8 @@ public sealed record OptimizationTransactionStep(
     Action Apply,
     Func<bool> Verify,
     Action<string> Rollback,
-    Func<string, bool>? VerifyRollback = null)
+    Func<string, bool>? VerifyRollback = null,
+    IReadOnlyList<PlannedChange>? Changes = null)
 {
     public OptimizationTransactionStep(string id, Action apply, Func<bool> verify, Action rollback)
         : this(id, id, () => string.Empty, apply, verify, _ => rollback(), _ => true) { }
@@ -33,8 +34,25 @@ public static class OptimizationTransaction
 
     public static OptimizationTransactionResult Execute(
         IEnumerable<OptimizationTransactionStep> steps,
-        OptimizationRunSnapshotStore? snapshotStore)
+        OptimizationRunSnapshotStore? snapshotStore) =>
+        Execute(steps, snapshotStore, recorder: null);
+
+    /// <summary>
+    /// Ações que declaram <see cref="OptimizationTransactionStep.Changes"/> passam pelo diário de alterações
+    /// (o informado ou o do aplicativo), tanto ao aplicar quanto ao desfazer.
+    /// </summary>
+    public static OptimizationTransactionResult Execute(
+        IEnumerable<OptimizationTransactionStep> steps,
+        OptimizationRunSnapshotStore? snapshotStore,
+        ChangeRecorder? recorder)
     {
+        recorder ??= ChangeRecorder.Ambient;
+        void Journaled(OptimizationTransactionStep step, Action action, bool restoring)
+        {
+            if (recorder is null || step.Changes is not { Count: > 0 }) action();
+            else recorder.Run(step.Changes, action, restoring: restoring);
+        }
+
         var plan = steps.ToArray();
         if (plan.Length == 0) throw new ArgumentException("A transação precisa conter ações.", nameof(steps));
         if (plan.Select(step => step.Id).Distinct(StringComparer.Ordinal).Count() != plan.Length)
@@ -99,7 +117,7 @@ public static class OptimizationTransaction
                 failedAction = step.Id;
                 UpdateAction(index, OptimizationSnapshotActionStatus.Running);
                 attempted.Add(index);
-                step.Apply();
+                Journaled(step, step.Apply, restoring: false);
                 applied.Add(step.Id);
                 UpdateAction(index, OptimizationSnapshotActionStatus.Applied);
                 if (!step.Verify())
@@ -134,7 +152,7 @@ public static class OptimizationTransaction
             try
             {
                 UpdateAction(index, OptimizationSnapshotActionStatus.RollingBack);
-                step.Rollback(captured[index]);
+                Journaled(step, () => step.Rollback(captured[index]), restoring: true);
                 if (step.VerifyRollback is not null && !step.VerifyRollback(captured[index]))
                     throw new InvalidOperationException("A releitura não confirmou a restauração do estado anterior.");
                 rolledBack.Add(step.Id);

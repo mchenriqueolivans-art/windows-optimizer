@@ -25,7 +25,8 @@ public static class OptimizationPreparationService
         string bootId,
         IEnumerable<OptimizationTransactionStep> steps,
         OptimizationRunSnapshotStore snapshotStore,
-        Action<OptimizationLifecycle> persistLifecycle)
+        Action<OptimizationLifecycle> persistLifecycle,
+        ChangeRecorder? recorder = null)
     {
         ArgumentNullException.ThrowIfNull(current);
         ArgumentException.ThrowIfNullOrWhiteSpace(bootId);
@@ -39,7 +40,7 @@ public static class OptimizationPreparationService
         var plan = steps.ToArray();
         if (plan.Length == 0) throw new ArgumentException("A preparação precisa conter ações.", nameof(steps));
 
-        var transaction = OptimizationTransaction.Execute(plan, snapshotStore);
+        var transaction = OptimizationTransaction.Execute(plan, snapshotStore, recorder);
         if (!transaction.Succeeded)
             return new OptimizationPreparationResult(false, current, transaction, null, transaction.Failure);
 
@@ -65,11 +66,12 @@ public static class OptimizationPreparationService
                     () => step.Rollback(before),
                     () => verifyRestore(before),
                     state => step.Rollback(state),
-                    verifyRestore);
+                    verifyRestore,
+                    step.Changes);
             }).ToArray();
 
             OptimizationTransactionResult compensation;
-            try { compensation = OptimizationTransaction.Execute(compensationSteps, snapshotStore); }
+            try { compensation = OptimizationTransaction.Execute(compensationSteps, snapshotStore, recorder); }
             catch (Exception compensationError)
             {
                 return new OptimizationPreparationResult(false, current, transaction, null,

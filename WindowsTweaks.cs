@@ -31,6 +31,17 @@ public sealed class Tweak : INotifyPropertyChanged
     public IReadOnlyList<PlannedChange> PlanChanges(AppSettings s) =>
         Targets.Select(target => new PlannedChange(Id, Title, target.Target, target.LegacyOriginal(s))).ToArray();
 
+    /// <summary>
+    /// Liga ou desliga o ajuste registrando a alteração no diário (o informado ou o do aplicativo).
+    /// Sem diário configurado, comporta-se como <c>Write</c>.
+    /// </summary>
+    public void Apply(bool on, AppSettings s, ChangeRecorder? recorder = null)
+    {
+        recorder ??= ChangeRecorder.Ambient;
+        if (recorder is null) Write(on, s);
+        else recorder.Run(PlanChanges(s), () => Write(on, s));
+    }
+
     private bool _isOn;
     public bool IsOn { get => _isOn; set { _isOn = value; Changed(nameof(IsOn)); } }
     private string _status = "";
@@ -274,13 +285,15 @@ public static class WindowsTweaks
     };
 
     /// <summary>Desfaz tudo que foi alterado pelo app (valores guardados antes da primeira alteração).</summary>
-    public static void RestoreAll(IEnumerable<Tweak> tweaks, AppSettings s)
+    public static void RestoreAll(IEnumerable<Tweak> tweaks, AppSettings s, ChangeRecorder? recorder = null)
     {
+        recorder ??= ChangeRecorder.Ambient;
         var failures = new List<string>();
         foreach (var t in tweaks)
             try
             {
-                t.Restore(s);
+                if (recorder is null) t.Restore(s);
+                else recorder.Run(t.PlanChanges(s), () => t.Restore(s), restoring: true);
                 if (!t.VerifyRestore(s)) failures.Add(t.Title + ": o estado original não foi confirmado; backup mantido.");
             }
             catch (Exception ex) { failures.Add(t.Title + ": " + ex.Message); }
