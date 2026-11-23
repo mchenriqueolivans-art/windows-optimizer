@@ -146,6 +146,7 @@ public static class StartupManager
     private static void Journaled(string title, IReadOnlyList<ChangeTarget> targets, bool restoring, Action action)
     {
         var recorder = ChangeRecorder.Ambient;
+        RuntimeGuards.RequireWritable(recorder); // M1: modo de teste nunca grava; sem diário no app, recusa.
         if (recorder is null)
         {
             action();
@@ -165,8 +166,11 @@ public static class StartupManager
         {
             if (e.Kind == "Folder")
             {
-                Directory.CreateDirectory(BackupFolder);
-                string copy = Path.Combine(BackupFolder, $"{DateTime.Now:yyyyMMdd-HHmmss}-{Path.GetFileName(e.FilePath!)}");
+                // Atalho de todos os usuários: a cópia fica na pasta protegida (só administradores), senão qualquer
+                // programa da conta trocaria o arquivo que o "Restaurar" devolve para a pasta Inicializar comum.
+                var folder = e.Machine ? ProtectedFolders.EnsureStartupBackupFolder() : BackupFolder;
+                Directory.CreateDirectory(folder);
+                string copy = Path.Combine(folder, $"{DateTime.Now:yyyyMMdd-HHmmss}-{Path.GetFileName(e.FilePath!)}");
                 File.Move(e.FilePath!, copy);
                 b = new StartupBackup { Kind = e.Kind, Machine = e.Machine, Name = e.Name, Backup = copy, Original = e.FilePath };
             }
@@ -189,22 +193,62 @@ public static class StartupManager
         return b;
     }
 
+    /// <summary>
+    /// Devolve um item removido. O que vem de <c>settings.json</c> (editável por qualquer programa da conta) só serve
+    /// para achar o item: o comando é o do diário e o caminho do atalho é refeito pela pasta Inicializar conhecida
+    /// (<see cref="StartupRestoreRules"/>). Nunca sobrescreve nada; lança com o motivo quando recusa.
+    /// </summary>
     public static void Restore(StartupBackup b)
     {
+        RuntimeGuards.ThrowIfTestMode();
+        if (!StartupRestoreRules.Kinds.Contains(b.Kind) || string.IsNullOrEmpty(b.Name) || b.Name.Length > 260 || b.Name.Any(char.IsControl))
+            throw new InvalidOperationException("Item removido com dados inválidos; nada foi gravado.");
         if (b.Kind == "Folder")
         {
-            if (b.Backup == null || b.Original == null || !File.Exists(b.Backup)) return;
-            Directory.CreateDirectory(Path.GetDirectoryName(b.Original)!);
-            File.Move(b.Backup, b.Original, overwrite: true);
+            RestoreShortcut(b);
             return;
         }
-        Journaled("Inicialização · " + b.Name, new[] { RunTarget(b.Machine, b.Kind, b.Name) }, restoring: true, () =>
+
+        var view = b.Kind == "Run32" ? RegistryView.Registry32 : b.Machine ? RegistryView.Registry64 : RegistryView.Default;
+        using (var current = RegistryKey.OpenBaseKey(b.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser, view).OpenSubKey(RunPath))
         {
-            using var key = RegistryKey.OpenBaseKey(b.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser,
-                                                    b.Kind == "Run32" ? RegistryView.Registry32 : b.Machine ? RegistryView.Registry64 : RegistryView.Default)
-                                       .CreateSubKey(RunPath);
-            key.SetValue(b.Name, b.Command ?? "", RegistryValueKind.String);
+            var existing = current?.GetValue(b.Name, null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string;
+            if (existing is not null && string.Equals(existing, b.Command, StringComparison.Ordinal)) return; // já voltou (ex.: "Desfazer")
+            if (current?.GetValueNames().Contains(b.Name, StringComparer.OrdinalIgnoreCase) == true)
+                throw new InvalidOperationException("Já existe outro programa com esse nome na inicialização; nada foi sobrescrito.");
+        }
+        var target = RunTarget(b.Machine, b.Kind, b.Name);
+        var userSid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value;
+        var command = StartupRestoreRules.JournalCommand(RestoreRuntime.JournalEntries(), target, userSid, b.Command)
+            ?? throw new InvalidOperationException("Este item não consta no diário como removido pelo BLACK HOLE; nada foi gravado.");
+        Journaled("Inicialização · " + b.Name, new[] { target }, restoring: true, () =>
+        {
+            using var key = RegistryKey.OpenBaseKey(b.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser, view).CreateSubKey(RunPath);
+            key.SetValue(b.Name, command, RegistryValueKind.String);
         });
+    }
+
+    private static void RestoreShortcut(StartupBackup b)
+    {
+        var userStartup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
+        var commonStartup = Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup);
+        var machineCopies = Path.Combine(ProtectedFolders.AppRoot, ProtectedFolders.StartupBackupFolderName);
+        if (StartupRestoreRules.FolderProblem(b.Kind, b.Machine, b.Original, b.Backup, userStartup, commonStartup, BackupFolder, machineCopies,
+                out var original) is { } problem)
+            throw new InvalidOperationException(problem);
+        var backup = Path.GetFullPath(b.Backup!);
+        var folders = new WindowsProtectedFolderSystem();
+        if (!File.Exists(backup)) throw new InvalidOperationException("A cópia do atalho não existe mais.");
+        if (folders.IsReparsePoint(backup) || WindowsProtectedFolderSystem.LinkCount(backup) != 1)
+            throw new InvalidOperationException("A cópia do atalho é um redirecionamento; nada foi movido.");
+        // Nenhum componente da pasta Inicializar pode ser redirecionado (o administrador gravaria em outro lugar).
+        var profileRoot = b.Machine ? ProtectedFolders.ProgramData : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        if (ProtectedFolders.HasReparseComponent(folders, profileRoot, Path.GetDirectoryName(original!)!) ||
+            ProtectedFolders.HasReparseComponent(folders, b.Machine ? ProtectedFolders.AppRoot : profileRoot, Path.GetDirectoryName(backup)!))
+            throw new InvalidOperationException("A pasta Inicializar ou a de cópias contém um redirecionamento; nada foi movido.");
+        if (File.Exists(original) || Directory.Exists(original))
+            throw new InvalidOperationException("Já existe um arquivo com esse nome na pasta Inicializar; nada foi sobrescrito.");
+        File.Move(backup, original!, overwrite: false);
     }
 
     // ----- utilidades -----

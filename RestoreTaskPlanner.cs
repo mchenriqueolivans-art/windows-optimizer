@@ -29,10 +29,13 @@ public sealed record RestoreTaskDefinition(string Name, string Command, string A
                         E("Enabled", "true"),
                         E("UserId", UserSid),
                         E("Delay", "PT1M"))),
+                // Roda como SYSTEM (auditoria I1): sem o ambiente do usuário (HKCU\Environment, DOTNET_*), que qualquer
+                // programa da conta pode mudar. O gatilho continua sendo o logon DA PESSOA: o perfil dela
+                // (HKEY_USERS\<SID>) está carregado e os ajustes de usuário voltam por esse caminho exato.
                 E("Principals",
                     E("Principal", new XAttribute("id", "Author"),
-                        E("UserId", UserSid),
-                        E("LogonType", "InteractiveToken"),
+                        E("UserId", RestoreTaskPlanner.SystemSid),
+                        E("LogonType", "ServiceAccount"),
                         E("RunLevel", "HighestAvailable"))),
                 E("Settings",
                     E("MultipleInstancesPolicy", "IgnoreNew"),
@@ -73,6 +76,7 @@ public static class RestoreTaskPlanner
 {
     public const string TaskName = @"\BlackHole\Restauracao";
     public const string Arguments = "--subscription-check";
+    public const string SystemSid = "S-1-5-18";
     private static readonly Regex UserSid = new(@"^S-1-5-21-\d+-\d+-\d+-\d+$", RegexOptions.CultureInvariant);
 
     public static RestoreTaskDefinition Define(string restorerExecutablePath, string userSid)

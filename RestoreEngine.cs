@@ -15,12 +15,30 @@ public enum RestoreOutcome
     NotRestorable,
     /// <summary>Fora da lista permitida: nada foi gravado; o registro fica no diário para inspeção.</summary>
     Rejected,
+    /// <summary>A leitura do valor atual falhou (ex.: DISM ocupado, perfil de outro usuário): fica no diário e é tentado de novo.</summary>
+    Unreadable,
+    /// <summary>O alvo não existe agora (ex.: adaptador de rede removido): fica guardado para depois.</summary>
+    Unavailable,
+    /// <summary>Indisponível em <see cref="RestoreEngine.MaxUnavailableRuns"/> execuções seguidas: arquivado como obsoleto.</summary>
+    Obsolete,
+}
+
+/// <summary>
+/// O alvo não existe neste PC agora (adaptador de rede desligado da máquina, dispositivo removido). Diferente de uma
+/// leitura que falhou: o restaurador guarda o registro e, depois de várias execuções, o arquiva como obsoleto.
+/// </summary>
+public sealed class TargetUnavailableException : InvalidOperationException
+{
+    public TargetUnavailableException(string message) : base(message) { }
 }
 
 /// <summary>Decide se o restaurador pode gravar um valor num alvo. Nulo = pode; senão, o motivo da recusa.</summary>
 public interface IRestoreTargetPolicy
 {
     string? Reject(ChangeTarget target, ChangeValue value);
+
+    /// <summary>Com o registro inteiro (ex.: só volta o que o próprio app removeu). Padrão: só alvo e valor.</summary>
+    string? Reject(ChangeEntry entry) => Reject(entry.Target, entry.Before);
 }
 
 public sealed record RestoreItem(ChangeEntry Entry, RestoreOutcome Outcome, string Detail, ChangeValue? Current = null);
@@ -41,9 +59,17 @@ public sealed record RestoreResult(
     public IReadOnlyList<RestoreItem> Failed => Items.Where(item => item.Outcome == RestoreOutcome.Failed).ToArray();
     public IReadOnlyList<RestoreItem> NotRestorable => Items.Where(item => item.Outcome == RestoreOutcome.NotRestorable).ToArray();
     public IReadOnlyList<RestoreItem> Rejected => Items.Where(item => item.Outcome == RestoreOutcome.Rejected).ToArray();
+    public IReadOnlyList<RestoreItem> Unreadable => Items.Where(item => item.Outcome == RestoreOutcome.Unreadable).ToArray();
+    public IReadOnlyList<RestoreItem> Unavailable => Items.Where(item => item.Outcome == RestoreOutcome.Unavailable).ToArray();
+    public IReadOnlyList<RestoreItem> Obsolete => Items.Where(item => item.Outcome == RestoreOutcome.Obsolete).ToArray();
+    /// <summary>Quantos registros ainda estão como o app deixou e serão tentados de novo.</summary>
+    public int Remaining => Items.Count(item => RestoreEngine.IsPending(item.Outcome));
 
-    /// <summary>Verdadeiro quando nada ficou por restaurar: sem falhas, sem recusas e com o diário lido e atualizado.</summary>
-    public bool Succeeded => JournalFailure is null && Failed.Count == 0 && Rejected.Count == 0;
+    /// <summary>
+    /// Verdadeiro quando nada ficou por restaurar: sem falhas, recusas, leituras falhas ou alvos indisponíveis, e
+    /// com o diário lido e atualizado.
+    /// </summary>
+    public bool Succeeded => JournalFailure is null && Remaining == 0;
 
     /// <summary>Relatório em texto simples: o que voltou, o que foi mantido e o que não pôde voltar.</summary>
     public string ToReport()
@@ -83,6 +109,27 @@ public sealed record RestoreResult(
             foreach (var item in Rejected) text.AppendLine($"- {Label(item)}: {item.Detail} Nada foi gravado; o registro ficou guardado para inspeção.");
         }
 
+        if (Unreadable.Count > 0)
+        {
+            text.AppendLine();
+            text.AppendLine($"NÃO LIDOS — TENTADOS DE NOVO DEPOIS ({Unreadable.Count})");
+            foreach (var item in Unreadable) text.AppendLine($"- {Label(item)}: {item.Detail}");
+        }
+
+        if (Unavailable.Count > 0)
+        {
+            text.AppendLine();
+            text.AppendLine($"INDISPONÍVEIS — GUARDADOS PARA DEPOIS ({Unavailable.Count})");
+            foreach (var item in Unavailable) text.AppendLine($"- {Label(item)}: {item.Detail}");
+        }
+
+        if (Obsolete.Count > 0)
+        {
+            text.AppendLine();
+            text.AppendLine($"OBSOLETOS — ARQUIVADOS SEM RESTAURAR ({Obsolete.Count})");
+            foreach (var item in Obsolete) text.AppendLine($"- {Label(item)}: {item.Detail}");
+        }
+
         if (NotRestorable.Count > 0)
         {
             text.AppendLine();
@@ -97,6 +144,8 @@ public sealed record RestoreResult(
         : Items.Count == 0 ? "nenhuma alteração registrada; nada a restaurar"
         : Failed.Count > 0 ? $"restauração incompleta — {Failed.Count} item(ns) não puderam voltar e serão tentados de novo"
         : Rejected.Count > 0 ? $"restauração incompleta — {Rejected.Count} registro(s) recusado(s) pela lista permitida"
+        : Unreadable.Count > 0 ? $"restauração incompleta — {Unreadable.Count} valor(es) não puderam ser lidos e serão tentados de novo"
+        : Unavailable.Count > 0 ? $"restauração incompleta — {Unavailable.Count} alvo(s) indisponível(is) agora, guardado(s) para depois"
         : JournalFailure is not null ? "valores restaurados, mas o diário não pôde ser atualizado"
         : "restauração completa";
 
@@ -110,6 +159,9 @@ public sealed record RestoreResult(
 /// </summary>
 public sealed class RestoreEngine
 {
+    /// <summary>Execuções completas seguidas com o alvo indisponível antes de arquivá-lo como obsoleto.</summary>
+    public const int MaxUnavailableRuns = 5;
+
     private readonly ChangeJournal _journal;
     private readonly ISystemStateAccessor _accessor;
     private readonly Func<DateTimeOffset> _clock;
@@ -166,7 +218,7 @@ public sealed class RestoreEngine
             .Where(entry => scope is null || !(entry.Status == ChangeStatus.Restored &&
                                                processed.TryGetValue(entry.Target.Key, out var mine) && ReferenceEquals(entry, mine)))
             .ToArray());
-            if (scope is null && allSettled && items.All(item => item.Outcome is not (RestoreOutcome.Failed or RestoreOutcome.Rejected)))
+            if (scope is null && allSettled && items.All(item => !IsPending(item.Outcome)))
                 archivePath = _journal.Archive(now);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -182,15 +234,38 @@ public sealed class RestoreEngine
         if (entry.Target.Kind == ChangeKind.NonRestorable)
             return new RestoreItem(entry, RestoreOutcome.NotRestorable,
                 entry.Applied is { Exists: true, Data.Length: > 0 } applied ? applied.Data : "Sem volta por natureza.");
+        if (entry.Status == ChangeStatus.Obsolete)
+            return new RestoreItem(entry, RestoreOutcome.Obsolete, "Já arquivado como obsoleto; não é mais tentado.");
 
         // Mesmo com o diário autenticado, só se grava o que o próprio aplicativo produz.
-        if (_policy.Reject(entry.Target, entry.Before) is { } rejection)
+        if (_policy.Reject(entry) is { } rejection)
             return new RestoreItem(entry with { Status = ChangeStatus.Failed, Note = "Recusado: " + rejection },
                 RestoreOutcome.Rejected, rejection);
 
+        // Leitura separada da escrita: não saber o valor atual nunca é "alterado fora do aplicativo".
+        ChangeValue current;
+        try { current = _accessor.Read(entry.Target); }
+        catch (OperationCanceledException) { throw; }
+        catch (TargetUnavailableException ex)
+        {
+            var runs = (entry.UnavailableRuns ?? 0) + 1;
+            if (runs >= MaxUnavailableRuns)
+                return new RestoreItem(entry with { Status = ChangeStatus.Obsolete, UnavailableRuns = runs, Note = "Obsoleto: " + ex.Message },
+                    RestoreOutcome.Obsolete,
+                    $"{ex.Message} Indisponível em {runs} restaurações seguidas: arquivado como obsoleto, não será mais tentado.");
+            return new RestoreItem(entry with { UnavailableRuns = runs, Note = "Indisponível: " + ex.Message },
+                RestoreOutcome.Unavailable,
+                $"{ex.Message} Guardado para depois ({runs} de {MaxUnavailableRuns} tentativas antes de arquivar como obsoleto).");
+        }
+        catch (Exception ex)
+        {
+            return new RestoreItem(entry with { Note = "Leitura falhou: " + ex.Message }, RestoreOutcome.Unreadable,
+                "Não foi possível ler o valor atual (" + ex.Message + "). Nada foi alterado; fica no diário e será tentado de novo.");
+        }
+        entry = entry with { UnavailableRuns = null };
+
         try
         {
-            var current = _accessor.Read(entry.Target);
             if (current.SameAs(entry.Before))
                 return new RestoreItem(entry with { Status = ChangeStatus.Restored, Note = null },
                     RestoreOutcome.AlreadyOriginal, "Já estava no valor original.", current);
@@ -207,7 +282,9 @@ public sealed class RestoreEngine
                 return Failure(entry, "A releitura não confirmou o valor original.", current);
 
             return new RestoreItem(entry with { Status = ChangeStatus.Restored, Note = null },
-                RestoreOutcome.Restored, "Valor original restaurado e conferido.", current);
+                RestoreOutcome.Restored, entry.Target.Kind == ChangeKind.FileQuarantine
+                    ? "Quarentena antiga esvaziada: os temporários guardados foram apagados (não voltam)."
+                    : "Valor original restaurado e conferido.", current);
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
@@ -215,6 +292,10 @@ public sealed class RestoreEngine
             return Failure(entry, ex.Message, null);
         }
     }
+
+    /// <summary>O que ainda não voltou e mantém o diário ativo (e a tarefa de logon) para outra tentativa.</summary>
+    public static bool IsPending(RestoreOutcome outcome) =>
+        outcome is RestoreOutcome.Failed or RestoreOutcome.Rejected or RestoreOutcome.Unreadable or RestoreOutcome.Unavailable;
 
     private static RestoreItem Failure(ChangeEntry entry, string detail, ChangeValue? current) =>
         new(entry with { Status = ChangeStatus.Failed, Note = detail }, RestoreOutcome.Failed, detail, current);

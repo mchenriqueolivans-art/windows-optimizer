@@ -644,16 +644,9 @@ try
         "DNS engine accepts only reviewed provider IDs");
     Check(NexDnsOptimizationEngine.ProviderIds.SequenceEqual(new[] { "cloudflare", "google", "opendns", "quad9", "adguard" }),
         "DNS provider catalog matches the bounded NEXT provider set");
-    string? generatedDnsScript = null;
-    var windowsDnsBackend = new WindowsNexDnsBackend(script => { generatedDnsScript = script; return "ok"; });
-    windowsDnsBackend.SetIpv4Servers("Ethernet", new[] { "1.1.1.1", "1.0.0.1" });
-    var getDnsCommand = generatedDnsScript!.IndexOf("Get-DnsClientServerAddress", StringComparison.Ordinal);
-    var setDnsCommand = generatedDnsScript.IndexOf("Set-DnsClientServerAddress", StringComparison.Ordinal);
-    Check(getDnsCommand >= 0 && setDnsCommand > getDnsCommand &&
-          generatedDnsScript.Contains("-AddressFamily IPv4", StringComparison.Ordinal) &&
-          generatedDnsScript.Contains("-InputObject $client", StringComparison.Ordinal) &&
-          !generatedDnsScript.Contains("Set-DnsClientServerAddress -InterfaceAlias", StringComparison.Ordinal),
-        "Windows DNS backend targets the IPv4 client object without replacing IPv6 DNS");
+    // O backend do Windows não usa mais PowerShell (auditoria I2): a conferência dele está em FixSecurityChecks.
+    RejectArgument(() => new WindowsNexDnsBackend(new EmptyDnsSource()).SetIpv4Servers("Ethernet", new[] { "fe80::1" }),
+        "Windows DNS backend accepts only IPv4 servers, leaving IPv6 DNS untouched");
     var noAdapterEngine = new NexDnsOptimizationEngine(new FakeDnsBackend(Array.Empty<NexDnsAdapterState>()), dnsStore);
     var noAdapterRun = noAdapterEngine.Apply("google", confirmed: true, dryRun: false);
     Check(noAdapterRun.Status == NexDnsRunStatus.Failed && noAdapterRun.Transaction?.Snapshot is null &&
@@ -747,34 +740,19 @@ try
     Check(File.Exists(oldCleanFile) && Equals(ReadCleanProperty(((System.Collections.IEnumerable)ReadCleanProperty(dryCleanRun, "Actions")!).Cast<object>().Single(), "Status")?.ToString(), "DryRun"),
         "Cleanup dry-run keeps the original file in place");
     var cleanRun = quarantineMethod.Invoke(cleanEngine, new object[] { cleanScan, new[] { oldCandidateId }, true, false, now })!;
-    var quarantinedAction = ((System.Collections.IEnumerable)ReadCleanProperty(cleanRun, "Actions")!).Cast<object>().Single();
-    var snapshotId = (string)ReadCleanProperty(cleanRun, "SnapshotId")!;
-    Check(!File.Exists(oldCleanFile) && Equals(ReadCleanProperty(quarantinedAction, "Status")?.ToString(), "Quarantined") &&
-          Directory.Exists(cleanQuarantine), "Confirmed cleanup moves eligible data to a recorded quarantine");
+    var deletedAction = ((System.Collections.IEnumerable)ReadCleanProperty(cleanRun, "Actions")!).Cast<object>().Single();
+    // Auditoria I4: a limpeza só apaga (nada é movido como administrador entre pastas do usuário).
+    Check(!File.Exists(oldCleanFile) && Equals(ReadCleanProperty(deletedAction, "Status")?.ToString(), "Deleted") &&
+          (!Directory.Exists(cleanQuarantine) || !Directory.EnumerateFiles(cleanQuarantine, "*", SearchOption.AllDirectories).Any()),
+        "Confirmed cleanup deletes eligible temporary files in place, with no quarantine copy");
     var listCleanSnapshots = cleanEngineType.GetMethod("ListSnapshots");
-    Check(listCleanSnapshots is not null, "Quarantine snapshots can be listed for recovery");
-    var snapshotsBeforeRestore = ((System.Collections.IEnumerable)listCleanSnapshots!.Invoke(cleanEngine, null)!)
-        .Cast<object>().ToArray();
-    Check(snapshotsBeforeRestore.Length == 1 && Convert.ToInt32(ReadCleanProperty(snapshotsBeforeRestore.Single(), "FilesAvailableToRestore")) == 1,
-        "Quarantine snapshots remain discoverable after a later app launch");
+    Check(listCleanSnapshots is not null && ((System.Collections.IEnumerable)listCleanSnapshots.Invoke(cleanEngine, null)!).Cast<object>().Count() == 0,
+        "A delete-only cleanup leaves no quarantine snapshot behind");
     var restoreMethod = cleanEngineType.GetMethod("Restore")!;
-    var unconfirmedRestore = restoreMethod.Invoke(cleanEngine, new object[] { snapshotId, false, now })!;
-    Check(!File.Exists(oldCleanFile) && Equals(ReadCleanProperty(((System.Collections.IEnumerable)ReadCleanProperty(unconfirmedRestore, "Actions")!).Cast<object>().Single(), "Status")?.ToString(), "ConfirmationRequired"),
-        "Restoration also requires an explicit confirmation");
-    File.WriteAllText(oldCleanFile, "created after quarantine");
-    var conflictRestore = restoreMethod.Invoke(cleanEngine, new object[] { snapshotId, true, now })!;
-    Check(File.ReadAllText(oldCleanFile) == "created after quarantine" &&
-          Equals(ReadCleanProperty(((System.Collections.IEnumerable)ReadCleanProperty(conflictRestore, "Actions")!).Cast<object>().Single(), "Status")?.ToString(), "Failed"),
-        "Restore refuses to overwrite a path created after quarantine");
-    File.Delete(oldCleanFile);
-    var restoreRun = restoreMethod.Invoke(cleanEngine, new object[] { snapshotId, true, now })!;
-    var restoreAction = ((System.Collections.IEnumerable)ReadCleanProperty(restoreRun, "Actions")!).Cast<object>().Single();
-    Check(File.Exists(oldCleanFile) && Equals(ReadCleanProperty(restoreAction, "Status")?.ToString(), "Restored"),
-        "Quarantined files can be restored to their original path");
-    var snapshotsAfterRestore = ((System.Collections.IEnumerable)listCleanSnapshots.Invoke(cleanEngine, null)!)
-        .Cast<object>().ToArray();
-    Check(snapshotsAfterRestore.Length == 1 && Convert.ToInt32(ReadCleanProperty(snapshotsAfterRestore.Single(), "FilesAvailableToRestore")) == 0,
-        "Restored snapshots no longer offer already-returned files");
+    var unknownRestore = restoreMethod.Invoke(cleanEngine, new object[] { Guid.NewGuid().ToString("N"), true, now })!;
+    Check(((System.Collections.IEnumerable)ReadCleanProperty(unknownRestore, "Actions")!).Cast<object>().Count() == 0 &&
+          ((System.Collections.IEnumerable)ReadCleanProperty(unknownRestore, "Warnings")!).Cast<object>().Any(),
+        "Restoring an unknown quarantine snapshot does nothing and says so");
 }
 finally
 {
@@ -816,6 +794,7 @@ WiringChecks.Run(Check);
 TweakAccessorChecks.Run(Check, restoreRoot);
 TweakCatalogChecks.Run(Check, restoreRoot);
 FixFlowChecks.Run(Check, Path.Combine(settingsDirectory.Root, "fix-flow"));
+FixSecurityChecks.Run(Check, restoreRoot);
 Console.WriteLine($"{count} checks passed");
 
 sealed class FakeDnsBackend : INexDnsBackend
@@ -887,4 +866,10 @@ sealed class TemporarySettingsDirectory : IDisposable
     {
         if (Directory.Exists(Root)) Directory.Delete(Root, recursive: true);
     }
+}
+
+sealed class EmptyDnsSource : IDnsAdapterSource
+{
+    public IReadOnlyList<DnsAdapterInfo> Adapters() => Array.Empty<DnsAdapterInfo>();
+    public void SetStaticServers(DnsAdapterInfo adapter, IReadOnlyList<string> servers) => throw new InvalidOperationException("não deveria gravar");
 }

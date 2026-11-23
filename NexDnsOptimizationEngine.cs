@@ -6,12 +6,18 @@ using System.Text.Json;
 
 namespace ResetExplode;
 
+/// <summary>DNS de um adaptador: <see cref="ServerAddresses"/> é o DNS FIXO; vazio = automático (DHCP).</summary>
 public sealed record NexDnsAdapterState(string InterfaceAlias, IReadOnlyList<string> ServerAddresses);
 
 public interface INexDnsBackend
 {
+    /// <summary>Adaptadores ativos com gateway IPv4 (os que a otimização altera).</summary>
     IReadOnlyList<NexDnsAdapterState> CaptureIpv4Adapters();
+    /// <summary>Grava o DNS fixo IPv4; lista vazia volta ao automático (DHCP).</summary>
     void SetIpv4Servers(string interfaceAlias, IReadOnlyList<string> serverAddresses);
+    /// <summary>Um adaptador, mesmo desconectado; nulo quando ele não existe mais no PC.</summary>
+    NexDnsAdapterState? ReadAdapter(string interfaceAlias) =>
+        CaptureIpv4Adapters().FirstOrDefault(adapter => string.Equals(adapter.InterfaceAlias, interfaceAlias, StringComparison.OrdinalIgnoreCase));
 }
 
 public enum NexDnsRunStatus { ConfirmationRequired, DryRun, Applied, Failed }
@@ -113,7 +119,8 @@ public sealed class NexDnsOptimizationEngine
             ["google"] = ["8.8.8.8", "8.8.4.4"],
             ["opendns"] = ["208.67.222.222", "208.67.220.220"],
             ["quad9"] = ["9.9.9.9", "149.112.112.112"],
-            ["adguard"] = ["94.140.14.14", "94.140.15.15"],
+            // Endereços "sem filtro" do AdGuard: os padrão (94.140.14.14/15.15) bloqueiam domínios (AJUSTES I1).
+            ["adguard"] = ["94.140.14.140", "94.140.14.141"],
         };
 
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
@@ -218,6 +225,7 @@ public sealed class NexDnsOptimizationEngine
     private void Journaled(IReadOnlyList<NexDnsAdapterState> originals, bool restoring, Action action)
     {
         var recorder = _recorder ?? ChangeRecorder.Ambient;
+        RuntimeGuards.RequireWritable(recorder); // M1: modo de teste nunca grava; sem diário no app, recusa.
         if (recorder is null)
         {
             action();
@@ -284,29 +292,38 @@ public sealed class NexDnsOptimizationEngine
     }
 }
 
-/// <summary>Reads and writes only IPv4 DNS on active interfaces that have an IPv4 default gateway.</summary>
-public sealed class WindowsNexDnsBackend : INexDnsBackend
+/// <summary>
+/// Um adaptador como o Windows o guarda: id da interface ({GUID}), nome, se está ativo com gateway IPv4 e o valor
+/// <c>NameServer</c> da interface (o DNS FIXO; vazio = automático/DHCP). O DNS efetivo vindo do DHCP nunca entra aqui.
+/// </summary>
+public sealed record DnsAdapterInfo(string Id, string InterfaceAlias, bool IsUp, bool HasIpv4Gateway, string? StaticNameServer);
+
+/// <summary>De onde vêm os adaptadores e como o DNS fixo é gravado (Windows real ou falso nos testes).</summary>
+public interface IDnsAdapterSource
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
-    private readonly Func<string, string> _runPowerShell;
-    private const string CaptureScript = @"
-$ErrorActionPreference = 'Stop'
-$items = @(Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -ne $null } | ForEach-Object {
-  $alias = [string]$_.InterfaceAlias
-  $client = Get-DnsClientServerAddress -InterfaceAlias $alias -AddressFamily IPv4 -ErrorAction Stop
-  [pscustomobject]@{ InterfaceAlias = $alias; ServerAddresses = @($client.ServerAddresses) }
-})
-ConvertTo-Json -InputObject $items -Compress -Depth 4";
+    IReadOnlyList<DnsAdapterInfo> Adapters();
+    /// <summary>Grava o DNS fixo IPv4; lista vazia volta ao automático (DHCP).</summary>
+    void SetStaticServers(DnsAdapterInfo adapter, IReadOnlyList<string> servers);
+}
 
-    public WindowsNexDnsBackend() : this(RunPowerShell) { }
+/// <summary>
+/// DNS IPv4 por adaptador, sem PowerShell (auditoria I2): a lista vem de <see cref="IDnsAdapterSource"/>, o valor lido é
+/// o DNS fixo do adaptador (vazio = automático), e voltar ao automático apaga o DNS fixo (BUGS 1). Um adaptador
+/// desconectado continua legível pela configuração dele (BUGS 4); um que não existe mais lança
+/// <see cref="TargetUnavailableException"/>.
+/// </summary>
+public sealed partial class WindowsNexDnsBackend : INexDnsBackend
+{
+    private readonly IDnsAdapterSource _source;
 
-    public WindowsNexDnsBackend(Func<string, string> runPowerShell) => _runPowerShell = runPowerShell;
 
-    public IReadOnlyList<NexDnsAdapterState> CaptureIpv4Adapters()
-    {
-        var output = _runPowerShell(CaptureScript);
-        return JsonSerializer.Deserialize<NexDnsAdapterState[]>(output, JsonOptions) ?? Array.Empty<NexDnsAdapterState>();
-    }
+    public WindowsNexDnsBackend(IDnsAdapterSource source) => _source = source;
+
+    public IReadOnlyList<NexDnsAdapterState> CaptureIpv4Adapters() =>
+        _source.Adapters().Where(adapter => adapter.IsUp && adapter.HasIpv4Gateway).Select(ToState).ToArray();
+
+    public NexDnsAdapterState? ReadAdapter(string interfaceAlias) =>
+        Find(interfaceAlias) is { } adapter ? ToState(adapter) : null;
 
     public void SetIpv4Servers(string interfaceAlias, IReadOnlyList<string> serverAddresses)
     {
@@ -315,45 +332,19 @@ ConvertTo-Json -InputObject $items -Compress -Depth 4";
         foreach (var address in serverAddresses)
             if (!IPAddress.TryParse(address, out var parsed) || parsed.AddressFamily != System.Net.Sockets.AddressFamily.InterNetwork)
                 throw new ArgumentException("Apenas servidores DNS IPv4 são aceitos.", nameof(serverAddresses));
-
-        var request = JsonSerializer.Serialize(new { interfaceAlias, serverAddresses });
-        var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(request));
-        var script = $@"
-$ErrorActionPreference = 'Stop'
-$request = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('{encoded}')) | ConvertFrom-Json
-$active = Get-NetIPConfiguration -InterfaceAlias $request.interfaceAlias -ErrorAction Stop
-if ($null -eq $active.IPv4DefaultGateway) {{ throw 'O adaptador não está ativo com gateway IPv4.' }}
-$client = Get-DnsClientServerAddress -InterfaceAlias $request.interfaceAlias -AddressFamily IPv4 -ErrorAction Stop
-if ($null -eq $client) {{ throw 'A configuração DNS IPv4 do adaptador não foi encontrada.' }}
-if (@($request.serverAddresses).Count -eq 0) {{
-  Set-DnsClientServerAddress -InputObject $client -ResetServerAddresses -ErrorAction Stop
-}} else {{
-  Set-DnsClientServerAddress -InputObject $client -ServerAddresses @($request.serverAddresses) -ErrorAction Stop
-}}
-'ok'";
-        _runPowerShell(script);
+        var adapter = Find(interfaceAlias)
+            ?? throw new TargetUnavailableException($"O adaptador {interfaceAlias} não existe mais neste PC.");
+        _source.SetStaticServers(adapter, serverAddresses.ToArray());
     }
 
-    private static string RunPowerShell(string script)
-    {
-        var encodedScript = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
-        using var process = Process.Start(new ProcessStartInfo
-        {
-            FileName = Path.Combine(SystemTools.SystemDirectory(), "WindowsPowerShell", "v1.0", "powershell.exe"),
-            Arguments = $"-NoLogo -NoProfile -NonInteractive -EncodedCommand {encodedScript}",
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true,
-        }) ?? throw new InvalidOperationException("Não foi possível iniciar a leitura de configuração DNS.");
-        if (!process.WaitForExit(15000))
-        {
-            process.Kill(entireProcessTree: true);
-            throw new TimeoutException("A operação DNS excedeu 15 segundos.");
-        }
-        var output = process.StandardOutput.ReadToEnd().Trim();
-        var error = process.StandardError.ReadToEnd().Trim();
-        if (process.ExitCode != 0) throw new InvalidOperationException(string.IsNullOrWhiteSpace(error) ? output : error);
-        return output;
-    }
+    /// <summary>Valor <c>NameServer</c> do Registro ("1.1.1.1,1.0.0.1" ou separado por espaço) → só os IPv4 válidos.</summary>
+    public static IReadOnlyList<string> ParseNameServer(string? value) =>
+        (value ?? "").Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(item => IPAddress.TryParse(item, out var parsed) && parsed.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+            .ToArray();
+
+    private DnsAdapterInfo? Find(string alias) =>
+        _source.Adapters().FirstOrDefault(adapter => string.Equals(adapter.InterfaceAlias, alias, StringComparison.OrdinalIgnoreCase));
+
+    private static NexDnsAdapterState ToState(DnsAdapterInfo adapter) => new(adapter.InterfaceAlias, ParseNameServer(adapter.StaticNameServer));
 }

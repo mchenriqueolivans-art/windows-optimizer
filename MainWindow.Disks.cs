@@ -94,7 +94,9 @@ public partial class MainWindow
             await File.WriteAllTextAsync(path, text, new UTF8Encoding(true));
 
             SystemSub.Text = $"Relatório salvo em {path}";
-            try { Process.Start(new ProcessStartInfo(path) { UseShellExecute = true }); } catch { }
+            // Auditoria I6: nunca ShellExecute elevado (leria HKCU\Software\Classes, que a conta muda). O explorer.exe
+            // por caminho completo entrega a abertura ao Explorer da sessão, sem administrador.
+            try { using var opened = Process.Start(ReportOpener.StartInfo(path)); } catch { }
         }
         catch (Exception ex)
         {

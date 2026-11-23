@@ -36,7 +36,14 @@ public static class RestoreRuntime
     /// </summary>
     public static void InitializeForApp(bool elevated, bool testMode)
     {
-        if (testMode) return;
+        // M1: a partir daqui um motor sem diário recusa gravar; no modo de teste nada é gravado (nem para desfazer).
+        RuntimeGuards.MarkAppStarted();
+        if (testMode)
+        {
+            RuntimeGuards.TestMode = true;
+            ChangeRecorder.Ambient = ChangeRecorder.Blocked(RuntimeGuards.TestModeMessage);
+            return;
+        }
         if (!elevated)
         {
             ChangeRecorder.Ambient = ChangeRecorder.Blocked("Abra o BLACK HOLE como administrador; nada foi alterado.");
@@ -111,6 +118,7 @@ public static class RestoreRuntime
         using var instance = AcquireRestorerLock();
         if (instance is null) return null;
         var result = Engine().Run("Religar o Windows Update (pedido na conta).", WindowsUpdateRestoreScope.Matches);
+        // MERGE: WindowsUpdateReenable
         try { if (result.Items.Count > 0) Storage().WriteReport(result); }
         catch (Exception ex) { Log("Relatório do Religar não gravado: " + ex.Message); }
         return result;
@@ -135,7 +143,14 @@ public static class RestoreRuntime
         {
             if (_storage is not null) return _storage;
             var acl = new WindowsFolderAclApplier();
-            return _storage = RestoreStorage.Open(Root, acl, root => new DpapiMachineSecretStore(root, acl));
+            // A pasta (e a BlackHole acima dela) nasce protegida; uma plantada antes é renomeada para o lado.
+            return _storage = RestoreStorage.Open(Root, acl, root => new DpapiMachineSecretStore(root, acl),
+                ensureFolder: root =>
+                {
+                    var ensured = ProtectedFolders.EnsureRestoreRoot();
+                    if (!string.Equals(Path.GetFullPath(ensured), root, StringComparison.OrdinalIgnoreCase))
+                        throw new IOException("A pasta de restauração não é a esperada; nada foi gravado.");
+                });
         }
     }
 
@@ -219,7 +234,8 @@ public static class RestoreRuntime
             var executable = Path.GetFileName(Environment.ProcessPath ?? "ResetExplode.exe");
             var restorer = RestorerDeployment.IsRunningFromRestorer(appDirectory, Root)
                 ? Path.Combine(storage.RestorerDirectory, executable)
-                : RestorerDeployment.Deploy(new LocalRestorerFileSystem(), appDirectory, executable, Root, DateTimeOffset.UtcNow).RestorerExecutable;
+                : RestorerDeployment.Deploy(new LocalRestorerFileSystem(), appDirectory, executable, Root, DateTimeOffset.UtcNow,
+                    PublishedCompanionHashes()).RestorerExecutable;
             var definition = RestoreTaskPlanner.Define(restorer, userSid);
             if (RestoreTaskPlanner.AfterChange(restorable, ReadTaskState()?.Fingerprint, definition) == RestoreTaskAction.Register)
             {
@@ -229,6 +245,19 @@ public static class RestoreRuntime
             }
             _armedThisSession = true;
         }
+    }
+
+    /// <summary>
+    /// Hashes embutidos na publicação. Exe de arquivo único sem eles (publicação quebrada) não copia nada: sem
+    /// conferência, uma DLL de Downloads iria para a pasta que roda como administrador.
+    /// </summary>
+    private static IReadOnlyDictionary<string, string>? PublishedCompanionHashes()
+    {
+        var hashes = CompanionManifest.Embedded;
+        var singleFile = string.IsNullOrEmpty(typeof(RestoreRuntime).Assembly.Location);
+        if (singleFile && hashes.Count == 0)
+            throw new InvalidOperationException("Esta versão não traz os hashes das DLLs que acompanham o exe; o restaurador não foi copiado.");
+        return hashes.Count > 0 ? hashes : null;
     }
 
     private static void AfterRestore(RestoreResult result)
@@ -266,10 +295,25 @@ public static class RestoreRuntime
         catch (Exception ex) when (ex is UntrustedDataException or JsonException or IOException) { clock = null; }
 
         var decision = SubscriptionCheck.Evaluate(File.Exists(receiptPath) ? File.ReadAllText(receiptPath) : null,
-            SubscriptionKeys.ProductionPublicKey, DateTimeOffset.UtcNow, clock);
+            SubscriptionKeys.ProductionPublicKey, DateTimeOffset.UtcNow, clock, machineId: MachineId());
         if (decision.ClockState is { } state)
             DurableFile.WriteAllBytes(clockPath, storage.Envelope.Seal(ClockPurpose, JsonSerializer.Serialize(state)));
         return decision;
+    }
+
+    /// <summary>
+    /// Id do PC para o recibo (M3): MachineGuid do Windows (HKLM, igual para todas as contas e para o SYSTEM).
+    /// Sem ele, um id que nunca confere: recibo nenhum é aceito e nada é restaurado pela assinatura.
+    /// </summary>
+    private static string MachineId()
+    {
+        try
+        {
+            using var key = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64).OpenSubKey(@"SOFTWARE\Microsoft\Cryptography");
+            if (key?.GetValue("MachineGuid") is string guid && Guid.TryParse(guid, out var parsed)) return parsed.ToString("D");
+        }
+        catch (Exception) { }
+        return "maquina-desconhecida-" + Guid.NewGuid().ToString("N");
     }
 
     private static IDisposable? AcquireRestorerLock()

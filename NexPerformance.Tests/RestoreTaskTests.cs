@@ -19,7 +19,7 @@ static class RestoreTaskTests
         }
         check(definition.Name == @"\BlackHole\Restauracao" && Value("RegistrationInfo", "URI") == definition.Name &&
               Value("Triggers", "LogonTrigger", "UserId") == UserSid && Value("Triggers", "LogonTrigger", "Enabled") == "true" &&
-              Value("Principals", "Principal", "UserId") == UserSid && Value("Principals", "Principal", "RunLevel") == "HighestAvailable" &&
+              Value("Principals", "Principal", "UserId") == "S-1-5-18" && Value("Principals", "Principal", "RunLevel") == "HighestAvailable" &&
               Value("Settings", "DisallowStartIfOnBatteries") == "false" && Value("Settings", "StopIfGoingOnBatteries") == "false" &&
               Value("Settings", "MultipleInstancesPolicy") == "IgnoreNew" && Value("Settings", "ExecutionTimeLimit") == "PT30M" &&
               Value("Actions", "Exec", "Command") == restorer && Value("Actions", "Exec", "Arguments") == "--subscription-check" &&

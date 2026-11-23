@@ -4,11 +4,14 @@ using System.Text.RegularExpressions;
 
 namespace ResetExplode;
 
-/// <summary>DNS IPv4 de um adaptador (alvo = nome do adaptador; valor = servidores separados por vírgula, vazio = automático).</summary>
+/// <summary>
+/// DNS IPv4 de um adaptador (alvo = nome do adaptador; valor = DNS FIXO separado por vírgula, vazio = automático/DHCP).
+/// O adaptador é lido pela configuração dele, mesmo desconectado; um adaptador que não existe mais lança
+/// <see cref="TargetUnavailableException"/> (o restaurador guarda o registro para depois).
+/// </summary>
 public sealed class DnsStateAccessor : ISystemStateAccessor
 {
     private readonly INexDnsBackend _backend;
-    private IReadOnlyList<NexDnsAdapterState>? _lastCapture;
 
     public DnsStateAccessor(INexDnsBackend backend) => _backend = backend;
 
@@ -19,21 +22,42 @@ public sealed class DnsStateAccessor : ISystemStateAccessor
 
     public ChangeValue Read(ChangeTarget target)
     {
-        // Uma captura atende todas as leituras seguidas; qualquer escrita invalida.
-        _lastCapture ??= _backend.CaptureIpv4Adapters();
-        var adapter = _lastCapture.FirstOrDefault(item =>
-            string.Equals(item.InterfaceAlias, target.Location, StringComparison.OrdinalIgnoreCase))
-            ?? throw new InvalidOperationException($"O adaptador {target.Location} não está ativo com gateway IPv4.");
+        var adapter = _backend.ReadAdapter(target.Location)
+            ?? throw new TargetUnavailableException($"O adaptador {target.Location} não existe neste PC agora.");
         return ValueOf(adapter.ServerAddresses);
     }
 
     public void Write(ChangeTarget target, ChangeValue value)
     {
-        _lastCapture = null;
         var servers = value.Exists && !string.IsNullOrWhiteSpace(value.Data)
             ? value.Data.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             : Array.Empty<string>();
         _backend.SetIpv4Servers(target.Location, servers);
+    }
+}
+
+/// <summary>
+/// Quando um caminho do Registro não pode ser lido com segurança: o perfil de outro usuário que não está carregado
+/// (HKEY_USERS\&lt;SID&gt; ausente) ou HKEY_CURRENT_USER num processo SYSTEM (seria o perfil do SYSTEM, não o da pessoa).
+/// Nesses casos o leitor LANÇA em vez de responder "não existia" (BUGS 3), e o restaurador tenta de novo depois.
+/// </summary>
+public static class RegistryHiveGuard
+{
+    private const string Users = @"HKEY_USERS\";
+    private const string CurrentUser = "HKEY_CURRENT_USER";
+
+    public static string? Problem(string location, Func<string, bool> userHiveLoaded, bool runningAsSystem)
+    {
+        if (string.IsNullOrEmpty(location)) return "Caminho do Registro vazio.";
+        if (location.Equals(CurrentUser, StringComparison.OrdinalIgnoreCase) || location.StartsWith(CurrentUser + @"\", StringComparison.OrdinalIgnoreCase))
+            return runningAsSystem ? "Valor do perfil do usuário: o restaurador roda como SYSTEM e só o lê pelo perfil exato (HKEY_USERS)." : null;
+        if (!location.StartsWith(Users, StringComparison.OrdinalIgnoreCase)) return null;
+        var rest = location[Users.Length..];
+        var slash = rest.IndexOf('\\');
+        var sid = slash < 0 ? rest : rest[..slash];
+        return sid.Length == 0 || !userHiveLoaded(sid)
+            ? $"O perfil do usuário {sid} não está carregado agora (a pessoa não está conectada); o valor não pôde ser lido."
+            : null;
     }
 }
 
@@ -74,7 +98,7 @@ public sealed class GamePreferenceStateAccessor : ISystemStateAccessor
     }
 }
 
-/// <summary>Uma execução de quarentena (alvo = pasta da quarentena + id do snapshot). Restaurar devolve os arquivos.</summary>
+/// <summary>Quarentena de versões anteriores (alvo = pasta + id do snapshot). "Restaurar" esvazia: apaga os temporários guardados, nunca os move de volta (I4).</summary>
 public sealed class QuarantineStateAccessor : ISystemStateAccessor
 {
     private readonly Func<DateTimeOffset> _clock;
@@ -87,7 +111,7 @@ public sealed class QuarantineStateAccessor : ISystemStateAccessor
     public void Write(ChangeTarget target, ChangeValue value)
     {
         if (!value.Exists || value.Data != NexCleanQuarantineEngine.StateInPlace)
-            throw new InvalidOperationException("A quarentena só pode ser desfeita devolvendo os arquivos ao local original.");
+            throw new InvalidOperationException("A quarentena antiga só pode ser esvaziada.");
         var run = Engine(target).Restore(target.Name ?? "", confirmed: true, _clock());
         if (run.Warnings.Count > 0) throw new InvalidOperationException(string.Join(" ", run.Warnings));
     }

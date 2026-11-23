@@ -167,8 +167,9 @@ static class RestoreEngineTests
               updateResult.ToReport().Contains("NÃO RESTAURÁVEIS — EXCEÇÕES DECLARADAS (1)", StringComparison.Ordinal) &&
               updateResult.ToReport().Contains("312 arquivos apagados", StringComparison.Ordinal),
             "Declared non-restorable actions are reported honestly instead of being claimed as restored");
-        check(!updateResult.Succeeded && updateResult.Failed.Single().Entry.Target == bcd &&
-              updateResult.Failed.Single().Detail.Contains("BootSetting", StringComparison.Ordinal) && updateResult.ArchivePath is null,
+        // Sem leitor registrado a leitura falha: "não lido" (contrato da auditoria), nunca pulado em silêncio.
+        check(!updateResult.Succeeded && updateResult.Unreadable.Single().Entry.Target == bcd &&
+              updateResult.Unreadable.Single().Detail.Contains("BootSetting", StringComparison.Ordinal) && updateResult.ArchivePath is null,
             "A kind with no restorer yet is reported as failed, never skipped silently");
         var bootState = new FakeSystemState();
         bootState[bcd] = ChangeValue.Of("Yes");

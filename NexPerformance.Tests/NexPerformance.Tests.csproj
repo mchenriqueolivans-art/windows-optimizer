@@ -57,5 +57,12 @@
     <Compile Include="../FlowRules.cs" Link="FlowRules.cs" />
     <Compile Include="../BootIdentity.cs" Link="BootIdentity.cs" />
     <Compile Include="../CrashLog.cs" Link="CrashLog.cs" />
+    <Compile Include="../ProtectedFolders.cs" Link="ProtectedFolders.cs" />
+    <Compile Include="../CompanionManifest.cs" Link="CompanionManifest.cs" />
+    <Compile Include="../StartupRestoreRules.cs" Link="StartupRestoreRules.cs" />
+    <Compile Include="../RuntimeGuards.cs" Link="RuntimeGuards.cs" />
+    <Compile Include="../PowerSchemeGuid.cs" Link="PowerSchemeGuid.cs" />
+    <Compile Include="../SafeFileDelete.cs" Link="SafeFileDelete.cs" />
+    <Compile Include="../ReportOpener.cs" Link="ReportOpener.cs" />
   </ItemGroup>
 </Project>

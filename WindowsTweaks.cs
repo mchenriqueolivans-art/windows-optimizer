@@ -192,10 +192,10 @@ public static class WindowsTweaks
                     PowerCfg($"/setactive {HighPerformance}");
                 }
                 else if (s.TweakBackup["power"] is string prev && !prev.Equals(HighPerformance, StringComparison.OrdinalIgnoreCase))
-                    PowerCfg($"/setactive {prev}");
+                    PowerCfg($"/setactive {PowerSchemeGuid.Normalize(prev) ?? throw new InvalidOperationException("Plano de energia anterior inválido.")}"); // M2
                 else PowerCfg("/setactive 381b4222-f694-41f0-9685-ff5bb260df2e"); // Equilibrado
             },
-            Restore = s => { if (s.TweakBackup.GetValueOrDefault("power") is string prev) PowerCfg($"/setactive {prev}"); },
+            Restore = s => { if (PowerSchemeGuid.Normalize(s.TweakBackup.GetValueOrDefault("power")) is { } prev) PowerCfg($"/setactive {prev}"); /* M2 */ },
             VerifyRestore = s => VerifyPowerScheme(s),
             Targets = new[] { new TweakTarget(ActivePowerSchemeTarget, "power", ChangeDataKinds.PowerScheme) },
         },

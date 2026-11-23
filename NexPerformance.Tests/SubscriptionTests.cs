@@ -54,7 +54,7 @@ static class SubscriptionTests
         var beforeIssue = SubscriptionCheck.Evaluate(Receipt(key, issuedAt: T0.AddDays(5), expiresAt: T0.AddDays(6)), publicKey, T0.AddDays(-30));
         check(setBack is { Verdict: SubscriptionVerdict.Expired, ShouldRestore: true } && setBack.ClockState!.LastSeenUtc == T0.AddDays(10) &&
               beforeIssue.ClockState!.LastSeenUtc == T0.AddDays(5) &&
-              SubscriptionCheck.Evaluate(valid, publicKey, T0.AddDays(-20), seen! with { ReceiptSignature = "outro" }).Verdict == SubscriptionVerdict.Valid,
+              SubscriptionCheck.Evaluate(valid, publicKey, T0.AddDays(-20), seen! with { ReceiptHash = "outro" }).Verdict == SubscriptionVerdict.Valid,
             "Setting the clock back does not un-expire a receipt; the clock never goes below the receipt's issue time");
 
         check(SubscriptionCheck.Evaluate(null, publicKey, T0.AddDays(10)) is { Verdict: SubscriptionVerdict.Missing, ShouldRestore: false } &&

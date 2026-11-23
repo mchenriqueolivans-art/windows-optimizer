@@ -21,13 +21,26 @@
 [CmdletBinding()]
 param(
     [string]$Output = (Join-Path (Split-Path $PSScriptRoot -Parent) 'BlackHole-dist'),
-    [switch]$Zip
+    [switch]$Zip,
+    # So para teste interno: publica mesmo com a chave publica PROVISORIA do recibo (a assinatura nunca e conferida).
+    [switch]$AllowPlaceholderKey
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $root = $PSScriptRoot
+
+# Auditoria M4: com a chave provisoria a verificacao da assinatura fica desligada. Nao distribuir assim sem querer.
+$receiptSource = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'SubscriptionReceipt.cs')
+$keyLine = [regex]::Match($receiptSource, 'ProductionPublicKey\s*=\s*(?<value>[^;]+);')
+if (-not $keyLine.Success) { throw 'SubscriptionKeys.ProductionPublicKey nao encontrada em SubscriptionReceipt.cs.' }
+$keyValue = $keyLine.Groups['value'].Value.Trim()
+$placeholder = ($keyValue -eq 'Placeholder') -or ($keyValue -match '^"PLACEHOLDER')
+if ($placeholder -and -not $AllowPlaceholderKey) {
+    throw 'A chave publica do recibo ainda e a PROVISORIA (PLACEHOLDER). Troque SubscriptionKeys.ProductionPublicKey pela chave do servidor de licencas, ou passe -AllowPlaceholderKey para uma publicacao de teste.'
+}
+if ($placeholder) { Write-Warning 'Publicando com a chave PROVISORIA (-AllowPlaceholderKey): a assinatura nao e conferida nesta versao.' }
 $project = Join-Path $root 'ResetExplode.csproj'
 $marker = '.blackhole-dist'
 $Output = [System.IO.Path]::GetFullPath($Output)

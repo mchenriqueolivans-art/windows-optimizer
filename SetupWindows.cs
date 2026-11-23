@@ -271,25 +271,23 @@ public sealed class WindowsProcessControl : IProcessControl
         }
         try
         {
-            foreach (var process in targets)
-            {
-                try
-                {
-                    if (process.HasExited) continue;
-                    process.CloseMainWindow();
-                    if (!process.WaitForExit(10_000))
-                    {
-                        process.Kill();
-                        process.WaitForExit(5_000);
-                    }
-                }
-                catch { /* conferido abaixo */ }
-            }
-            return targets.Count(process =>
+            // Nunca Kill (BUGS 7): pede para fechar e espera até 2 minutos enquanto o app termina a etapa que está rodando.
+            int Open() => targets.Count(process =>
             {
                 try { return !process.HasExited; }
                 catch { return true; }
             });
+            var clock = Stopwatch.StartNew();
+            return InstanceClosePolicy.CloseAndWait(
+                () =>
+                {
+                    foreach (var process in targets)
+                    {
+                        try { if (!process.HasExited) process.CloseMainWindow(); }
+                        catch { /* conferido pela contagem */ }
+                    }
+                },
+                Open, () => clock.Elapsed, step => Thread.Sleep(step));
         }
         finally
         {
