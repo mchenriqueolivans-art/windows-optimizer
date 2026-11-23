@@ -18,7 +18,8 @@ public partial class MainWindow
     private string? ReadWorkflowBoot()
     {
         if (_workflowBootId != null) return _workflowBootId;
-        try { _workflowBootId = BootIdentity.Current(_settings.OptimizationWorkflow, DateTimeOffset.UtcNow, Environment.TickCount64); }
+        // Auditoria R9: pela chave volátil do HKCU (mudar o relógio não é reinício).
+        try { _workflowBootId = BootIdentity.Current(_settings.OptimizationWorkflow, DateTimeOffset.UtcNow, Environment.TickCount64, VolatileBootKey.Instance); }
         catch (Exception ex) when (ex is ArgumentException or OverflowException) { _workflowBootId = null; }
         return _workflowBootId;
     }

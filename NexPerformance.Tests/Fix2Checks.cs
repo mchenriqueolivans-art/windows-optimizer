@@ -19,6 +19,7 @@ static class Fix2Checks
         RestorerCopyChecks(check);
         RepeatedFailureChecks(check);
         ReligarMessageChecks(check);
+        BootKeyChecks(check);
     }
 
     // ---------------------------------------------------------------- utilidades
@@ -521,5 +522,55 @@ static class Fix2Checks
         check(Source("MainWindow.Account.cs").Contains("ReligarSummary.Text(", StringComparison.Ordinal) &&
               !Source("RestoreRuntime.cs").Contains("catch (Exception ex) { Log(\"Religar (padroes do Windows): \" + ex.Message); }", StringComparison.Ordinal),
             "R7: the account screen shows the merged Religar result (nothing is discarded into the log only)");
+    }
+
+    // ---------------------------------------------------------------- R9: identidade do boot sem depender do relógio
+
+    private sealed class FakeBootKey : IBootKeyStore
+    {
+        public string? Value { get; set; }
+        public bool CanCreate { get; set; } = true;
+        public string? Read() => Value;
+        public bool TryCreate(string value)
+        {
+            if (!CanCreate) return false;
+            Value ??= value;
+            return true;
+        }
+    }
+
+    private static void BootKeyChecks(Action<bool, string> check)
+    {
+        var boot = DateTimeOffset.Parse("2026-11-23T11:30:15Z");
+        long Up(DateTimeOffset now) => (long)(now - boot).TotalMilliseconds;
+        var key = new FakeBootKey();
+        var first = BootIdentity.Current(null, boot.AddMinutes(5), Up(boot.AddMinutes(5)), key);
+        check(first.StartsWith(BootIdentity.KeyPrefix, StringComparison.Ordinal) && key.Value == first,
+            "R9: the first read after boot creates a GUID in the volatile key and uses it as the boot identity");
+        var prepared = new OptimizationLifecycle().Prepare(boot.AddMinutes(10), first, "snap");
+        // Relógio adiantado 2 minutos (e 3 dias): mesmo tempo ligado, "agora" diferente.
+        check(BootIdentity.Current(prepared, boot.AddHours(1).AddMinutes(2), Up(boot.AddHours(1)), key) == first &&
+              BootIdentity.Current(prepared, boot.AddDays(3), Up(boot.AddHours(1)), key) == first &&
+              OptimizationPageState.From(prepared, boot.AddHours(1), canFinish: true,
+                  currentBootId: BootIdentity.Current(prepared, boot.AddHours(1).AddMinutes(2), Up(boot.AddHours(1)), key)).Stage == OptimizationStage.AwaitingFirstRestart,
+            "R9: changing the clock never counts as a restart while the volatile key exists");
+        // Reinício: a chave volátil some; um boot novo ganha outra identidade.
+        var afterReboot = new FakeBootKey();
+        var second = BootIdentity.Current(prepared, boot.AddHours(2), (long)TimeSpan.FromMinutes(1).TotalMilliseconds, afterReboot);
+        check(second != first && second.StartsWith(BootIdentity.KeyPrefix, StringComparison.Ordinal),
+            "R9: a real restart (volatile key gone, new kernel boot) gets a new identity");
+        // Sair da conta / Inicialização Rápida: a chave do HKCU some, mas o kernel é o mesmo — continua o mesmo boot.
+        var loggedOff = new FakeBootKey();
+        check(BootIdentity.Current(prepared, boot.AddHours(5), Up(boot.AddHours(5)), loggedOff) == first && loggedOff.Value == first,
+            "R9: logging off (or Fast Startup) recreates the key with the same identity: not a restart");
+        // Sem como criar a chave: volta ao instante do boot em UTC (o comportamento antigo).
+        var noKey = new FakeBootKey { CanCreate = false };
+        check(BootIdentity.Current(null, boot.AddMinutes(5), Up(boot.AddMinutes(5)), noKey).StartsWith(BootIdentity.UtcPrefix, StringComparison.Ordinal),
+            "R9: when the volatile key cannot be created, the UTC boot time is the fallback");
+        check(BootIdentity.ToUtc(first) is { } instant && (instant - boot).Duration() < TimeSpan.FromSeconds(1),
+            "R9: the key identity still carries its boot instant (to recognise the same boot after a logoff)");
+        check(Source("MainWindow.Workflow.cs").Contains("BootIdentity.Current(_settings.OptimizationWorkflow, DateTimeOffset.UtcNow, Environment.TickCount64, VolatileBootKey.Instance)", StringComparison.Ordinal) &&
+              Source("BootIdentity.cs").Contains("RegistryOptions.Volatile", StringComparison.Ordinal),
+            "R9: the app reads the boot identity through the HKCU volatile key (REG_OPTION_VOLATILE)");
     }
 }
