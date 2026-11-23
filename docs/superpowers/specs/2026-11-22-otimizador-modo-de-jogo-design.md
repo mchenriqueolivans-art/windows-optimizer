@@ -121,6 +121,13 @@ Decisões seguintes do dono, no mesmo dia:
 
 Menu alvo: Visão geral · Otimizar/Modo de Jogo · Anti-Cheat · Meu PC · Inicialização.
 
+### Relatório exportável (o dono quer isto funcionando)
+
+- O botão EXPORTAR RELATÓRIO da página Meu PC precisa funcionar. Já funciona fora do modo de teste (gera HTML ou JSON); no modo de teste aparece cinza porque a página fica bloqueada.
+- **Formato TXT** (pedido do dono): texto simples e organizado, para a pessoa baixar e colar na IA dela ou mandar para o suporte. Sem números de série. Passa a ser o formato padrão do botão.
+- A fazer: tirar do relatório as seções das funções removidas (benchmark, sensores ao vivo), pôr a marca BLACK HOLE e incluir o que o otimizador aplicou, com o antes e o depois de cada ajuste.
+- Regra do dono para toda a interface: o que a pessoa não pode usar agora não aparece (sem poluição visual).
+
 ## Parte 4 — Marca (pedido do dono, 22 Nov 2026)
 
 - Trocar a logo e o nome "RESET EXPLODE" do topo pela **logo da BLACK HOLE (versão branca) com o nome ao lado**.
