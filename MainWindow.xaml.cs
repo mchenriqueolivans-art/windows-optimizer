@@ -23,8 +23,7 @@ public partial class MainWindow : Window
 
     // OTIMIZAR
     private List<BackgroundApp> _apps = new();
-    private readonly List<Tweak> _tweaks = WindowsTweaks.All(); // só as definições; o estado é lido ao abrir a página
-    private bool _optInit;
+    private readonly List<Tweak> _tweaks = WindowsTweaks.All(); // definições usadas por "Desfazer otimização"
 
     private Brush Fg => (Brush)FindResource("Fg");
 
@@ -44,9 +43,11 @@ public partial class MainWindow : Window
         // Sensores: abertos uma vez (LoadHardwareAsync) e lidos só quando alguém pede — ao abrir Meu PC,
         // em ATUALIZAR e no relatório. Não há mais leitura a cada segundo.
         _monitor = new SensorMonitor();
-        // Só o "estado da placa" (driver NVIDIA) continua ao vivo, e apenas com a página Meu PC na tela.
+        // Só o "estado da placa" (driver NVIDIA) continua ao vivo: o relógio roda apenas com Meu PC na tela
+        // e a janela não minimizada (SyncLiveTimer).
         _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _timer.Tick += (_, _) => { if (_gpu != null && PageMyPc.IsVisible) ShowGpuExtras(_gpu); };
+        _timer.Tick += (_, _) => { if (_gpu != null) ShowGpuExtras(_gpu); };
+        PageMyPc.IsVisibleChanged += (_, _) => SyncLiveTimer();
 
         RefreshOptimizationPageState();
         ShowPage("PageDash");
@@ -70,27 +71,12 @@ public partial class MainWindow : Window
         // A janela aparece já; as coletas pesadas (WMI, sensores, GPU) rodam em paralelo fora da thread da janela.
         Loaded += async (_, _) => await LoadHardwareAsync();
 
-        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _timer.Tick += (_, _) =>
-        {
-            _monitor.Refresh();
-            UpdateSideCpu();
-            UpdateGpuLive();
-            UpdateCpuSensorWarning();
-            CollectDashSample();
-            if (PageOptimize.IsVisible)
-            {
-                UpdateRamStatus();
-                RefreshOptimizationPageState();
-            }
-        };
-        _timer.Start();
-
         StateChanged += (_, _) =>
         {
             // Sem borda nativa, a janela maximizada vaza ~7 px para fora da tela.
             bool max = WindowState == WindowState.Maximized;
             Root.Margin = max ? new Thickness(7) : new Thickness(0);
+            SyncLiveTimer();
             BtnMax.Content = max ? "" : "";
         };
         Closed += (_, _) =>
@@ -145,6 +131,7 @@ public partial class MainWindow : Window
                 GpuChips.Children.Add(chip);
             }
             if (_gpus.Count > 0) ShowGpu(_gpus[0]);
+            SyncLiveTimer();
 
             // Dependem do nome da GPU/CPU
             InitCpuName();
@@ -154,56 +141,15 @@ public partial class MainWindow : Window
         await Task.WhenAll(LoadInfo(), LoadSensors(), LoadGpu());
     }
 
-    // ---------------- Sensores da CPU (PawnIO) ----------------
-
-    /// <summary>Mostra o aviso no menu quando temperatura/consumo da CPU não respondem, com o motivo provável.</summary>
-    private void UpdateCpuSensorWarning()
-    {
-        if (!_monitor.IsOpen) return; // ainda detectando: não acusar falta de sensor antes da hora
-        var p = _monitor.DiagnoseCpuSensors();
-        CpuSensorWarn.Visibility = p == SensorMonitor.CpuSensorProblem.None ? Visibility.Collapsed : Visibility.Visible;
-        CpuSensorWarnText.Text = p switch
-        {
-            SensorMonitor.CpuSensorProblem.NotElevated => "Sem permissão de administrador.",
-            SensorMonitor.CpuSensorProblem.PawnIOMissing => "Falta o driver PawnIO.",
-            SensorMonitor.CpuSensorProblem.ReadFailed => "O driver não respondeu.",
-            _ => ""
-        };
-    }
-
-    private void BtnFixCpuSensors_Click(object sender, RoutedEventArgs e)
-    {
-        var p = _monitor.DiagnoseCpuSensors();
-        string why = SensorMonitor.Explain(p);
-        if (p != SensorMonitor.CpuSensorProblem.PawnIOMissing)
-        {
-            MessageBox.Show(why, "BLACK HOLE", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        // winget vem com o Windows 11 e com o Windows 10 atualizado (App Installer).
-        string winget = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                                               @"Microsoft\WindowsApps\winget.exe");
-        if (!System.IO.File.Exists(winget))
-        {
-            MessageBox.Show(why + "\n\nO instalador de pacotes do Windows (winget) não foi encontrado neste PC. " +
-                            "Atualize o \"Instalador de Aplicativo\" pela Microsoft Store e use o botão de novo, " +
-                            "ou instale o PawnIO (autor: namazso) manualmente.",
-                            "BLACK HOLE", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
-        }
-
-        var r = MessageBox.Show(why + "\n\nInstalar o PawnIO agora? Vai abrir uma janela com o instalador do Windows (winget). " +
-                                "Quando terminar, feche o BLACK HOLE e abra de novo.",
-                                "BLACK HOLE", MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (r != MessageBoxResult.Yes) return;
-        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe",
-            "/k winget install --id namazso.PawnIO -e --accept-package-agreements --accept-source-agreements" +
-            " && echo. && echo Pronto! Feche esta janela e reabra o BLACK HOLE.")
-        { UseShellExecute = true });
-    }
-
     // ---------------- Janela / navegação ----------------
+
+    /// <summary>O relógio do "estado da placa" só roda com Meu PC na tela e a janela aberta.</summary>
+    private void SyncLiveTimer()
+    {
+        bool live = PageMyPc.IsVisible && WindowState != WindowState.Minimized && _gpu != null;
+        if (live && !_timer.IsEnabled) _timer.Start();
+        else if (!live && _timer.IsEnabled) _timer.Stop();
+    }
 
     private void Min_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void Max_Click(object sender, RoutedEventArgs e)
@@ -253,6 +199,8 @@ public partial class MainWindow : Window
     /// </summary>
     private void RefreshMyPc()
     {
+        // Uma leitura dos sensores por abertura da página (temperatura dos discos, consumo, relatório).
+        if (_monitor.IsOpen) _monitor.Refresh();
         RefreshDiskHealth();
         RefreshEnergy();
     }
@@ -309,7 +257,6 @@ public partial class MainWindow : Window
 
     private void Toast(string title, string text, string icon)
     {
-        AddEvent(icon, title, text.Split('\n')[0], "");
         _toast ??= new ToastWindow();
         _toast.Notify(title, text, icon);
     }
@@ -425,19 +372,6 @@ public partial class MainWindow : Window
         GpuExtrasCard.Visibility = extras.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void UpdateGpuLive()
-    {
-        // Barra lateral: GPU principal (dedicada = primeira da lista).
-        if (_gpus.Count > 0)
-        {
-            var load = _monitor.Rows.FirstOrDefault(r => r.Hardware == _gpus[0].Name && r.Type == SensorType.Load
-                                                         && r.Name == "GPU Core");
-            SideGpuTemp.Text = MainGpuTemp() is float t ? $"{t:0.#} °C" : "—";
-            SideGpuLoad.Text = load?.RawValue is float l ? $"{l:0} %" : "—";
-        }
-        if (_gpu != null && PageMyPc.IsVisible) ShowGpuExtras(_gpu);
-    }
-
     // ---------------- Nome da CPU ----------------
 
     /// <summary>Lê o nome da CPU (WMI), usado na visão geral.</summary>
@@ -453,61 +387,49 @@ public partial class MainWindow : Window
 
     // ---------------- OTIMIZAR ----------------
 
-    /// <summary>Carrega a página OTIMIZAR quando ela é aberta (os ajustes do Windows só na primeira vez).</summary>
-    private void InitOptimize()
-    {
-        RefreshWorkflow();
-        if (!_optInit)
-        {
-            _optInit = true;
-            foreach (var t in _tweaks)
-                try { t.Refresh(); } catch (Exception ex) { t.Status = $"Não foi possível ler: {ex.Message}"; }
-            var tweaksById = _tweaks.ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
-            OptTweaks.ItemsSource = OptimizationPageState.GameModeTweakOrder
-                .Where(tweaksById.ContainsKey)
-                .Select(id => tweaksById[id])
-                .ToList();
-        }
-        RefreshApps();
-        UpdateRamStatus();
-    }
+    /// <summary>Página Otimizar aberta: só redesenha os três botões (nada de listas para ler).</summary>
+    private void InitOptimize() => RefreshWorkflow();
 
-    private void UpdateRamStatus()
-    {
-        var (total, avail) = Optimizer.MemoryStatus();
-        if (total == 0) return;
-        double used = total - avail;
-        OptRamText.Text = $"{used / 1073741824.0:0.0} de {total / 1073741824.0:0.0} GB · {used / total:P0}";
-        OptRamBar.ScaleX = used / total;
-    }
-
-    private void RefreshApps()
-    {
-        _apps = Optimizer.ListApps();
-        OptApps.ItemsSource = _apps;
-    }
-
-    private void BtnRefreshApps_Click(object sender, RoutedEventArgs e) => RefreshApps();
+    /// <summary>
+    /// Programas que o Modo de Jogo fecha. Sem lista na tela: vale a sugestão do próprio motor
+    /// (<see cref="BackgroundApp.Selected"/> nasce marcado só nos programas sugeridos).
+    /// </summary>
+    private void RefreshApps() => _apps = Optimizer.ListApps();
 
     private async void BtnOptimize_Click(object sender, RoutedEventArgs e)
     {
+        if (AnySystemOperationInProgress) return;
         if (IsOptimizationTestMode)
         {
-            var selected = _apps.Where(a => a.Selected).Select(a => a.Title).ToList();
-            OptResult.Text = selected.Count == 0
-                ? "SIMULAÇÃO: memória seria limpa; nenhum programa foi selecionado para fechar. Nenhuma ação real foi executada."
-                : $"SIMULAÇÃO: memória seria limpa e estes programas receberiam o pedido para fechar: {string.Join(", ", selected)}. Nenhuma ação real foi executada.";
+            // Simulação: só a animação de carregamento; nada é fechado nem limpo.
+            _gameModeRunning = true;
+            BeginStage(StageAction.GameMode);
+            try
+            {
+                foreach (var step in new[] { "Fechando programas", "Liberando memória", "Pronto para jogar" })
+                {
+                    ReportStageText(step);
+                    await Task.Delay(700);
+                }
+                _optimizationTestSession = _optimizationTestSession.UseGameMode();
+            }
+            catch (InvalidOperationException ex) { SetWorkflowStatus(ex.Message); }
+            finally
+            {
+                await EndStageAsync(true);
+                _gameModeRunning = false;
+                RefreshWorkflow();
+                SetWorkflowStatus("Simulação: nada foi fechado.");
+            }
             return;
         }
 
+        RefreshApps();
         var toClose = _apps.Where(a => a.Selected).ToList();
-        string list = toClose.Count == 0 ? "nenhum programa marcado"
-                                         : string.Join("\n", toClose.Select(a => $"  • {a.Title}"));
-        var r = MessageBox.Show("O Modo de Jogo vai preparar o PC agora:\n\n" +
-                                "1. Limpar a memória em espera e enxugar a RAM dos programas.\n" +
-                                $"2. Fechar os programas marcados:\n{list}\n\n" +
-                                "Salve o que estiver aberto nesses programas antes. Continuar?",
-                                "Preparar para jogar", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        string list = toClose.Count == 0 ? "Nenhum programa para fechar."
+                                         : "Fecha: " + string.Join(", ", toClose.Select(a => a.Title)) + ".";
+        var r = MessageBox.Show(this, list + "\n\nSalve o que estiver aberto. Continuar?",
+                                "Modo de Jogo", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
 
         // O Modo de Jogo roda uma vez por inicialização: o uso é gravado antes de agir,
@@ -526,29 +448,42 @@ public partial class MainWindow : Window
         {
             // Nada foi executado: o uso não pode ficar marcado em memória nem ser salvo depois.
             _settings.OptimizationWorkflow = previousWorkflow;
-            OptResult.Text = "Modo de Jogo não iniciado: " + ex.Message;
+            SetWorkflowStatus("Modo de Jogo não iniciado: " + ex.Message);
             RefreshWorkflow();
             return;
         }
 
-        BtnOptimize.IsEnabled = false;
-        BtnOptimize.Content = "OTIMIZANDO…";
-        OptResult.Text = "";
-        var closeResult = await Task.Run(() => Optimizer.CloseApps(toClose));
-        var mem = await Task.Run(Optimizer.CleanMemory); // depois de fechar, para contar a memória liberada por eles também
-        BtnOptimize.Content = "PREPARAR PARA JOGAR";
-        RefreshWorkflow(); // mantém o botão bloqueado até o próximo reinício
+        _gameModeRunning = true;
+        BeginStage(StageAction.GameMode);
+        CloseResult closeResult;
+        CleanupResult mem;
+        try
+        {
+            ReportStageText("Fechando programas");
+            closeResult = await Task.Run(() => Optimizer.CloseApps(toClose));
+            ReportStageText("Liberando memória");
+            mem = await Task.Run(Optimizer.CleanMemory); // depois de fechar, para contar a memória liberada por eles também
+        }
+        finally
+        {
+            await EndStageAsync(true);
+            _gameModeRunning = false;
+            RefreshWorkflow(); // mantém o botão bloqueado até o próximo reinício
+        }
 
-        var parts = new List<string> { $"Memória liberada: {mem.FreedBytes / 1048576.0:N0} MB" };
-        parts.Add(mem.StandbyPurged ? "memória em espera limpa" : $"memória em espera não limpa ({mem.StandbyError})");
-        if (closeResult.Closed.Count > 0) parts.Add($"fechados: {string.Join(", ", closeResult.Closed)}");
-        if (closeResult.NotClosed.Count > 0)
-            parts.Add($"não fecharam (podem ter algo não salvo ou pedir confirmação): {string.Join(", ", closeResult.NotClosed)}");
-        OptResult.Text = string.Join(" · ", parts) + ".";
+        // Uma linha curta: memória liberada e, se houver, quem não fechou.
+        var line = $"{mem.FreedBytes / 1048576.0:N0} MB liberados";
+        if (closeResult.Closed.Count > 0) line += $" · {closeResult.Closed.Count} fechados";
+        if (closeResult.NotClosed.Count > 0) line += $" · não fecharam: {string.Join(", ", closeResult.NotClosed)}";
+        SetWorkflowStatus(line + ".");
+        WorkflowStatus.ToolTip = mem.StandbyPurged ? null : "Memória em espera não limpa: " + mem.StandbyError;
         RefreshApps();
-        UpdateRamStatus();
     }
 
+    /// <summary>
+    /// Ajuste individual. A lista de interruptores saiu da página Otimizar (META, 22 Nov 2026), então nada chama
+    /// este método hoje; ele fica intacto para não mexer no caminho que aplica e grava.
+    /// </summary>
     private void Tweak_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not CheckBox { Tag: Tweak t } box) return;
@@ -590,37 +525,35 @@ public partial class MainWindow : Window
 
     private void BtnRestoreTweaks_Click(object sender, RoutedEventArgs e)
     {
+        if (AnySystemOperationInProgress) return;
         if (IsOptimizationTestMode)
         {
-            foreach (var tweak in _tweaks)
-            {
-                try { tweak.Refresh(); tweak.Status = "Simulação restaurada; estado real não foi alterado."; }
-                catch (Exception ex) { tweak.Status = "Não foi possível reler: " + ex.Message; }
-            }
-            OptResult.Text = "A prévia foi restaurada. Nenhum valor real precisou ser desfeito.";
+            // Simulação: o ciclo simulado volta ao botão 1; nenhum valor real é tocado.
+            _optimizationTestSession = _optimizationTestSession.Disable().Enable();
+            RefreshWorkflow();
+            ShowAccountStatus("Simulação: ciclo voltou à etapa 1.");
             return;
         }
 
         if (_settings.TweakBackup.Count == 0)
         {
-            MessageBox.Show("Nenhum ajuste foi alterado pelo BLACK HOLE ainda.", "OTIMIZAR",
-                            MessageBoxButton.OK, MessageBoxImage.Information);
+            ShowAccountStatus("Nada para desfazer.");
             return;
         }
-        var r = MessageBox.Show("Voltar todos os ajustes do Windows para como estavam antes do BLACK HOLE alterá-los?",
-                                "OTIMIZAR", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        var r = MessageBox.Show(this, "Voltar os ajustes do Windows ao original?",
+                                "Desfazer otimização", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
         bool restart = _tweaks.Any(t => t.NeedsRestart && _settings.TweakBackup.ContainsKey(t.Id));
         try { WindowsTweaks.RestoreAll(_tweaks, _settings); }
         catch (Exception ex)
         {
-            MessageBox.Show(this, "Restauração incompleta. Os backups foram preservados para tentar novamente.\n\n" + ex.Message, "Restaurar originais");
+            MessageBox.Show(this, "Restauração incompleta. Os backups foram preservados para tentar novamente.\n\n" + ex.Message, "Desfazer otimização");
             foreach (var t in _tweaks) t.Refresh();
             return;
         }
         RefreshWorkflow();
         foreach (var t in _tweaks) { t.Refresh(); t.Status = "Restaurado."; }
-        if (restart) MessageBox.Show("Alguns ajustes só voltam ao original depois de reiniciar o PC.", "OTIMIZAR");
+        ShowAccountStatus(restart ? "Desfeito. Reinicie o PC para concluir." : "Desfeito.");
     }
 
     // ---------------- Mensagens da janela (dispositivos conectados) ----------------
@@ -639,34 +572,4 @@ public partial class MainWindow : Window
         return IntPtr.Zero;
     }
 
-    // ---------------- Leituras compartilhadas ----------------
-
-    private static string? CheckedTag(Panel panel)
-        => panel.Children.OfType<RadioButton>().FirstOrDefault(r => r.IsChecked == true)?.Tag as string;
-
-    /// <summary>Temperatura do núcleo da GPU principal (dedicada).</summary>
-    private float? MainGpuTemp()
-    {
-        if (_gpus.Count == 0) return null;
-        var temps = _monitor.Rows.Where(r => r.Hardware == _gpus[0].Name && r.Type == SensorType.Temperature).ToList();
-        return (temps.FirstOrDefault(r => r.Name == "GPU Core") ?? temps.FirstOrDefault())?.RawValue;
-    }
-
-    /// <summary>Consumo da GPU principal: NVML quando disponível, senão LibreHardwareMonitor.</summary>
-    private float? MainGpuPower()
-    {
-        if (_gpus.Count == 0) return null;
-        var g = _gpus[0];
-        if (g.NvmlHandle != IntPtr.Zero && Nvml.PowerUsageMw(g.NvmlHandle) is uint mw) return mw / 1000f;
-        return _monitor.Rows.FirstOrDefault(r => r.Hardware == g.Name && r.Type == SensorType.Power)?.RawValue;
-    }
-
-    /// <summary>Barra lateral: temperatura e carga da CPU.</summary>
-    private void UpdateSideCpu()
-    {
-        float? temp = _monitor.CpuTemperature;
-        float? load = _monitor.CpuLoad;
-        SideTemp.Text = temp == null ? "—" : $"{temp:0.#} °C";
-        SideLoad.Text = load == null ? "—" : $"{load:0} %";
-    }
 }

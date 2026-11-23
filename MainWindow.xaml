@@ -605,7 +605,7 @@
                                         <TextBlock x:Name="SystemSub" Text="Lendo…" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <Button x:Name="BtnReport" Style="{StaticResource OutlineButton}" Content="EXPORTAR RELATÓRIO" Padding="16,9"
-                                            HorizontalAlignment="Right" VerticalAlignment="Top" Click="Report_Click"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnReport_Click"
                                             ToolTip="Números de série ficam de fora."/>
                                 </Grid>
 
@@ -709,7 +709,7 @@
                                         <TextBlock x:Name="DiskHealthStatus" Text="Saúde e temperatura" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <Button x:Name="BtnDiskRefresh" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" Padding="18,9"
-                                            HorizontalAlignment="Right" VerticalAlignment="Top" Click="DiskRefresh_Click" AutomationProperties.Name="Atualizar discos"/>
+                                            HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnDiskRefresh_Click" AutomationProperties.Name="Atualizar discos"/>
                                 </Grid>
                                 <ItemsControl x:Name="DiskCards" ItemTemplate="{StaticResource CardTemplate}"/>
                             </StackPanel>

@@ -87,7 +87,7 @@ public partial class MainWindow
             }
             catch (Exception ex)
             {
-                WorkflowStatus.Text = "Não foi possível reiniciar pelo aplicativo: " + ex.Message + " Reinicie pelo menu Iniciar.";
+                SetWorkflowStatus("Não foi possível reiniciar pelo aplicativo: " + ex.Message + " Reinicie pelo menu Iniciar.");
             }
             finally { _restartPromptOpen = false; }
         }));
@@ -125,11 +125,8 @@ public partial class MainWindow
                 workflowActionInProgress: AnySystemOperationInProgress);
             BtnWorkflowPrepare.IsEnabled = page.CanPrepare;
             BtnWorkflowFinish.IsEnabled = page.CanFinish;
-            WorkflowStatus.Text = _optimizationTestSession.IsCompleted
-                ? "Simulação concluída. O visual do Modo de Jogo está aberto; o estado real continua intacto."
-                : _optimizationTestSession.IsPrepared
-                    ? "Preparação simulada. A etapa 2 foi liberada sem reiniciar o computador."
-                    : "Modo teste ativo. Comece pela preparação simulada.";
+            // Simulação: o selo MODO TESTE já diz tudo; a linha só aparece quando há algo a fazer (reiniciar).
+            SetWorkflowStatus(StageStatusLine());
             RefreshOptimizationPageState();
             return;
         }
@@ -146,27 +143,28 @@ public partial class MainWindow
                 currentBootId: ReadWorkflowBoot());
             BtnWorkflowPrepare.IsEnabled = page.CanPrepare;
             BtnWorkflowFinish.IsEnabled = page.CanFinish;
-            WorkflowStatus.Text = _settings.LoadFailure is { } loadFailure ? "Trava segura: " + loadFailure :
-                page.Stage == OptimizationStage.RestartUnconfirmed ? "Não foi possível confirmar o reinício do Windows. Reinicie o PC e abra o app de novo." :
-                page.Stage == OptimizationStage.AwaitingSecondRestart ? "Otimização concluída. Reinicie o PC para liberar o Modo de Jogo." :
-                page.Stage == OptimizationStage.GameMode && !page.CanActivateGameMode ? "Modo de Jogo já usado nesta inicialização. Reinicie o PC para ativar de novo." :
-                page.Stage == OptimizationStage.GameMode ? "Otimização válida por sete dias após a conclusão." :
-                page.Stage == OptimizationStage.AwaitingFirstRestart && preparationSnapshotVerified ? "Etapa 1 concluída. Reinicie o PC para liberar a etapa 2." :
-                page.Stage == OptimizationStage.Finish && page.CanFinish ? "PC reiniciado. Falta só a etapa 2." :
-                state.PreparedAtUtc != null && !preparationSnapshotVerified ? "Snapshot de preparação ausente ou inválido. Inicie uma nova preparação." :
-                state.CompletedAtUtc != null ? "Validade encerrada. Inicie uma nova preparação." :
-                BtnWorkflowFinish.IsEnabled ? "Reinicialização confirmada. A segunda etapa está disponível." :
-                state.PreparedAtUtc != null ? "Preparação salva. Reinicie o Windows e volte a esta página." :
-                "Comece pela preparação. O aplicativo só reinicia o computador quando você confirmar.";
+            // Uma linha curta, só quando há algo a dizer (os botões mostram o resto).
+            SetWorkflowStatus(_settings.LoadFailure is { } loadFailure ? "Trava segura: " + loadFailure :
+                page.Stage == OptimizationStage.RestartUnconfirmed ? "Reinício não confirmado. Reinicie o PC." :
+                state.PreparedAtUtc != null && state.CompletedAtUtc == null && !preparationSnapshotVerified
+                    ? "Preparação inválida. Rode a etapa 1 de novo." :
+                StageStatusLine());
             RefreshOptimizationPageState();
             EvaluateRestartPrompt(page);
         }
         catch (Exception ex)
         {
             BtnWorkflowFinish.IsEnabled = false;
-            WorkflowStatus.Text = "Não foi possível verificar a inicialização: " + ex.Message;
+            SetWorkflowStatus("Não foi possível verificar a inicialização: " + ex.Message);
             RefreshOptimizationPageState();
         }
+    }
+
+    /// <summary>A linha de estado da página: curta na tela, o texto inteiro na dica.</summary>
+    private void SetWorkflowStatus(string text)
+    {
+        WorkflowStatus.Text = text;
+        WorkflowStatus.ToolTip = text.Length > 60 ? text : null;
     }
 
     private async void WorkflowPrepare_Click(object sender, RoutedEventArgs e)
@@ -191,7 +189,7 @@ public partial class MainWindow
 
         if (_settings.LoadFailure is { } loadFailure)
         {
-            WorkflowStatus.Text = "Preparação bloqueada: " + loadFailure;
+            SetWorkflowStatus("Preparação bloqueada: " + loadFailure);
             RefreshWorkflow();
             return;
         }
@@ -209,8 +207,8 @@ public partial class MainWindow
             if (selected.Count != NexOptimizationCatalog.DefaultWorkflowIds.Count)
                 throw new InvalidOperationException("O lote de preparação não corresponde ao catálogo seguro revisado.");
             if (MessageBox.Show(this,
-                    "Preparar o PC com o lote seguro do NEX?\n\n• Ativar Modo de Jogo e desativar Game DVR\n• Aplicar transparências, animações e sombras reduzidas\n• Remover o atraso artificial do logon\n\nO estado atual será salvo num snapshot, cada ação será verificada e falhas serão revertidas. Depois, reinicie o Windows para liberar a etapa 2.",
-                    "Preparar PC · fase 1", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                    "Iniciar a etapa 1 · Preparar?\n\nO estado atual é salvo antes. Tudo pode ser desfeito.",
+                    "BLACK HOLE", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
 
             _workflowOperationRunning = true;
             RefreshWorkflow();
@@ -234,7 +232,7 @@ public partial class MainWindow
                 throw new InvalidOperationException((result.Failure ?? "Preparação não concluída.") + " " + recovery);
             }
             foreach (var tweak in selected) tweak.Refresh();
-            resultStatus = $"Preparação concluída e verificada. Snapshot: {result.Lifecycle.PreparationSnapshotId}. Reinicie o Windows para liberar a etapa 2.";
+            resultStatus = null; // o botão 1 vira CONCLUÍDO e a linha pede o reinício
         }
         catch (Exception ex)
         {
@@ -244,7 +242,7 @@ public partial class MainWindow
         {
             _workflowOperationRunning = false;
             RefreshWorkflow();
-            if (resultStatus != null) WorkflowStatus.Text = resultStatus;
+            if (resultStatus != null) SetWorkflowStatus(resultStatus);
         }
     }
 
@@ -269,14 +267,14 @@ public partial class MainWindow
             {
                 _workflowOperationRunning = false;
                 RefreshWorkflow();
-                if (simulationStatus != null) WorkflowStatus.Text = simulationStatus;
+                if (simulationStatus != null) SetWorkflowStatus(simulationStatus);
             }
             return;
         }
 
         if (_settings.LoadFailure is { } loadFailure)
         {
-            WorkflowStatus.Text = "Aplicação bloqueada: " + loadFailure;
+            SetWorkflowStatus("Aplicação bloqueada: " + loadFailure);
             RefreshWorkflow();
             return;
         }
@@ -290,7 +288,7 @@ public partial class MainWindow
                 throw new InvalidOperationException("Conclua a preparação verificada e reinicie o Windows primeiro.");
             if (!HasVerifiedPreparationSnapshot(state))
                 throw new InvalidOperationException("Snapshot da preparação ausente ou inválido; rode Preparar PC novamente.");
-            if (MessageBox.Show(this, "Aplicar o núcleo seguro do NEXT?\n\n• Ativar Modo de Jogo completo\n• Desativar captura do Game DVR\n• Desativar transparências\n• Reduzir animações do Windows\n• Reduzir sombras do Explorer\n• Remover o atraso artificial do logon\n\nOs valores originais serão salvos antes de alterar. Use Restaurar originais para desfazer.", "Aplicar perfil NEX", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(this, "Iniciar a etapa 2 · Otimizar?\n\nOs valores originais são salvos antes. Tudo pode ser desfeito.", "BLACK HOLE", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             _workflowOperationRunning = true;
             RefreshWorkflow();
             await RunWorkflowAnimationAsync(applying: true);
@@ -332,17 +330,17 @@ public partial class MainWindow
             try { _settings.Save(); } catch { _settings.OptimizationWorkflow = previous; throw; }
             foreach (var tweak in _tweaks) tweak.Refresh();
             RefreshWorkflow();
-            resultStatus = "Otimização concluída e verificada. Reinicie o PC para liberar o Modo de Jogo. Relatório: " + report + ".";
+            resultStatus = null; // o botão 2 vira CONCLUÍDO e a linha pede o reinício
         }
         catch (Exception ex)
         {
-            resultStatus = "Fluxo não concluído: " + ex.Message + " Ajustes já aplicados podem ser desfeitos em Restaurar originais.";
+            resultStatus = "Fluxo não concluído: " + ex.Message + " Para desfazer: Conta › Desfazer otimização.";
         }
         finally
         {
             _workflowOperationRunning = false;
             RefreshWorkflow();
-            if (resultStatus != null) WorkflowStatus.Text = resultStatus;
+            if (resultStatus != null) SetWorkflowStatus(resultStatus);
         }
     }
 
