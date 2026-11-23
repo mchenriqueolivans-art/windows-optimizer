@@ -919,13 +919,31 @@ public partial class MainWindow : Window
                                 "Preparar para jogar", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
 
+        // O Modo de Jogo roda uma vez por inicialização: o uso é gravado antes de agir,
+        // e nada é executado se a gravação falhar.
+        try
+        {
+            var lifecycle = _settings.OptimizationWorkflow ?? new OptimizationLifecycle();
+            var boot = ReadWorkflowBoot();
+            if (string.IsNullOrWhiteSpace(boot))
+                throw new InvalidOperationException("Não foi possível confirmar a inicialização atual do Windows.");
+            _settings.OptimizationWorkflow = lifecycle.UseGameMode(boot, DateTimeOffset.UtcNow);
+            _settings.Save();
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
+        {
+            OptResult.Text = "Modo de Jogo não iniciado: " + ex.Message;
+            RefreshWorkflow();
+            return;
+        }
+
         BtnOptimize.IsEnabled = false;
         BtnOptimize.Content = "OTIMIZANDO…";
         OptResult.Text = "";
         var closeResult = await Task.Run(() => Optimizer.CloseApps(toClose));
         var mem = await Task.Run(Optimizer.CleanMemory); // depois de fechar, para contar a memória liberada por eles também
-        BtnOptimize.IsEnabled = true;
         BtnOptimize.Content = "PREPARAR PARA JOGAR";
+        RefreshWorkflow(); // mantém o botão bloqueado até o próximo reinício
 
         var parts = new List<string> { $"Memória liberada: {mem.FreedBytes / 1048576.0:N0} MB" };
         parts.Add(mem.StandbyPurged ? "memória em espera limpa" : $"memória em espera não limpa ({mem.StandbyError})");

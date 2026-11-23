@@ -48,11 +48,17 @@ public partial class MainWindow
             var page = OptimizationPageState.From(state, now,
                 canFinish: _settings.LoadFailure is null && preparationSnapshotVerified && state.CompletedAtUtc == null && state.CanFinish(ReadWorkflowBoot(), now),
                 workflowActionInProgress: AnySystemOperationInProgress,
-                workflowPersistenceAvailable: _settings.LoadFailure is null);
+                workflowPersistenceAvailable: _settings.LoadFailure is null,
+                currentBootId: ReadWorkflowBoot());
             BtnWorkflowPrepare.IsEnabled = page.CanPrepare;
             BtnWorkflowFinish.IsEnabled = page.CanFinish;
             WorkflowStatus.Text = _settings.LoadFailure is { } loadFailure ? "Trava segura: " + loadFailure :
-                state.HasGameAccess(DateTimeOffset.UtcNow) ? "Otimização válida por sete dias após a conclusão." :
+                page.Stage == OptimizationStage.RestartUnconfirmed ? "Não foi possível confirmar o reinício do Windows. Reinicie o PC e abra o app de novo." :
+                page.Stage == OptimizationStage.AwaitingSecondRestart ? "Otimização concluída. Reinicie o PC para liberar o Modo de Jogo." :
+                page.Stage == OptimizationStage.GameMode && !page.CanActivateGameMode ? "Modo de Jogo já usado nesta inicialização. Reinicie o PC para ativar de novo." :
+                page.Stage == OptimizationStage.GameMode ? "Otimização válida por sete dias após a conclusão." :
+                page.Stage == OptimizationStage.AwaitingFirstRestart && preparationSnapshotVerified ? "Etapa 1 concluída. Reinicie o PC para liberar a etapa 2." :
+                page.Stage == OptimizationStage.Finish && page.CanFinish ? "PC reiniciado. Falta só a etapa 2." :
                 state.PreparedAtUtc != null && !preparationSnapshotVerified ? "Snapshot de preparação ausente ou inválido. Inicie uma nova preparação." :
                 state.CompletedAtUtc != null ? "Validade encerrada. Inicie uma nova preparação." :
                 BtnWorkflowFinish.IsEnabled ? "Reinicialização confirmada. A segunda etapa está disponível." :

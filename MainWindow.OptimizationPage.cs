@@ -49,14 +49,24 @@ public partial class MainWindow
             DateTimeOffset.UtcNow,
             testModeEnabled: IsOptimizationTestMode,
             testModeCompleted: _optimizationTestSession.IsCompleted,
-            preparationInProgress: AnySystemOperationInProgress);
+            preparationInProgress: AnySystemOperationInProgress,
+            canFinish: IsOptimizationTestMode && _optimizationTestSession.CanFinish,
+            workflowActionInProgress: AnySystemOperationInProgress,
+            currentBootId: IsOptimizationTestMode ? null : ReadWorkflowBoot());
+
+        // Um botão por vez: Preparar, reinício, Otimizar, reinício, Modo de Jogo.
+        BtnWorkflowPrepare.Visibility = state.ShowPrepareButton ? Visibility.Visible : Visibility.Collapsed;
+        BtnWorkflowFinish.Visibility = state.ShowFinishButton ? Visibility.Visible : Visibility.Collapsed;
+        BtnOptimize.IsEnabled = state.CanActivateGameMode;
 
         OptimizationNavLabel.Text = state.NavigationLabel;
         OptimizationSetupPanel.Visibility = state.ShowGameMode ? Visibility.Collapsed : Visibility.Visible;
         GameModePanel.Visibility = state.ShowGameMode ? Visibility.Visible : Visibility.Collapsed;
         GameModeStateBadge.Text = IsOptimizationTestMode
             ? "PRÉVIA · NENHUMA ALTERAÇÃO REAL"
-            : "OTIMIZAÇÃO VÁLIDA · BLOQUEADA POR 7 DIAS";
+            : state.CanActivateGameMode
+                ? "OTIMIZAÇÃO VÁLIDA · MODO DE JOGO DISPONÍVEL"
+                : "MODO DE JOGO JÁ USADO · REINICIE O PC PARA ATIVAR DE NOVO";
 
         BtnOptimizationTestMode.Content = IsOptimizationTestMode ? "SAIR DO MODO TESTE" : "ATIVAR MODO TESTE";
         BtnOptimizationTestMode.IsEnabled = _optimizationTestSession.CanToggleMode(AnySystemOperationInProgress);
@@ -76,7 +86,7 @@ public partial class MainWindow
             ? "Use os dois botões para conhecer o fluxo. Não haverá reinicialização, escrita no Registro, limpeza de memória ou fechamento de programas. As outras abas ficam somente para visualização."
             : "Preparar PC aplica seis ajustes reversíveis do Windows e salva o estado anterior. Após reiniciar, Aplicar/Otimizar verifica e conclui a segunda etapa. Defender, UAC, Integridade de Memória e Windows Update não são alterados.";
         BtnWorkflowPrepare.Content = IsOptimizationTestMode ? "1 · SIMULAR PREPARAÇÃO" : "1 · PREPARAR PC";
-        BtnWorkflowFinish.Content = IsOptimizationTestMode ? "2 · SIMULAR APLICAÇÃO" : "2 · APLICAR E VERIFICAR";
+        BtnWorkflowFinish.Content = IsOptimizationTestMode ? "2 · SIMULAR APLICAÇÃO" : "2 · OTIMIZAR";
         BtnOptimize.Content = IsOptimizationTestMode ? "SIMULAR PREPARAÇÃO" : "PREPARAR PARA JOGAR";
         BtnRestoreTweaks.Content = IsOptimizationTestMode ? "RESTAURAR SIMULAÇÃO" : "RESTAURAR ORIGINAIS";
         GamePrepareDescription.Text = IsOptimizationTestMode
@@ -95,7 +105,7 @@ public partial class MainWindow
                 : "Prévia segura: percorra as etapas sem reiniciar ou aplicar ajustes"
             : state.ShowGameMode && lifecycle.CompletedAtUtc is { } completed
                 ? $"Prepare o PC para jogar · otimização válida até {completed.AddDays(7).ToLocalTime():dd/MM/yyyy HH:mm}"
-                : "Conclua as duas etapas para liberar o Modo de Jogo por sete dias";
+                : "Prepare, reinicie, otimize, reinicie: depois é só o Modo de Jogo";
         RefreshDnsControls();
         RefreshCleanControls();
     }

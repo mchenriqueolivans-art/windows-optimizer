@@ -1990,7 +1990,7 @@
                     <StackPanel Margin="36,30,36,30">
                         <StackPanel Margin="0,0,0,20">
                             <TextBlock x:Name="OptimizePageTitle" Text="RESET OTIMIZA" Style="{StaticResource H1}"/>
-                            <TextBlock x:Name="OptimizePageSubtitle" Text="Conclua as duas etapas para liberar o Modo de Jogo por sete dias" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="OptimizePageSubtitle" Text="Prepare, reinicie, otimize, reinicie: depois é só o Modo de Jogo" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         </StackPanel>
 
                         <Border x:Name="OptimizationTestModeBanner" Style="{StaticResource CardBorder}" Margin="0,0,0,14" Padding="20,16">
@@ -2054,7 +2054,7 @@
                                 </Border>
                                 <WrapPanel>
                                     <Button x:Name="BtnWorkflowPrepare" Content="1 · PREPARAR PC" Style="{StaticResource PrimaryButton}" Click="WorkflowPrepare_Click" Margin="0,0,12,8"/>
-                                    <Button x:Name="BtnWorkflowFinish" Content="2 · APLICAR E VERIFICAR" Style="{StaticResource OutlineButton}" Click="WorkflowFinish_Click" IsEnabled="False" Margin="0,0,0,8"/>
+                                    <Button x:Name="BtnWorkflowFinish" Content="2 · OTIMIZAR" Style="{StaticResource OutlineButton}" Click="WorkflowFinish_Click" IsEnabled="False" Margin="0,0,0,8"/>
                                 </WrapPanel>
                                 <TextBlock x:Name="WorkflowStatus" TextWrapping="Wrap" Foreground="{DynamicResource Muted}" Margin="0,8,0,0"/>
                             </StackPanel>
