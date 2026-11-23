@@ -1,0 +1,295 @@
+using ResetExplode;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+using static RestoreTestData;
+
+/// <summary>
+/// Segunda rodada de correções (auditoria REVISAO-FINAL.md, R1–R16). Os testes de pasta usam as classes REAIS do
+/// Windows, sem administrador e só em pastas temporárias; as junções são criadas com o cmd.exe do System32.
+/// </summary>
+static class Fix2Checks
+{
+    public static void Run(Action<bool, string> check, string root)
+    {
+        CleanupRootChecks(check, root);
+        LegacyQuarantineChecks(check, root);
+        UserFolderWriteChecks(check);
+    }
+
+    // ---------------------------------------------------------------- utilidades
+
+    public static string Sandbox(string name)
+    {
+        var path = Path.Combine(Path.GetTempPath(), "bh-fix2-" + name + "-" + Guid.NewGuid().ToString("N")[..8]);
+        Directory.CreateDirectory(path);
+        return path;
+    }
+
+    /// <summary>Cria uma junção com o cmd.exe do System32 (caminho absoluto; sem administrador).</summary>
+    public static void Junction(string link, string target)
+    {
+        using var mklink = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+            $"/d /c mklink /J \"{link}\" \"{target}\"")
+        { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true })!;
+        mklink.WaitForExit(10000);
+        if (!Directory.Exists(link) || (File.GetAttributes(link) & FileAttributes.ReparsePoint) == 0)
+            throw new Exception("mklink /J falhou: " + link);
+    }
+
+    /// <summary>Apaga a pasta de teste sem entrar em junções (a junção some, o destino fica).</summary>
+    public static void Cleanup(string path)
+    {
+        try
+        {
+            if (!Directory.Exists(path)) return;
+            if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) { Directory.Delete(path); return; }
+            foreach (var directory in Directory.GetDirectories(path)) Cleanup(directory);
+            foreach (var file in Directory.GetFiles(path)) { File.SetAttributes(file, FileAttributes.Normal); File.Delete(file); }
+            Directory.Delete(path);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private static string Old(string path, string text = "lixo")
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text);
+        File.SetLastWriteTimeUtc(path, T0.AddDays(-2).UtcDateTime);
+        return path;
+    }
+
+    private static bool Throws<T>(Action action) where T : Exception
+    {
+        try { action(); return false; }
+        catch (T) { return true; }
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern uint GetShortPathNameW(string longPath, StringBuilder shortPath, uint length);
+
+    // ---------------------------------------------------------------- R1 / R12
+
+    private static void CleanupRootChecks(Action<bool, string> check, string root)
+    {
+        var sandbox = Sandbox("r1");
+        var originalTemp = Environment.GetEnvironmentVariable("TEMP");
+        try
+        {
+            // Ataque R1: TEMP = <perfil>\j\ProgramData com j -> outra pasta (no ataque real, C:\). A última pasta não é link.
+            var real = Path.Combine(sandbox, "alvo");
+            var victim = Old(Path.Combine(real, "ProgramData", "velho.tmp"), "não apagar");
+            var junction = Path.Combine(sandbox, "j");
+            Junction(junction, real);
+            var throughJunction = Path.Combine(junction, "ProgramData");
+
+            check(Throws<IOException>(() => SafeFileDelete.DeleteWithin(throughJunction, Path.Combine(throughJunction, "velho.tmp"))) && File.Exists(victim),
+                "R1 (Windows real): a junction ABOVE the allowed folder makes SafeFileDelete refuse; the real target is untouched");
+
+            var engine = new NexCleanQuarantineEngine(Path.Combine(sandbox, "q"), ChangeRecorder.Disabled,
+                new NexCleanFolders(() => sandbox, () => throughJunction, () => sandbox));
+            var scan = engine.Scan(T0);
+            check(scan.Candidates.Count == 0 && scan.Warnings.Any(warning => warning.Contains("redirecionamento", StringComparison.Ordinal)) && File.Exists(victim),
+                "R1 (Windows real): a temp folder reached through a junction above it is refused and the reason is reported");
+
+            // A pasta de temporários de verdade, sem redirecionamento: o arquivo antigo é apagado pelo caminho real.
+            var temp = Path.Combine(sandbox, "Temp");
+            var junk = Old(Path.Combine(temp, "sub", "velho.tmp"));
+            var good = new NexCleanQuarantineEngine(Path.Combine(sandbox, "q"), ChangeRecorder.Disabled,
+                new NexCleanFolders(() => sandbox, () => temp, () => sandbox));
+            var goodScan = good.Scan(T0);
+            var run = good.DeleteTemporary(goodScan, goodScan.Candidates.Select(candidate => candidate.Id).ToArray(), confirmed: true, dryRun: false, T0);
+            check(!File.Exists(junk) && run.Actions.Single().Status == NexCleanActionStatus.Deleted,
+                "R1 (Windows real): a junction-free temp folder inside the profile is still cleaned");
+
+            // Junção DENTRO do temp apontando para fora (I4): nunca seguida.
+            var outside = Path.Combine(sandbox, "fora");
+            var outsideVictim = Old(Path.Combine(outside, "importante.dll"), "não apagar");
+            Junction(Path.Combine(temp, "pasta"), outside);
+            var inner = good.Scan(T0);
+            good.DeleteTemporary(inner, inner.Candidates.Select(candidate => candidate.Id).ToArray(), confirmed: true, dryRun: false, T0);
+            check(File.Exists(outsideVictim) &&
+                  Throws<IOException>(() => SafeFileDelete.DeleteWithin(temp, Path.Combine(temp, "pasta", "importante.dll"))) && File.Exists(outsideVictim),
+                "I4 (Windows real): a junction INSIDE the temp folder is never followed, by the scan or by the handle check");
+
+            // A variável TEMP não decide mais nada: o padrão é LocalAppData\Temp da pasta conhecida.
+            Environment.SetEnvironmentVariable("TEMP", outside);
+            check(NexCleanFolders.Windows.Temp().Equals(Path.Combine(KnownFolders.LocalAppData, "Temp"), StringComparison.OrdinalIgnoreCase) &&
+                  !NexCleanFolders.Windows.Temp().StartsWith(outside, StringComparison.OrdinalIgnoreCase),
+                "R1: the clean-up temp folder comes from SHGetKnownFolderPath(LocalAppData)\\Temp, never from the TEMP variable");
+            Environment.SetEnvironmentVariable("TEMP", originalTemp);
+
+            // Pasta de temporários fora do perfil: recusada com aviso (o perfil vem do Windows, o LocalAppData pode ser redirecionado).
+            var elsewhere = Sandbox("r1-fora");
+            try
+            {
+                var foreign = new NexCleanQuarantineEngine(Path.Combine(sandbox, "q"), ChangeRecorder.Disabled,
+                    new NexCleanFolders(() => temp, () => elsewhere, () => sandbox));
+                var foreignScan = foreign.Scan(T0);
+                check(foreignScan.Candidates.Count == 0 && foreignScan.Warnings.Count == 1,
+                    "R1: a temp folder outside the user's profile is refused and reported");
+            }
+            finally { Cleanup(elsewhere); }
+
+            // R12: TEMP em nome curto (8.3). Compara os caminhos REAIS (longos), então a limpeza funciona.
+            var longName = Path.Combine(sandbox, "Pasta Com Nome Bem Longo");
+            var shortJunk = Old(Path.Combine(longName, "velho.tmp"));
+            var buffer = new StringBuilder(1024);
+            var shortName = GetShortPathNameW(longName, buffer, 1024) > 0 ? buffer.ToString() : longName;
+            if (!string.Equals(shortName, longName, StringComparison.OrdinalIgnoreCase))
+            {
+                var shortEngine = new NexCleanQuarantineEngine(Path.Combine(sandbox, "q"), ChangeRecorder.Disabled,
+                    new NexCleanFolders(() => sandbox, () => shortName, () => sandbox));
+                var shortScan = shortEngine.Scan(T0);
+                shortEngine.DeleteTemporary(shortScan, shortScan.Candidates.Select(candidate => candidate.Id).ToArray(), true, false, T0);
+                check(!File.Exists(shortJunk) && shortScan.Candidates.Single().Path.StartsWith(longName, StringComparison.OrdinalIgnoreCase),
+                    "R12 (Windows real): an 8.3 temp path is compared by its final long path and cleaned");
+            }
+            else
+            {
+                // Volume sem nomes 8.3 novos: confere a mesma normalização num 8.3 que o Windows já tem (só leitura).
+                var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+                var shortProgramFiles = GetShortPathNameW(programFiles, buffer.Clear(), 1024) > 0 ? buffer.ToString() : programFiles;
+                using var opened = NoFollowDirectory.OpenTrusted(shortProgramFiles);
+                check(string.Equals(opened.FinalPath, programFiles, StringComparison.OrdinalIgnoreCase) &&
+                      string.Equals(NoFollowDirectory.LongPath(shortProgramFiles), programFiles, StringComparison.OrdinalIgnoreCase),
+                    "R12 (Windows real): an 8.3 path resolves to the same final long path");
+            }
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("TEMP", originalTemp);
+            Cleanup(sandbox);
+        }
+    }
+
+    // ---------------------------------------------------------------- R2: quarentena antiga
+
+    private static string LegacySnapshot(string quarantine, DateTimeOffset created, out string held, out string id)
+    {
+        id = Guid.NewGuid().ToString("N");
+        var files = Path.Combine(quarantine, id, "files");
+        held = Path.Combine(files, "ABC.bin");
+        Directory.CreateDirectory(files);
+        File.WriteAllText(held, "antigo");
+        var manifest = new
+        {
+            SchemaVersion = 1, Id = id, CreatedAtUtc = created,
+            Entries = new[] { new { CandidateId = "ABC", LocationId = "user-temp", Name = "antigo.tmp", OriginalPath = Path.Combine(quarantine, "x.tmp"), QuarantinePath = held, Bytes = 6L, Status = "Quarantined", Error = (string?)null } },
+        };
+        var path = Path.Combine(quarantine, id, "manifest.json");
+        File.WriteAllText(path, System.Text.Json.JsonSerializer.Serialize(manifest));
+        return path;
+    }
+
+    private static void LegacyQuarantineChecks(Action<bool, string> check, string root)
+    {
+        var sandbox = Sandbox("r2");
+        try
+        {
+            var quarantine = Path.Combine(sandbox, "quarentena");
+            var folders = new NexCleanFolders(() => sandbox, () => Path.Combine(sandbox, "temp"), () => sandbox);
+            var engine = new NexCleanQuarantineEngine(quarantine, ChangeRecorder.Disabled, folders);
+
+            // Expirado: a pasta do snapshot sai INTEIRA (manifesto incluído), nada é regravado.
+            LegacySnapshot(quarantine, T0.AddDays(-10), out _, out var expiredId);
+            File.WriteAllText(Path.Combine(quarantine, expiredId, "files", "extra.bin"), "sobra");
+            check(engine.PurgeExpiredSnapshots(T0) == 1 && !Directory.Exists(Path.Combine(quarantine, expiredId)),
+                "R2 (Windows real): an expired legacy snapshot is deleted wholesale, manifest included");
+
+            // Arquivo preso: a exclusão falha, o manifesto fica byte a byte igual (nunca regravado) e o motivo é avisado.
+            var lockedManifest = LegacySnapshot(quarantine, T0.AddDays(-10), out var lockedHeld, out _);
+            var before = File.ReadAllBytes(lockedManifest);
+            var warnings = new List<string>();
+            int purged;
+            using (new FileStream(lockedHeld, FileMode.Open, FileAccess.Read, FileShare.Read))
+                purged = engine.PurgeExpiredSnapshots(T0, warnings);
+            check(purged == 0 && warnings.Count == 1 && File.Exists(lockedManifest) && File.ReadAllBytes(lockedManifest).SequenceEqual(before),
+                "R2 (Windows real): a legacy manifest is never rewritten, even when its snapshot cannot be emptied");
+            check(engine.PurgeExpiredSnapshots(T0) == 1 && !File.Exists(lockedManifest), "R2: the stuck snapshot goes on the next clean-up");
+
+            // Junção plantada dentro do snapshot: só o link some; o destino dele nunca é tocado.
+            var outside = Path.Combine(sandbox, "fora");
+            var victim = Old(Path.Combine(outside, "ABC.bin"), "não apagar");
+            LegacySnapshot(quarantine, T0.AddDays(-10), out _, out var linkedId);
+            Junction(Path.Combine(quarantine, linkedId, "link"), outside);
+            check(engine.PurgeExpiredSnapshots(T0) == 1 && File.Exists(victim) && !Directory.Exists(Path.Combine(quarantine, linkedId)),
+                "R2 (Windows real): a junction inside a legacy snapshot is removed as a link, its target is untouched");
+
+            // Recente: fica. Restaurar (diário) esvazia e o estado volta a 'arquivos no lugar'.
+            LegacySnapshot(quarantine, T0.AddDays(-1), out _, out var recentId);
+            check(engine.PurgeExpiredSnapshots(T0) == 0 && engine.SnapshotState(recentId) == NexCleanQuarantineEngine.StateQuarantined,
+                "BUGS 22: a recent legacy snapshot stays until LegacySnapshotMaxAge");
+            var restored = engine.Restore(recentId, confirmed: true, T0);
+            check(restored.Actions.Single().Status == NexCleanActionStatus.Deleted && !Directory.Exists(Path.Combine(quarantine, recentId)) &&
+                  engine.SnapshotState(recentId) == NexCleanQuarantineEngine.StateInPlace,
+                "I4/R2: restoring an old quarantine deletes it wholesale and the journal sees 'arquivos no lugar'");
+
+            // A raiz da quarentena atrás de uma junção: recusada, avisada, nada apagado do outro lado.
+            var realQuarantine = Path.Combine(sandbox, "quarentena-real");
+            LegacySnapshot(realQuarantine, T0.AddDays(-10), out var farHeld, out _);
+            Junction(Path.Combine(sandbox, "jq"), realQuarantine);
+            var redirected = new NexCleanQuarantineEngine(Path.Combine(sandbox, "jq"), ChangeRecorder.Disabled, folders);
+            var redirectedWarnings = new List<string>();
+            check(redirected.PurgeExpiredSnapshots(T0, redirectedWarnings) == 0 && redirectedWarnings.Count == 1 && File.Exists(farHeld),
+                "R1/R2 (Windows real): a quarantine root behind a junction is refused and reported; nothing behind it is deleted");
+        }
+        finally { Cleanup(sandbox); }
+    }
+
+    // ---------------------------------------------------------------- R2: gravações elevadas em pastas do usuário
+
+    private static void UserFolderWriteChecks(Action<bool, string> check)
+    {
+        var sandbox = Sandbox("r2w");
+        try
+        {
+            var outside = Path.Combine(sandbox, "fora");
+            Directory.CreateDirectory(outside);
+            Junction(Path.Combine(sandbox, "j"), outside);
+            var redirected = Path.Combine(sandbox, "j", "NexPerformance");
+
+            var settings = new AppSettings();
+            check(Throws<IOException>(() => settings.SaveTo(Path.Combine(redirected, "settings.json"))) &&
+                  !Directory.EnumerateFileSystemEntries(outside).Any(),
+                "R2 (Windows real): settings.json is never written through a junction (nothing appears behind it)");
+
+            check(CrashLog.Write(Path.Combine(sandbox, "j", "erros"), new Exception("x"), "teste", T0) is null &&
+                  !Directory.EnumerateFileSystemEntries(outside).Any(),
+                "R2 (Windows real): the crash log is never created through a junction");
+
+            var store = new OptimizationRunSnapshotStore(Path.Combine(redirected, "reports", "snapshots"));
+            var snapshotRefused = Throws<IOException>(() => store.Create(new[] { new OptimizationRunSnapshotAction("a", "advanced::a", "antes", OptimizationSnapshotActionStatus.Pending) }));
+            check(snapshotRefused && !Directory.EnumerateFileSystemEntries(outside).Any(),
+                "R2 (Windows real): run snapshots and DNS snapshots are never written through a junction");
+
+            // Caminho normal: grava, faz a cópia de recuperação e lê de volta; um link plantado no lugar da cópia não é seguido.
+            var folder = Path.Combine(sandbox, "NexPerformance");
+            var path = Path.Combine(folder, "settings.json");
+            var good = new AppSettings { GameModeGameKey = "Steam:1" };
+            good.SaveTo(path);
+            good.GameModeGameKey = "Steam:2";
+            var victim = Path.Combine(outside, "alvo.txt");
+            File.WriteAllText(victim, "não sobrescrever");
+            var plantedLink = AppSettings.BackupPathFor(path);
+            var linkMade = CreateSymbolicLink(plantedLink, victim, 0x2 /* ALLOW_UNPRIVILEGED */);
+            good.SaveTo(path);
+            check(AppSettings.LoadFrom(path).GameModeGameKey == "Steam:2" && File.ReadAllText(victim) == "não sobrescrever" &&
+                  (!linkMade || (File.GetAttributes(plantedLink) & FileAttributes.ReparsePoint) == 0),
+                "R2 (Windows real): settings save atomically; a link planted on the backup name is replaced, never written through");
+
+            check(new OptimizationRunSnapshotStore(Path.Combine(folder, "snaps")).Create(
+                    new[] { new OptimizationRunSnapshotAction("a", "advanced::a", "antes", OptimizationSnapshotActionStatus.Pending) }).Id.Length > 0,
+                "R2: run snapshots still save in a normal profile folder");
+
+            var outsideProfile = Path.Combine(Path.GetPathRoot(Environment.SystemDirectory)!, "Windows", "bh-nunca-" + Guid.NewGuid().ToString("N"));
+            check(Throws<IOException>(() => SafeUserFiles.WriteAllText(Path.Combine(outsideProfile, "x.txt"), "x")) && !Directory.Exists(outsideProfile),
+                "R2: an elevated write outside the user's profile (e.g. a redirected AppData) is refused before touching the disk");
+        }
+        finally { Cleanup(sandbox); }
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool CreateSymbolicLink(string link, string target, int flags);
+}

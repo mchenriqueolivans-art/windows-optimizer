@@ -796,6 +796,7 @@ TweakCatalogChecks.Run(Check, restoreRoot);
 FixFlowChecks.Run(Check, Path.Combine(settingsDirectory.Root, "fix-flow"));
 FixSecurityChecks.Run(Check, restoreRoot);
 FixTweakChecks.Run(Check, restoreRoot);
+Fix2Checks.Run(Check, restoreRoot);
 Console.WriteLine($"{count} checks passed");
 
 sealed class FakeDnsBackend : INexDnsBackend

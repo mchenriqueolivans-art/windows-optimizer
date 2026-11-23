@@ -9,15 +9,16 @@ public static class CrashLog
     public static string DefaultFolder { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BlackHole", "erros");
 
-    /// <summary>Grava o erro e devolve o caminho; nulo se nem isso foi possível.</summary>
+    /// <summary>
+    /// Grava o erro e devolve o caminho; nulo se nem isso foi possível. A pasta é do usuário e o app roda como
+    /// administrador: o arquivo é criado NOVO pelo handle da pasta, sem seguir redirecionamento (auditoria R2).
+    /// </summary>
     public static string? Write(string folder, Exception error, string source, DateTimeOffset now)
     {
         try
         {
-            Directory.CreateDirectory(folder);
+            using var directory = SafeUserFiles.OpenFolder(folder, create: true);
             var name = "erro-" + now.UtcDateTime.ToString("yyyyMMdd-HHmmss");
-            var path = Path.Combine(folder, name + ".txt");
-            for (var suffix = 2; File.Exists(path); suffix++) path = Path.Combine(folder, $"{name}-{suffix}.txt");
             var text = new StringBuilder()
                 .AppendLine("BLACK HOLE · erro inesperado")
                 .AppendLine("Data (UTC): " + now.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss"))
@@ -25,10 +26,18 @@ public static class CrashLog
                 .AppendLine("Versão: " + (typeof(CrashLog).Assembly.GetName().Version?.ToString() ?? "?"))
                 .AppendLine()
                 .AppendLine(error.ToString());
-            using (var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.Read))
-            using (var writer = new StreamWriter(stream, new UTF8Encoding(true)))
-                writer.Write(text.ToString());
-            return path;
+            var bytes = new UTF8Encoding(true).GetPreamble().Concat(new UTF8Encoding(false).GetBytes(text.ToString())).ToArray();
+            for (var suffix = 1; suffix <= 100; suffix++)
+            {
+                var file = suffix == 1 ? name + ".txt" : $"{name}-{suffix}.txt";
+                try
+                {
+                    directory.CreateNew(file, bytes);
+                    return Path.Combine(directory.FinalPath, file);
+                }
+                catch (IOException) when (directory.Exists(file)) { }
+            }
+            return null;
         }
         catch (Exception) { return null; }
     }

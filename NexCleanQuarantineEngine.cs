@@ -49,6 +49,17 @@ public sealed record NexCleanRun(
 public sealed record NexCleanSnapshotSummary(string SnapshotId, DateTimeOffset CreatedAtUtc, int FilesAvailableToRestore, long BytesAvailableToRestore);
 
 /// <summary>
+/// De onde a limpeza parte (auditoria R1): o perfil (HKLM\...\ProfileList) e os temporários em
+/// <c>LocalAppData\Temp</c> pelo SHGetKnownFolderPath — nunca a variável TEMP, que qualquer programa da conta troca.
+/// <see cref="QuarantineContainer"/> é a pasta dos perfis (C:\Users): a quarentena antiga pode ser de outro perfil
+/// quando quem esvazia é o restaurador (SYSTEM).
+/// </summary>
+public sealed record NexCleanFolders(Func<string> Profile, Func<string> Temp, Func<string> QuarantineContainer)
+{
+    public static NexCleanFolders Windows { get; } = new(() => KnownFolders.Profile, () => KnownFolders.UserTemp, () => KnownFolders.UserProfiles);
+}
+
+/// <summary>
 /// Leitura dos temporários do usuário e limpeza SÓ POR EXCLUSÃO (auditoria I4): nada é movido para uma quarentena.
 /// A quarentena de versões anteriores só é lida para ser esvaziada.
 /// </summary>
@@ -59,6 +70,7 @@ public sealed class NexCleanQuarantineEngine
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private readonly string _quarantineRoot;
     private readonly ChangeRecorder? _recorder;
+    private readonly NexCleanFolders _folders;
 
     /// <summary>Estado de uma execução de quarentena no diário: arquivos no lugar original (nada a desfazer).</summary>
     public const string StateInPlace = "arquivos-no-lugar";
@@ -74,10 +86,12 @@ public sealed class NexCleanQuarantineEngine
     public NexCleanQuarantineEngine(string quarantineDirectory) : this(quarantineDirectory, recorder: null) { }
 
     /// <param name="recorder">Diário de alterações; nulo usa o do aplicativo (<see cref="ChangeRecorder.Ambient"/>).</param>
-    public NexCleanQuarantineEngine(string quarantineDirectory, ChangeRecorder? recorder)
+    /// <param name="folders">Pastas de partida; nulo usa as do Windows (<see cref="NexCleanFolders.Windows"/>).</param>
+    public NexCleanQuarantineEngine(string quarantineDirectory, ChangeRecorder? recorder, NexCleanFolders? folders = null)
     {
         _quarantineRoot = Path.GetFullPath(quarantineDirectory);
         _recorder = recorder;
+        _folders = folders ?? NexCleanFolders.Windows;
     }
 
     public string QuarantineRoot => _quarantineRoot;
@@ -88,6 +102,8 @@ public sealed class NexCleanQuarantineEngine
     /// </summary>
     public string SnapshotState(string snapshotId)
     {
+        // Esvaziado (a pasta do snapshot foi apagada inteira): nada mais guardado.
+        if (Guid.TryParseExact(snapshotId, "N", out _) && !SnapshotDirectoryExists(snapshotId)) return StateInPlace;
         var manifest = LoadManifest(snapshotId, out var runDirectory)
             ?? throw new InvalidOperationException("Snapshot de quarentena não encontrado ou inválido.");
         var held = manifest.Entries.Where(entry =>
@@ -101,15 +117,32 @@ public sealed class NexCleanQuarantineEngine
     {
         runDirectory = Path.Combine(_quarantineRoot, snapshotId ?? "");
         if (!Guid.TryParseExact(snapshotId, "N", out _)) return null;
-        var manifestPath = Path.Combine(runDirectory, "manifest.json");
-        if (!IsWithin(_quarantineRoot, manifestPath) || !File.Exists(manifestPath) ||
-            HasReparseAncestor(_quarantineRoot, manifestPath) || IsReparsePoint(File.GetAttributes(manifestPath))) return null;
         try
         {
-            var manifest = JsonSerializer.Deserialize<Manifest>(File.ReadAllText(manifestPath), JsonOptions);
+            using var root = OpenQuarantineRoot();
+            using var run = root?.TryOpenChild(snapshotId!);
+            if (run is null) return null;
+            runDirectory = run.FinalPath;
+            var manifest = JsonSerializer.Deserialize<Manifest>(run.ReadAllBytes("manifest.json", 16 * 1024 * 1024), JsonOptions);
             return manifest is { SchemaVersion: 1, Entries: not null } && manifest.Id == snapshotId ? manifest : null;
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { return null; }
+    }
+
+    private bool SnapshotDirectoryExists(string snapshotId)
+    {
+        using var root = OpenQuarantineRoot();
+        return root is not null && root.List().Any(entry => string.Equals(entry.Name, snapshotId, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// A pasta da quarentena antiga, aberta por handle dentro da pasta dos perfis, sem nenhum redirecionamento no
+    /// caminho (auditoria R1/R2). Nula quando não existe; lança quando passa por um redirecionamento.
+    /// </summary>
+    private NoFollowDirectory? OpenQuarantineRoot()
+    {
+        try { return NoFollowDirectory.OpenWithin(_folders.QuarantineContainer(), _quarantineRoot, create: false); }
+        catch (FileNotFoundException) { return null; }
     }
 
     /// <summary>Uma execução de quarentena vira um único registro no diário (não um por arquivo).</summary>
@@ -188,28 +221,24 @@ public sealed class NexCleanQuarantineEngine
 
     public IReadOnlyList<NexCleanSnapshotSummary> ListSnapshots()
     {
-        if (!Directory.Exists(_quarantineRoot)) return Array.Empty<NexCleanSnapshotSummary>();
+        var root = OpenQuarantineRoot();
+        if (root is null) return Array.Empty<NexCleanSnapshotSummary>();
         var summaries = new List<NexCleanSnapshotSummary>();
-        if (Directory.Exists(_quarantineRoot) && IsReparsePoint(File.GetAttributes(_quarantineRoot))) return Array.Empty<NexCleanSnapshotSummary>();
-        foreach (var runDirectory in Directory.EnumerateDirectories(_quarantineRoot))
-        {
-            try
+        using (root)
+            foreach (var entry in root.List().Where(entry => entry.IsDirectory && !entry.IsReparsePoint && Guid.TryParseExact(entry.Name, "N", out _)))
             {
-                if (IsReparsePoint(File.GetAttributes(runDirectory))) continue;
-                var manifestPath = Path.Combine(runDirectory, "manifest.json");
-                if (!File.Exists(manifestPath) || IsReparsePoint(File.GetAttributes(manifestPath))) continue;
-                var manifest = JsonSerializer.Deserialize<Manifest>(File.ReadAllText(manifestPath), JsonOptions);
-                if (manifest is null || manifest.SchemaVersion != 1 || !Guid.TryParseExact(manifest.Id, "N", out _)) continue;
-                if (!IsWithin(_quarantineRoot, manifestPath) || !Path.GetFileName(runDirectory).Equals(manifest.Id, StringComparison.OrdinalIgnoreCase)) continue;
-                var available = manifest.Entries.Where(entry =>
-                    (entry.Status == "Quarantined" || entry.Status == "Pending") &&
-                    IsWithin(Path.Combine(runDirectory, "files"), entry.QuarantinePath) &&
-                    File.Exists(entry.QuarantinePath) && !IsReparsePoint(File.GetAttributes(entry.QuarantinePath))).ToArray();
-                summaries.Add(new NexCleanSnapshotSummary(manifest.Id, manifest.CreatedAtUtc, available.Length,
-                    available.Sum(entry => entry.Bytes)));
+                try
+                {
+                    var manifest = LoadManifest(entry.Name, out var runDirectory);
+                    if (manifest is null) continue;
+                    var available = manifest.Entries.Where(item =>
+                        (item.Status == "Quarantined" || item.Status == "Pending") &&
+                        IsWithin(Path.Combine(runDirectory, "files"), item.QuarantinePath) &&
+                        File.Exists(item.QuarantinePath) && !IsReparsePoint(File.GetAttributes(item.QuarantinePath))).ToArray();
+                    summaries.Add(new NexCleanSnapshotSummary(manifest.Id, manifest.CreatedAtUtc, available.Length, available.Sum(item => item.Bytes)));
+                }
+                catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException or ArgumentException) { }
             }
-            catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException or ArgumentException) { }
-        }
         return summaries.OrderByDescending(summary => summary.CreatedAtUtc).ToArray();
     }
 
@@ -297,7 +326,7 @@ public sealed class NexCleanQuarantineEngine
         }
 
         var warnings = new List<string>();
-        try { PurgeExpiredSnapshots(now); }
+        try { PurgeExpiredSnapshots(now, warnings); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { warnings.Add("Quarentena antiga não pôde ser esvaziada: " + ex.Message); }
         return new NexCleanRun(id, false, results, warnings);
 
@@ -327,9 +356,9 @@ public sealed class NexCleanQuarantineEngine
     }
 
     /// <summary>
-    /// Quarentena de versões anteriores: "restaurar" agora APAGA os arquivos guardados (temporários antigos), nunca os
-    /// move de volta para uma pasta do usuário como administrador (auditoria I4). Depois disso o snapshot fica
-    /// "arquivos no lugar" e o diário dá o registro por resolvido.
+    /// Quarentena de versões anteriores: "restaurar" agora APAGA a pasta do snapshot inteira (temporários antigos),
+    /// nunca os move de volta para uma pasta do usuário como administrador (auditoria I4) e nunca regrava o
+    /// manifesto (auditoria R2). Depois disso o snapshot fica "arquivos no lugar" e o diário dá o registro por resolvido.
     /// </summary>
     public NexCleanRun Restore(string snapshotId, bool confirmed, DateTimeOffset now)
     {
@@ -344,52 +373,61 @@ public sealed class NexCleanQuarantineEngine
                 "Confirme antes de esvaziar a quarentena antiga.")).ToArray(), Array.Empty<string>());
 
         var results = new List<NexCleanActionResult>();
-        Journaled(snapshotId, restoring: true, () => results.AddRange(Purge(manifest, runDirectory)));
-        return new NexCleanRun(snapshotId, false, results, Array.Empty<string>());
+        var warnings = new List<string>();
+        Journaled(snapshotId, restoring: true, () => results.AddRange(PurgeSnapshot(manifest, runDirectory, warnings)));
+        return new NexCleanRun(snapshotId, false, results, warnings);
     }
 
-    /// <summary>Apaga as quarentenas antigas com mais de <see cref="LegacySnapshotMaxAge"/> (BUGS 22: nunca eram esvaziadas).</summary>
-    public int PurgeExpiredSnapshots(DateTimeOffset now)
+    /// <summary>
+    /// Apaga as quarentenas antigas com mais de <see cref="LegacySnapshotMaxAge"/> (BUGS 22), cada uma INTEIRA e pelo
+    /// handle (<see cref="NoFollowDirectory.DeleteTree"/>), sem regravar manifesto (R2). Devolve quantos snapshots saíram.
+    /// </summary>
+    public int PurgeExpiredSnapshots(DateTimeOffset now) => PurgeExpiredSnapshots(now, new List<string>());
+
+    public int PurgeExpiredSnapshots(DateTimeOffset now, List<string> warnings)
     {
         var purged = 0;
-        foreach (var summary in ListSnapshots().Where(summary => now - summary.CreatedAtUtc >= LegacySnapshotMaxAge && summary.FilesAvailableToRestore > 0))
+        IReadOnlyList<NexCleanSnapshotSummary> snapshots;
+        try { snapshots = ListSnapshots(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Raiz com redirecionamento (R1/R2): nada é apagado e o motivo vai para o relatório.
+            AddWarning(warnings, "Quarentena antiga não esvaziada: " + ex.Message);
+            return 0;
+        }
+        foreach (var summary in snapshots.Where(summary => now - summary.CreatedAtUtc >= LegacySnapshotMaxAge))
         {
             var manifest = LoadManifest(summary.SnapshotId, out var runDirectory);
             if (manifest is null) continue;
-            purged += Purge(manifest, runDirectory).Count(result => result.Status == NexCleanActionStatus.Deleted);
+            var before = warnings.Count;
+            PurgeSnapshot(manifest, runDirectory, warnings);
+            if (warnings.Count == before) purged++;
         }
         return purged;
     }
 
-    private List<NexCleanActionResult> Purge(Manifest manifest, string runDirectory)
+    /// <summary>Apaga a pasta do snapshot inteira, sem regravar nada; o que não sair vira aviso (tenta de novo na próxima).</summary>
+    private List<NexCleanActionResult> PurgeSnapshot(Manifest manifest, string runDirectory, List<string> warnings)
     {
         var files = Path.Combine(runDirectory, "files");
-        var manifestPath = Path.Combine(runDirectory, "manifest.json");
-        var updated = manifest.Entries.ToArray();
-        var results = new List<NexCleanActionResult>();
-        for (var index = 0; index < updated.Length; index++)
+        var held = manifest.Entries.Where(entry => entry.Status is "Quarantined" or "Pending" &&
+                                                   IsWithin(files, entry.QuarantinePath) && File.Exists(entry.QuarantinePath)).ToArray();
+        var results = manifest.Entries.Except(held).Select(entry =>
+            new NexCleanActionResult(entry.CandidateId, entry.Name, NexCleanActionStatus.Skipped, "Nada guardado nesta entrada.")).ToList();
+        const string Purged = "Temporário antigo da quarentena apagado (temporários não voltam).";
+        try
         {
-            var entry = updated[index];
-            if (entry.Status is not ("Quarantined" or "Pending") || !IsWithin(files, entry.QuarantinePath) || !File.Exists(entry.QuarantinePath))
-            {
-                results.Add(new NexCleanActionResult(entry.CandidateId, entry.Name, NexCleanActionStatus.Skipped, "Nada guardado nesta entrada."));
-                continue;
-            }
-            try
-            {
-                SafeFileDelete.DeleteWithin(files, entry.QuarantinePath);
-                updated[index] = entry with { Status = "Purged", Error = null };
-                results.Add(new NexCleanActionResult(entry.CandidateId, entry.Name, NexCleanActionStatus.Deleted,
-                    "Temporário antigo da quarentena apagado (temporários não voltam)."));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                updated[index] = entry with { Error = ex.Message };
-                results.Add(new NexCleanActionResult(entry.CandidateId, entry.Name, NexCleanActionStatus.Failed, ex.Message));
-            }
+            using var root = OpenQuarantineRoot() ?? throw new IOException("A pasta da quarentena antiga não existe mais.");
+            root.DeleteTree(manifest.Id);
+            results.AddRange(held.Select(entry => new NexCleanActionResult(entry.CandidateId, entry.Name, NexCleanActionStatus.Deleted, Purged)));
         }
-        try { SaveManifest(manifestPath, manifest with { Entries = updated }); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            AddWarning(warnings, "Quarentena antiga " + manifest.Id + " não foi esvaziada: " + ex.Message);
+            results.AddRange(held.Select(entry => File.Exists(entry.QuarantinePath)
+                ? new NexCleanActionResult(entry.CandidateId, entry.Name, NexCleanActionStatus.Failed, ex.Message)
+                : new NexCleanActionResult(entry.CandidateId, entry.Name, NexCleanActionStatus.Deleted, Purged)));
+        }
         return results;
     }
 
@@ -406,17 +444,23 @@ public sealed class NexCleanQuarantineEngine
                now - info.LastWriteTimeUtc >= MinimumFileAge;
     }
 
+    /// <summary>
+    /// A pasta de temporários (auditoria R1): <c>LocalAppData\Temp</c> pela pasta conhecida, aberta nível por nível
+    /// pelo handle a partir do perfil, SEM nenhum redirecionamento no caminho, e usada pelo caminho REAL (nome longo,
+    /// GetFinalPathNameByHandle; um 8.3 vale o mesmo, R12). Fora do perfil ou com redirecionamento: nada é limpo e o
+    /// motivo vira aviso.
+    /// </summary>
     private IEnumerable<CleanRoot> ResolveRoots(List<string> warnings)
     {
-        var profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         var roots = new List<CleanRoot>();
-        var temp = Environment.GetEnvironmentVariable("TEMP");
-        if (!string.IsNullOrWhiteSpace(temp))
+        try
         {
-            var fullTemp = TrimEndingSeparator(Path.GetFullPath(temp));
-            if (!string.IsNullOrWhiteSpace(profile) && IsWithin(Path.GetFullPath(profile), fullTemp))
-                roots.Add(new CleanRoot("user-temp", fullTemp));
-            else AddWarning(warnings, "TEMP ignorado porque não está dentro do perfil do usuário.");
+            using var temp = NoFollowDirectory.OpenWithin(_folders.Profile(), _folders.Temp(), create: false);
+            roots.Add(new CleanRoot("user-temp", TrimEndingSeparator(temp.FinalPath)));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            AddWarning(warnings, "Temporários não limpos: " + ex.Message);
         }
         return roots;
     }
@@ -455,20 +499,5 @@ public sealed class NexCleanQuarantineEngine
     private static void AddWarning(List<string> warnings, string warning)
     {
         if (warnings.Count < 50) warnings.Add(warning);
-    }
-
-    private static void SaveManifest(string path, Manifest manifest)
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            File.WriteAllText(temporary, JsonSerializer.Serialize(manifest, JsonOptions));
-            File.Move(temporary, path, overwrite: true);
-        }
-        finally
-        {
-            if (File.Exists(temporary)) File.Delete(temporary);
-        }
     }
 }

@@ -117,25 +117,29 @@ public sealed class WindowsSetupFileSystem : IFileSystem
         directory.Delete();
     }
 
+    /// <summary>
+    /// Relatório novo em Documentos. O desinstalador roda como administrador e Documentos é do usuário: o arquivo é
+    /// criado NOVO pelo handle da pasta, aberta sem seguir redirecionamento e conferida dentro do perfil (auditoria R2).
+    /// </summary>
     public string WriteNewTextFile(string directory, string fileName, string text)
     {
         var folder = SetupPaths.RequireLocalAbsolute(directory, "Documentos");
         if (fileName != Path.GetFileName(fileName)) throw new ArgumentException("Nome de arquivo inválido.", nameof(fileName));
-        Directory.CreateDirectory(folder);
+        using var handle = SafeUserFiles.OpenFolder(folder, create: true);
         var stem = Path.GetFileNameWithoutExtension(fileName);
         var extension = Path.GetExtension(fileName);
+        var bytes = new UTF8Encoding(encoderShouldEmitUTF8Identifier: true).GetPreamble()
+            .Concat(new UTF8Encoding(false).GetBytes(text.ReplaceLineEndings("\r\n"))).ToArray();
         for (var n = 1; n <= 50; n++)
         {
-            var path = Path.Combine(folder, n == 1 ? fileName : $"{stem} ({n}){extension}");
+            var name = n == 1 ? fileName : $"{stem} ({n}){extension}";
             try
             {
-                // CreateNew falha se já existe qualquer coisa no caminho (inclusive um link plantado): nunca sobrescreve.
-                using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                using var writer = new StreamWriter(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
-                writer.Write(text.ReplaceLineEndings("\r\n"));
-                return path;
+                // Arquivo novo: falha se já existe qualquer coisa com o nome (inclusive um link plantado); nunca sobrescreve.
+                handle.CreateNew(name, bytes);
+                return Path.Combine(handle.FinalPath, name);
             }
-            catch (IOException) when (File.Exists(path) || Directory.Exists(path))
+            catch (IOException) when (handle.Exists(name))
             {
             }
         }

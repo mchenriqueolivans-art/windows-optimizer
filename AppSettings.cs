@@ -131,7 +131,8 @@ public sealed class AppSettings
     {
         var aside = fullPath + ".corrompido-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss");
         for (var suffix = 2; File.Exists(aside); suffix++) aside = fullPath + ".corrompido-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + suffix;
-        try { if (File.Exists(fullPath)) File.Move(fullPath, aside); }
+        // Renomeia pelo handle da pasta (R2): uma junção no caminho nunca faz o administrador renomear outro arquivo.
+        try { if (File.Exists(fullPath)) SafeUserFiles.RenameWithinFolder(fullPath, Path.GetFileName(aside)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return new AppSettings
@@ -164,6 +165,11 @@ public sealed class AppSettings
 
     public void Save() => SaveTo(_storagePath ?? FilePath);
 
+    /// <summary>
+    /// Grava as configurações. O app roda como administrador e a pasta é do usuário (%AppData%): tudo passa pelo
+    /// handle da pasta aberta sem seguir redirecionamento e conferida dentro do perfil (auditoria R2,
+    /// <see cref="SafeUserFiles"/>). Uma junção plantada no caminho faz a gravação falhar, nunca ir para outro lugar.
+    /// </summary>
     public void SaveTo(string path)
     {
         if (LoadFailure is not null)
@@ -172,24 +178,16 @@ public sealed class AppSettings
         string fullPath = Path.GetFullPath(path);
         string? directory = Path.GetDirectoryName(fullPath);
         if (directory is null) throw new InvalidOperationException("O caminho das configurações é inválido.");
-        Directory.CreateDirectory(directory);
+        var name = Path.GetFileName(fullPath);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(this, new JsonSerializerOptions { WriteIndented = true });
+        using var folder = SafeUserFiles.OpenFolder(directory, create: true);
         // A gravação boa anterior vira a cópia de recuperação.
-        if (_mainKnownGood && File.Exists(fullPath))
+        if (_mainKnownGood && folder.Exists(name))
         {
-            try { File.Copy(fullPath, BackupPathFor(fullPath), overwrite: true); }
+            try { folder.WriteAtomic(Path.GetFileName(BackupPathFor(fullPath)), folder.ReadAllBytes(name)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* sem cópia nova; a anterior fica */ }
         }
-        string temporary = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                JsonSerializer.Serialize(stream, this, new JsonSerializerOptions { WriteIndented = true });
-                stream.Flush(flushToDisk: true);
-            }
-            File.Move(temporary, fullPath, overwrite: true);
-            _mainKnownGood = true;
-        }
-        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        folder.WriteAtomic(name, bytes);
+        _mainKnownGood = true;
     }
 }

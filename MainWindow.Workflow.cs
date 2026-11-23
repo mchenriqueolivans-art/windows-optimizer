@@ -430,9 +430,9 @@ public partial class MainWindow
         try
         {
             var folder = ReportsFolder;
-            Directory.CreateDirectory(folder);
+            // Pasta do usuário, app elevado: grava pelo handle da pasta (auditoria R2).
             var outcomes = run.Context.Outcomes.ToArray();
-            File.WriteAllText(Path.Combine(folder, report + ".json"), JsonSerializer.Serialize(new
+            SafeUserFiles.WriteAllText(Path.Combine(folder, report + ".json"), JsonSerializer.Serialize(new
             {
                 Date = DateTimeOffset.UtcNow,
                 Title = title,
@@ -448,7 +448,7 @@ public partial class MainWindow
                 transaction.Failure,
                 SnapshotStatus = transaction.Snapshot?.Status
             }, new JsonSerializerOptions { WriteIndented = true }));
-            File.WriteAllText(ReportTextPath(report), TweakReport.ToText(title, run.Steps, outcomes, DateTimeOffset.UtcNow, failure));
+            SafeUserFiles.WriteAllText(ReportTextPath(report), TweakReport.ToText(title, run.Steps, outcomes, DateTimeOffset.UtcNow, failure));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
