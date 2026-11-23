@@ -210,29 +210,20 @@ public partial class MainWindow : Window
 
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        if (PageSystem == null) return; // disparado durante InitializeComponent
+        if (PageMyPc == null) return; // disparado durante InitializeComponent
         var item = (FrameworkElement)sender;
         string page = (string)item.Tag;
         ShowPage(page);
 
-        // Abre a categoria da página (ex.: quando o painel pula direto para outra página)
-        // e mostra "CATEGORIA · página" na barra de título.
-        string name = item is ContentControl { Content: Panel panel }
+        // O nome do item do menu aparece na barra de título, ao lado da marca.
+        TitlePage.Text = item is ContentControl { Content: Panel panel }
             ? panel.Children.OfType<TextBlock>().LastOrDefault()?.Text ?? "" : "";
-        if (item.Parent is FrameworkElement { Name: var items } && items.EndsWith("Items")
-            && FindName(items[..^5]) is System.Windows.Controls.Primitives.ToggleButton group)
-        {
-            group.IsChecked = true;
-            name = $"{group.Content} · {name}";
-        }
-        TitlePage.Text = name;
 
         // Algumas páginas carregam dados só quando abertas.
         switch (page)
         {
             case "PageDash": UpdateDashboard(); break;
-            case "PageDisks": RefreshDiskHealth(); break;
-            case "PageEnergy": RefreshEnergy(); break;
+            case "PageMyPc": RefreshMyPc(); break;
             case "PageStartup": ScanStartup(); break;
             case "PageOptimize": InitOptimize(); break;
         }
@@ -240,16 +231,71 @@ public partial class MainWindow : Window
 
     private FrameworkElement[] ContentPages => new FrameworkElement[]
     {
-        PageDash, PageAntiCheat, PageDefender, PageSystem, PageGpu,
+        PageDash, PageAntiCheat, PageDefender, PageMyPc,
         PageOptimize,
-        PageStartup, PageDisks, PageEnergy,
-        PageNet
+        PageStartup
     };
 
     private void ShowPage(string name)
     {
         foreach (var p in ContentPages)
             p.Visibility = p.Name == name ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // ---------------- Meu PC (Sistema, Placa de vídeo, Discos, Energia e Rede em uma página) ----------------
+
+    /// <summary>
+    /// Releitura das seções quando a página Meu PC é aberta. Sistema e Placa de vídeo já chegam prontos da
+    /// abertura do app (LoadHardwareAsync); Discos e Energia são lidos aqui, em segundo plano; Rede só roda no botão TESTAR.
+    /// Nenhum temporizador é criado: o estado da placa usa o temporizador geral e só enquanto a página está visível.
+    /// </summary>
+    private void RefreshMyPc()
+    {
+        RefreshDiskHealth();
+        RefreshEnergy();
+    }
+
+    /// <summary>Abre a página Meu PC já rolada até uma seção (usado pelos atalhos da visão geral).</summary>
+    private void OpenMyPcSection(string sectionName)
+    {
+        NavMyPc.IsChecked = true;
+        if (FindName(sectionName) is not FrameworkElement section) return;
+        // A seção só tem posição depois que a página aparece e é medida.
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (!PageMyPc.IsVisible || !section.IsDescendantOf(PageMyPc)) return;
+            double top = section.TransformToAncestor(PageMyPc).Transform(new Point(0, 0)).Y;
+            PageMyPc.ScrollToVerticalOffset(PageMyPc.VerticalOffset + top - 20);
+        }), DispatcherPriority.Loaded);
+    }
+
+    /// <summary>
+    /// Lista com rolagem própria dentro da página Meu PC: enquanto ela ainda tem para onde rolar, a roda do mouse
+    /// rola a lista; no fim (ou quando ela não rola), a roda volta a rolar a página.
+    /// </summary>
+    private void MyPcNested_PreviewMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
+    {
+        var inner = sender as ScrollViewer ?? FindDescendant<ScrollViewer>((DependencyObject)sender);
+        bool innerCanScroll = inner != null &&
+            (e.Delta > 0 ? inner.VerticalOffset > 0 : inner.VerticalOffset < inner.ScrollableHeight);
+        if (innerCanScroll) return;
+        e.Handled = true;
+        PageMyPc.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
+        {
+            RoutedEvent = MouseWheelEvent,
+            Source = sender
+        });
+    }
+
+    private static T? FindDescendant<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T match) return match;
+            if (FindDescendant<T>(child) is { } deeper) return deeper;
+        }
+        return null;
     }
 
     // ---------------- Sistema ----------------
@@ -407,7 +453,7 @@ public partial class MainWindow : Window
             SideGpuTemp.Text = MainGpuTemp() is float t ? $"{t:0.#} °C" : "—";
             SideGpuLoad.Text = load?.RawValue is float l ? $"{l:0} %" : "—";
         }
-        if (_gpu != null && PageGpu.IsVisible) ShowGpuExtras(_gpu);
+        if (_gpu != null && PageMyPc.IsVisible) ShowGpuExtras(_gpu);
     }
 
     // ---------------- Nome da CPU ----------------

@@ -56,9 +56,7 @@ public partial class MainWindow
 
     private void DashGo_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not FrameworkElement { Tag: string page }) return;
-        var nav = new RadioButton[] { NavGpu, NavSystem, NavDisks }.FirstOrDefault(n => (string)n.Tag == page);
-        if (nav != null) nav.IsChecked = true;
+        if (sender is FrameworkElement { Tag: string section }) OpenMyPcSection(section);
     }
 
     private void UpdateDashboard(bool full = true)
@@ -76,25 +74,25 @@ public partial class MainWindow
         {
             new("", "Processador", HardwareNames.ShortCpuName(_cpuName),
                 F(_monitor.CpuTemperature, "0", " °C"), F(_monitor.CpuLoad, "0", " %"), F(CpuClockAvg(), "0", " MHz"),
-                F(_monitor.CpuPower, "0", " W"), "PageSystem"),
+                F(_monitor.CpuPower, "0", " W"), "SecSystem"),
         };
         if (_gpus.Count > 0)
         {
             uint? clk = _gpus[0].NvmlHandle != IntPtr.Zero ? Nvml.Clock(_gpus[0].NvmlHandle, Nvml.ClockGraphics) : null;
             rows.Add(new("", "Placa de vídeo", HardwareNames.ShortGpuName(_gpus[0].Name),
                          F(MainGpuTemp(), "0", " °C"), F(MainGpuLoad(), "0", " %"), clk is uint c ? $"{c} MHz" : "—",
-                         F(MainGpuPower(), "0", " W"), "PageGpu"));
+                         F(MainGpuPower(), "0", " W"), "SecGpu"));
         }
         var (total, avail) = Optimizer.MemoryStatus();
         if (total > 0)
         {
             double used = total - avail;
             rows.Add(new("", "Memória RAM", $"{total / 1073741824.0:0} GB instalados", "—", $"{used / total:P0}", "—",
-                         $"{used / 1073741824.0:0.0} GB", "PageSystem"));
+                         $"{used / 1073741824.0:0.0} GB", "SecSystem"));
         }
         if (_drives.FirstOrDefault(d => d.Letter.StartsWith("C", StringComparison.OrdinalIgnoreCase)) is { } c0)
             rows.Add(new("", $"Disco {c0.Letter}", c0.Disk.Length > 0 ? c0.Disk : c0.Kind, "—", c0.UsedPercent, "—",
-                         $"{DriveCard.Fmt(c0.Free)} livres", "PageDisks"));
+                         $"{DriveCard.Fmt(c0.Free)} livres", "SecDisks"));
         DashComponents.ItemsSource = rows;
     }
 
