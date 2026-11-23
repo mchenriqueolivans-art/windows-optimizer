@@ -212,7 +212,6 @@ public partial class MainWindow : Window
             // Dependem do nome da GPU/CPU
             InitGames();
             InitBottleneckAndOverlay();
-            InitOc();
             UpdateDashboard();
         }
 
@@ -300,7 +299,6 @@ public partial class MainWindow : Window
             case "PageDash": UpdateDashboard(); break;
             case "PageDisks": RefreshDiskHealth(); break;
             case "PageEnergy": RefreshEnergy(); break;
-            case "PageOc": UpdateOcGpuState(); UpdateRecentErrors(); break;
             case "PageInteg": InitInteg(); break;
             case "PageLauncher": InitLauncher(); break;
             case "PageDriver": InitDriver(); break;
@@ -315,7 +313,7 @@ public partial class MainWindow : Window
     private FrameworkElement[] ContentPages => new FrameworkElement[]
     {
         PageDash, PageAntiCheat, PageDefender, PageSystem, PageSensors, PageGpu, PageGames,
-        PageBottleneck, PageOverlay, PageBench, PageOptimize, PageOc, PageInteg, PageLauncher,
+        PageBottleneck, PageOverlay, PageBench, PageOptimize, PageInteg, PageLauncher,
         PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy,
         PageNet, PageStress
     };
