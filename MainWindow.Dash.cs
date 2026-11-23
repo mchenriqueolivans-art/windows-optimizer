@@ -31,16 +31,20 @@ public partial class MainWindow
         var running = buttons.RunningAction;
         var available = buttons.AvailableAction;
 
+        bool gameModeUsed = state.Stage == OptimizationStage.GameMode && buttons.GameMode == StageButtonState.WaitingRestart;
         DashStageTitle.Text =
             running == StageAction.Prepare ? "Preparando…" :
             running == StageAction.Finish ? "Otimizando…" :
             running == StageAction.GameMode ? "Modo de Jogo em andamento" :
             available == StageAction.Prepare ? "Etapa 1 · Preparar" :
             available == StageAction.Finish ? "Etapa 2 · Otimizar" :
-            available == StageAction.GameMode ? "Modo de Jogo liberado" :
-            buttons.WaitsForRestart ? "Reinicie o PC" : "Otimização bloqueada";
+            available == StageAction.GameMode ? "Pronto para jogar" :
+            gameModeUsed ? "Modo de Jogo usado" :
+            buttons.Finish == StageButtonState.WaitingRestart ? "Etapa 1 concluída" :
+            buttons.GameMode == StageButtonState.WaitingRestart ? "Otimização concluída" : "Otimização bloqueada";
 
-        var line = StageStatusLine(state, buttons);
+        // Uma linha só, sem repetir o título.
+        var line = gameModeUsed ? "Reinicie o PC para usar de novo." : StageStatusLine(state, buttons);
         DashStageSub.Text = line;
         DashStageSub.Visibility = line.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 

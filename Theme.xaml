@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:local="clr-namespace:ResetExplode">
 
     <!--
         BLACK HOLE · sistema visual (preto puro, roxo e vidro).
@@ -176,6 +177,18 @@
         <Setter Property="Foreground" Value="{StaticResource Fg}"/>
     </Style>
 
+    <!-- Linha que some quando não há texto (evita buracos em listas) -->
+    <Style x:Key="HideWhenEmpty" TargetType="TextBlock">
+        <Style.Triggers>
+            <Trigger Property="Text" Value="">
+                <Setter Property="Visibility" Value="Collapsed"/>
+            </Trigger>
+            <Trigger Property="Text" Value="{x:Null}">
+                <Setter Property="Visibility" Value="Collapsed"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
     <!-- ===== Painéis de vidro ===== -->
     <Style x:Key="CardBorder" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource Card}"/>
@@ -319,6 +332,9 @@
                         <!-- Luz roxa atrás do vidro: só no botão liberado ou em andamento -->
                         <Border x:Name="glow" Margin="-26,-22" CornerRadius="60" Background="{StaticResource VioletGlow}" Opacity="0"
                                 IsHitTestVisible="False"/>
+                        <!-- Respiração lenta da luz, só no botão liberado e só com a página na tela (Pulse) -->
+                        <Border x:Name="breath" Margin="-34,-28" CornerRadius="70" Background="{StaticResource VioletGlow}" Opacity="0"
+                                Visibility="Collapsed" IsHitTestVisible="False" local:Pulse.Enabled="True"/>
                         <Border x:Name="card" CornerRadius="22" Background="{StaticResource GlassLocked}"
                                 BorderBrush="{StaticResource GlassLockedEdge}" BorderThickness="1">
                             <Border.RenderTransform>
@@ -344,6 +360,7 @@
                         <Trigger Property="Tag" Value="Available">
                             <Setter Property="Cursor" Value="Hand"/>
                             <Setter TargetName="glow" Property="Opacity" Value="0.55"/>
+                            <Setter TargetName="breath" Property="Visibility" Value="Visible"/>
                             <Setter TargetName="card" Property="Background" Value="{StaticResource GlassRaised}"/>
                             <Setter TargetName="card" Property="BorderBrush" Value="{StaticResource GlassRaisedEdge}"/>
                             <Setter TargetName="content" Property="Opacity" Value="1"/>

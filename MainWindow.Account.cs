@@ -45,6 +45,14 @@ public partial class MainWindow
             WindowsUpdateState.Blocked => "Warn",
             _ => "Muted",
         });
+        var (tint, edge) = update switch
+        {
+            WindowsUpdateState.Active => ("#1F6FD6A0", "#4D6FD6A0"),
+            WindowsUpdateState.Blocked => ("#1FFFC46B", "#4DFFC46B"),
+            _ => ("#14FFFFFF", "#26FFFFFF"),
+        };
+        WindowsUpdateBadge.Background = (Brush)new BrushConverter().ConvertFromString(tint)!;
+        WindowsUpdateBadge.BorderBrush = (Brush)new BrushConverter().ConvertFromString(edge)!;
         BtnWindowsUpdateOn.IsEnabled = _account.CanReenableWindowsUpdate && update == WindowsUpdateState.Blocked;
     }
 

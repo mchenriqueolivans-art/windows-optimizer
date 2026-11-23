@@ -326,7 +326,7 @@
                                             AutomationProperties.Name="Ir para a etapa"/>
                                 </StackPanel>
                                 <!-- O buraco negro parado: imagem da marca, sem animação nesta página -->
-                                <local:AccretionView Grid.Column="1" MaxWidth="330" MaxHeight="330" MinWidth="200" Margin="8,24,44,24" VerticalAlignment="Center"/>
+                                <local:AccretionView Grid.Column="1" MaxWidth="400" MaxHeight="400" MinWidth="200" Margin="8,24,40,24" VerticalAlignment="Center"/>
                             </Grid>
                         </Border>
 
@@ -783,7 +783,7 @@
                                                                 <TextBlock Text="{Binding State}" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource Faint}"
                                                                            VerticalAlignment="Center" Margin="10,1,0,0"/>
                                                             </StackPanel>
-                                                            <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                                            <TextBlock Text="{Binding Detail}" Style="{StaticResource HideWhenEmpty}" Foreground="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                                             <TextBlock Text="{Binding Source}" Foreground="{StaticResource Faint}" FontSize="10.5" TextTrimming="CharacterEllipsis"
                                                                        ToolTip="{Binding Command}" Margin="0,2,0,0"/>
                                                         </StackPanel>

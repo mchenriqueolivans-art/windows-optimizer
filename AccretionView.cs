@@ -356,3 +356,41 @@ public sealed class AccretionView : Viewbox
         return geometry;
     }
 }
+
+/// <summary>
+/// Slow "breathing" light for glass elements (the available stage button). The clock runs only while the element
+/// is on screen and its window is not minimised; otherwise it is removed, so a hidden page costs nothing.
+/// </summary>
+public static class Pulse
+{
+    public static readonly DependencyProperty EnabledProperty = DependencyProperty.RegisterAttached(
+        "Enabled", typeof(bool), typeof(Pulse), new PropertyMetadata(false, OnEnabledChanged));
+
+    public static bool GetEnabled(DependencyObject element) => (bool)element.GetValue(EnabledProperty);
+    public static void SetEnabled(DependencyObject element, bool value) => element.SetValue(EnabledProperty, value);
+
+    private static void OnEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not FrameworkElement element || e.NewValue is not true) return;
+        Window? window = null;
+        void Sync()
+        {
+            bool run = element.IsVisible && window is { WindowState: not WindowState.Minimized };
+            if (!run) { element.BeginAnimation(UIElement.OpacityProperty, null); return; }
+            if (element.HasAnimatedProperties) return;
+            element.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.15, 0.6, TimeSpan.FromSeconds(2.6))
+            {
+                AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever,
+                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
+            });
+        }
+        element.IsVisibleChanged += (_, _) => Sync();
+        element.Loaded += (_, _) =>
+        {
+            if (window != null) return;
+            window = Window.GetWindow(element);
+            if (window != null) window.StateChanged += (_, _) => Sync();
+            Sync();
+        };
+    }
+}
