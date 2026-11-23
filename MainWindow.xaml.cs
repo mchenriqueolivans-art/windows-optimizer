@@ -86,9 +86,10 @@ public partial class MainWindow : Window
 
         StateChanged += (_, _) =>
         {
-            // Sem borda nativa, a janela maximizada vaza ~7 px para fora da tela.
+            // Maximizada, a janela ocupa exatamente a área de trabalho (FitMaximizedToWorkArea): sem vazar
+            // para fora da tela e sem ficar embaixo da barra de tarefas. A borda de luz some, como em apps nativos.
             bool max = WindowState == WindowState.Maximized;
-            Root.Margin = max ? new Thickness(7) : new Thickness(0);
+            Root.BorderThickness = max ? new Thickness(0) : new Thickness(1);
             SyncLiveTimer();
             BtnMax.Content = max ? "" : "";
         };
@@ -510,7 +511,37 @@ public partial class MainWindow : Window
     {
         if (msg == 0x0219) // WM_DEVICECHANGE
             OnDeviceChange(wParam.ToInt32(), lParam);
+        else if (msg == 0x0024) // WM_GETMINMAXINFO
+            FitMaximizedToWorkArea(hwnd, lParam);
         return IntPtr.Zero;
     }
+
+    // ---------------- Janela maximizada (só desenho) ----------------
+
+    /// <summary>
+    /// Sem borda nativa, a janela maximizada ocupava o monitor inteiro e a barra de tarefas cobria os três botões.
+    /// Aqui o tamanho maximizado vira a área de trabalho do monitor onde a janela está. O WPF continua cuidando
+    /// do tamanho mínimo (o gancho não marca a mensagem como tratada).
+    /// </summary>
+    private static void FitMaximizedToWorkArea(IntPtr hwnd, IntPtr lParam)
+    {
+        var monitor = MonitorFromWindow(hwnd, 2 /* MONITOR_DEFAULTTONEAREST */);
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (monitor == IntPtr.Zero || !GetMonitorInfo(monitor, ref info)) return;
+        var mmi = Marshal.PtrToStructure<MinMaxInfo>(lParam);
+        mmi.MaxPosition = new NativePoint { X = info.Work.Left - info.Monitor.Left, Y = info.Work.Top - info.Monitor.Top };
+        mmi.MaxSize = new NativePoint { X = info.Work.Right - info.Work.Left, Y = info.Work.Bottom - info.Work.Top };
+        Marshal.StructureToPtr(mmi, lParam, false);
+    }
+
+    [StructLayout(LayoutKind.Sequential)] private struct NativePoint { public int X, Y; }
+    [StructLayout(LayoutKind.Sequential)] private struct NativeRect { public int Left, Top, Right, Bottom; }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MinMaxInfo { public NativePoint Reserved, MaxSize, MaxPosition, MinTrackSize, MaxTrackSize; }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo { public int Size; public NativeRect Monitor, Work; public uint Flags; }
+
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+    [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
 
 }
