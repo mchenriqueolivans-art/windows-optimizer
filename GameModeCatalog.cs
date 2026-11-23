@@ -403,7 +403,7 @@ public static class GameModeCatalog
         new("atualizador", "Atualizador",
             new ProcList(
                 "googleupdate", "googleupdater", "googlecrashhandler", "googlecrashhandler64", "microsoftedgeupdate", "braveupdate",
-                "opera_autoupdate", "operagxupdate*", "vivaldi_update*", "firefox*updater", "maintenanceservice@\mozilla",
+                "opera_autoupdate", "operagxupdate*", "vivaldi_update*", "firefox*updater", @"maintenanceservice@\mozilla",
                 "onedrivestandaloneupdater", "onedrive.sync.service", "adobearm", "adobearmhelper", "adobegcclient", "adobeupdate*",
                 "adobe*updater*", "acrotray", "ccxprocess", "jusched", "jucheck", "jaureg", "dropboxupdate", "ituneshelper",
                 "software_reporter_tool", "zoomautoupdater", "teamsupdater", "msteamsupdate", "squirrel", "ccupdate", "ccleaner*monitor*",
@@ -456,7 +456,7 @@ public static class GameModeCatalog
         new(VmProduct.VirtualBox, new ProcList("vboxsvc", "vboxsds", "vboxmanage", "vboxtray")) { IsEvidenceOfRunning = false },
         new(VmProduct.VMware, new ProcList("vmware-vmx", "vmware-vmx-debug", "vmware-vmx-stats")),
         new(VmProduct.VMware, new ProcList("vmware-authd", "vmnat", "vmnetdhcp", "vmware-usbarbitrator*", "vmware-hostd", "vmrun")) { IsEvidenceOfRunning = false },
-        new(VmProduct.Wsl, new ProcList("vmmemwsl", "wslhost", "wslrelay", "wsl", "wslg", "bash@\windows\system32\")),
+        new(VmProduct.Wsl, new ProcList("vmmemwsl", "wslhost", "wslrelay", "wsl", "wslg", @"bash@\windows\system32\")),
         new(VmProduct.Wsl, new ProcList("wslservice")) { IsEvidenceOfRunning = false },
         // vmmem e vmwp aparecem para WSL antigo, Hyper-V, Sandbox e Docker: o controlador confere qual produto está de fato ligado.
         new(VmProduct.HyperV, new ProcList("vmwp", "vmmem")),
