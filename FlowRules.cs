@@ -71,9 +71,20 @@ public sealed class RestoreJournalQuery(string root) : IJournalStateQuery
 /// <summary>Resultado de uma etapa pelos itens: só aplicado, já estava ou pulado com motivo contam como limpo.</summary>
 public static class StageVerdict
 {
-    public static int FailedItems(IEnumerable<ItemOutcome> outcomes) => outcomes.Count(outcome =>
+    private static bool IsFailure(ItemOutcome outcome) =>
         outcome.Kind == ItemOutcomeKind.Failed ||
-        outcome.Kind == ItemOutcomeKind.Skipped && string.IsNullOrWhiteSpace(outcome.Detail));
+        outcome.Kind == ItemOutcomeKind.Skipped && string.IsNullOrWhiteSpace(outcome.Detail);
+
+    public static int FailedItems(IEnumerable<ItemOutcome> outcomes) => outcomes.Count(IsFailure);
+
+    /// <summary>Identidade dos itens que falharam ("etapa/item"), para saber se a nova tentativa falhou nos mesmos (R6).</summary>
+    public static IReadOnlyList<string> FailedItemIds(IEnumerable<ItemOutcome> outcomes) =>
+        outcomes.Where(IsFailure).Select(outcome => outcome.StepId + "/" + outcome.ItemId)
+            .Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+
+    /// <summary>Nomes dos itens que falharam, na ordem da etapa (para a confirmação de "Concluir assim mesmo").</summary>
+    public static IReadOnlyList<string> FailedItemTitles(IEnumerable<ItemOutcome> outcomes) =>
+        outcomes.Where(IsFailure).Select(outcome => outcome.Title).Distinct(StringComparer.Ordinal).ToArray();
 }
 
 /// <summary>"Desfazer otimização": o ciclo volta ao botão 1 só quando a restauração rodou de fato.</summary>

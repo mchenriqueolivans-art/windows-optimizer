@@ -17,6 +17,7 @@ static class Fix2Checks
         UserFolderWriteChecks(check);
         StartupMoveChecks(check);
         RestorerCopyChecks(check);
+        RepeatedFailureChecks(check);
     }
 
     // ---------------------------------------------------------------- utilidades
@@ -52,6 +53,17 @@ static class Fix2Checks
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
+    }
+
+    /// <summary>Texto de um arquivo do app (sobe a partir da pasta dos testes até achar o projeto).</summary>
+    public static string Source(string fileName)
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+        {
+            var path = Path.Combine(directory.FullName, fileName);
+            if (File.Exists(path) && File.Exists(Path.Combine(directory.FullName, "ResetExplode.csproj"))) return File.ReadAllText(path);
+        }
+        throw new FileNotFoundException(fileName);
     }
 
     private static string Old(string path, string text = "lixo")
@@ -433,5 +445,40 @@ static class Fix2Checks
             }
         }
         finally { Cleanup(sandbox); }
+    }
+
+    // ---------------------------------------------------------------- R6: etapa 2 travada por falhas repetidas
+
+    private static void RepeatedFailureChecks(Action<bool, string> check)
+    {
+        var start = T0;
+        var prepared = new OptimizationLifecycle().Prepare(start, "boot-1", "snap-1");
+        var outcomes = new[]
+        {
+            new ItemOutcome("2.1", "svc", "Serviço protegido", ItemOutcomeKind.Failed, "Acesso negado"),
+            new ItemOutcome("2.2", "val", "Valor recusado", ItemOutcomeKind.Skipped, ""),
+            new ItemOutcome("2.3", "ok", "Aplicado", ItemOutcomeKind.Applied, ""),
+        };
+        var failedNames = StageVerdict.FailedItemTitles(outcomes);
+        var first = prepared.RecordFinishAttempt("r1", StageVerdict.FailedItemIds(outcomes));
+        check(!first.CanFinishAnyway && first.FinishFailedItems == 2 && failedNames.SequenceEqual(new[] { "Serviço protegido", "Valor recusado" }),
+            "R6: one failed attempt at button 2 does not offer 'Concluir assim mesmo' yet");
+        var second = first.RecordFinishAttempt("r2", StageVerdict.FailedItemIds(outcomes.Reverse()));
+        check(second.CanFinishAnyway && second.FinishRepeatedAttempts == 2,
+            "R6: after 2 attempts where the SAME items keep failing, 'Concluir assim mesmo' is offered");
+        var other = first.RecordFinishAttempt("r2", new[] { "2.1/svc" });
+        check(!other.CanFinishAnyway && other.FinishRepeatedAttempts == 1,
+            "R6: a different set of failing items starts the count again (the retry changed something)");
+        var done = second.CompleteAnyway(start.AddMinutes(30), "boot-2", "r3", second.FinishFailedItemIds!);
+        check(done.HasGameAccess(start.AddMinutes(31)) && done.AcceptedFailedItemIds!.SequenceEqual(second.FinishFailedItemIds!) &&
+              done.CanActivateGameMode("boot-3", start.AddHours(1)) && done.FinishFailedItems == 0,
+            "R6: 'Concluir assim mesmo' completes the cycle (Game Mode after the restart) and keeps the accepted failures on record");
+        check(Throws<InvalidOperationException>(() => first.CompleteAnyway(start.AddMinutes(30), "boot-2", "r3", first.FinishFailedItemIds!)) &&
+              Throws<InvalidOperationException>(() => second.CompleteAnyway(start.AddMinutes(30), "boot-1", "r3", second.FinishFailedItemIds!)),
+            "R6: completing anyway needs the 2 repeated attempts and a reboot after the preparation");
+        var source = Source("MainWindow.Workflow.cs");
+        check(source.Contains("CONCLUIR ASSIM MESMO", StringComparison.Ordinal) && source.Contains("CompleteAnyway(", StringComparison.Ordinal) &&
+              source.Contains("acceptedNote", StringComparison.Ordinal),
+            "R6: the window offers the glass confirmation with the failed items and records the choice in the report");
     }
 }
