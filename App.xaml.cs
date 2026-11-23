@@ -16,11 +16,21 @@ public partial class App : Application
     [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
 
+    private static bool IsElevated()
+    {
+        using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+        return new System.Security.Principal.WindowsPrincipal(identity)
+            .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         StartInOptimizationTestMode = OptimizationTestSession.IsRequested(e.Args);
         bool first;
-        try { _single = new Mutex(true, OptimizationTestSession.GetInstanceMutexName(StartInOptimizationTestMode), out first); }
+        // A cópia de conferência (manifesto de teste, sem administrador) usa um nome próprio:
+        // assim ela abre mesmo com o app normal, elevado, já em execução.
+        var mutexName = OptimizationTestSession.GetInstanceMutexName(StartInOptimizationTestMode) + (IsElevated() ? "" : ".SemAdmin");
+        try { _single = new Mutex(true, mutexName, out first); }
         catch (UnauthorizedAccessException) { first = false; } // criado por outra instância com outro nível de permissão
 
         if (!first)

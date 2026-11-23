@@ -2,6 +2,46 @@
 
 Data: 22 Nov 2026. Estado: rascunho para aprovação do dono.
 
+## REGRA PRINCIPAL (definida pelo dono em 22 Nov 2026)
+
+Na primeira vez que o app roda num PC, ele faz uma **leitura global da máquina e das configurações** — tudo que é preciso, 100% — e guarda. Quando o app for **desinstalado** ou a **assinatura acabar**, **toda configuração é desfeita automaticamente**.
+
+Como cumprir (proposta minha, a confirmar):
+
+- **Fotografia inicial** = o valor original de tudo que o app sabe alterar (cada chave, serviço, plano de energia, DNS, inicialização, pagefile, BCD), mais a ficha do PC. Guardada em pasta protegida, com cópia.
+- **Nenhum ajuste entra no app sem ter como voltar.** O que não tem volta (apagar arquivos, remover apps do Windows) ou fica de fora, ou é guardado antes (quarentena, cópia dos logs).
+- **Desinstalar:** o desinstalador restaura primeiro e só depois remove.
+- **Assinatura vencida:** sem aviso prévio dentro do app (decisão do dono: isso fica explicado no site e no vídeo; aviso em todo lugar polui). Ao vencer, restaura sozinho na próxima abertura ou inicialização. A única informação na tela é o estado, quando a pessoa abrir o app: assinatura vencida e como renovar.
+- **Não atropelar o usuário:** só volta o que ainda está com o valor que o app colocou. Se a pessoa mudou algo à mão depois, fica como ela deixou.
+- **Restauração sempre conferida** e registrada, com relatório do que voltou e do que não pôde voltar.
+
+Em aberto: o que acontece se a pessoa apagar a pasta do app sem desinstalar, e o prazo de tolerância quando o PC está sem internet para checar a assinatura.
+
+### Configurar conta (pedido do dono, 22 Nov 2026)
+
+No rodapé do menu, o quadro CPU/GPU dá lugar a **CONFIGURAR CONTA**, com: e-mail, nome da conta, login do Discord, pagamento (cartão, Pix, histórico de pagamentos) e um **botão vermelho Desinstalar** — o dono vai detalhar esse botão.
+
+Proposta minha: o app **não guarda número de cartão**. Mostra só o estado da assinatura, a forma de pagamento mascarada e o histórico vindos do provedor (Mercado Pago), e abre o provedor para trocar cartão ou pagar com Pix. Sem o quadro CPU/GPU, a leitura de sensores a cada segundo pode ser desligada.
+
+## META (definida pelo dono em 22 Nov 2026)
+
+Toda a área de Otimização será refeita.
+
+1. **Visual de vidro**, bonito e atrativo (mesma linguagem do site: vidro sobre preto e roxo).
+2. **Facilidade total: dois botões** de otimização, mais o Modo de Jogo.
+3. **Bloqueio em sequência** — os botões ficam na tela, travados quando não é a vez deles:
+   - começo: **1 liberado**, 2 travado, Modo de Jogo travado;
+   - depois do 1 (e do reinício): **1 trava**, **2 libera**;
+   - depois do 2 (e do reinício): **1 e 2 travados**, só o **Modo de Jogo** pode ser usado.
+4. **Animação caprichada** nos botões 1 e 2 enquanto rodam.
+5. **Animação básica**, só de carregamento, no Modo de Jogo.
+
+Isto substitui a decisão anterior de esconder os botões fora da vez: agora eles aparecem travados (cadeado), para a pessoa ver o caminho inteiro. Interpretação minha do "bloqueio de botões"; confirmar com o dono.
+
+**Sai da tela** (dono, mesmo dia): o cartão "LIMPEZA REVERSÍVEL" (mover à quarentena, restaurar snapshot, lista suspensa). O painel novo não tem cartões de ferramenta soltos. Proposta minha: o motor de limpeza por quarentena continua e roda dentro do botão 1, sem interface própria; o mesmo vale para o cartão de DNS.
+
+Não muda: reinício entre as etapas com "Adiar 10 minutos", Modo de Jogo uma vez por inicialização, novo ciclo após 7 dias, tudo com desfazer.
+
 ## Para que serve
 
 Um otimizador de Windows para quem joga, em que a pessoa não faz trabalho manual: clica uma vez e o app decide o resto. É o primeiro módulo de um app maior (Otimizador + Treino de Mira agora; Call depois).
