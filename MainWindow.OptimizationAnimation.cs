@@ -25,17 +25,9 @@ public sealed class StageLogRow : INotifyPropertyChanged
 /// </summary>
 public static class StageSteps
 {
-    public static IReadOnlyList<string> Prepare { get; } = Array.AsReadOnly(new[]
-    {
-        "Leitura inicial", "Ponto de restauração", "Componentes", "Limpeza", "Visual", "Segundo plano e privacidade",
-        "Notificações", "Energia", "Pagefile", "DNS", "Windows Update", "Integridade",
-    });
+    public static IReadOnlyList<string> Prepare { get; } = TweakCatalog.PrepareNames;
 
-    public static IReadOnlyList<string> Finish { get; } = Array.AsReadOnly(new[]
-    {
-        "Jogos", "Prioridade", "Jogos instalados", "Vídeo", "Energia fina", "Rede", "Serviços", "Boot",
-        "Logs de eventos", "Conferência",
-    });
+    public static IReadOnlyList<string> Finish { get; } = TweakCatalog.FinishNames;
 }
 
 /// <summary>
@@ -47,12 +39,6 @@ public partial class MainWindow
 {
     private List<StageLogRow> _stageRows = new();
     private int _stageStep = -1;
-
-    /// <summary>Etapas que o fluxo real deste app executa hoje antes de aplicar (a transação em si não informa progresso).</summary>
-    private static readonly string[] RealPrepareSteps =
-        { "Lendo o estado do Windows", "Conferindo o lote seguro", "Preparando o snapshot", "Aplicando e conferindo" };
-    private static readonly string[] RealFinishSteps =
-        { "Validando a preparação", "Capturando os valores atuais", "Preparando os ajustes", "Aplicando e conferindo" };
 
     /// <summary>Liga a animação do botão indicado. Sem etapas (Modo de Jogo), só o carregamento simples.</summary>
     private void BeginStage(StageAction action, IReadOnlyList<string>? steps = null)
@@ -149,22 +135,4 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>
-    /// Sequência mostrada antes de aplicar. No modo teste percorre as etapas do catálogo (prévia fiel do fluxo,
-    /// sem tocar no Windows); no fluxo real mostra as etapas que este app executa hoje.
-    /// </summary>
-    private async Task RunWorkflowAnimationAsync(bool applying)
-    {
-        var steps = IsOptimizationTestMode
-            ? applying ? StageSteps.Finish : StageSteps.Prepare
-            : applying ? RealFinishSteps : RealPrepareSteps;
-        BeginStage(applying ? StageAction.Finish : StageAction.Prepare, steps);
-
-        var delay = TimeSpan.FromMilliseconds(IsOptimizationTestMode ? 480 : 640);
-        for (int index = 0; index < steps.Count; index++)
-        {
-            ReportStageStep(index, delay);
-            await Task.Delay(delay);
-        }
-    }
 }

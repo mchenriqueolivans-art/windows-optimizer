@@ -164,7 +164,7 @@ public static class WindowsProcess
     {
         var info = new ProcessStartInfo
         {
-            FileName = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), executable),
+            FileName = SystemTools.PathOf(executable),
             UseShellExecute = false,
             CreateNoWindow = true,
         };
@@ -188,9 +188,9 @@ public static class WindowsProcess
 public static class WindowsStateAccessors
 {
     /// <summary>
-    /// O leitor/gravador completo do aplicativo. BootSetting, PagefileSetting, WindowsFeature e ScheduledTaskState
-    /// ainda não têm ação que os altere nem restaurador: a leitura inicial registra a falha e a refaz depois, e um
-    /// registro desses tipos no diário aparece como falha no relatório (nunca é ignorado em silêncio).
+    /// O leitor/gravador completo do aplicativo, um por tipo de alteração do diário: Registro (valores, políticas,
+    /// IFEO, inicialização), serviços, plano e configurações de energia, DNS, quarentena, BCD (bcdedit), arquivo de
+    /// paginação (WMI), recursos do Windows (DISM) e tarefas agendadas (schtasks).
     /// </summary>
     public static CompositeStateAccessor Create(INexDnsBackend dnsBackend)
     {
@@ -204,6 +204,10 @@ public static class WindowsStateAccessors
             .Register(ChangeKind.PowerScheme, new WindowsPowerSchemeAccessor())
             .Register(ChangeKind.PowerSetting, new WindowsPowerSettingAccessor())
             .Register(ChangeKind.Dns, new DnsStateAccessor(dnsBackend))
-            .Register(ChangeKind.FileQuarantine, new QuarantineStateAccessor());
+            .Register(ChangeKind.FileQuarantine, new QuarantineStateAccessor())
+            .Register(ChangeKind.BootSetting, new BootSettingAccessor(WindowsProcessRunner.Run))
+            .Register(ChangeKind.PagefileSetting, new PagefileAccessor(new WindowsPagefileBackend()))
+            .Register(ChangeKind.WindowsFeature, new WindowsFeatureAccessor(WindowsProcessRunner.Run))
+            .Register(ChangeKind.ScheduledTaskState, new ScheduledTaskAccessor(WindowsProcessRunner.Run));
     }
 }

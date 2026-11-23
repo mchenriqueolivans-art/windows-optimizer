@@ -150,7 +150,7 @@ public sealed class ServiceStartTypeAccessor : ISystemStateAccessor
 
         var startInfo = new ProcessStartInfo
         {
-            FileName = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "sc.exe"),
+            FileName = SystemTools.PathOf("sc.exe"),
             UseShellExecute = false,
             CreateNoWindow = true,
         };
