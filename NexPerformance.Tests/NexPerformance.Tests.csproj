@@ -63,6 +63,7 @@
     <Compile Include="../RuntimeGuards.cs" Link="RuntimeGuards.cs" />
     <Compile Include="../SafeFileDelete.cs" Link="SafeFileDelete.cs" />
     <Compile Include="../NoFollowFs.cs" Link="NoFollowFs.cs" />
+    <Compile Include="../LauncherContract.cs" Link="LauncherContract.cs" />
     <Compile Include="../ReportOpener.cs" Link="ReportOpener.cs" />
     <Compile Include="../Optimizer.cs" Link="Optimizer.cs" />
     <Compile Include="../PowerCommands.cs" Link="PowerCommands.cs" />

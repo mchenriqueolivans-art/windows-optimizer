@@ -1,4 +1,4 @@
-using ResetExplode;
+﻿using ResetExplode;
 
 /// <summary>Instalador e desinstalador com falsos em memória. Nada aqui toca o PC de verdade.</summary>
 static class SetupChecks
@@ -78,12 +78,13 @@ static class SetupChecks
 
         var download = Downloads + @"\BlackHole (1).exe";
         var present = new HashSet<string>(InstallPayload.Companions.Select(name => Downloads + "\\" + name)
-            .Append(download).Append(Downloads + @"\outro.dll").Append(Downloads + @"\foto.png"), StringComparer.OrdinalIgnoreCase);
+            .Append(download).Append(Downloads + @"\BlackHole.exe").Append(Downloads + @"\outro.dll").Append(Downloads + @"\foto.png"), StringComparer.OrdinalIgnoreCase);
         var selection = InstallPayload.Select(download, present.Contains);
-        check(selection.IsComplete && selection.Files[0] == new PayloadFile(download, "BlackHole.exe") &&
-              selection.Files.Count == 1 + InstallPayload.Companions.Count &&
+        check(selection.IsComplete && selection.Files[0] == new PayloadFile(download, "BlackHole.Core.exe") &&
+              selection.Files[1] == new PayloadFile(Downloads + @"\BlackHole.exe", "BlackHole.exe") &&
+              selection.Files.Count == 2 + InstallPayload.Companions.Count &&
               selection.Files.All(file => file.Source.StartsWith(Downloads + "\\") && !file.Source.EndsWith("outro.dll") && !file.Source.EndsWith(".png")),
-            "Install: payload is the running exe renamed to BlackHole.exe plus the named native DLLs, nothing else from Downloads");
+            "Install: payload is the running core (as BlackHole.Core.exe), the launcher BlackHole.exe and the named native DLLs, nothing else from Downloads");
         present.Remove(Downloads + @"\wpfgfx_cor3.dll");
         check(InstallPayload.Select(download, present.Contains).Missing.SequenceEqual(new[] { "wpfgfx_cor3.dll" }),
             "Install: a missing companion DLL is reported by name");
@@ -108,7 +109,7 @@ static class SetupChecks
         var rig = new Rig(download);
         rig.AddPayload(Downloads, "BlackHole (1).exe", exeSize: 70_000_000);
         var fresh = SetupCommands.Run(new SetupCommand(SetupAction.Install, true), rig.Env);
-        check(fresh == SetupExitCodes.Ok && rig.Fs.Size(InstalledExe) == 70_000_000 &&
+        check(fresh == SetupExitCodes.Ok && rig.Fs.Size(InstallDir + @"\BlackHole.Core.exe") == 70_000_000 && rig.Fs.Size(InstalledExe) == 200 &&
               InstallPayload.Companions.All(name => rig.Fs.FileExists(InstallDir + "\\" + name)) &&
               !rig.Fs.FileExists(InstallDir + @"\outro.dll") && rig.Prompt.Messages.Count == 0,
             "Install: a quiet fresh install copies the payload into Program Files without showing anything");
@@ -120,7 +121,7 @@ static class SetupChecks
               rig.Shortcuts.Created.All(s => s.TargetPath == InstalledExe && s.WorkingDirectory == InstallDir && s.IconPath == InstalledExe),
             "Install: both shortcuts point at the installed exe, never at the download");
         check(rig.Reg.Values(SetupPaths.UninstallKeyName)!["EstimatedSize"] is int estimated &&
-              estimated == UninstallEntry.EstimatedSizeKb(70_000_000 + InstallPayload.Companions.Count * 1000L),
+              estimated == UninstallEntry.EstimatedSizeKb(70_000_000 + 200 + InstallPayload.Companions.Count * 1000L),
             "Install: EstimatedSize is measured from the copied payload");
 
         // Atualização por cima: mantém dados, troca o exe, atualiza a versão, fecha a instância aberta.
@@ -132,7 +133,7 @@ static class SetupChecks
         upgrade.Processes.Running = 1;
         var upgraded = SetupCommands.Run(new SetupCommand(SetupAction.Install, false), upgrade.Env);
         check(upgraded == SetupExitCodes.Ok && upgrade.Fs.Size(InstallDir + @"\dados\perfil.json") == 42 &&
-              upgrade.Fs.Size(InstalledExe) == 71_000_000 &&
+              upgrade.Fs.Size(InstallDir + @"\BlackHole.Core.exe") == 71_000_000 &&
               (string)upgrade.Reg.Values(SetupPaths.UninstallKeyName)!["DisplayVersion"] == "1.1.0" &&
               upgrade.Processes.Closed.SequenceEqual(new[] { InstallDir }) &&
               upgrade.Prompt.Messages.Single().Contains("atualizado para a versão 1.1.0"),
@@ -437,6 +438,8 @@ static class SetupChecks
         public void AddPayload(string folder, string exeName, long exeSize)
         {
             Fs.AddFile(folder + "\\" + exeName, exeSize);
+            // R5: o lançador nativo fica ao lado do núcleo na pasta publicada.
+            if (!string.Equals(exeName, SetupPaths.ExecutableName, StringComparison.OrdinalIgnoreCase)) Fs.AddFile(folder + @"\BlackHole.exe", 200);
             foreach (var name in InstallPayload.Companions) Fs.AddFile(folder + "\\" + name, 1000);
             if (!string.Equals(folder, InstallDir, StringComparison.OrdinalIgnoreCase))
             {

@@ -61,6 +61,15 @@ static class Fix2Checks
         catch (UnauthorizedAccessException) { }
     }
 
+    /// <summary>Caminho de um arquivo do app (sobe a partir da pasta dos testes até achar o projeto).</summary>
+    public static string SourcePath(string fileName)
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+            if (File.Exists(Path.Combine(directory.FullName, fileName)) && File.Exists(Path.Combine(directory.FullName, "ResetExplode.csproj")))
+                return Path.Combine(directory.FullName, fileName);
+        throw new FileNotFoundException(fileName);
+    }
+
     /// <summary>Texto de um arquivo do app (sobe a partir da pasta dos testes até achar o projeto).</summary>
     public static string Source(string fileName)
     {

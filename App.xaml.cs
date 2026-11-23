@@ -70,9 +70,12 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
-        // Auditoria R4: antes de tudo, trava (FileShare.Read) e tira o hash do exe e das DLLs; o restaurador e a
-        // instalação só copiam o que confere com estes hashes.
-        RestorerReferences.CaptureForCurrentProcess(Array.Empty<string>());
+        // Auditoria R5: o núcleo publicado (BlackHole.Core.exe, asInvoker) só faz trabalho de administrador quando foi
+        // aberto pelo lançador nativo (BlackHole.exe), que limpa CORECLR_*/DOTNET_*/COMPlus_*; aberto direto, passa a vez.
+        if (!PassesLauncherGate(e.Args)) return;
+        // Auditoria R4: antes de tudo, trava (FileShare.Read) e tira o hash do exe, das DLLs e do lançador; o
+        // restaurador e a instalação só copiam o que confere com estes hashes.
+        RestorerReferences.CaptureForCurrentProcess(new[] { SetupPaths.ExecutableName });
         InstallCrashHandlers(interactive: SetupCommands.Parse(e.Args).Action == SetupAction.None &&
                                           HeadlessCommands.Parse(e.Args) == HeadlessCommand.None);
         // --install / --uninstall [--quiet]: o instalador roda e sai, sem janela principal.
@@ -118,6 +121,35 @@ public partial class App : Application
         // Diário de alterações ligado a todos os motores antes de a janela poder alterar algo.
         RestoreRuntime.InitializeForApp(IsElevated(), StartInOptimizationTestMode);
         new MainWindow().Show();
+    }
+
+    /// <summary>Verdadeiro quando segue; falso quando já encerrou (recusou ou abriu o lançador). Ver <see cref="LauncherContract"/>.</summary>
+    private bool PassesLauncherGate(string[] args)
+    {
+        var path = Environment.ProcessPath;
+        using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+        var launcher = path is null ? null : System.IO.Path.Combine(System.IO.Path.GetDirectoryName(path)!, SetupPaths.ExecutableName);
+        var decision = LauncherContract.Decide(path, IsElevated(), identity.IsSystem,
+            Environment.GetEnvironmentVariable(LauncherContract.MarkerVariable) == "1",
+            LauncherContract.DangerousIn(Environment.GetEnvironmentVariables()), launcher is not null && System.IO.File.Exists(launcher));
+        if (decision == LaunchDecision.Continue) return true;
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        if (decision == LaunchDecision.RelaunchThroughLauncher)
+        {
+            try
+            {
+                var start = new System.Diagnostics.ProcessStartInfo(launcher!) { UseShellExecute = true, WorkingDirectory = System.IO.Path.GetDirectoryName(launcher!)! };
+                foreach (var argument in args) start.ArgumentList.Add(argument);
+                using var _ = System.Diagnostics.Process.Start(start);
+            }
+            catch (System.ComponentModel.Win32Exception) { /* a pessoa recusou o pedido de administrador */ }
+            Shutdown();
+            return false;
+        }
+        try { GlassDialog.Tell(null, "Abra pelo BlackHole.exe", LauncherContract.RefusedMessage); }
+        catch (Exception) { /* sem tela: o código de saída basta */ }
+        Shutdown(13);
+        return false;
     }
 
     /// <summary>

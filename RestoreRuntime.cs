@@ -103,7 +103,7 @@ public static class RestoreRuntime
         var registered = ReadTaskState()?.Command;
         var restorer = registered is not null && SetupPaths.IsLocalAbsolute(registered) && SetupPaths.IsSameOrInside(registered, restorerDirectory)
             ? registered
-            : Path.Combine(restorerDirectory, SetupPaths.ExecutableName);
+            : Path.Combine(restorerDirectory, SetupPaths.CoreExecutableName); // R5: o restaurador é uma cópia do núcleo
         return new RecoveryFootprint(dataRoot, restorer, new[] { RestoreTaskPlanner.TaskName });
     }
 

@@ -270,7 +270,8 @@ public sealed class WindowsProcessControl : IProcessControl
         foreach (var process in Process.GetProcesses())
         {
             var image = process.Id == exceptProcessId || process.Id <= 4 ? null : ImagePath(process.Id);
-            if (image is not null && SetupPaths.IsSameOrInside(image, directory)) targets.Add(process);
+            // R5: o lançador sai sozinho com o núcleo dele; só os núcleos contam como app aberto.
+            if (image is not null && SetupPaths.IsSameOrInside(image, directory) && !LauncherProcesses.IsLauncher(image, File.Exists)) targets.Add(process);
             else process.Dispose();
         }
         try

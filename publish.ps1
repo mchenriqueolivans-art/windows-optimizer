@@ -1,10 +1,11 @@
 <#
 .SYNOPSIS
-  Gera o BLACK HOLE pronto para distribuir: BlackHole.exe (win-x64, autocontido, arquivo unico) + DLLs nativas.
+  Gera o BLACK HOLE pronto para distribuir: BlackHole.exe (lancador nativo, R5) + BlackHole.Core.exe (win-x64, autocontido,
+  arquivo unico) + DLLs nativas. Precisa do Visual Studio 2022 com C++ (MSVC) para o lancador.
 
 .DESCRIPTION
   Usa o perfil Properties\PublishProfiles\BlackHole.pubxml. O build normal continua gerando ResetExplode.exe;
-  so a publicacao troca o nome para BlackHole.exe e a marca para "BLACK HOLE" 1.0.0.
+  so a publicacao troca o nome para BlackHole.Core.exe (manifesto asInvoker) e a marca para "BLACK HOLE" 1.0.0.
   Nao roda o app nem o instalador. Na outra maquina: extrair a pasta e rodar "BlackHole.exe --install".
 
 .PARAMETER Output
@@ -75,15 +76,32 @@ if ($LASTEXITCODE -ne 0) { throw "dotnet publish falhou (codigo $LASTEXITCODE). 
 Set-Content -LiteralPath (Join-Path $Output $marker) -Value 'Pasta gerada por publish.ps1' -Encoding UTF8
 
 # Conferencia: nome, marca, versao e arquivos exatamente como o instalador espera.
-$exe = Join-Path $Output 'BlackHole.exe'
-if (-not (Test-Path -LiteralPath $exe)) { throw 'BlackHole.exe nao foi gerado.' }
-$info = (Get-Item -LiteralPath $exe).VersionInfo
-if ($info.ProductName -ne 'BLACK HOLE' -or $info.CompanyName -ne 'BLACK HOLE' -or $info.FileDescription -ne 'BLACK HOLE') {
-    throw "Marca errada no exe: Produto '$($info.ProductName)', Empresa '$($info.CompanyName)', Titulo '$($info.FileDescription)'."
+function Assert-Brand([string]$path, [string]$what) {
+    if (-not (Test-Path -LiteralPath $path)) { throw "$what nao foi gerado." }
+    $brand = (Get-Item -LiteralPath $path).VersionInfo
+    if ($brand.ProductName -ne 'BLACK HOLE' -or $brand.CompanyName -ne 'BLACK HOLE' -or $brand.FileDescription -ne 'BLACK HOLE') {
+        throw "Marca errada em ${what}: Produto '$($brand.ProductName)', Empresa '$($brand.CompanyName)', Titulo '$($brand.FileDescription)'."
+    }
+    return $brand
 }
+# Auditoria R5: o app .NET sai como BlackHole.Core.exe (asInvoker). O BlackHole.exe e o lancador nativo, compilado
+# AGORA com o SHA-256 do nucleo e das DLLs ja publicados: ele pede administrador, confere esses arquivos a cada
+# abertura, limpa CORECLR_*, COREHOST_*, DOTNET_* e COMPlus_* do ambiente e abre o nucleo.
+$core = Join-Path $Output 'BlackHole.Core.exe'
+$info = Assert-Brand $core 'BlackHole.Core.exe'
 $version = $info.ProductVersion
+if (Test-Path -LiteralPath (Join-Path $Output 'BlackHole.exe')) { throw 'A publicacao do .NET gerou um BlackHole.exe; o nome do lancador ficaria ocupado.' }
+$launcherBuild = Join-Path ([IO.Path]::GetTempPath()) ('bh-launcher-' + [Guid]::NewGuid().ToString('N'))
+try {
+    & (Join-Path $root 'Launcher\build-launcher.ps1') -OutputDirectory $Output -Verify (@('BlackHole.Core.exe') + $companions) -Version $version -BuildDirectory $launcherBuild
+}
+finally {
+    if (Test-Path -LiteralPath $launcherBuild) { Remove-Item -LiteralPath $launcherBuild -Recurse -Force }
+}
+$exe = Join-Path $Output 'BlackHole.exe'
+[void](Assert-Brand $exe 'BlackHole.exe (lancador)')
 $produced = @(Get-ChildItem -LiteralPath $Output -File | Where-Object { $_.Name -ne $marker } | ForEach-Object { $_.Name })
-$expected = @('BlackHole.exe') + $companions
+$expected = @('BlackHole.exe', 'BlackHole.Core.exe') + $companions
 $missing = @($expected | Where-Object { $produced -notcontains $_ })
 $extra = @($produced | Where-Object { $expected -notcontains $_ })
 if ($missing.Count -gt 0) { throw "Faltam arquivos que o instalador exige: $($missing -join ', ')" }
@@ -105,7 +123,8 @@ if ($extra.Count -gt 0) {
 #   versao para a outra; sem ela, cada versao nova (hash novo) comeca do zero. Desde 2024 o EV nao da mais
 #   reputacao imediata: OV e EV comecam iguais, o EV so ajuda na verificacao da empresa.
 #
-# Onde: aqui, depois da conferencia e antes do hash e do zip. Assinar BlackHole.exe; as DLLs *_cor3 e
+# Onde: aqui, depois da conferencia e antes do hash e do zip. Assinar BlackHole.exe e BlackHole.Core.exe (o lancador
+#   confere o hash do nucleo: assinar o nucleo ANTES de compilar o lancador, ou recompilar depois); as DLLs *_cor3 e
 #   vcruntime ja vem assinadas pela Microsoft (Mono.Posix nao: assinar tambem se possivel).
 #
 # $signtool = 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.22621.0\x64\signtool.exe'   # caminho completo
