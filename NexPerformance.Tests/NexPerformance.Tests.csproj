@@ -25,5 +25,9 @@
     <Compile Include="../RestoreAllowList.cs" Link="RestoreAllowList.cs" />
     <Compile Include="../SecureEnvelope.cs" Link="SecureEnvelope.cs" />
     <Compile Include="../RestoreStorage.cs" Link="RestoreStorage.cs" />
+    <Compile Include="../SubscriptionReceipt.cs" Link="SubscriptionReceipt.cs" />
+    <Compile Include="../HeadlessCommands.cs" Link="HeadlessCommands.cs" />
+    <Compile Include="../RestoreTaskPlanner.cs" Link="RestoreTaskPlanner.cs" />
+    <Compile Include="../RestorerDeployment.cs" Link="RestorerDeployment.cs" />
   </ItemGroup>
 </Project>

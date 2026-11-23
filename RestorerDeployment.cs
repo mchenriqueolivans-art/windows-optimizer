@@ -1,0 +1,114 @@
+using System.IO;
+using System.Text.Json;
+
+namespace ResetExplode;
+
+/// <summary>Operações de arquivo usadas para copiar o restaurador; os testes usam a versão local em pasta temporária.</summary>
+public interface IRestorerFileSystem
+{
+    bool FileExists(string path);
+    bool DirectoryExists(string path);
+    IEnumerable<string> ListFiles(string directory);
+    void CopyFile(string source, string destination);
+    long Length(string path);
+    DateTime LastWriteTimeUtc(string path);
+    string? ReadText(string path);
+    void WriteText(string path, string contents);
+}
+
+/// <summary>Sistema de arquivos local (System.IO). Usado pelo app e, com pastas temporárias, pelos testes.</summary>
+public sealed class LocalRestorerFileSystem : IRestorerFileSystem
+{
+    public bool FileExists(string path) => File.Exists(path);
+    public bool DirectoryExists(string path) => Directory.Exists(path);
+    public IEnumerable<string> ListFiles(string directory) => Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories);
+
+    public void CopyFile(string source, string destination)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+        var temporary = destination + ".novo";
+        File.Copy(source, temporary, overwrite: true);
+        File.SetLastWriteTimeUtc(temporary, File.GetLastWriteTimeUtc(source));
+        File.Move(temporary, destination, overwrite: true);
+    }
+
+    public long Length(string path) => new FileInfo(path).Length;
+    public DateTime LastWriteTimeUtc(string path) => File.GetLastWriteTimeUtc(path);
+    public string? ReadText(string path) => File.Exists(path) ? File.ReadAllText(path) : null;
+    public void WriteText(string path, string contents) => DurableFile.WriteAllText(path, contents);
+}
+
+/// <summary>Onde o app está instalado, gravado na pasta protegida para o restaurador saber se ele foi removido.</summary>
+public sealed record InstallationMarker(string AppExecutablePath, DateTimeOffset RecordedAtUtc);
+
+public sealed record RestorerDeploymentResult(string RestorerExecutable, int CopiedFiles, int UnchangedFiles);
+
+/// <summary>
+/// Copia os arquivos do app para <c>&lt;pasta protegida&gt;\restaurador</c>. A tarefa de logon aponta para essa cópia,
+/// não para a pasta do app: apagar a pasta do app não apaga o restaurador nem o diário, e no logon seguinte o
+/// restaurador vê que o executável marcado sumiu e desfaz tudo. A cópia herda a ACL só de administradores, então
+/// um usuário comum não consegue trocar o executável que a tarefa roda como administrador.
+/// </summary>
+public static class RestorerDeployment
+{
+    public const string MarkerFileName = "instalacao.json";
+
+    public static RestorerDeploymentResult Deploy(IRestorerFileSystem files, string appDirectory, string appExecutableName,
+        string restoreRoot, DateTimeOffset now)
+    {
+        var app = Path.TrimEndingDirectorySeparator(Path.GetFullPath(appDirectory));
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(restoreRoot));
+        var target = Path.Combine(root, RestoreStorage.RestorerFolderName);
+        if (Inside(app, root) || Inside(root, app))
+            throw new InvalidOperationException("O restaurador precisa ficar fora da pasta do aplicativo.");
+        if (string.IsNullOrWhiteSpace(appExecutableName) || appExecutableName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+            !files.FileExists(Path.Combine(app, appExecutableName)))
+            throw new InvalidOperationException("Executável do aplicativo não encontrado.");
+
+        int copied = 0, unchanged = 0;
+        foreach (var source in files.ListFiles(app))
+        {
+            var relative = Path.GetRelativePath(app, source);
+            if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative)) continue;
+            var destination = Path.Combine(target, relative);
+            if (files.FileExists(destination) && files.Length(destination) == files.Length(source) &&
+                files.LastWriteTimeUtc(destination) == files.LastWriteTimeUtc(source))
+            {
+                unchanged++;
+                continue;
+            }
+            files.CopyFile(source, destination);
+            copied++;
+        }
+        files.WriteText(Path.Combine(root, MarkerFileName),
+            JsonSerializer.Serialize(new InstallationMarker(Path.Combine(app, appExecutableName), now)));
+        return new RestorerDeploymentResult(Path.Combine(target, appExecutableName), copied, unchanged);
+    }
+
+    /// <summary>
+    /// Removido = o executável marcado sumiu e a unidade dele existe. Sem marcador, ou com a unidade ausente
+    /// (disco externo desconectado), é desconhecido e nada é restaurado por esse motivo.
+    /// </summary>
+    public static AppPresence DetectAppPresence(IRestorerFileSystem files, string restoreRoot)
+    {
+        InstallationMarker? marker;
+        try { marker = JsonSerializer.Deserialize<InstallationMarker>(files.ReadText(Path.Combine(restoreRoot, MarkerFileName)) ?? ""); }
+        catch (JsonException) { return AppPresence.Unknown; }
+        if (marker is null || string.IsNullOrWhiteSpace(marker.AppExecutablePath) || !Path.IsPathFullyQualified(marker.AppExecutablePath))
+            return AppPresence.Unknown;
+        if (files.FileExists(marker.AppExecutablePath)) return AppPresence.Present;
+        var drive = Path.GetPathRoot(marker.AppExecutablePath);
+        return string.IsNullOrEmpty(drive) || !files.DirectoryExists(drive) ? AppPresence.Unknown : AppPresence.Removed;
+    }
+
+    /// <summary>Verdadeiro quando o processo atual é a cópia do restaurador (não deve se copiar nem se marcar).</summary>
+    public static bool IsRunningFromRestorer(string currentDirectory, string restoreRoot) =>
+        Inside(Path.TrimEndingDirectorySeparator(Path.GetFullPath(currentDirectory)),
+            Path.Combine(Path.TrimEndingDirectorySeparator(Path.GetFullPath(restoreRoot)), RestoreStorage.RestorerFolderName)) ||
+        string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(currentDirectory)),
+            Path.Combine(Path.TrimEndingDirectorySeparator(Path.GetFullPath(restoreRoot)), RestoreStorage.RestorerFolderName), StringComparison.OrdinalIgnoreCase);
+
+    private static bool Inside(string path, string parent) =>
+        string.Equals(path, parent, StringComparison.OrdinalIgnoreCase) ||
+        path.StartsWith(parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
+}

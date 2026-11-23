@@ -1,0 +1,116 @@
+namespace ResetExplode;
+
+public enum HeadlessCommand { None, RestoreAll, SubscriptionCheck, Invalid }
+
+public enum AppPresence { Present, Removed, Unknown }
+
+public sealed record AutomaticRestoreDecision(bool Restore, string Reason);
+
+/// <summary>Quando a tarefa de logon restaura sozinha.</summary>
+public static class RestoreTrigger
+{
+    /// <param name="armed">
+    /// Falso enquanto a chave pública do recibo for a PROVISÓRIA: nenhum gatilho automático dispara (só o
+    /// <c>--restore-all</c> explícito restaura).
+    /// </param>
+    public static AutomaticRestoreDecision Decide(SubscriptionDecision subscription, AppPresence presence, bool armed)
+    {
+        if (!armed) return new(false, "Restauração automática desligada: o app ainda usa a chave pública provisória.");
+        if (presence == AppPresence.Removed) return new(true, "O aplicativo foi removido deste PC.");
+        if (subscription.ShouldRestore) return new(true, subscription.Reason);
+        return new(false, subscription.Verdict switch
+        {
+            SubscriptionVerdict.Missing or SubscriptionVerdict.Invalid => subscription.Reason + " (por segurança, nada é desfeito sem um recibo válido vencido)",
+            _ => subscription.Reason,
+        });
+    }
+}
+
+public static class HeadlessExitCodes
+{
+    public const int Ok = 0;
+    public const int RestoreIncomplete = 1;
+    public const int InvalidArguments = 2;
+    public const int AlreadyRunning = 3;
+    public const int NotElevated = 4;
+    public const int Failed = 5;
+}
+
+/// <summary>Tudo que os comandos sem janela usam; no app é montado por RestoreRuntime, nos testes por fakes.</summary>
+public sealed class HeadlessEnvironment
+{
+    public required bool IsElevated { get; init; }
+    /// <summary>Trava de instância única do restaurador; nulo quando outro restaurador já está rodando.</summary>
+    public required Func<IDisposable?> TryAcquireSingleInstance { get; init; }
+    public required Func<string, RestoreResult> RunRestore { get; init; }
+    public required Func<SubscriptionDecision> CheckSubscription { get; init; }
+    public required Func<AppPresence> DetectAppPresence { get; init; }
+    public required bool Armed { get; init; }
+    /// <summary>Depois de cada restauração: grava o relatório e remove a tarefa se tudo voltou.</summary>
+    public Action<RestoreResult>? AfterRestore { get; init; }
+    public Action<string>? Log { get; init; }
+}
+
+/// <summary><c>--restore-all</c> e <c>--subscription-check</c>: sem janela, rápidos, uma instância por vez.</summary>
+public static class HeadlessCommands
+{
+    public const string RestoreAllArgument = "--restore-all";
+    public const string SubscriptionCheckArgument = "--subscription-check";
+
+    public static HeadlessCommand Parse(IEnumerable<string> arguments)
+    {
+        var args = (arguments ?? Array.Empty<string>()).ToArray();
+        var restore = args.Count(arg => string.Equals(arg, RestoreAllArgument, StringComparison.OrdinalIgnoreCase));
+        var check = args.Count(arg => string.Equals(arg, SubscriptionCheckArgument, StringComparison.OrdinalIgnoreCase));
+        if (restore + check == 0) return HeadlessCommand.None;
+        // Um comando sem janela por vez e nada misturado com ele.
+        if (restore + check > 1 || args.Length > 1) return HeadlessCommand.Invalid;
+        return restore == 1 ? HeadlessCommand.RestoreAll : HeadlessCommand.SubscriptionCheck;
+    }
+
+    public static int Run(HeadlessCommand command, HeadlessEnvironment environment)
+    {
+        ArgumentNullException.ThrowIfNull(environment);
+        var log = environment.Log ?? (_ => { });
+        if (command is HeadlessCommand.None or HeadlessCommand.Invalid)
+        {
+            log("Argumentos inválidos. Use --restore-all ou --subscription-check, sozinhos.");
+            return HeadlessExitCodes.InvalidArguments;
+        }
+        if (!environment.IsElevated)
+        {
+            log("A restauração precisa rodar como administrador; nada foi alterado.");
+            return HeadlessExitCodes.NotElevated;
+        }
+
+        try
+        {
+            using var instance = environment.TryAcquireSingleInstance();
+            if (instance is null)
+            {
+                log("Outra restauração já está em andamento; nada foi feito.");
+                return HeadlessExitCodes.AlreadyRunning;
+            }
+
+            string reason;
+            if (command == HeadlessCommand.RestoreAll) reason = "Pedido explícito (--restore-all).";
+            else
+            {
+                var decision = RestoreTrigger.Decide(environment.CheckSubscription(), environment.DetectAppPresence(), environment.Armed);
+                log(decision.Reason);
+                if (!decision.Restore) return HeadlessExitCodes.Ok;
+                reason = decision.Reason;
+            }
+
+            var result = environment.RunRestore(reason);
+            environment.AfterRestore?.Invoke(result);
+            log(result.Succeeded ? "Restauração completa." : "Restauração incompleta; será tentada de novo no próximo logon.");
+            return result.Succeeded ? HeadlessExitCodes.Ok : HeadlessExitCodes.RestoreIncomplete;
+        }
+        catch (Exception ex)
+        {
+            log("A restauração não pôde rodar: " + ex.Message);
+            return HeadlessExitCodes.Failed;
+        }
+    }
+}
