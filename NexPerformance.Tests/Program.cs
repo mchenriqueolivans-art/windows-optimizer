@@ -186,29 +186,30 @@ var gamePage = OptimizationPageState.From(completed, completedAt, currentBootId:
 Check(gamePage.NavigationLabel == "Modo de Jogo" && gamePage.ShowGameMode,
     "Valid completion transforms the shared optimization page");
 var stagePrepare = OptimizationPageState.From(initial, now, currentBootId: "boot-1");
-Check(stagePrepare.Stage == OptimizationStage.Prepare && stagePrepare.ShowPrepareButton && !stagePrepare.ShowFinishButton && !stagePrepare.CanFinish,
-    "First stage shows only Prepare");
-Check(OptimizationPageState.From(prepared, now, currentBootId: "boot-1").ShowFinishButton,
-    "Optimize appears, still locked, once Prepare has run");
+Check(stagePrepare.Stage == OptimizationStage.Prepare && stagePrepare.Buttons == new StageButtons(StageButtonState.Available, StageButtonState.Locked, StageButtonState.Locked) && !stagePrepare.CanFinish,
+    "First stage offers only Prepare; Optimize and Game Mode are visible but locked");
+Check(OptimizationPageState.From(prepared, now, currentBootId: "boot-1").Buttons.Finish == StageButtonState.WaitingRestart,
+    "Optimize stays locked, waiting for the restart, once Prepare has run");
 var stageWait1 = OptimizationPageState.From(prepared, now, currentBootId: "boot-1");
 Check(stageWait1.Stage == OptimizationStage.AwaitingFirstRestart && stageWait1.RestartPending && !stageWait1.CanPrepare,
     "Prepared in the same boot waits for the first restart");
 var stageFinish = OptimizationPageState.From(prepared, now, canFinish: true, currentBootId: "boot-2");
-Check(stageFinish.Stage == OptimizationStage.Finish && !stageFinish.ShowPrepareButton && stageFinish.ShowFinishButton && stageFinish.CanFinish,
-    "After the first restart only Optimize remains");
+Check(stageFinish.Stage == OptimizationStage.Finish && stageFinish.Buttons == new StageButtons(StageButtonState.Done, StageButtonState.Available, StageButtonState.Locked) && stageFinish.CanFinish,
+    "After the first restart Prepare is done and locked, only Optimize is available");
 var stageWait2 = OptimizationPageState.From(completed, completedAt, currentBootId: "boot-2");
 Check(stageWait2.Stage == OptimizationStage.AwaitingSecondRestart && stageWait2.RestartPending
-    && !stageWait2.ShowPrepareButton && !stageWait2.ShowFinishButton && !stageWait2.ShowGameMode,
-    "Completed in the same boot waits for the second restart with no action button");
+    && stageWait2.Buttons == new StageButtons(StageButtonState.Done, StageButtonState.Done, StageButtonState.WaitingRestart) && !stageWait2.ShowGameMode,
+    "Completed in the same boot waits for the second restart with every button locked");
 var stageGame = OptimizationPageState.From(completed, completedAt, currentBootId: "boot-3");
 Check(stageGame.Stage == OptimizationStage.GameMode && stageGame.ShowGameMode && stageGame.CanActivateGameMode
-    && stageGame.NavigationLabel == "Modo de Jogo" && !stageGame.ShowPrepareButton && !stageGame.ShowFinishButton,
-    "After the second restart only Game Mode remains");
+    && stageGame.NavigationLabel == "Modo de Jogo" && stageGame.Buttons == new StageButtons(StageButtonState.Done, StageButtonState.Done, StageButtonState.Available),
+    "After the second restart both phases are done and locked, only Game Mode is available");
 var stageGameUsed = OptimizationPageState.From(usedGameMode, completedAt, currentBootId: "boot-3");
 Check(stageGameUsed.Stage == OptimizationStage.GameMode && !stageGameUsed.CanActivateGameMode,
     "Used Game Mode stays visible but locked until restart");
 var stageUnknownBoot = OptimizationPageState.From(prepared, now, canFinish: false, currentBootId: null);
-Check(stageUnknownBoot.Stage == OptimizationStage.RestartUnconfirmed && !stageUnknownBoot.CanFinish && !stageUnknownBoot.ShowPrepareButton,
+Check(stageUnknownBoot.Stage == OptimizationStage.RestartUnconfirmed && !stageUnknownBoot.CanFinish
+    && stageUnknownBoot.Buttons == new StageButtons(StageButtonState.Done, StageButtonState.WaitingRestart, StageButtonState.Locked),
     "Unreadable boot id unlocks nothing");
 var stageUnknownBootCompleted = OptimizationPageState.From(completed, completedAt, currentBootId: null);
 Check(stageUnknownBootCompleted.Stage == OptimizationStage.RestartUnconfirmed && !stageUnknownBootCompleted.ShowGameMode,
@@ -217,7 +218,7 @@ var stageExpiredWhileWaiting = OptimizationPageState.From(completed, completedAt
 Check(stageExpiredWhileWaiting.Stage == OptimizationStage.Prepare && stageExpiredWhileWaiting.CanPrepare,
     "Expiry during the second wait returns to Prepare");
 var stageClockBack = OptimizationPageState.From(prepared, now.AddHours(-1), currentBootId: "boot-2");
-Check(stageClockBack.Stage == OptimizationStage.Prepare && stageClockBack.ShowPrepareButton && stageClockBack.CanPrepare,
+Check(stageClockBack.Stage == OptimizationStage.Prepare && stageClockBack.Buttons.Prepare == StageButtonState.Available && stageClockBack.CanPrepare,
     "A preparation dated in the future offers Prepare again instead of a dead end");
 var stageFinishNoPersistence = OptimizationPageState.From(prepared, now, canFinish: true, workflowPersistenceAvailable: false, currentBootId: "boot-2");
 Check(stageFinishNoPersistence.Stage == OptimizationStage.Finish && !stageFinishNoPersistence.CanFinish && !stageFinishNoPersistence.CanPrepare,
@@ -232,8 +233,66 @@ var stageTestDone = OptimizationPageState.From(initial, now, testModeEnabled: tr
 Check(stageTestDone.Stage == OptimizationStage.GameMode && stageTestDone.CanActivateGameMode,
     "Test mode reaches Game Mode without a boot id");
 var stageTestFinish = OptimizationPageState.From(initial, now, testModeEnabled: true, canFinish: true);
-Check(stageTestFinish.Stage == OptimizationStage.Finish && !stageTestFinish.ShowPrepareButton && stageTestFinish.CanFinish,
-    "Test mode shows only Optimize once preparation was simulated");
+Check(stageTestFinish.Stage == OptimizationStage.Finish && stageTestFinish.Buttons == new StageButtons(StageButtonState.Done, StageButtonState.Available, StageButtonState.Locked)
+    && stageTestFinish.CanFinish && !stageTestFinish.CanPrepare,
+    "Test mode offers only Optimize once preparation was simulated");
+// ---- Os três botões sempre visíveis: um disponível por vez (META do dono, 22 Nov 2026) ----
+Check(stagePrepare.Buttons.AvailableAction == StageAction.Prepare && stagePrepare.Buttons.AvailableCount == 1,
+    "Buttons: at the start only 1 is available");
+Check(stageWait1.Buttons == new StageButtons(StageButtonState.Done, StageButtonState.WaitingRestart, StageButtonState.Locked) && stageWait1.Buttons.AvailableCount == 0
+    && stageWait1.Buttons.WaitsForRestart,
+    "Buttons: after 1, before the restart, nothing is available");
+Check(stageFinish.Buttons.AvailableAction == StageAction.Finish && stageFinish.Buttons.AvailableCount == 1,
+    "Buttons: after 1 and the restart only 2 is available");
+Check(stageWait2.Buttons.AvailableCount == 0 && stageWait2.Buttons.WaitsForRestart,
+    "Buttons: after 2, before the restart, nothing is available");
+Check(stageGame.Buttons.AvailableAction == StageAction.GameMode && stageGame.Buttons.AvailableCount == 1,
+    "Buttons: after 2 and the restart only Game Mode is available");
+Check(stageGameUsed.Buttons == new StageButtons(StageButtonState.Done, StageButtonState.Done, StageButtonState.WaitingRestart) && stageGameUsed.Buttons.AvailableCount == 0,
+    "Buttons: Game Mode used in this boot is locked until the next restart");
+Check(OptimizationPageState.From(usedGameMode, completedAt, currentBootId: "boot-4").Buttons == new StageButtons(StageButtonState.Done, StageButtonState.Done, StageButtonState.Available),
+    "Buttons: the next boot offers Game Mode again");
+var stageReopened = OptimizationPageState.From(usedGameMode, completedAt.AddDays(7), currentBootId: "boot-9");
+Check(stageReopened.Buttons == new StageButtons(StageButtonState.Available, StageButtonState.Locked, StageButtonState.Locked) && stageReopened.CanPrepare,
+    "Buttons: seven days after completion the cycle reopens at 1");
+Check(OptimizationPageState.From(completed, completedAt.AddDays(7).AddTicks(-1), currentBootId: "boot-9").Buttons.Prepare == StageButtonState.Done,
+    "Buttons: one tick before seven days 1 is still locked");
+var runningPrepare = OptimizationPageState.From(initial, now, workflowActionInProgress: true, currentBootId: "boot-1");
+Check(runningPrepare.Buttons.AvailableCount == 0
+    && runningPrepare.ButtonsWhile(StageAction.Prepare) == new StageButtons(StageButtonState.Running, StageButtonState.Locked, StageButtonState.Locked),
+    "Buttons: while 1 runs it shows Running and nothing is available");
+var runningFinish = OptimizationPageState.From(prepared, now, canFinish: true, workflowActionInProgress: true, currentBootId: "boot-2");
+Check(runningFinish.ButtonsWhile(StageAction.Finish) == new StageButtons(StageButtonState.Done, StageButtonState.Running, StageButtonState.Locked),
+    "Buttons: while 2 runs it shows Running and nothing is available");
+Check(stageGameBusy.Buttons.GameMode == StageButtonState.Locked
+    && stageGameBusy.ButtonsWhile(StageAction.GameMode) == new StageButtons(StageButtonState.Done, StageButtonState.Done, StageButtonState.Running),
+    "Buttons: while Game Mode runs it shows Running and nothing is available");
+Check(stageFinish.ButtonsWhile(StageAction.None) == stageFinish.Buttons
+    && stageFinish.ButtonsWhile(StageAction.Finish).AvailableCount == 0
+    && stageFinish.ButtonsWhile(StageAction.Finish).RunningAction == StageAction.Finish,
+    "Buttons: a running action never leaves another button available");
+Check(stageUnknownBootCompleted.Buttons == new StageButtons(StageButtonState.Done, StageButtonState.Done, StageButtonState.WaitingRestart),
+    "Buttons: unreadable boot after completion keeps Game Mode locked");
+Check(persistenceLockedPage.Buttons == new StageButtons(StageButtonState.Locked, StageButtonState.Locked, StageButtonState.Locked)
+    && stageFinishNoPersistence.Buttons == new StageButtons(StageButtonState.Done, StageButtonState.Locked, StageButtonState.Locked),
+    "Buttons: unreadable persistence leaves every button locked");
+Check(new[] { stagePrepare, stageWait1, stageFinish, stageWait2, stageGame, stageGameUsed, stageUnknownBoot,
+        stageUnknownBootCompleted, stageExpiredWhileWaiting, stageClockBack, stageLegacy, stageTestDone, stageTestFinish, stageReopened }
+    .All(page => page.Buttons.AvailableCount <= 1
+        && (page.Buttons.Prepare == StageButtonState.Available) == page.CanPrepare
+        && (page.Buttons.Finish == StageButtonState.Available) == page.CanFinish
+        && (page.Buttons.GameMode == StageButtonState.Available) == page.CanActivateGameMode),
+    "Buttons: never more than one available, and Available always matches the permission flags");
+Check(stageTestDone.Buttons == new StageButtons(StageButtonState.Done, StageButtonState.Done, StageButtonState.Available)
+    && stageTestDone.WithGameModeUsed().Buttons == new StageButtons(StageButtonState.Done, StageButtonState.Done, StageButtonState.WaitingRestart)
+    && !stageTestDone.WithGameModeUsed().CanActivateGameMode
+    && stagePrepare.WithGameModeUsed() == stagePrepare,
+    "Buttons: simulated Game Mode locks until restart after one use");
+var gameTestSession = new OptimizationTestSession().Enable().Prepare().Complete();
+Reject(() => new OptimizationTestSession().Enable().Prepare().UseGameMode(), "Simulated Game Mode needs the simulated completion");
+Check(gameTestSession.CanUseGameMode && gameTestSession.UseGameMode().IsGameModeUsed && !gameTestSession.UseGameMode().CanUseGameMode,
+    "Simulated Game Mode runs once per session");
+Reject(() => gameTestSession.UseGameMode().UseGameMode(), "Simulated Game Mode cannot run twice");
 Check(OptimizationPageState.AnyOperationInProgress(dnsActionInProgress: true) &&
       OptimizationPageState.AnyOperationInProgress(cleanupActionInProgress: true) &&
       !OptimizationPageState.AnyOperationInProgress(),

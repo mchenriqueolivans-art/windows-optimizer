@@ -1,23 +1,36 @@
 using System.Windows;
+using System.Windows.Controls;
 
 namespace ResetExplode;
 
+/// <summary>
+/// Página Otimizar: três botões sempre na tela (1 · PREPARAR, 2 · OTIMIZAR, MODO DE JOGO), um liberado por vez.
+/// O estado de cada um vem de <see cref="OptimizationPageState.Buttons"/>; aqui só se desenha.
+/// </summary>
 public partial class MainWindow
 {
     private OptimizationTestSession _optimizationTestSession = new();
+    private bool _gameModeRunning;
+    /// <summary>Qual dos três botões está rodando (para desenhar "em andamento" no botão certo).</summary>
+    private StageAction _runningStage = StageAction.None;
 
     private bool IsOptimizationTestMode => _optimizationTestSession.IsEnabled;
     private bool AnySystemOperationInProgress => OptimizationPageState.AnyOperationInProgress(
-        _workflowOperationRunning, _dnsBusy, _cleanBusy);
+        _workflowOperationRunning || _gameModeRunning, _dnsBusy, _cleanBusy);
 
+    /// <summary>
+    /// No modo teste, as páginas que leem ou alteram o PC ficam só para ver. Otimizar (simulada), Visão geral
+    /// (só navega) e Conta (o único botão vivo tem ramo de simulação) continuam clicáveis.
+    /// </summary>
     private void RefreshTestModeIsolation()
     {
         foreach (var page in ContentPages)
         {
-            bool allow = _optimizationTestSession.AllowsPageInteraction(ReferenceEquals(page, PageOptimize));
+            bool simulated = ReferenceEquals(page, PageOptimize) || ReferenceEquals(page, PageDash) || ReferenceEquals(page, PageAccount);
+            bool allow = _optimizationTestSession.AllowsPageInteraction(simulated);
             // Página rolável: bloqueia só o conteúdo. Um ScrollViewer desabilitado não responde
             // à roda do mouse, e a página "somente visualização" precisa continuar rolando.
-            if (page is System.Windows.Controls.ScrollViewer { Content: UIElement content } viewer)
+            if (page is ScrollViewer { Content: UIElement content } viewer)
             {
                 viewer.IsEnabled = true;
                 content.IsEnabled = allow;
@@ -26,33 +39,14 @@ public partial class MainWindow
         }
     }
 
-    private void OptimizationTestMode_Click(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// Estado da página agora. Mesmo cálculo de sempre; no modo teste, o Modo de Jogo simulado já usado
+    /// fica travado até "reiniciar", como o real.
+    /// </summary>
+    private OptimizationPageState CurrentPageState()
     {
-        if (!_optimizationTestSession.CanToggleMode(AnySystemOperationInProgress)) return;
+        if (StagePreview.Requested(IsOptimizationTestMode) is { } preview) return preview;
 
-        if (IsOptimizationTestMode)
-        {
-            _optimizationTestSession = _optimizationTestSession.Disable();
-            WorkflowAnimationPanel.Visibility = Visibility.Collapsed;
-            foreach (var tweak in _tweaks)
-            {
-                try { tweak.Refresh(); tweak.Status = ""; }
-                catch (Exception ex) { tweak.Status = "Não foi possível reler: " + ex.Message; }
-            }
-            OptResult.Text = "";
-        }
-        else
-        {
-            _optimizationTestSession = _optimizationTestSession.Enable();
-            WorkflowAnimationPanel.Visibility = Visibility.Collapsed;
-        }
-
-        RefreshTestModeIsolation();
-        RefreshWorkflow();
-    }
-
-    private void RefreshOptimizationPageState()
-    {
         var lifecycle = _settings.OptimizationWorkflow ?? new OptimizationLifecycle();
         var state = OptimizationPageState.From(
             IsOptimizationTestMode ? lifecycle : StageLifecycle(),
@@ -60,63 +54,85 @@ public partial class MainWindow
             testModeEnabled: IsOptimizationTestMode,
             testModeCompleted: _optimizationTestSession.IsCompleted,
             preparationInProgress: AnySystemOperationInProgress,
-            canFinish: IsOptimizationTestMode && _optimizationTestSession.CanFinish,
+            canFinish: IsOptimizationTestMode
+                ? _optimizationTestSession.CanFinish
+                : _settings.LoadFailure is null && lifecycle.CompletedAtUtc == null &&
+                  HasVerifiedPreparationSnapshot(lifecycle) && lifecycle.CanFinish(ReadWorkflowBoot(), DateTimeOffset.UtcNow),
             workflowActionInProgress: AnySystemOperationInProgress,
+            workflowPersistenceAvailable: _settings.LoadFailure is null,
             currentBootId: IsOptimizationTestMode ? null : ReadWorkflowBoot());
+        return IsOptimizationTestMode && _optimizationTestSession.IsGameModeUsed ? state.WithGameModeUsed() : state;
+    }
 
-        // Um botão por vez: Preparar, reinício, Otimizar, reinício, Modo de Jogo.
-        BtnWorkflowPrepare.Visibility = state.ShowPrepareButton ? Visibility.Visible : Visibility.Collapsed;
-        BtnWorkflowFinish.Visibility = state.ShowFinishButton ? Visibility.Visible : Visibility.Collapsed;
-        BtnOptimize.IsEnabled = state.CanActivateGameMode;
+    /// <summary>Redesenha os três botões, o selo de modo teste e o cartão da Visão geral.</summary>
+    private void RefreshOptimizationPageState()
+    {
+        var state = CurrentPageState();
+        var buttons = state.ButtonsWhile(_runningStage);
 
-        OptimizationNavLabel.Text = state.NavigationLabel;
-        OptimizationSetupPanel.Visibility = state.ShowGameMode ? Visibility.Collapsed : Visibility.Visible;
-        GameModePanel.Visibility = state.ShowGameMode ? Visibility.Visible : Visibility.Collapsed;
-        GameModeStateBadge.Text = IsOptimizationTestMode
-            ? "PRÉVIA · NENHUMA ALTERAÇÃO REAL"
-            : state.CanActivateGameMode
-                ? "OTIMIZAÇÃO VÁLIDA · MODO DE JOGO DISPONÍVEL"
-                : "MODO DE JOGO JÁ USADO · REINICIE O PC PARA ATIVAR DE NOVO";
+        PaintStageButton(BtnWorkflowPrepare, buttons.Prepare);
+        PaintStageButton(BtnWorkflowFinish, buttons.Finish);
+        PaintStageButton(BtnOptimize, buttons.GameMode);
 
-        BtnOptimizationTestMode.Content = IsOptimizationTestMode ? "SAIR DO MODO TESTE" : "ATIVAR MODO TESTE";
-        BtnOptimizationTestMode.IsEnabled = _optimizationTestSession.CanToggleMode(AnySystemOperationInProgress);
-        OptimizationTestModeBanner.BorderThickness = IsOptimizationTestMode ? new Thickness(2) : new Thickness(1);
-        OptimizationTestModeStatus.Text = !IsOptimizationTestMode
-            ? "Veja o fluxo completo sem reiniciar e sem alterar o Windows."
-            : _optimizationTestSession.IsCompleted
-                ? "MODO TESTE ATIVO · visual do Modo de Jogo liberado"
-                : _optimizationTestSession.IsPrepared
-                    ? "MODO TESTE ATIVO · preparação simulada; etapa 2 liberada"
-                    : "MODO TESTE ATIVO · nenhuma alteração real será executada";
+        TestModeBadge.Visibility = IsOptimizationTestMode ? Visibility.Visible : Visibility.Collapsed;
+        UpdateDashStage(state, buttons);
+    }
 
-        WorkflowSequenceTitle.Text = IsOptimizationTestMode
-            ? "Preparação simulada → aplicação simulada → visual completo"
-            : "Preparação → reinicialização → ajustes verificados";
-        WorkflowDescription.Text = IsOptimizationTestMode
-            ? "Use os dois botões para conhecer o fluxo. Não haverá reinicialização, escrita no Registro, limpeza de memória ou fechamento de programas. As outras abas ficam somente para visualização."
-            : "Preparar PC aplica seis ajustes reversíveis do Windows e salva o estado anterior. Após reiniciar, Aplicar/Otimizar verifica e conclui a segunda etapa. Defender, UAC, Integridade de Memória e Windows Update não são alterados.";
-        BtnWorkflowPrepare.Content = IsOptimizationTestMode ? "1 · SIMULAR PREPARAÇÃO" : "1 · PREPARAR PC";
-        BtnWorkflowFinish.Content = IsOptimizationTestMode ? "2 · SIMULAR APLICAÇÃO" : "2 · OTIMIZAR";
-        BtnOptimize.Content = IsOptimizationTestMode ? "SIMULAR PREPARAÇÃO" : "PREPARAR PARA JOGAR";
-        BtnRestoreTweaks.Content = IsOptimizationTestMode ? "RESTAURAR SIMULAÇÃO" : "RESTAURAR ORIGINAIS";
-        GamePrepareDescription.Text = IsOptimizationTestMode
-            ? "Simula a limpeza de memória e o fechamento dos programas selecionados. Nenhum processo ou memória será alterado."
-            : "Um clique: limpa a memória em espera e fecha os programas marcados na lista abaixo. Use antes de abrir um jogo.";
-        GameTweaksDescription.Text = IsOptimizationTestMode
-            ? "Os interruptores mudam somente a prévia visual. Nenhum valor do Windows ou do Registro será escrito."
-            : "O interruptor mostra o estado atual e aplica na hora. O valor original é guardado na primeira alteração. Não mexemos em segurança (Defender, Integridade de Memória, UAC, Windows Update).";
+    /// <summary>O estilo do botão lê a Tag; só o botão liberado aceita clique.</summary>
+    private static void PaintStageButton(Button button, StageButtonState state)
+    {
+        button.Tag = state.ToString();
+        button.IsEnabled = state == StageButtonState.Available;
+    }
 
-        OptimizePageTitle.Text = state.ShowGameMode
-            ? IsOptimizationTestMode ? "MODO DE JOGO · TESTE" : "MODO DE JOGO"
-            : "OTIMIZAR";
-        OptimizePageSubtitle.Text = IsOptimizationTestMode
-            ? state.ShowGameMode
-                ? "Prévia segura: experimente os controles sem alterar o PC"
-                : "Prévia segura: percorra as etapas sem reiniciar ou aplicar ajustes"
-            : state.ShowGameMode && lifecycle.CompletedAtUtc is { } completed
-                ? $"Prepare o PC para jogar · otimização válida até {completed.AddDays(7).ToLocalTime():dd/MM/yyyy HH:mm}"
-                : "Prepare, reinicie, otimize, reinicie: depois é só o Modo de Jogo";
-        RefreshDnsControls();
-        RefreshCleanControls();
+    /// <summary>A única linha de texto da página: curta, e só quando há algo a dizer.</summary>
+    private string StageStatusLine(OptimizationPageState state, StageButtons buttons)
+    {
+        if (buttons.RunningAction != StageAction.None) return "";
+        if (buttons.Finish == StageButtonState.WaitingRestart) return "Reinicie o PC para liberar a etapa 2.";
+        if (buttons.GameMode == StageButtonState.WaitingRestart)
+            return state.Stage == OptimizationStage.GameMode
+                ? "Modo de Jogo usado. Reinicie o PC para usar de novo."
+                : "Reinicie o PC para liberar o Modo de Jogo.";
+        if (buttons.GameMode == StageButtonState.Available && !IsOptimizationTestMode &&
+            _settings.OptimizationWorkflow?.CompletedAtUtc is { } completed)
+            return $"Otimização válida até {ShortDate.Day(completed.AddDays(7).ToLocalTime())}.";
+        return "";
+    }
+
+    private string StageStatusLine()
+    {
+        var state = CurrentPageState();
+        return StageStatusLine(state, state.ButtonsWhile(_runningStage));
+    }
+}
+
+/// <summary>
+/// Só para conferência visual: junto de <c>--test-mode</c>, <c>--preview-stage=wait1|wait2|used|unknown</c>
+/// desenha um estado que a simulação não alcança (a simulação nunca pede reinício). Usa a mesma lógica real,
+/// com um ciclo fictício em memória; nada é lido nem gravado.
+/// </summary>
+internal static class StagePreview
+{
+    private static readonly string? Name = Environment.GetCommandLineArgs()
+        .Select(argument => argument.Split('=', 2))
+        .Where(parts => parts.Length == 2 && parts[0].Equals("--preview-stage", StringComparison.OrdinalIgnoreCase))
+        .Select(parts => parts[1].ToLowerInvariant())
+        .FirstOrDefault();
+
+    public static OptimizationPageState? Requested(bool testMode)
+    {
+        if (!testMode || Name is null) return null;
+        var now = DateTimeOffset.UtcNow;
+        var prepared = new OptimizationLifecycle().Prepare(now.AddMinutes(-20), "boot-1", "preview");
+        var completed = prepared.Complete(now.AddMinutes(-10), "boot-2", "preview", verified: true);
+        return Name switch
+        {
+            "wait1" => OptimizationPageState.From(prepared, now, currentBootId: "boot-1"),
+            "wait2" => OptimizationPageState.From(completed, now, currentBootId: "boot-2"),
+            "used" => OptimizationPageState.From(completed.UseGameMode("boot-3", now), now, currentBootId: "boot-3"),
+            "unknown" => OptimizationPageState.From(prepared, now, currentBootId: null),
+            _ => null,
+        };
     }
 }

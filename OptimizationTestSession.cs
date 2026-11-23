@@ -7,7 +7,8 @@ namespace ResetExplode;
 public sealed record OptimizationTestSession(
     bool IsEnabled = false,
     bool IsPrepared = false,
-    bool IsCompleted = false)
+    bool IsCompleted = false,
+    bool IsGameModeUsed = false)
 {
     public static string GetInstanceMutexName(bool testModeEnabled) => testModeEnabled
         ? @"Local\NexPerformance.ResetBase.TestPreview.SingleInstance"
@@ -28,12 +29,21 @@ public sealed record OptimizationTestSession(
     public OptimizationTestSession Prepare()
     {
         if (!IsEnabled) throw new InvalidOperationException("Ative o modo teste antes de preparar.");
-        return this with { IsPrepared = true, IsCompleted = false };
+        return this with { IsPrepared = true, IsCompleted = false, IsGameModeUsed = false };
     }
 
     public OptimizationTestSession Complete()
     {
         if (!CanFinish) throw new InvalidOperationException("Simule a preparação antes de concluir.");
         return this with { IsCompleted = true };
+    }
+
+    /// <summary>Simulated Game Mode: like the real one, it runs once and then waits for a restart.</summary>
+    public bool CanUseGameMode => IsEnabled && IsCompleted && !IsGameModeUsed;
+
+    public OptimizationTestSession UseGameMode()
+    {
+        if (!CanUseGameMode) throw new InvalidOperationException("Conclua a simulação antes de usar o Modo de Jogo.");
+        return this with { IsGameModeUsed = true };
     }
 }

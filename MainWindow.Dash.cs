@@ -1,257 +1,85 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Shapes;
-using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
 
 /// <summary>
-/// Visão geral: gráfico de área (CPU × GPU), memória/disco e tabela de componentes.
+/// Visão geral: o estado da otimização com um botão que leva à etapa atual, e uma linha com o resumo do PC.
+/// Nada aqui lê sensores nem usa temporizador.
 /// </summary>
 public partial class MainWindow
 {
-    public sealed record DashComponent(string Icon, string Name, string Model, string Temp, string Load, string Clock, string Power, string Target);
-    public sealed record DashEvent(string Icon, string Title, string Detail, string Value, DateTime At);
-    public sealed record DashRingItem(Brush Swatch, string Label, string Value);
-
-    private readonly record struct DashSample(float? CpuT, float? GpuT, float? CpuL, float? GpuL, float? CpuW, float? GpuW);
-
-    private const int DashMax = 900; // 15 min a 1 amostra/s
-    private readonly List<DashSample> _dash = new();
-    private readonly List<DashEvent> _events = new();
-
-    // ---------------- coleta (a cada segundo, mesmo com a página fechada) ----------------
-
-    private float? MainGpuLoad() => _gpus.Count == 0 ? null :
-        _monitor.Rows.FirstOrDefault(r => r.Hardware == _gpus[0].Name && r.Type == SensorType.Load && r.Name == "GPU Core")?.RawValue;
-
-    private float? CpuClockAvg()
-    {
-        var c = _monitor.Rows.Where(r => r.HardwareType == HardwareType.Cpu && r.Type == SensorType.Clock &&
-                                         r.Name.StartsWith("Core #") && r.RawValue > 0).Select(r => r.RawValue!.Value).ToList();
-        return c.Count > 0 ? c.Average() : null;
-    }
-
-    private void CollectDashSample()
-    {
-        _dash.Add(new DashSample(_monitor.CpuTemperature, MainGpuTemp(), _monitor.CpuLoad, MainGpuLoad(), _monitor.CpuPower, MainGpuPower()));
-        if (_dash.Count > DashMax) _dash.RemoveAt(0);
-        if (PageDash.IsVisible) UpdateDashboard(full: false);
-    }
-
-    // ---------------- eventos recentes ----------------
-
-    private void AddEvent(string icon, string title, string detail, string value)
-    {
-        _events.Insert(0, new DashEvent(icon, title, detail, value, DateTime.Now));
-        if (_events.Count > 30) _events.RemoveAt(_events.Count - 1);
-    }
-
-    // ---------------- atualização ----------------
-
-    private void DashOption_Checked(object sender, RoutedEventArgs e) { if (DashChart != null) DrawDashChart(); }
-    private void DashChart_SizeChanged(object sender, SizeChangedEventArgs e) => DrawDashChart();
     private void DashOptimize_Click(object sender, RoutedEventArgs e) => NavOptimizeMain.IsChecked = true;
 
-    private void DashGo_Click(object sender, RoutedEventArgs e)
+    private void DashGo_Click(object sender, RoutedEventArgs e) => NavMyPc.IsChecked = true;
+
+    /// <summary>Resumo "CPU · GPU · RAM" com o que já foi lido do Windows; o que ainda não chegou fica de fora.</summary>
+    private void UpdateDashboard()
     {
-        if (sender is FrameworkElement { Tag: string section }) OpenMyPcSection(section);
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(_cpuName)) parts.Add(HardwareNames.ShortCpuName(_cpuName));
+        if (_gpus.Count > 0) parts.Add(HardwareNames.ShortGpuName(_gpus[0].Name));
+        var (total, _) = Optimizer.MemoryStatus();
+        if (total > 0) parts.Add($"{Math.Round(total / 1073741824.0):0} GB de RAM");
+        DashPcSummary.Text = parts.Count > 0 ? string.Join("  ·  ", parts) : "Lendo o PC…";
     }
 
-    private void UpdateDashboard(bool full = true)
+    /// <summary>Desenha o cartão de estado da Visão geral a partir dos mesmos três botões da página Otimizar.</summary>
+    private void UpdateDashStage(OptimizationPageState state, StageButtons buttons)
     {
-        DrawDashChart();
-        UpdateDashComponents();
-        UpdateDashRings();
-    }
+        var running = buttons.RunningAction;
+        var available = buttons.AvailableAction;
 
-    private static string F(float? v, string fmt, string unit) => v is float x ? x.ToString(fmt) + unit : "—";
+        DashStageTitle.Text =
+            running == StageAction.Prepare ? "Preparando…" :
+            running == StageAction.Finish ? "Otimizando…" :
+            running == StageAction.GameMode ? "Modo de Jogo em andamento" :
+            available == StageAction.Prepare ? "Etapa 1 · Preparar" :
+            available == StageAction.Finish ? "Etapa 2 · Otimizar" :
+            available == StageAction.GameMode ? "Modo de Jogo liberado" :
+            buttons.WaitsForRestart ? "Reinicie o PC" : "Otimização bloqueada";
 
-    private void UpdateDashComponents()
-    {
-        var rows = new List<DashComponent>
+        var line = StageStatusLine(state, buttons);
+        DashStageSub.Text = line;
+        DashStageSub.Visibility = line.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        DashGoButton.Content = available switch
         {
-            new("", "Processador", HardwareNames.ShortCpuName(_cpuName),
-                F(_monitor.CpuTemperature, "0", " °C"), F(_monitor.CpuLoad, "0", " %"), F(CpuClockAvg(), "0", " MHz"),
-                F(_monitor.CpuPower, "0", " W"), "SecSystem"),
+            StageAction.Prepare => "PREPARAR",
+            StageAction.Finish => "OTIMIZAR",
+            StageAction.GameMode => "ABRIR MODO DE JOGO",
+            _ => "VER ETAPAS",
         };
-        if (_gpus.Count > 0)
-        {
-            uint? clk = _gpus[0].NvmlHandle != IntPtr.Zero ? Nvml.Clock(_gpus[0].NvmlHandle, Nvml.ClockGraphics) : null;
-            rows.Add(new("", "Placa de vídeo", HardwareNames.ShortGpuName(_gpus[0].Name),
-                         F(MainGpuTemp(), "0", " °C"), F(MainGpuLoad(), "0", " %"), clk is uint c ? $"{c} MHz" : "—",
-                         F(MainGpuPower(), "0", " W"), "SecGpu"));
-        }
-        var (total, avail) = Optimizer.MemoryStatus();
-        if (total > 0)
-        {
-            double used = total - avail;
-            rows.Add(new("", "Memória RAM", $"{total / 1073741824.0:0} GB instalados", "—", $"{used / total:P0}", "—",
-                         $"{used / 1073741824.0:0.0} GB", "SecSystem"));
-        }
-        if (_drives.FirstOrDefault(d => d.Letter.StartsWith("C", StringComparison.OrdinalIgnoreCase)) is { } c0)
-            rows.Add(new("", $"Disco {c0.Letter}", c0.Disk.Length > 0 ? c0.Disk : c0.Kind, "—", c0.UsedPercent, "—",
-                         $"{DriveCard.Fmt(c0.Free)} livres", "SecDisks"));
-        DashComponents.ItemsSource = rows;
+
+        PaintStep(DashStep1, DashStep1Icon, DashStep1Text, buttons.Prepare);
+        PaintStep(DashStep2, DashStep2Icon, DashStep2Text, buttons.Finish);
+        PaintStep(DashStep3, DashStep3Icon, DashStep3Text, buttons.GameMode);
     }
 
-    // ---------------- gráfico de área ----------------
-
-    private void DrawDashChart()
+    private void PaintStep(Border chip, TextBlock icon, TextBlock text, StageButtonState state)
     {
-        DashChart.Children.Clear();
-        double w = DashChart.ActualWidth, h = DashChart.ActualHeight;
-        if (w < 80 || h < 60) return;
-
-        int range = int.Parse(CheckedTag(DashRangePanel) ?? "300");
-        string metric = CheckedTag(DashMetricPanel) ?? "temp";
-        Func<DashSample, float?> cpu = metric switch { "load" => s => s.CpuL, "power" => s => s.CpuW, _ => s => s.CpuT };
-        Func<DashSample, float?> gpu = metric switch { "load" => s => s.GpuL, "power" => s => s.GpuW, _ => s => s.GpuT };
-        string unit = metric switch { "load" => " %", "power" => " W", _ => " °C" };
-        string name = metric switch { "load" => "CARGA", "power" => "CONSUMO", _ => "TEMPERATURA" };
-        var data = _dash.Skip(Math.Max(0, _dash.Count - range)).ToList();
-
-        // Cabeçalho: valor atual grande + variação no período (como o par e a cotação da referência).
-        float? cNow = data.Count > 0 ? cpu(data[^1]) : null, gNow = data.Count > 0 ? gpu(data[^1]) : null;
-        DashChartLabel.Text = $"CPU · {name}";
-        DashChartValue.Text = cNow is float cv ? $"{cv:0.#}{unit}" : "—";
-        DashChartValue2.Text = gNow is float gv ? $"{gv:0.#}{unit}" : "—";
-        var firstC = data.Select(cpu).FirstOrDefault(v => v != null);
-        DashChartDelta.Text = cNow is float a && firstC is float b
-            ? $"{(a - b >= 0 ? "+" : "")}{a - b:0.#}{unit} em {(range >= 60 ? $"{range / 60} min" : $"{range} s")}"
-            : cNow == null && metric != "load" ? "sem leitura da CPU (veja o aviso no menu)" : "coletando…";
-
-        var all = data.SelectMany(s => new[] { cpu(s), gpu(s) }).Where(v => v != null).Select(v => (double)v!.Value).ToList();
-        double yMin = metric == "temp" ? 20 : 0;
-        double yMax = metric switch
+        var (glyph, brushKey, fill, edge) = state switch
         {
-            "load" => 100,
-            "power" => Math.Max(50, all.Count > 0 ? all.Max() * 1.2 : 50),
-            _ => Math.Max(90, all.Count > 0 ? all.Max() + 5 : 90)
+            StageButtonState.Available => ("", "Fg", "VioletFill", "VioletEdge"),
+            StageButtonState.Running => ("", "VioletSoft", "VioletWash", "LineStrong"),
+            StageButtonState.Done => ("", "Ok", "", ""),
+            StageButtonState.WaitingRestart => ("", "Warn", "", ""),
+            _ => ("", "Faint", "", ""),
         };
-        const double left = 48, bottom = 22, top = 8;
-        double plotW = w - left, plotH = h - top - bottom;
-        double X(int i) => left + plotW * i / Math.Max(1, range - 1) + plotW * (range - data.Count) / Math.Max(1, range - 1);
-        double Y(double v) => top + plotH * (1 - (Math.Clamp(v, yMin, yMax) - yMin) / (yMax - yMin));
-
-        var fg = (SolidColorBrush)FindResource("Fg");
-        var faint = (Brush)FindResource("Faint");
-        var mono = (FontFamily)FindResource("Mono");
-
-        // Grade tracejada horizontal + rótulos (como na referência)
-        for (int k = 0; k <= 2; k++)
+        var brush = (Brush)FindResource(brushKey);
+        icon.Text = glyph;
+        icon.Foreground = brush;
+        text.Foreground = state == StageButtonState.Locked ? brush : (Brush)FindResource("Fg");
+        if (fill.Length > 0)
         {
-            double v = yMin + (yMax - yMin) * k / 2, y = Y(v);
-            DashChart.Children.Add(new Line { X1 = left, X2 = w, Y1 = y, Y2 = y, Stroke = (Brush)FindResource("Line"), StrokeDashArray = new DoubleCollection { 5, 5 } });
-            var lbl = new TextBlock { Text = $"{v:0}{unit.Trim()}", FontSize = 11, Foreground = faint, FontFamily = mono };
-            Canvas.SetLeft(lbl, 0); Canvas.SetTop(lbl, y - 8);
-            DashChart.Children.Add(lbl);
+            chip.Background = (Brush)FindResource(fill);
+            chip.BorderBrush = (Brush)FindResource(edge);
         }
-        // Eixo de tempo
-        string[] xs = { range >= 60 ? $"-{range / 60} min" : $"-{range} s", range >= 120 ? $"-{range / 120} min" : $"-{range / 2} s", "agora" };
-        for (int k = 0; k < 3; k++)
+        else
         {
-            var t = new TextBlock { Text = xs[k], FontSize = 11, Foreground = faint };
-            t.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-            Canvas.SetLeft(t, Math.Clamp(left + plotW * k / 2 - t.DesiredSize.Width / 2, left, w - t.DesiredSize.Width));
-            Canvas.SetTop(t, h - 16);
-            DashChart.Children.Add(t);
+            chip.ClearValue(Border.BackgroundProperty);
+            chip.ClearValue(Border.BorderBrushProperty);
         }
-
-        if (data.Count < 2) return;
-
-        // GPU: linha tracejada discreta
-        var gLine = new Polyline { Stroke = (Brush)FindResource("Muted"), StrokeThickness = 1.5, StrokeDashArray = new DoubleCollection { 3, 2 }, StrokeLineJoin = PenLineJoin.Round };
-        for (int i = 0; i < data.Count; i++) if (gpu(data[i]) is float g) gLine.Points.Add(new Point(X(i), Y(g)));
-        DashChart.Children.Add(gLine);
-
-        // CPU: área com degradê monocromático + linha
-        var pts = new List<Point>();
-        for (int i = 0; i < data.Count; i++) if (cpu(data[i]) is float c) pts.Add(new Point(X(i), Y(c)));
-        if (pts.Count < 2) return;
-        var col = fg.Color;
-        var area = new Polygon
-        {
-            Fill = new LinearGradientBrush(Color.FromArgb(0x55, col.R, col.G, col.B), Color.FromArgb(0x00, col.R, col.G, col.B), 90)
-        };
-        foreach (var p in pts) area.Points.Add(p);
-        area.Points.Add(new Point(pts[^1].X, top + plotH));
-        area.Points.Add(new Point(pts[0].X, top + plotH));
-        DashChart.Children.Add(area);
-        var line = new Polyline { Stroke = fg, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round };
-        foreach (var p in pts) line.Points.Add(p);
-        DashChart.Children.Add(line);
-
-        // Marcador do valor atual com balão (como o "76,000 B" da referência)
-        var last = pts[^1];
-        DashChart.Children.Add(new Line { X1 = last.X, X2 = last.X, Y1 = top, Y2 = top + plotH, Stroke = faint, StrokeDashArray = new DoubleCollection { 3, 3 } });
-        var dot = new Ellipse { Width = 11, Height = 11, Stroke = fg, StrokeThickness = 2, Fill = (Brush)FindResource("Card") };
-        Canvas.SetLeft(dot, last.X - 5.5); Canvas.SetTop(dot, last.Y - 5.5);
-        DashChart.Children.Add(dot);
-        var bubble = new Border
-        {
-            Background = (Brush)FindResource("Hover"), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 5, 10, 5),
-            Child = new TextBlock { Text = DashChartValue.Text, FontFamily = mono, FontWeight = FontWeights.SemiBold, Foreground = fg }
-        };
-        bubble.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        Canvas.SetLeft(bubble, Math.Max(left, last.X - bubble.DesiredSize.Width - 10));
-        Canvas.SetTop(bubble, Math.Clamp(last.Y - bubble.DesiredSize.Height - 10, 0, h - bubble.DesiredSize.Height));
-        DashChart.Children.Add(bubble);
     }
-
-    // ---------------- anéis concêntricos ----------------
-
-    private void UpdateDashRings()
-    {
-        var (total, avail) = Optimizer.MemoryStatus();
-        double ram = total > 0 ? (double)(total - avail) / total : 0;
-        double? vram = null;
-        if (_gpus.Count > 0 && _gpus[0].NvmlHandle != IntPtr.Zero && Nvml.MemoryInfo(_gpus[0].NvmlHandle) is Nvml.Memory m && m.Total > 0)
-            vram = (double)m.Used / m.Total;
-        var c0 = _drives.FirstOrDefault(d => d.Letter.StartsWith("C", StringComparison.OrdinalIgnoreCase));
-
-        DashMemHero.Text = total > 0 ? $"{(total - avail) / 1073741824.0:0.0} GB" : "—";
-        DashMemSub.Text = total > 0 ? $"de RAM em uso · {total / 1073741824.0:0} GB instalados" : "";
-
-        Brush fg = (Brush)FindResource("Fg"), muted = (Brush)FindResource("Muted"), faint = (Brush)FindResource("Faint");
-        var rings = new List<(double Frac, Brush Brush, string Label)> { (ram, fg, "RAM") };
-        if (vram is double v) rings.Add((v, muted, "VRAM"));
-        if (c0 != null) rings.Add((c0.UsedFraction, faint, $"Disco {c0.Letter}"));
-
-        DashRings.Children.Clear();
-        double cx = DashRings.Width / 2, cy = DashRings.Height / 2;
-        for (int i = 0; i < rings.Count; i++)
-        {
-            double r = 86 - i * 22;
-            DashRings.Children.Add(new Ellipse
-            {
-                Width = r * 2, Height = r * 2, Stroke = (Brush)FindResource("Line"), StrokeThickness = 12,
-                Margin = new Thickness(cx - r, cy - r, 0, 0)
-            });
-            var arc = new Path { Data = RingArc(rings[i].Frac, cx, cy, r), Stroke = rings[i].Brush, StrokeThickness = 12,
-                                 StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
-            DashRings.Children.Add(arc);
-        }
-        var center = new TextBlock { Text = $"{ram:P0}", FontFamily = (FontFamily)FindResource("Mono"), FontSize = 16, FontWeight = FontWeights.SemiBold,
-                                     Foreground = fg };
-        center.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        Canvas.SetLeft(center, cx - center.DesiredSize.Width / 2); Canvas.SetTop(center, cy - center.DesiredSize.Height / 2);
-        DashRings.Children.Add(center);
-
-        DashRingLegend.ItemsSource = rings.Select(r => new DashRingItem(r.Brush, r.Label, $"{r.Frac:P0}")).ToList();
-    }
-
-    private static Geometry RingArc(double frac, double cx, double cy, double r)
-    {
-        frac = Math.Clamp(frac, 0, 0.9999);
-        if (frac <= 0.001) return Geometry.Empty;
-        double a = frac * 2 * Math.PI;
-        var fig = new PathFigure { StartPoint = new Point(cx, cy - r) };
-        fig.Segments.Add(new ArcSegment(new Point(cx + r * Math.Sin(a), cy - r * Math.Cos(a)), new Size(r, r), 0, frac > 0.5, SweepDirection.Clockwise, true));
-        var g = new PathGeometry(new[] { fig });
-        g.Freeze();
-        return g;
-    }
-
 }

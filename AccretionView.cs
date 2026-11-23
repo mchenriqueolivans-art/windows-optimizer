@@ -1,0 +1,358 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Shapes;
+
+namespace ResetExplode;
+
+/// <summary>What the black hole is doing.</summary>
+public enum AccretionMode
+{
+    /// <summary>Still picture. Nothing animates.</summary>
+    Idle,
+    /// <summary>Buttons 1 and 2: rotating light rings, particles pulled to the centre, progress arc and percentage.</summary>
+    Full,
+    /// <summary>Game Mode: one plain spinning arc.</summary>
+    Basic,
+}
+
+/// <summary>
+/// The black hole of the Optimize page, drawn with vectors only (no bitmap, no blur effect).
+/// It animates only in <see cref="AccretionMode.Full"/> or <see cref="AccretionMode.Basic"/> and only while it is
+/// on screen: when its page is hidden or the window is minimised every clock is removed, so an idle app costs no GPU.
+/// </summary>
+public sealed class AccretionView : Viewbox
+{
+    private const double Size = 280, Centre = Size / 2;
+    private const int ParticleCount = 18;
+
+    public static readonly DependencyProperty ProgressProperty = DependencyProperty.Register(
+        nameof(Progress), typeof(double), typeof(AccretionView),
+        new PropertyMetadata(0d, (d, _) => ((AccretionView)d).DrawProgress()));
+
+    /// <summary>0 to 1. Drives the arc around the hole and the percentage in its centre.</summary>
+    public double Progress
+    {
+        get => (double)GetValue(ProgressProperty);
+        set => SetValue(ProgressProperty, value);
+    }
+
+    private readonly Canvas _canvas = new() { Width = Size, Height = Size };
+    private readonly Ellipse _halo, _outerRing, _dashRing, _innerRing;
+    private readonly Rectangle _flare, _flareGlow;
+    private readonly Path _progressArc, _spinner;
+    private readonly Ellipse _progressTrack;
+    private readonly TextBlock _percent, _doneMark;
+    private readonly List<Ellipse> _particles = new();
+    private readonly RotateTransform _outerSpin = new(-28), _dashSpin = new(), _innerSpin = new(140), _spinnerSpin = new();
+    private readonly ScaleTransform _flareScale = new(1, 1);
+    private AccretionMode _mode = AccretionMode.Idle;
+    private bool _animating;
+    private Window? _window;
+    private int _shownPercent = -1;
+
+    public AccretionView()
+    {
+        Stretch = Stretch.Uniform;
+        Child = _canvas;
+        IsHitTestVisible = false;
+
+        var violet = Color.FromRgb(0x7C, 0x3A, 0xED);
+        var bright = Color.FromRgb(0xA7, 0x8B, 0xFA);
+        var soft = Color.FromRgb(0xD8, 0xCC, 0xFF);
+
+        // Luz roxa em volta do horizonte de eventos.
+        _halo = Add(new Ellipse
+        {
+            Width = Size, Height = Size, Opacity = 0.55,
+            Fill = Frozen(new RadialGradientBrush(new GradientStopCollection
+            {
+                new(Color.FromArgb(0x00, 0, 0, 0), 0.30),
+                new(Color.FromArgb(0x8C, violet.R, violet.G, violet.B), 0.47),
+                new(Color.FromArgb(0x33, violet.R, violet.G, violet.B), 0.72),
+                new(Color.FromArgb(0x00, violet.R, violet.G, violet.B), 1),
+            })),
+        }, 0);
+
+        // Trilho e arco do progresso (por fora dos anéis).
+        _progressTrack = Add(Ring(264, 2, new SolidColorBrush(Color.FromArgb(0x1F, 255, 255, 255))), 8);
+        _progressArc = new Path
+        {
+            Stroke = Frozen(new LinearGradientBrush(soft, bright, 45)), StrokeThickness = 3,
+            StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+        };
+        _canvas.Children.Add(_progressArc);
+
+        // Anel pontilhado, lento, no sentido contrário.
+        _dashRing = Add(Ring(232, 1.5, new SolidColorBrush(Color.FromArgb(0x80, bright.R, bright.G, bright.B))), 24);
+        _dashRing.StrokeDashArray = new DoubleCollection { 1.5, 7 };
+        _dashRing.RenderTransform = _dashSpin;
+
+        // Disco de acreção: a luz corre em volta porque o degradê do traço gira com o anel.
+        _outerRing = Add(Ring(200, 11, Frozen(new LinearGradientBrush(new GradientStopCollection
+        {
+            new(Colors.White, 0), new(bright, 0.22),
+            new(Color.FromArgb(0x55, violet.R, violet.G, violet.B), 0.55),
+            new(Color.FromArgb(0x00, violet.R, violet.G, violet.B), 0.85),
+        }, new Point(0, 0), new Point(1, 1)))), 40);
+        _outerRing.RenderTransform = _outerSpin;
+
+        _innerRing = Add(Ring(152, 3, Frozen(new LinearGradientBrush(new GradientStopCollection
+        {
+            new(Color.FromArgb(0x00, bright.R, bright.G, bright.B), 0.1),
+            new(soft, 0.6), new(Colors.White, 1),
+        }, new Point(0, 0), new Point(1, 1)))), 64);
+        _innerRing.RenderTransform = _innerSpin;
+
+        // Partículas puxadas para o centro (só aparecem no modo completo).
+        var random = new Random(7);
+        for (int i = 0; i < ParticleCount; i++)
+        {
+            double size = 2 + random.NextDouble() * 2.6;
+            var particle = new Ellipse
+            {
+                Width = size, Height = size, Opacity = 0,
+                Fill = Frozen(new SolidColorBrush(i % 3 == 0 ? Colors.White : i % 3 == 1 ? soft : bright)),
+            };
+            Canvas.SetLeft(particle, Centre - size / 2);
+            Canvas.SetTop(particle, Centre - size / 2);
+            _particles.Add(particle);
+            _canvas.Children.Add(particle);
+        }
+
+        // Risco de luz horizontal da marca, atrás do horizonte de eventos.
+        var flareBrush = Frozen(new LinearGradientBrush(new GradientStopCollection
+        {
+            new(Color.FromArgb(0, 255, 255, 255), 0), new(Colors.White, 0.5), new(Color.FromArgb(0, 255, 255, 255), 1),
+        }, new Point(0, 0.5), new Point(1, 0.5)));
+        _flareGlow = Add(new Rectangle
+        {
+            Width = 264, Height = 16, Opacity = 0.28, RadiusX = 8, RadiusY = 8,
+            Fill = Frozen(new LinearGradientBrush(new GradientStopCollection
+            {
+                new(Color.FromArgb(0, bright.R, bright.G, bright.B), 0), new(bright, 0.5), new(Color.FromArgb(0, bright.R, bright.G, bright.B), 1),
+            }, new Point(0, 0.5), new Point(1, 0.5))),
+        }, 8, Centre - 8);
+        _flare = Add(new Rectangle { Width = 264, Height = 3, RadiusX = 1.5, RadiusY = 1.5, Fill = flareBrush }, 8, Centre - 1.5);
+        _flare.RenderTransformOrigin = _flareGlow.RenderTransformOrigin = new Point(0.5, 0.5);
+        _flare.RenderTransform = _flareGlow.RenderTransform = _flareScale;
+
+        // Horizonte de eventos.
+        Add(new Ellipse
+        {
+            Width = 124, Height = 124, Fill = Brushes.Black, StrokeThickness = 2,
+            Stroke = Frozen(new LinearGradientBrush(Colors.White, bright, 60)),
+        }, 78);
+
+        // Carregamento simples do Modo de Jogo.
+        _spinner = new Path
+        {
+            Data = Arc(Centre, Centre, 82, 0.27), Stroke = Frozen(new SolidColorBrush(soft)), StrokeThickness = 4,
+            StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Visibility = Visibility.Collapsed,
+            RenderTransform = _spinnerSpin,
+        };
+        _spinnerSpin.CenterX = _spinnerSpin.CenterY = Centre;
+        _canvas.Children.Add(_spinner);
+
+        _percent = CentreText(new TextBlock
+        {
+            FontSize = 34, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White,
+            FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"), Visibility = Visibility.Collapsed,
+        });
+        _doneMark = CentreText(new TextBlock
+        {
+            Text = "", FontSize = 40, Foreground = Frozen(new SolidColorBrush(soft)),
+            FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), Visibility = Visibility.Collapsed,
+        });
+
+        foreach (var ring in new[] { _outerRing, _dashRing, _innerRing })
+            ring.RenderTransformOrigin = new Point(0.5, 0.5);
+
+        ShowMode();
+        IsVisibleChanged += (_, _) => Sync();
+        Loaded += (_, _) =>
+        {
+            if (_window != null) return;
+            _window = Window.GetWindow(this);
+            if (_window != null) _window.StateChanged += (_, _) => Sync();
+            Sync();
+        };
+    }
+
+    /// <summary>Switches what the hole shows. Animation starts or stops as needed.</summary>
+    public AccretionMode Mode
+    {
+        get => _mode;
+        set
+        {
+            if (_mode == value) return;
+            _mode = value;
+            ShowMode();
+            Sync();
+        }
+    }
+
+    /// <summary>Shows the check mark in the centre (end of a phase); the next mode change clears it.</summary>
+    public void ShowDone()
+    {
+        _percent.Visibility = Visibility.Collapsed;
+        _doneMark.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>True while clocks are running (used to confirm nothing animates in the background).</summary>
+    public bool IsAnimating => _animating;
+
+    private void ShowMode()
+    {
+        bool full = _mode == AccretionMode.Full, basic = _mode == AccretionMode.Basic;
+        _progressTrack.Visibility = _progressArc.Visibility = full ? Visibility.Visible : Visibility.Collapsed;
+        _percent.Visibility = full ? Visibility.Visible : Visibility.Collapsed;
+        _doneMark.Visibility = Visibility.Collapsed;
+        _spinner.Visibility = basic ? Visibility.Visible : Visibility.Collapsed;
+        _halo.Opacity = full ? 1 : basic ? 0.75 : 0.55;
+        _outerRing.Opacity = full ? 1 : 0.6;
+        _innerRing.Opacity = full ? 1 : 0.5;
+        _dashRing.Opacity = full ? 1 : 0.45;
+        _shownPercent = -1;
+        DrawProgress();
+    }
+
+    /// <summary>Animates only while a mode asks for it, the element is on screen and the window is not minimised.</summary>
+    private void Sync()
+    {
+        bool shouldAnimate = _mode != AccretionMode.Idle && IsVisible &&
+                             _window is { WindowState: not WindowState.Minimized };
+        if (shouldAnimate == _animating && !shouldAnimate) return;
+        StopClocks();
+        _animating = shouldAnimate;
+        if (!shouldAnimate) return;
+        if (_mode == AccretionMode.Full) StartFull(); else StartBasic();
+    }
+
+    private void StartFull()
+    {
+        Spin(_outerSpin, _outerSpin.Angle, 3.4, clockwise: true);
+        Spin(_innerSpin, _innerSpin.Angle, 1.9, clockwise: true);
+        Spin(_dashSpin, 0, 16, clockwise: false);
+        _flareScale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(0.86, 1.04, TimeSpan.FromSeconds(1.6))
+        {
+            AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever,
+            EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
+        });
+
+        var random = new Random(11);
+        for (int i = 0; i < _particles.Count; i++)
+        {
+            var particle = _particles[i];
+            double startAngle = 360.0 * i / _particles.Count + random.NextDouble() * 30;
+            double seconds = 1.7 + random.NextDouble() * 1.7;
+            var duration = TimeSpan.FromSeconds(seconds);
+            var begin = TimeSpan.FromSeconds(-random.NextDouble() * seconds); // já em movimento no primeiro quadro
+            // A translação vem antes da rotação: a partícula gira em torno do centro enquanto o raio encolhe (espiral).
+            var travel = new TranslateTransform();
+            var turn = new RotateTransform(startAngle);
+            particle.RenderTransformOrigin = new Point(0.5, 0.5);
+            particle.RenderTransform = new TransformGroup { Children = { travel, turn } };
+
+            travel.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(136, 56, duration)
+            {
+                BeginTime = begin, RepeatBehavior = RepeatBehavior.Forever,
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn },
+            });
+            turn.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(startAngle, startAngle + 250, duration)
+            {
+                BeginTime = begin, RepeatBehavior = RepeatBehavior.Forever,
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn },
+            });
+            var fade = new DoubleAnimationUsingKeyFrames { Duration = duration, BeginTime = begin, RepeatBehavior = RepeatBehavior.Forever };
+            fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromPercent(0)));
+            fade.KeyFrames.Add(new LinearDoubleKeyFrame(0.95, KeyTime.FromPercent(0.25)));
+            fade.KeyFrames.Add(new LinearDoubleKeyFrame(0.95, KeyTime.FromPercent(0.8)));
+            fade.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromPercent(1)));
+            particle.BeginAnimation(OpacityProperty, fade);
+        }
+    }
+
+    private void StartBasic() => Spin(_spinnerSpin, 0, 1.1, clockwise: true);
+
+    private void StopClocks()
+    {
+        foreach (var spin in new[] { _outerSpin, _dashSpin, _innerSpin, _spinnerSpin })
+        {
+            double angle = spin.Angle % 360; // mantém a posição atual para a imagem parada
+            spin.BeginAnimation(RotateTransform.AngleProperty, null);
+            spin.Angle = angle;
+        }
+        _flareScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        foreach (var particle in _particles)
+        {
+            particle.BeginAnimation(OpacityProperty, null);
+            particle.Opacity = 0;
+            particle.RenderTransform = Transform.Identity; // solta os relógios das transformações
+        }
+    }
+
+    private static void Spin(RotateTransform transform, double from, double seconds, bool clockwise) =>
+        transform.BeginAnimation(RotateTransform.AngleProperty,
+            new DoubleAnimation(from, from + (clockwise ? 360 : -360), TimeSpan.FromSeconds(seconds)) { RepeatBehavior = RepeatBehavior.Forever });
+
+    private void DrawProgress()
+    {
+        double value = Math.Clamp(Progress, 0, 1);
+        _progressArc.Data = Arc(Centre, Centre, 132, value);
+        int percent = (int)Math.Round(value * 100);
+        if (percent == _shownPercent) return;
+        _shownPercent = percent;
+        _percent.Text = percent + "%";
+        PlaceCentre(_percent);
+    }
+
+    // ---------------- desenho ----------------
+
+    private T Add<T>(T element, double left, double? top = null) where T : UIElement
+    {
+        Canvas.SetLeft(element, left);
+        Canvas.SetTop(element, top ?? left);
+        _canvas.Children.Add(element);
+        return element;
+    }
+
+    private static Ellipse Ring(double diameter, double thickness, Brush stroke) =>
+        new() { Width = diameter, Height = diameter, Stroke = stroke, StrokeThickness = thickness };
+
+    private TextBlock CentreText(TextBlock text)
+    {
+        _canvas.Children.Add(text);
+        PlaceCentre(text);
+        return text;
+    }
+
+    private static void PlaceCentre(TextBlock text)
+    {
+        text.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        Canvas.SetLeft(text, Centre - text.DesiredSize.Width / 2);
+        Canvas.SetTop(text, Centre - text.DesiredSize.Height / 2);
+    }
+
+    private static T Frozen<T>(T brush) where T : Freezable
+    {
+        brush.Freeze();
+        return brush;
+    }
+
+    /// <summary>Arc that starts at the top and runs clockwise for <paramref name="fraction"/> of the circle.</summary>
+    private static Geometry Arc(double cx, double cy, double radius, double fraction)
+    {
+        fraction = Math.Clamp(fraction, 0, 0.9999);
+        if (fraction <= 0.001) return Geometry.Empty;
+        double angle = fraction * 2 * Math.PI;
+        var figure = new PathFigure { StartPoint = new Point(cx, cy - radius) };
+        figure.Segments.Add(new ArcSegment(
+            new Point(cx + radius * Math.Sin(angle), cy - radius * Math.Cos(angle)),
+            new Size(radius, radius), 0, fraction > 0.5, SweepDirection.Clockwise, true));
+        var geometry = new PathGeometry(new[] { figure });
+        geometry.Freeze();
+        return geometry;
+    }
+}

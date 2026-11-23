@@ -1,97 +1,170 @@
+using System.ComponentModel;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
 using System.Windows.Media.Animation;
 
 namespace ResetExplode;
 
+/// <summary>Uma linha da lista de etapas ao lado do buraco negro.</summary>
+public sealed class StageLogRow : INotifyPropertyChanged
+{
+    private string _state = "Pending";
+    public string Number { get; init; } = "";
+    public string Name { get; init; } = "";
+    /// <summary>Pending, Current ou Done (o modelo da linha troca cor e ícone por este valor).</summary>
+    public string State
+    {
+        get => _state;
+        set { _state = value; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(State))); }
+    }
+    public event PropertyChangedEventHandler? PropertyChanged;
+}
+
+/// <summary>
+/// Nomes curtos das etapas dos botões 1 e 2, como no catálogo de ajustes
+/// (docs/superpowers/specs/2026-11-23-catalogo-de-ajustes.md). A tela mostra só o nome e o progresso.
+/// </summary>
+public static class StageSteps
+{
+    public static IReadOnlyList<string> Prepare { get; } = Array.AsReadOnly(new[]
+    {
+        "Leitura inicial", "Ponto de restauração", "Componentes", "Limpeza", "Visual", "Segundo plano e privacidade",
+        "Notificações", "Energia", "Pagefile", "DNS", "Windows Update", "Integridade",
+    });
+
+    public static IReadOnlyList<string> Finish { get; } = Array.AsReadOnly(new[]
+    {
+        "Jogos", "Prioridade", "Jogos instalados", "Vídeo", "Energia fina", "Rede", "Serviços", "Boot",
+        "Logs de eventos", "Conferência",
+    });
+}
+
+/// <summary>
+/// O que aparece enquanto um dos três botões roda: o buraco negro animado, a etapa atual à esquerda e,
+/// nos botões 1 e 2, a lista viva das etapas à direita. Fora disso, o buraco negro fica parado.
+/// Quem executa informa as etapas com <see cref="BeginStage"/>, <see cref="ReportStageStep"/> e <see cref="EndStageAsync"/>.
+/// </summary>
 public partial class MainWindow
 {
-    private async Task RunWorkflowAnimationAsync(bool applying)
+    private List<StageLogRow> _stageRows = new();
+    private int _stageStep = -1;
+
+    /// <summary>Etapas que o fluxo real deste app executa hoje antes de aplicar (a transação em si não informa progresso).</summary>
+    private static readonly string[] RealPrepareSteps =
+        { "Lendo o estado do Windows", "Conferindo o lote seguro", "Preparando o snapshot", "Aplicando e conferindo" };
+    private static readonly string[] RealFinishSteps =
+        { "Validando a preparação", "Capturando os valores atuais", "Preparando os ajustes", "Aplicando e conferindo" };
+
+    /// <summary>Liga a animação do botão indicado. Sem etapas (Modo de Jogo), só o carregamento simples.</summary>
+    private void BeginStage(StageAction action, IReadOnlyList<string>? steps = null)
     {
-        WorkflowAnimationPanel.Visibility = Visibility.Visible;
-        BtnWorkflowPrepare.IsEnabled = false;
-        BtnWorkflowFinish.IsEnabled = false;
-        BtnOptimizationTestMode.IsEnabled = false;
+        _runningStage = action;
+        _stageStep = -1;
+        _stageRows = (steps ?? Array.Empty<string>())
+            .Select((name, index) => new StageLogRow { Number = (index + 1).ToString("00"), Name = name })
+            .ToList();
 
-        WorkflowAnimationEyebrow.Text = applying
-            ? "NEX ENGINE · APLICAÇÃO"
-            : "NEX ENGINE · PREPARAÇÃO";
-        WorkflowAnimationTitle.Text = applying ? "Aplicando o perfil" : "Analisando o sistema";
-
-        var stages = new[] { WorkflowStage1, WorkflowStage2, WorkflowStage3, WorkflowStage4 };
-        var titles = applying
-            ? new[] { "Validando a preparação salva", "Capturando os valores atuais", "Preparando os ajustes selecionados", "Pronto para verificar a aplicação" }
-            : new[] { "Lendo o estado do Windows", "Conferindo o lote seguro", "Preparando o snapshot reversível", "Pronto para aplicar a preparação" };
-        var details = applying
-            ? new[]
-            {
-                "Confirmando a preparação verificada e a nova inicialização…",
-                "Registrando o estado anterior antes de qualquer alteração…",
-                "Usando somente os seis ajustes revisados e reversíveis…",
-                "A animação terminou; a aplicação real começará agora…"
-            }
-            : new[]
-            {
-                "Identificando esta inicialização do Windows…",
-                "Limitando a preparação às seis ações do lote revisado…",
-                "Capturando os valores anteriores para permitir restauração…",
-                "A animação terminou; o snapshot e as ações serão verificados agora…"
-            };
-
-        var faint = (Brush)FindResource("Faint");
-        foreach (var stage in stages)
+        bool full = action is StageAction.Prepare or StageAction.Finish;
+        WorkflowAnimationEyebrow.Text = action switch
         {
-            stage.Foreground = faint;
-            stage.FontWeight = FontWeights.SemiBold;
-        }
-        WorkflowProgressScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
-        WorkflowProgressScale.ScaleX = 0;
+            StageAction.Prepare => "ETAPA 1 · PREPARAR",
+            StageAction.Finish => "ETAPA 2 · OTIMIZAR",
+            _ => "MODO DE JOGO",
+        };
+        WorkflowAnimationTitle.Text = "";
+        WorkflowAnimationDetail.Text = "";
+        StageLog.ItemsSource = _stageRows;
+        StageInfoPanel.Visibility = Visibility.Visible;
+        StageLog.Visibility = full && _stageRows.Count > 0 ? Visibility.Visible : Visibility.Hidden;
 
-        WorkflowOrbitRotation.BeginAnimation(
-            RotateTransform.AngleProperty,
-            new DoubleAnimation(0, 360, TimeSpan.FromSeconds(1.35))
-            {
-                RepeatBehavior = RepeatBehavior.Forever,
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut }
-            });
+        StageHole.BeginAnimation(AccretionView.ProgressProperty, null);
+        StageHole.Progress = 0;
+        StageHole.Mode = full ? AccretionMode.Full : AccretionMode.Basic;
+        RefreshOptimizationPageState();
+    }
 
-        int delay = IsOptimizationTestMode ? 360 : 560;
+    /// <summary>
+    /// Marca a etapa <paramref name="index"/> como a atual: as anteriores ficam concluídas e o progresso
+    /// avança até o fim dela em <paramref name="expected"/>. O último trecho só fecha em <see cref="EndStageAsync"/>.
+    /// </summary>
+    private void ReportStageStep(int index, TimeSpan expected)
+    {
+        if (_runningStage == StageAction.None || index < 0 || index >= _stageRows.Count) return;
+        _stageStep = index;
+        for (int i = 0; i < _stageRows.Count; i++)
+            _stageRows[i].State = i < index ? "Done" : i == index ? "Current" : "Pending";
+
+        WorkflowAnimationTitle.Text = _stageRows[index].Name;
+        WorkflowAnimationDetail.Text = $"{index + 1} de {_stageRows.Count}";
+
+        // A última etapa segura em 96%: os 100% só aparecem depois da conferência.
+        double from = index / (double)_stageRows.Count;
+        double to = Math.Min((index + 1) / (double)_stageRows.Count, 0.96);
+        StageHole.BeginAnimation(AccretionView.ProgressProperty,
+            new DoubleAnimation(Math.Min(from, to), to, expected) { FillBehavior = FillBehavior.HoldEnd });
+    }
+
+    /// <summary>Etapa sem lista (Modo de Jogo): só o nome do que está sendo feito.</summary>
+    private void ReportStageText(string title)
+    {
+        if (_runningStage == StageAction.None) return;
+        WorkflowAnimationTitle.Text = title;
+        WorkflowAnimationDetail.Text = "";
+    }
+
+    /// <summary>
+    /// Fecha a animação. Com sucesso, completa os 100%, mostra o visto por um instante e só então para.
+    /// Nunca lança: é chamada dentro do <c>finally</c> de quem aplica.
+    /// </summary>
+    private async Task EndStageAsync(bool succeeded)
+    {
+        if (_runningStage == StageAction.None) return;
         try
         {
-            for (int index = 0; index < stages.Length; index++)
+            if (succeeded && StageHole.Mode == AccretionMode.Full)
             {
-                WorkflowAnimationTitle.Text = titles[index];
-                WorkflowAnimationDetail.Text = IsOptimizationTestMode
-                    ? "SIMULAÇÃO · " + details[index] + " Nenhuma ação real será executada."
-                    : details[index];
-                stages[index].Foreground = Fg;
-                stages[index].FontWeight = FontWeights.Bold;
-
-                double from = index / (double)stages.Length;
-                double to = (index + 1) / (double)stages.Length;
-                WorkflowProgressScale.BeginAnimation(
-                    ScaleTransform.ScaleXProperty,
-                    new DoubleAnimation(from, to, TimeSpan.FromMilliseconds(delay))
-                    {
-                        FillBehavior = FillBehavior.HoldEnd,
-                        EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
-                    });
-                await Task.Delay(delay);
+                foreach (var row in _stageRows) row.State = "Done";
+                WorkflowAnimationDetail.Text = "Concluído";
+                StageHole.BeginAnimation(AccretionView.ProgressProperty,
+                    new DoubleAnimation(1, TimeSpan.FromMilliseconds(260)) { FillBehavior = FillBehavior.HoldEnd });
+                await Task.Delay(320);
+                StageHole.ShowDone();
+                await Task.Delay(900);
             }
-
-            WorkflowAnimationTitle.Text = applying
-                ? IsOptimizationTestMode ? "Aplicação simulada" : "Preparando aplicação"
-                : IsOptimizationTestMode ? "Preparação simulada" : "Preparando lote seguro";
-            WorkflowAnimationDetail.Text = IsOptimizationTestMode
-                ? "Prévia concluída. O Windows permaneceu exatamente como estava."
-                : "A sequência visual terminou; a operação real será verificada antes de liberar o próximo passo.";
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or TaskCanceledException)
+        {
+            // Janela fechando no meio da animação: só encerra.
         }
         finally
         {
-            BtnOptimizationTestMode.IsEnabled = true;
+            StageHole.Mode = AccretionMode.Idle;
+            StageHole.BeginAnimation(AccretionView.ProgressProperty, null);
+            StageHole.Progress = 0;
+            StageInfoPanel.Visibility = Visibility.Hidden;
+            StageLog.Visibility = Visibility.Hidden;
+            StageLog.ItemsSource = null;
+            _stageRows = new();
+            _stageStep = -1;
+            _runningStage = StageAction.None;
         }
     }
 
-    private void BackFromGameMode_Click(object sender, RoutedEventArgs e) => NavDash.IsChecked = true;
+    /// <summary>
+    /// Sequência mostrada antes de aplicar. No modo teste percorre as etapas do catálogo (prévia fiel do fluxo,
+    /// sem tocar no Windows); no fluxo real mostra as etapas que este app executa hoje.
+    /// </summary>
+    private async Task RunWorkflowAnimationAsync(bool applying)
+    {
+        var steps = IsOptimizationTestMode
+            ? applying ? StageSteps.Finish : StageSteps.Prepare
+            : applying ? RealFinishSteps : RealPrepareSteps;
+        BeginStage(applying ? StageAction.Finish : StageAction.Prepare, steps);
+
+        var delay = TimeSpan.FromMilliseconds(IsOptimizationTestMode ? 480 : 640);
+        for (int index = 0; index < steps.Count; index++)
+        {
+            ReportStageStep(index, delay);
+            await Task.Delay(delay);
+        }
+    }
 }

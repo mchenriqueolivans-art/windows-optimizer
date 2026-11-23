@@ -41,18 +41,22 @@ public partial class MainWindow : Window
                 "O app não conseguiu restaurar algumas preferências temporárias de jogos. Elas continuam salvas para nova tentativa:\n\n" +
                 string.Join("\n", pendingGamePreferenceFailures),
                 "BLACK HOLE · restauração pendente", MessageBoxButton.OK, MessageBoxImage.Warning);
-        ThemeManager.Apply(_settings.LightTheme);
-        UpdateThemeButton();
+        // Sensores: abertos uma vez (LoadHardwareAsync) e lidos só quando alguém pede — ao abrir Meu PC,
+        // em ATUALIZAR e no relatório. Não há mais leitura a cada segundo.
+        _monitor = new SensorMonitor();
+        // Só o "estado da placa" (driver NVIDIA) continua ao vivo, e apenas com a página Meu PC na tela.
+        _timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _timer.Tick += (_, _) => { if (_gpu != null && PageMyPc.IsVisible) ShowGpuExtras(_gpu); };
+
         RefreshOptimizationPageState();
         ShowPage("PageDash");
-
-        // Sensores (visão geral e rodapé do menu): as leituras começam quando a detecção do hardware termina (LoadHardwareAsync).
-        _monitor = new SensorMonitor();
-        SystemSub.Text = "Lendo informações do sistema…";
+        SystemSub.Text = "Lendo…";
 
         SnapshotUsb();
         RefreshDrives();
         TitlePage.Text = "Visão geral";
+        SideVersion.Text = "v" + (System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(2) ?? "");
+        RefreshAccount();
         UpdateDashboard();
 
         if (App.StartInOptimizationTestMode)
@@ -121,13 +125,12 @@ public partial class MainWindow : Window
             try { await _monitor.OpenAsync(); }
             catch (Exception ex)
             {
-                // Sem sensores, a visão geral e o rodapé do menu continuam sem leitura.
+                // Sem sensores, discos e energia ficam sem temperatura e consumo.
                 System.Diagnostics.Debug.WriteLine("Sensores indisponíveis: " + ex.Message);
                 return;
             }
-            _monitor.Refresh();
-            UpdateCpuSensorWarning();
-            UpdateDashboard();
+            _monitor.Refresh(); // primeira leitura; as próximas só a pedido (Meu PC, ATUALIZAR, relatório)
+            if (PageMyPc.IsVisible) RefreshMyPc();
         }
 
         async Task LoadGpu()
