@@ -49,6 +49,7 @@ public partial class MainWindow : Window
         PageMyPc.IsVisibleChanged += (_, _) => SyncLiveTimer();
 
         BtnOptimize.IsEnabledChanged += (_, _) => SyncSwapGameButton();
+        ReconcileCycleWithJournal();
         RefreshOptimizationPageState();
         ShowPage("PageDash");
         SystemSub.Text = "Lendo…";
@@ -72,6 +73,8 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             ShowPreviewDialogs();
+            // settings.json danificado foi guardado à parte e recuperado (ou recomeçado): avisa uma vez.
+            if (_settings.RecoveryNote is { } recovered && !App.StartInOptimizationTestMode) Toast("Configurações", recovered, "");
             await LoadHardwareAsync();
         };
 
@@ -393,7 +396,11 @@ public partial class MainWindow : Window
     // ---------------- OTIMIZAR ----------------
 
     /// <summary>Página Otimizar aberta: só redesenha os três botões (nada de listas para ler).</summary>
-    private void InitOptimize() => RefreshWorkflow();
+    private void InitOptimize()
+    {
+        ReconcileCycleWithJournal();
+        RefreshWorkflow();
+    }
 
     /// <summary>
     /// Ajuste individual. A lista de interruptores saiu da página Otimizar (META, 22 Nov 2026), então nada chama

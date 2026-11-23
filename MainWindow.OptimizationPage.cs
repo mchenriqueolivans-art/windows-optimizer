@@ -73,6 +73,9 @@ public partial class MainWindow
         PaintStageButton(BtnWorkflowPrepare, buttons.Prepare);
         PaintStageButton(BtnWorkflowFinish, buttons.Finish);
         PaintStageButton(BtnOptimize, buttons.GameMode);
+        var retry = state.FinishFailedItems > 0 && buttons.Finish == StageButtonState.Available;
+        FinishRetryNote.Text = retry ? (state.FinishFailedItems == 1 ? "1 FALHOU" : $"{state.FinishFailedItems} FALHARAM") : "";
+        FinishRetryNote.Visibility = retry ? Visibility.Visible : Visibility.Collapsed;
 
         TestModeBadge.Visibility = IsOptimizationTestMode ? Visibility.Visible : Visibility.Collapsed;
         UpdateDashStage(state, buttons);
@@ -89,6 +92,9 @@ public partial class MainWindow
     private string StageStatusLine(OptimizationPageState state, StageButtons buttons)
     {
         if (buttons.RunningAction != StageAction.None) return "";
+        if (state.Stage == OptimizationStage.ClockBehind) return "Ajuste a data e hora do Windows.";
+        if (state.FinishFailedItems > 0 && buttons.Finish == StageButtonState.Available)
+            return "Tente de novo no botão 2.";
         if (buttons.Finish == StageButtonState.WaitingRestart) return "Reinicie o PC para liberar a etapa 2.";
         if (buttons.GameMode == StageButtonState.WaitingRestart)
             return state.Stage == OptimizationStage.GameMode
@@ -130,7 +136,7 @@ public partial class MainWindow
 }
 
 /// <summary>
-/// Só para conferência visual: junto de <c>--test-mode</c>, <c>--preview-stage=wait1|wait2|used|unknown</c>
+/// Só para conferência visual: junto de <c>--test-mode</c>, <c>--preview-stage=wait1|wait2|used|unknown|retry|clock</c>
 /// desenha um estado que a simulação não alcança (a simulação nunca pede reinício). Usa a mesma lógica real,
 /// com um ciclo fictício em memória; nada é lido nem gravado.
 /// </summary>
@@ -162,6 +168,8 @@ internal static class StagePreview
             "wait2" => OptimizationPageState.From(completed, now, currentBootId: "boot-2"),
             "used" => OptimizationPageState.From(completed.UseGameMode("boot-3", now), now, currentBootId: "boot-3"),
             "unknown" => OptimizationPageState.From(prepared, now, currentBootId: null),
+            "retry" => OptimizationPageState.From(prepared.RecordFinishAttempt("preview", 3), now, canFinish: true, currentBootId: "boot-2"),
+            "clock" => OptimizationPageState.From(completed, now.AddDays(-1), currentBootId: "boot-3"),
             _ => null,
         };
     }

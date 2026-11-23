@@ -123,13 +123,17 @@ public partial class MainWindow
             foreach (var tweak in _tweaks) tweak.Refresh();
         }
 
-        // O ciclo recomeça no botão 1.
-        try
+        // O ciclo recomeça no botão 1 só quando a restauração rodou (tudo ou parte voltou, ou não havia nada).
+        // Diário ilegível ou tudo falhou: o Windows continua otimizado, então o ciclo fica como está.
+        if (CycleAfterRestore.ShouldReset(result))
         {
-            _settings.OptimizationWorkflow = new OptimizationLifecycle();
-            _settings.Save();
+            try
+            {
+                _settings.OptimizationWorkflow = new OptimizationLifecycle();
+                _settings.Save();
+            }
+            catch (Exception ex) { legacyFailure ??= "O ciclo não pôde voltar à etapa 1: " + ex.Message; }
         }
-        catch (Exception ex) { legacyFailure ??= "O ciclo não pôde voltar à etapa 1: " + ex.Message; }
         RefreshWorkflow();
         RefreshAccount();
 
@@ -188,6 +192,8 @@ public partial class MainWindow
         {
             var start = new ProcessStartInfo(executable) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(executable)! };
             start.ArgumentList.Add(UninstallLaunch.Arguments);
+            // A confirmação já foi feita aqui, em vidro: o desinstalador não pergunta de novo.
+            start.ArgumentList.Add(SetupCommands.QuietFlag);
             using var _ = Process.Start(start) ?? throw new InvalidOperationException("O desinstalador não iniciou.");
         }
         catch (Exception ex)

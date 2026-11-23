@@ -407,6 +407,9 @@
                                 <Grid>
                                     <TextBlock Text="2" Style="{StaticResource StageNumeral}" VerticalAlignment="Top"/>
                                     <TextBlock Text="OTIMIZAR" Style="{StaticResource StageTitle}" VerticalAlignment="Bottom" Margin="0,0,0,38"/>
+                                    <!-- Última tentativa com itens não aplicados: o botão continua liberado para tentar de novo -->
+                                    <TextBlock x:Name="FinishRetryNote" Visibility="Collapsed" FontSize="10.5" FontWeight="Bold"
+                                               Foreground="{StaticResource Warn}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,6"/>
                                 </Grid>
                             </Button>
                             <Button x:Name="BtnOptimize" Grid.Column="4" Style="{StaticResource StageButton}" Click="BtnOptimize_Click" IsEnabled="False"

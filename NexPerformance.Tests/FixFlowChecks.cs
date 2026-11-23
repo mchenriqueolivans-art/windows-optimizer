@@ -164,23 +164,34 @@ public static class FixFlowChecks
     // --- menor: identidade da inicialização ----------------------------------------------------
     private static void BootIdentityChecks(Action<bool, string> check)
     {
-        check(BootIdentity.FromWmi("20261123083015.500000-180") == BootIdentity.FromWmi("20261123113015.500000+000"),
-            "The same boot read in two time zones has the same identity");
-        check(BootIdentity.FromWmi("20261123083015.500000-180") != BootIdentity.FromWmi("20261123093015.500000-180"),
-            "A later boot has a different identity");
-        check(BootIdentity.FromWmi("garbage") is null, "An unreadable boot time gives no identity");
-        check(BootIdentity.FromBootCounter(41) != BootIdentity.FromBootCounter(42), "The boot counter identifies each boot");
+        check(BootIdentity.ToUtc("20261123083015.500000-180") == BootIdentity.ToUtc("20261123113015.500000+000"),
+            "The same boot read in two time zones (old WMI text) is the same instant");
+        check(BootIdentity.ToUtc("20261123083015.500000-180") != BootIdentity.ToUtc("20261123093015.500000-180"),
+            "A later boot is a different instant");
+        check(BootIdentity.ToUtc("garbage") is null, "An unreadable boot time gives no instant");
 
-        var legacy = new OptimizationLifecycle().Prepare(Now, "20261123083015.500000-180", "snap");
-        var migrated = BootIdentity.Migrate(legacy, "20261123083015.500000-180", "bootid:42");
-        check(migrated.PreparationBootId == "bootid:42", "A lifecycle saved in this boot with the old format moves to the new identity");
-        check(OptimizationPageState.From(migrated, Now, currentBootId: "bootid:42").Stage == OptimizationStage.AwaitingFirstRestart,
-            "Migrating the boot format never counts as a restart");
-        var otherBoot = BootIdentity.Migrate(legacy, "20261124083015.500000-180", "bootid:43");
-        check(otherBoot.PreparationBootId != "bootid:43" &&
-              OptimizationPageState.From(otherBoot, Now, canFinish: true, currentBootId: "bootid:43").Stage == OptimizationStage.Finish,
-            "An old-format boot from before a restart still counts as restarted");
-        check(BootIdentity.NeedsMigration(legacy) && !BootIdentity.NeedsMigration(migrated), "Only old-format lifecycles need migration");
+        // Boot às 11:30:15 UTC; o app lê "agora" e o tempo ligado.
+        var boot = DateTimeOffset.Parse("2026-11-23T11:30:15Z");
+        string Read(OptimizationLifecycle? cycle, DateTimeOffset now) => BootIdentity.Current(cycle, now, (long)(now - boot).TotalMilliseconds);
+        var first = Read(null, boot.AddMinutes(5));
+        check(BootIdentity.ToUtc(first) == boot, "The current boot comes from the uptime, in UTC");
+        var prepared = new OptimizationLifecycle().Prepare(boot.AddMinutes(10), first, "snap");
+        check(Read(prepared, boot.AddHours(3)) == first, "Reading the same boot later gives the same identity");
+        check(BootIdentity.Current(prepared, boot.AddHours(3).AddSeconds(40), (long)TimeSpan.FromHours(3).TotalMilliseconds) == first,
+            "A small clock correction is still the same boot");
+        // Inicialização Rápida: "desligar e ligar" retoma o kernel; o tempo ligado continua contando.
+        check(Read(prepared, boot.AddHours(14)) == first, "Fast Startup power-off and power-on is not a restart");
+        var restarted = BootIdentity.Current(prepared, boot.AddHours(3), (long)TimeSpan.FromMinutes(2).TotalMilliseconds);
+        check(restarted != first && OptimizationPageState.From(prepared, boot.AddHours(3), canFinish: true, currentBootId: restarted).Stage == OptimizationStage.Finish,
+            "A real restart has a new identity and unlocks button 2");
+
+        var legacy = new OptimizationLifecycle().Prepare(boot.AddMinutes(10), "20261123083015.500000-180", "snap");
+        var sameBoot = Read(legacy, boot.AddHours(1));
+        check(sameBoot == "20261123083015.500000-180" &&
+              OptimizationPageState.From(legacy, boot.AddHours(1), currentBootId: sameBoot).Stage == OptimizationStage.AwaitingFirstRestart,
+            "A cycle saved with the old WMI text in this boot is still this boot");
+        var afterRestart = BootIdentity.Current(legacy, boot.AddDays(1), 60_000 * 5);
+        check(afterRestart != "20261123083015.500000-180", "An old-format boot from before a restart still counts as restarted");
     }
 
     private static void SmallRuleChecks(Action<bool, string> check)

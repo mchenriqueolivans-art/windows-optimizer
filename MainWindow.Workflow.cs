@@ -1,5 +1,5 @@
 using System.IO;
-using System.Management;
+
 using System.Text.Json;
 using System.Windows;
 
@@ -9,29 +9,36 @@ public partial class MainWindow
 {
     private string? _workflowBootId;
     private bool _workflowOperationRunning;
+    private readonly IJournalStateQuery _journalQuery = new RestoreJournalQuery(RestoreRuntime.Root);
 
+    /// <summary>
+    /// A inicialização atual (instante do boot em UTC, pelo tempo ligado): leitura imediata, sem WMI na thread da tela,
+    /// igual em qualquer fuso, e a Inicialização Rápida não conta como reinício.
+    /// </summary>
     private string? ReadWorkflowBoot()
     {
         if (_workflowBootId != null) return _workflowBootId;
-        // Chamado a cada atualização da tela: uma falha do WMI não pode derrubar o app
-        // nem ser repetida a cada segundo. Sem leitura, nada é liberado.
-        if (DateTimeOffset.UtcNow - _workflowBootFailedAt < TimeSpan.FromSeconds(15)) return null;
-        try
-        {
-            using var query = new ManagementObjectSearcher("SELECT LastBootUpTime FROM Win32_OperatingSystem");
-            using var results = query.Get();
-            foreach (ManagementObject item in results)
-                using (item) { _workflowBootId = item["LastBootUpTime"]?.ToString(); break; }
-        }
-        catch (Exception ex) when (ex is ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException)
-        {
-            _workflowBootId = null;
-        }
-        if (_workflowBootId == null) _workflowBootFailedAt = DateTimeOffset.UtcNow;
+        try { _workflowBootId = BootIdentity.Current(_settings.OptimizationWorkflow, DateTimeOffset.UtcNow, Environment.TickCount64); }
+        catch (Exception ex) when (ex is ArgumentException or OverflowException) { _workflowBootId = null; }
         return _workflowBootId;
     }
 
-    private DateTimeOffset _workflowBootFailedAt = DateTimeOffset.MinValue;
+    /// <summary>
+    /// O ciclo vale só para o diário em que foi feito: diário restaurado (tarefa de logon, desinstalação) ou pasta de
+    /// restauração recriada (reinstalação) volta ao botão 1. Diário ilegível nunca zera nada.
+    /// </summary>
+    private void ReconcileCycleWithJournal()
+    {
+        if (IsOptimizationTestMode || _settings.LoadFailure is not null || AnySystemOperationInProgress) return;
+        var current = _settings.OptimizationWorkflow ?? new OptimizationLifecycle();
+        if (!JournalBinding.IsStale(current, _journalQuery.Read())) return;
+        _settings.OptimizationWorkflow = new OptimizationLifecycle();
+        try { _settings.Save(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            // Em memória o ciclo já voltou; a próxima gravação leva junto.
+        }
+    }
 
     [System.Runtime.InteropServices.DllImport("shell32.dll")]
     private static extern int SHQueryUserNotificationState(out int state);
@@ -203,7 +210,7 @@ public partial class MainWindow
             return;
         }
 
-        string? resultStatus = null;
+        string? resultStatus = null, note = null;
         try
         {
             var current = _settings.OptimizationWorkflow ?? new OptimizationLifecycle();
@@ -226,11 +233,13 @@ public partial class MainWindow
             var result = await Task.Run(() => OptimizationPreparationService.Execute(current, DateTimeOffset.UtcNow, boot,
                 run.TransactionSteps, snapshots, next => OnUiThread(() =>
                 {
-                    _settings.OptimizationWorkflow = next;
+                    // O ciclo fica ligado ao diário em que foi feito (desinstalar ou restaurar tudo o encerra).
+                    _settings.OptimizationWorkflow = next with { JournalIdentity = _journalQuery.Read().Identity };
                     try { _settings.Save(); }
                     catch { _settings.OptimizationWorkflow = current; throw; }
                 })));
-            var report = WriteCatalogReport("ETAPA 1 · PREPARAR", boot, run, result.Transaction, result.Failure);
+            // O relatório é consequência: se não gravar, a etapa já concluída continua concluída.
+            var report = WriteCatalogReport("ETAPA 1 · PREPARAR", boot, run, result.Transaction, result.Failure, out var reportFailure);
             if (!result.Succeeded)
             {
                 var recovery = result.Compensation?.Succeeded == true || result.Transaction.RollbackCompleted
@@ -241,6 +250,9 @@ public partial class MainWindow
             }
             foreach (var tweak in _tweaks) tweak.Refresh();
             resultStatus = null; // o botão 1 vira CONCLUÍDO e a linha pede o reinício
+            var failed = StageVerdict.FailedItems(run.Context.Outcomes);
+            if (failed > 0 || reportFailure is not null)
+                note = (failed > 0 ? NotAppliedText(failed) + " " : "") + (reportFailure is null ? "" : "Relatório não salvo. ") + "Reinicie o PC.";
         }
         catch (Exception ex)
         {
@@ -251,9 +263,11 @@ public partial class MainWindow
             await EndStageAsync(resultStatus == null);
             _workflowOperationRunning = false;
             RefreshWorkflow();
-            if (resultStatus != null) SetWorkflowStatus(resultStatus);
+            if ((resultStatus ?? note) is { } line) SetWorkflowStatus(line);
         }
     }
+
+    private static string NotAppliedText(int failed) => failed == 1 ? "1 item não aplicado." : $"{failed} itens não aplicados.";
 
     private async void WorkflowFinish_Click(object sender, RoutedEventArgs e)
     {
@@ -290,7 +304,8 @@ public partial class MainWindow
         }
 
         var state = _settings.OptimizationWorkflow ?? new();
-        string? resultStatus = null;
+        string? resultStatus = null, note = null, noteTip = null;
+        var finishFailed = 0;
         try
         {
             var boot = ReadWorkflowBoot();
@@ -307,8 +322,8 @@ public partial class MainWindow
             var run = await CatalogRunAsync(recorder, (profile, _) => TweakCatalog.Finish(profile));
             var snapshotStore = WorkflowSnapshotStore();
             var transaction = await Task.Run(() => OptimizationTransaction.Execute(run.TransactionSteps, snapshotStore));
-            _settings.Save();
-            var report = WriteCatalogReport("ETAPA 2 · OTIMIZAR", boot, run, transaction, transaction.Failure);
+            // O relatório é consequência: se não gravar, o resultado da etapa vale do mesmo jeito.
+            var report = WriteCatalogReport("ETAPA 2 · OTIMIZAR", boot, run, transaction, transaction.Failure, out var reportFailure);
             if (!transaction.Succeeded)
             {
                 var rollback = transaction.RollbackCompleted
@@ -316,12 +331,22 @@ public partial class MainWindow
                     : "A restauração teve falhas: " + string.Join("; ", transaction.RollbackFailures);
                 throw new InvalidOperationException($"Falha em {transaction.FailedActionId}: {transaction.Failure} {rollback} Relatório: {report}.");
             }
+            // "Concluído" só quando todo item foi aplicado, já estava ou foi pulado com motivo (a Conferência 2.10 conta).
+            // Com falhas, o ciclo fica no botão 2 para tentar de novo e a janela de 7 dias não começa.
+            var failed = finishFailed = StageVerdict.FailedItems(run.Context.Outcomes);
             OptimizationLifecycle previous = _settings.OptimizationWorkflow ?? new OptimizationLifecycle();
-            _settings.OptimizationWorkflow = state.Complete(DateTimeOffset.UtcNow, boot!, report, verified: true);
+            _settings.OptimizationWorkflow = failed > 0
+                ? state.RecordFinishAttempt(report, failed)
+                : state.Complete(DateTimeOffset.UtcNow, boot!, report, verified: true);
             try { _settings.Save(); } catch { _settings.OptimizationWorkflow = previous; throw; }
             foreach (var tweak in _tweaks) tweak.Refresh();
             RefreshWorkflow();
-            resultStatus = null; // o botão 2 vira CONCLUÍDO e a linha pede o reinício
+            resultStatus = null; // o botão 2 vira CONCLUÍDO (ou mostra as falhas) e a linha diz o próximo passo
+            if (failed > 0)
+                note = "Tente de novo no botão 2." + (reportFailure is null ? "" : " Relatório não salvo.");
+            else if (reportFailure is not null)
+                note = "Relatório não salvo. Reinicie o PC.";
+            if (failed > 0 && reportFailure is null) noteTip = "Relatório: " + ReportTextPath(report);
         }
         catch (Exception ex)
         {
@@ -329,10 +354,11 @@ public partial class MainWindow
         }
         finally
         {
-            await EndStageAsync(resultStatus == null);
+            await EndStageAsync(resultStatus == null && finishFailed == 0);
             _workflowOperationRunning = false;
             RefreshWorkflow();
-            if (resultStatus != null) SetWorkflowStatus(resultStatus);
+            if ((resultStatus ?? note) is { } line) SetWorkflowStatus(line);
+            if (resultStatus == null && noteTip != null) WorkflowStatus.ToolTip = noteTip;
         }
     }
 
@@ -392,44 +418,68 @@ public partial class MainWindow
         if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
     }
 
-    /// <summary>Relatório da execução: JSON (transação e itens) e texto simples, na pasta de relatórios do app.</summary>
-    private static string WriteCatalogReport(string title, string? boot, CatalogRun run, OptimizationTransactionResult transaction, string? failure)
+    /// <summary>
+    /// Relatório da execução: JSON (transação e itens) e texto simples, na pasta de relatórios do app. Devolve o id
+    /// sempre; se a gravação falhar, o motivo sai em <paramref name="writeFailure"/> e a etapa não muda de resultado.
+    /// </summary>
+    private static string WriteCatalogReport(string title, string? boot, CatalogRun run, OptimizationTransactionResult transaction,
+        string? failure, out string? writeFailure)
     {
         var report = Guid.NewGuid().ToString("N");
-        var folder = Path.Combine(AppSettings.Folder, "reports");
-        Directory.CreateDirectory(folder);
-        var outcomes = run.Context.Outcomes.ToArray();
-        File.WriteAllText(Path.Combine(folder, report + ".json"), JsonSerializer.Serialize(new
+        writeFailure = null;
+        try
         {
-            Date = DateTimeOffset.UtcNow,
-            Title = title,
-            Boot = boot,
-            transaction.Succeeded,
-            SnapshotId = transaction.Snapshot?.Id,
-            Steps = run.Steps.Select(step => new { step.Id, step.Name }).ToArray(),
-            Items = outcomes.Select(outcome => new { outcome.StepId, outcome.ItemId, outcome.Title, Result = outcome.Label, outcome.Detail }).ToArray(),
-            transaction.AppliedIds,
-            transaction.RolledBackIds,
-            transaction.RollbackFailures,
-            transaction.FailedActionId,
-            transaction.Failure,
-            SnapshotStatus = transaction.Snapshot?.Status
-        }, new JsonSerializerOptions { WriteIndented = true }));
-        File.WriteAllText(Path.Combine(folder, report + ".txt"), TweakReport.ToText(title, run.Steps, outcomes, DateTimeOffset.UtcNow, failure));
+            var folder = ReportsFolder;
+            Directory.CreateDirectory(folder);
+            var outcomes = run.Context.Outcomes.ToArray();
+            File.WriteAllText(Path.Combine(folder, report + ".json"), JsonSerializer.Serialize(new
+            {
+                Date = DateTimeOffset.UtcNow,
+                Title = title,
+                Boot = boot,
+                transaction.Succeeded,
+                SnapshotId = transaction.Snapshot?.Id,
+                Steps = run.Steps.Select(step => new { step.Id, step.Name }).ToArray(),
+                Items = outcomes.Select(outcome => new { outcome.StepId, outcome.ItemId, outcome.Title, Result = outcome.Label, outcome.Detail }).ToArray(),
+                transaction.AppliedIds,
+                transaction.RolledBackIds,
+                transaction.RollbackFailures,
+                transaction.FailedActionId,
+                transaction.Failure,
+                SnapshotStatus = transaction.Snapshot?.Status
+            }, new JsonSerializerOptions { WriteIndented = true }));
+            File.WriteAllText(ReportTextPath(report), TweakReport.ToText(title, run.Steps, outcomes, DateTimeOffset.UtcNow, failure));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            writeFailure = ex.Message;
+        }
         return report;
     }
+
+    private static string ReportsFolder => Path.Combine(AppSettings.Folder, "reports");
+    private static string ReportTextPath(string report) => Path.Combine(ReportsFolder, report + ".txt");
 
     private static OptimizationRunSnapshotStore WorkflowSnapshotStore() =>
         new(Path.Combine(AppSettings.Folder, "reports", "snapshots"));
 
-    private static bool HasVerifiedPreparationSnapshot(OptimizationLifecycle state)
+    /// <summary>Última conferência do snapshot da preparação: a tela redesenha várias vezes por segundo, o disco não precisa.</summary>
+    private (string Id, bool Verified, DateTimeOffset At)? _snapshotCheck;
+
+    private bool HasVerifiedPreparationSnapshot(OptimizationLifecycle state)
     {
-        if (string.IsNullOrWhiteSpace(state.PreparationSnapshotId)) return false;
+        var id = state.PreparationSnapshotId;
+        if (string.IsNullOrWhiteSpace(id)) return false;
+        var now = DateTimeOffset.UtcNow;
+        if (_snapshotCheck is { } cached && cached.Id == id && now - cached.At < TimeSpan.FromSeconds(30)) return cached.Verified;
+        bool verified;
         try
         {
-            var snapshot = WorkflowSnapshotStore().Load(state.PreparationSnapshotId);
-            return OptimizationPreparationService.IsVerifiedPreparationSnapshot(snapshot, state.PreparationSnapshotId);
+            var snapshot = WorkflowSnapshotStore().Load(id);
+            verified = OptimizationPreparationService.IsVerifiedPreparationSnapshot(snapshot, id);
         }
-        catch { return false; }
+        catch (Exception) { verified = false; }
+        _snapshotCheck = (id, verified, now);
+        return verified;
     }
 }

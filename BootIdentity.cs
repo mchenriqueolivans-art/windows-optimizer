@@ -3,47 +3,47 @@ using System.Globalization;
 namespace ResetExplode;
 
 /// <summary>
-/// Identidade da inicialização do Windows. Preferida: o contador de boots do kernel ("bootid:N"), que não depende de
-/// relógio nem de fuso e não muda quando a Inicialização Rápida "desliga e liga" (o kernel é retomado, não reiniciado).
-/// Reserva: o horário do boot do WMI convertido para UTC ("bootutc:segundos"), igual em qualquer fuso.
+/// Identidade da inicialização do Windows: o instante do boot do kernel em UTC (agora menos o tempo ligado), igual em
+/// qualquer fuso e sem consulta ao WMI. A Inicialização Rápida não conta como reinício: "desligar e ligar" retoma o
+/// kernel e o tempo ligado continua contando; só "Reiniciar" começa um boot novo.
 /// </summary>
 public static class BootIdentity
 {
-    public const string CounterPrefix = "bootid:";
     public const string UtcPrefix = "bootutc:";
 
-    public static string FromBootCounter(long counter) => CounterPrefix + counter.ToString(CultureInfo.InvariantCulture);
+    /// <summary>Diferença aceita para o mesmo boot (acerto do relógio pela internet logo depois de ligar).</summary>
+    public static readonly TimeSpan Tolerance = TimeSpan.FromSeconds(90);
 
-    /// <summary>Formato CIM do WMI: <c>yyyyMMddHHmmss.ffffff±MMM</c> (minutos de diferença para UTC).</summary>
-    public static string? FromWmi(string? cim)
+    public static string FromUtc(DateTimeOffset bootUtc) =>
+        UtcPrefix + bootUtc.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>O instante de uma identidade: a nova ("bootutc:segundos") ou o texto antigo do WMI (<c>yyyyMMddHHmmss.ffffff±MMM</c>).</summary>
+    public static DateTimeOffset? ToUtc(string? id)
     {
-        if (cim is null || cim.Length < 25 || cim[14] != '.') return null;
-        if (!DateTime.TryParseExact(cim[..14], "yyyyMMddHHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var local)) return null;
-        var sign = cim[21];
-        if (sign is not ('+' or '-') || !int.TryParse(cim[22..25], NumberStyles.None, CultureInfo.InvariantCulture, out var minutes)) return null;
+        if (string.IsNullOrWhiteSpace(id)) return null;
+        if (id.StartsWith(UtcPrefix, StringComparison.Ordinal))
+            return long.TryParse(id[UtcPrefix.Length..], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var seconds)
+                ? DateTimeOffset.FromUnixTimeSeconds(seconds)
+                : null;
+        if (id.Length < 25 || id[14] != '.') return null;
+        if (!DateTime.TryParseExact(id[..14], "yyyyMMddHHmmss", CultureInfo.InvariantCulture, DateTimeStyles.None, out var local)) return null;
+        var sign = id[21];
+        if (sign is not ('+' or '-') || !int.TryParse(id[22..25], NumberStyles.None, CultureInfo.InvariantCulture, out var minutes)) return null;
         var offset = TimeSpan.FromMinutes(sign == '-' ? -minutes : minutes);
-        var utc = new DateTimeOffset(local, TimeSpan.Zero) - offset;
-        return UtcPrefix + utc.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+        return new DateTimeOffset(local, TimeSpan.Zero) - offset;
     }
 
-    private static bool IsLegacy(string? id) =>
-        !string.IsNullOrWhiteSpace(id) && !id.StartsWith(CounterPrefix, StringComparison.Ordinal) && !id.StartsWith(UtcPrefix, StringComparison.Ordinal);
-
-    public static bool NeedsMigration(OptimizationLifecycle lifecycle) =>
-        IsLegacy(lifecycle.PreparationBootId) || IsLegacy(lifecycle.CompletionBootId) || IsLegacy(lifecycle.GameModeUsedBootId);
-
     /// <summary>
-    /// Ciclos gravados com o texto antigo do WMI: o que foi gravado nesta mesma inicialização passa para a identidade nova
-    /// (continua "esta inicialização"); o que é de outra inicialização fica como está (continua "já reiniciou").
+    /// A inicialização atual. Quando o ciclo já guardou este mesmo boot (dentro da tolerância, em qualquer formato),
+    /// devolve exatamente o texto guardado, para as comparações do ciclo continuarem iguais.
     /// </summary>
-    public static OptimizationLifecycle Migrate(OptimizationLifecycle lifecycle, string? legacyCurrent, string current)
+    public static string Current(OptimizationLifecycle? lifecycle, DateTimeOffset utcNow, long uptimeMilliseconds)
     {
-        string? Map(string? id) => IsLegacy(id) && id == legacyCurrent ? current : id;
-        return lifecycle with
-        {
-            PreparationBootId = Map(lifecycle.PreparationBootId),
-            CompletionBootId = Map(lifecycle.CompletionBootId),
-            GameModeUsedBootId = Map(lifecycle.GameModeUsedBootId),
-        };
+        var boot = utcNow - TimeSpan.FromMilliseconds(uptimeMilliseconds);
+        if (lifecycle is not null)
+            foreach (var stored in new[] { lifecycle.PreparationBootId, lifecycle.CompletionBootId, lifecycle.GameModeUsedBootId })
+                if (ToUtc(stored) is { } instant && (instant - boot).Duration() <= Tolerance)
+                    return stored!;
+        return FromUtc(boot);
     }
 }
