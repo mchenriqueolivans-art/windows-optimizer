@@ -721,6 +721,7 @@ finally
     if (Directory.Exists(cleanSandbox)) Directory.Delete(cleanSandbox, recursive: true);
 }
 GameModeChecks.Run(Check);
+ReportTextChecks.Run(Check);
 Console.WriteLine($"{count} checks passed");
 
 sealed class FakeDnsBackend : INexDnsBackend

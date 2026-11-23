@@ -22,5 +22,7 @@
     <Compile Include="../KnownGames.cs" Link="KnownGames.cs" />
     <Compile Include="../GameLibrary.cs" Link="GameLibrary.cs" />
     <Compile Include="../Vdf.cs" Link="Vdf.cs" />
+    <Compile Include="../ReportBuilder.cs" Link="ReportBuilder.cs" />
+    <Compile Include="../InfoNode.cs" Link="InfoNode.cs" />
   </ItemGroup>
 </Project>

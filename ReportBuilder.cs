@@ -5,10 +5,11 @@ using System.Text.Json;
 namespace ResetExplode;
 
 public sealed record ReportNode(string Name, string? Value, List<ReportNode>? Children);
-public sealed record ReportSensor(string Hardware, string Category, string Name, string Value, string Min, string Max);
-public sealed record ReportBench(DateTime Date, string Test, string Summary);
 public sealed record ReportDisk(string Name, string Details, string Verdict, string Reasons, List<KeyValuePair<string, string>> Metrics);
 public sealed record ReportGpu(string Name, string Subtitle, List<ReportNode> Sections);
+
+/// <summary>Um ajuste aplicado pelo otimizador, com o valor de antes e o de depois. O diário de mudanças vai preencher isto.</summary>
+public sealed record ReportOptimizationEntry(string Title, string? Before, string? After, DateTime? When);
 
 /// <summary>Tudo que entra no relatório exportado.</summary>
 public sealed class ReportData
@@ -22,11 +23,14 @@ public sealed class ReportData
     public List<ReportDisk> Disks { get; init; } = new();
     public List<ReportDisk> Power { get; init; } = new();
     public List<ReportDisk> Network { get; init; } = new();
-    public List<ReportSensor> Sensors { get; init; } = new();
-    public List<ReportBench> Benchmarks { get; init; } = new();
+    /// <summary>O que o otimizador aplicou. Vazio = nada aplicado ainda.</summary>
+    public List<ReportOptimizationEntry> Optimizations { get; init; } = new();
 }
 
-/// <summary>Gera o relatório em HTML (arquivo único, abre em qualquer navegador) ou JSON. Números de série ficam de fora.</summary>
+/// <summary>
+/// Gera o relatório em TXT (padrão: texto simples para colar numa IA ou mandar ao suporte), HTML (arquivo único) ou JSON.
+/// Números de série ficam de fora; no TXT, também os demais identificadores do hardware e da rede.
+/// </summary>
 public static class ReportBuilder
 {
     public static ReportNode? ToNode(InfoNode n)
@@ -52,9 +56,8 @@ public static class ReportBuilder
         }),
         energia = d.Power.Select(x => new { x.Name, x.Details, estado = x.Verdict, x.Reasons, metricas = x.Metrics.ToDictionary(m => m.Key, m => m.Value) }),
         rede = d.Network.Select(x => new { x.Name, x.Details, estado = x.Verdict, x.Reasons, metricas = x.Metrics.ToDictionary(m => m.Key, m => m.Value) }),
-        sensores = d.Sensors,
-        benchmarks = d.Benchmarks,
-    }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        otimizacao_aplicada = d.Optimizations.Select(o => new { ajuste = o.Title, antes = o.Before, depois = o.After, quando = o.When?.ToString("s") }),
+    },new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 
     private static void Section(StringBuilder sb, string title, List<ReportDisk> items)
     {
@@ -112,28 +115,18 @@ public static class ReportBuilder
             sb.Append("</section>");
         }
 
-        if (d.Sensors.Count > 0)
+        sb.Append("<section><h2>Otimização aplicada</h2><div class=\"card\">");
+        if (d.Optimizations.Count == 0) sb.Append($"<p class=\"muted\">{E(NothingApplied)}</p>");
+        else
         {
-            sb.Append("<section><h2>Sensores (leitura no momento da exportação)</h2>");
-            foreach (var grp in d.Sensors.GroupBy(s => s.Hardware))
-            {
-                sb.Append($"<div class=\"card\"><h3>{E(grp.Key)}</h3><table><tr><th>Categoria</th><th>Sensor</th><th>Valor</th><th>Mín.</th><th>Máx.</th></tr>");
-                foreach (var s in grp)
-                    sb.Append($"<tr><td class=\"muted\">{E(s.Category)}</td><td>{E(s.Name)}</td><td class=\"num\">{E(s.Value)}</td><td class=\"num muted\">{E(s.Min)}</td><td class=\"num muted\">{E(s.Max)}</td></tr>");
-                sb.Append("</table></div>");
-            }
-            sb.Append("</section>");
+            sb.Append("<table><tr><th>Ajuste</th><th>Antes</th><th>Depois</th><th>Quando</th></tr>");
+            foreach (var o in d.Optimizations)
+                sb.Append($"<tr><td>{E(o.Title)}</td><td>{E(OrUnavailable(o.Before))}</td><td>{E(OrUnavailable(o.After))}</td><td class=\"muted\">{E(o.When is { } w ? ShortDate(w) : Unavailable)}</td></tr>");
+            sb.Append("</table>");
         }
+        sb.Append("</div></section>");
 
-        if (d.Benchmarks.Count > 0)
-        {
-            sb.Append("<section><h2>Benchmarks e testes recentes</h2><div class=\"card\"><table><tr><th>Data</th><th>Teste</th><th>Resultado</th></tr>");
-            foreach (var b in d.Benchmarks)
-                sb.Append($"<tr><td class=\"muted\">{b.Date:dd/MM/yyyy HH:mm}</td><td>{E(b.Test)}</td><td>{E(b.Summary)}</td></tr>");
-            sb.Append("</table></div></section>");
-        }
-
-        sb.Append("<footer>Gerado pelo BLACK HOLE. Dados lidos do Windows, do driver da placa de vídeo e dos sensores da placa-mãe; podem variar conforme o hardware.</footer>");
+        sb.Append("<footer>Gerado pelo BLACK HOLE. Dados lidos do Windows e do driver da placa de vídeo; podem variar conforme o hardware.</footer>");
         sb.Append("</div></body></html>");
         return sb.ToString();
     }
@@ -153,6 +146,179 @@ public static class ReportBuilder
             else sb.Append($"<tr><td class=\"k\">{E(n.Name)}</td><td>{E(n.Value)}</td></tr>");
         }
         sb.Append("</table>");
+    }
+
+    // ================= TXT =================
+
+    public const string Unavailable = "Indisponível";
+    public const string NothingApplied = "Nenhuma otimização aplicada ainda.";
+
+    private static readonly string[] MonthAbbrev = { "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez" };
+
+    /// <summary>Data curta do produto: "22 Nov 2026".</summary>
+    public static string ShortDate(DateTime d) => $"{d.Day} {MonthAbbrev[d.Month - 1]} {d.Year}";
+
+    private static string OrUnavailable(string? value) => IsMissing(value) ? Unavailable : value!.Trim();
+
+    /// <summary>Leitura ausente: vazio, travessão, "Sem dados", "N/A" ou um número que não veio (ex.: "— MHz").</summary>
+    public static bool IsMissing(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return true;
+        string v = value.Trim();
+        return v.StartsWith('—') || v == "-" || v.Equals("Sem dados", StringComparison.OrdinalIgnoreCase) || v.Equals("N/A", StringComparison.OrdinalIgnoreCase)
+            || v.Equals(Unavailable, StringComparison.OrdinalIgnoreCase) || v.Equals("Indisponivel", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static readonly string[] IdentifierWords = { "pnp", "mac", "ip", "ipv4", "ipv6", "sid", "imei" };
+    private static readonly string[] IdentifierPhrases =
+    {
+        "série", "serie", "serial", "uuid", "guid", "hwid", "device id", "deviceid", "id do dispositivo", "instance", "instância", "endereço físico", "endereco fisico", "nome do computador", "computador",
+        "localização", "localizacao", "product key", "chave do produto", "gateway", "id da placa", "número de identificação",
+    };
+    private static readonly System.Text.RegularExpressions.Regex HardwareIdValue = new(
+        @"([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}" +                                    // MAC
+        @"|[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}" + // GUID/UUID
+        @"|(VEN|DEV|SUBSYS|REV)_[0-9A-Fa-f]{2,8}",                                     // ids PCI
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    private static readonly System.Text.RegularExpressions.Regex NetworkAddressValue = new(
+        @"(?<![\d.])\d{1,3}(\.\d{1,3}){3}(?![\d.])" +                                  // IPv4
+        @"|(?<![\w:])[0-9A-Fa-f]{1,4}(:[0-9A-Fa-f]{0,4}){3,7}(?![\w:])",              // IPv6
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    private static readonly string[] VersionWords = { "versão", "versao", "version", "driver", "build", "firmware", "bios", "vbios" };
+
+    /// <summary>Chave ou valor que identifica a máquina, a peça ou a rede (número de série, MAC, IP, GUID, ids PCI, nome do PC).</summary>
+    public static bool IsIdentifier(string? key, string? value)
+    {
+        string k = (key ?? "").Trim().ToLowerInvariant();
+        var words = System.Text.RegularExpressions.Regex.Split(k, @"[^\p{L}\p{Nd}]+").Where(w => w.Length > 0).ToList();
+        if (words.Any(w => IdentifierWords.Contains(w))) return true;
+        if (IdentifierPhrases.Any(p => k.Contains(p, StringComparison.Ordinal))) return true;
+        if (string.IsNullOrEmpty(value)) return false;
+        if (HardwareIdValue.IsMatch(value)) return true;
+        // "31.0.101.5592" é versão de driver, não endereço: nas chaves de versão o teste de IP não vale.
+        return !words.Any(w => VersionWords.Contains(w)) && NetworkAddressValue.IsMatch(value);
+    }
+
+    private static readonly string[] SkippedGpuSections = { "UNIDADES DE PROCESSAMENTO", "TECNOLOGIAS" };
+
+    /// <summary>
+    /// Texto simples, curto e em seções, para colar numa IA ou mandar ao suporte. Sem números de série nem identificadores
+    /// do hardware ou da rede. Leitura ausente aparece como "Indisponível". Mesma entrada, mesmo texto.
+    /// </summary>
+    public static string Text(ReportData d)
+    {
+        var sb = new StringBuilder(16 * 1024);
+        void Line(string s = "") => sb.Append(s).Append("\r\n");
+        void Header(string title) { Line(); Line("== " + title + " =="); }
+
+        Line("BLACK HOLE · RELATÓRIO DO PC");
+        Line($"Gerado em {ShortDate(d.Date)}, {d.Date:HH:mm}" + (string.IsNullOrWhiteSpace(d.AppVersion) ? "" : $" · BLACK HOLE v{d.AppVersion.Trim()}"));
+        Line("Números de série e identificadores do hardware e da rede foram omitidos.");
+
+        var roots = d.System ?? new List<ReportNode>();
+        ReportNode? Root(string name) => roots.FirstOrDefault(n => string.Equals(n.Name, name, StringComparison.OrdinalIgnoreCase));
+        void Roots(params string[] names)
+        {
+            int written = 0;
+            foreach (var name in names)
+                if (Root(name) is { } node) written += Node(sb, node, 0, names.Length > 1);
+            if (written == 0) Line(Unavailable);
+        }
+
+        Header("SISTEMA");
+        Roots("Sistema operacional", "Placa-mãe e BIOS");
+        Header("PROCESSADOR");
+        Roots("Processador");
+        Header("MEMÓRIA");
+        Roots("Memória RAM");
+
+        Header("PLACA DE VÍDEO");
+        var gpus = (d.Gpus ?? new List<ReportGpu>()).Where(g => g != null).ToList();
+        if (gpus.Count == 0) Roots("Placa de vídeo");
+        else
+        {
+            foreach (var g in gpus)
+            {
+                Line(string.IsNullOrWhiteSpace(g.Name) ? Unavailable : g.Name.Trim());
+                int written = 0;
+                foreach (var s in g.Sections ?? new List<ReportNode>())
+                {
+                    if (SkippedGpuSections.Contains(s.Name.Trim(), StringComparer.OrdinalIgnoreCase)) continue;
+                    written += Node(sb, s, 1, true);
+                }
+                if (written == 0) Line("  " + Unavailable);
+            }
+        }
+
+        Header("ARMAZENAMENTO");
+        int storage = Root("Armazenamento") is { } disksNode ? Node(sb, disksNode, 0, false) : 0;
+        foreach (var disk in d.Disks ?? new List<ReportDisk>()) storage += Card(sb, disk, "Saúde");
+        if (storage == 0) Line(Unavailable);
+
+        if (d.Power is { Count: > 0 })
+        {
+            Header("ENERGIA");
+            int n = 0;
+            foreach (var p in d.Power) n += Card(sb, p, null);
+            if (n == 0) Line(Unavailable);
+        }
+        if (d.Network is { Count: > 0 })
+        {
+            Header("REDE");
+            int n = 0;
+            foreach (var p in d.Network) n += Card(sb, p, null);
+            if (n == 0) Line(Unavailable);
+        }
+
+        Header("OTIMIZAÇÃO APLICADA");
+        var opts = (d.Optimizations ?? new List<ReportOptimizationEntry>()).Where(o => o != null && !string.IsNullOrWhiteSpace(o.Title)).ToList();
+        if (opts.Count == 0) Line(NothingApplied);
+        foreach (var o in opts)
+        {
+            Line("- " + o.Title.Trim() + (o.When is { } w ? $" ({ShortDate(w)})" : ""));
+            Line("  Antes: " + (IsIdentifier(null, o.Before) ? "(omitido)" : OrUnavailable(o.Before)));
+            Line("  Depois: " + (IsIdentifier(null, o.After) ? "(omitido)" : OrUnavailable(o.After)));
+        }
+
+        Line();
+        Line("Gerado pelo BLACK HOLE com dados lidos do Windows e do driver da placa de vídeo.");
+        return sb.ToString();
+    }
+
+    /// <summary>Escreve um nó (sem o próprio título quando <paramref name="withTitle"/> é falso). Devolve quantas linhas de dado escreveu.</summary>
+    private static int Node(StringBuilder sb, ReportNode node, int depth, bool withTitle)
+    {
+        if (IsIdentifier(node.Name, node.Value)) return 0;
+        string pad = new(' ', depth * 2);
+        if (node.Children is { Count: > 0 })
+        {
+            var inner = new StringBuilder();
+            int count = 0;
+            foreach (var c in node.Children) count += Node(inner, c, withTitle ? depth + 1 : depth, true);
+            if (count == 0) return 0;
+            if (withTitle) sb.Append(pad).Append(node.Name.Trim()).Append(IsMissing(node.Value) ? "" : ": " + node.Value!.Trim()).Append("\r\n");
+            sb.Append(inner);
+            return count;
+        }
+        if (string.IsNullOrWhiteSpace(node.Name)) return 0;
+        sb.Append(pad).Append(node.Name.Trim()).Append(": ").Append(OrUnavailable(node.Value)).Append("\r\n");
+        return 1;
+    }
+
+    private static int Card(StringBuilder sb, ReportDisk card, string? label)
+    {
+        if (card == null) return 0;
+        string title = string.IsNullOrWhiteSpace(card.Name) ? Unavailable : card.Name.Trim();
+        string verdict = IsMissing(card.Verdict) ? Unavailable : card.Verdict.Trim();
+        sb.Append(label != null ? $"{label} · {title}: {verdict}" : $"{title}: {verdict}").Append("\r\n");
+        if (!IsMissing(card.Details) && !IsIdentifier(null, card.Details)) sb.Append("  ").Append(card.Details.Trim()).Append("\r\n");
+        if (!IsMissing(card.Reasons) && !IsIdentifier(null, card.Reasons)) sb.Append("  ").Append(card.Reasons.Trim()).Append("\r\n");
+        foreach (var m in card.Metrics ?? new List<KeyValuePair<string, string>>())
+        {
+            if (string.IsNullOrWhiteSpace(m.Key) || IsIdentifier(m.Key, m.Value)) continue;
+            sb.Append("  ").Append(m.Key.Trim()).Append(": ").Append(OrUnavailable(m.Value)).Append("\r\n");
+        }
+        return 1;
     }
 
     private const string Css = @"
