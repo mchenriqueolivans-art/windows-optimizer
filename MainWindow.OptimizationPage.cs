@@ -13,7 +13,17 @@ public partial class MainWindow
     private void RefreshTestModeIsolation()
     {
         foreach (var page in ContentPages)
-            page.IsEnabled = _optimizationTestSession.AllowsPageInteraction(ReferenceEquals(page, PageOptimize));
+        {
+            bool allow = _optimizationTestSession.AllowsPageInteraction(ReferenceEquals(page, PageOptimize));
+            // Página rolável: bloqueia só o conteúdo. Um ScrollViewer desabilitado não responde
+            // à roda do mouse, e a página "somente visualização" precisa continuar rolando.
+            if (page is System.Windows.Controls.ScrollViewer { Content: UIElement content } viewer)
+            {
+                viewer.IsEnabled = true;
+                content.IsEnabled = allow;
+            }
+            else page.IsEnabled = allow;
+        }
     }
 
     private void OptimizationTestMode_Click(object sender, RoutedEventArgs e)
