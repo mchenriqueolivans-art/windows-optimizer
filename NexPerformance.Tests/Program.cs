@@ -186,8 +186,10 @@ var gamePage = OptimizationPageState.From(completed, completedAt, currentBootId:
 Check(gamePage.NavigationLabel == "Modo de Jogo" && gamePage.ShowGameMode,
     "Valid completion transforms the shared optimization page");
 var stagePrepare = OptimizationPageState.From(initial, now, currentBootId: "boot-1");
-Check(stagePrepare.Stage == OptimizationStage.Prepare && stagePrepare.ShowPrepareButton && stagePrepare.ShowFinishButton && !stagePrepare.CanFinish,
-    "First stage shows Prepare and a locked Optimize");
+Check(stagePrepare.Stage == OptimizationStage.Prepare && stagePrepare.ShowPrepareButton && !stagePrepare.ShowFinishButton && !stagePrepare.CanFinish,
+    "First stage shows only Prepare");
+Check(OptimizationPageState.From(prepared, now, currentBootId: "boot-1").ShowFinishButton,
+    "Optimize appears, still locked, once Prepare has run");
 var stageWait1 = OptimizationPageState.From(prepared, now, currentBootId: "boot-1");
 Check(stageWait1.Stage == OptimizationStage.AwaitingFirstRestart && stageWait1.RestartPending && !stageWait1.CanPrepare,
     "Prepared in the same boot waits for the first restart");

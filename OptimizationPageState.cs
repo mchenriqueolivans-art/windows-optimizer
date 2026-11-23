@@ -71,7 +71,8 @@ public sealed record OptimizationPageState(string NavigationLabel, bool ShowGame
         {
             Stage = stage,
             ShowPrepareButton = stage is OptimizationStage.Prepare or OptimizationStage.AwaitingFirstRestart,
-            ShowFinishButton = stage is OptimizationStage.Prepare or OptimizationStage.AwaitingFirstRestart
+            // O botão 2 só aparece depois que o botão 1 terminou.
+            ShowFinishButton = stage is OptimizationStage.AwaitingFirstRestart
                 or OptimizationStage.Finish or OptimizationStage.RestartUnconfirmed,
             RestartPending = stage is OptimizationStage.AwaitingFirstRestart or OptimizationStage.AwaitingSecondRestart,
             CanActivateGameMode = canActivateGameMode,
