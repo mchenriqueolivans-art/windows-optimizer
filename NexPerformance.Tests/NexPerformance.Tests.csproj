@@ -64,5 +64,9 @@
     <Compile Include="../PowerSchemeGuid.cs" Link="PowerSchemeGuid.cs" />
     <Compile Include="../SafeFileDelete.cs" Link="SafeFileDelete.cs" />
     <Compile Include="../ReportOpener.cs" Link="ReportOpener.cs" />
+    <Compile Include="../Optimizer.cs" Link="Optimizer.cs" />
+    <Compile Include="../PowerCommands.cs" Link="PowerCommands.cs" />
+    <Compile Include="../RegistryReadRules.cs" Link="RegistryReadRules.cs" />
+    <Compile Include="../UpdateCacheCleanup.cs" Link="UpdateCacheCleanup.cs" />
   </ItemGroup>
 </Project>

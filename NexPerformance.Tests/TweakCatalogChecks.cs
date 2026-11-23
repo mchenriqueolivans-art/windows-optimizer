@@ -12,6 +12,8 @@ static class TweakCatalogChecks
         (TweakContext Context, FakeMachine Machine, FakeTweakSystem System, ChangeJournal Journal) Arrange(string name, MachineProfile profile)
         {
             var machine = TweakTestData.Machine(profile);
+            // O gravador do BCD consulta o BitLocker do próprio PC antes de gravar (auditoria BUGS 9).
+            machine.Accessor.Register(ChangeKind.BootSetting, new BootSettingAccessor(machine.Tools.Run, FakeMachine.SystemDirectory, () => profile.BitLockerOn));
             var journal = new ChangeJournal(Path.Combine(root, name));
             var recorder = new ChangeRecorder(journal, machine.Accessor, () => T0, UserSid);
             var system = new FakeTweakSystem();
@@ -38,13 +40,13 @@ static class TweakCatalogChecks
             steps.Single(step => step.Id == id).PlannedChanges().Select(change => change.Target).ToArray();
         var updateStep = prepare.Single(step => step.Id == "1.11");
         check(Targets(prepare, "1.11").Where(target => target.Kind == ChangeKind.ServiceStartType).Select(target => target.Location)
-                  .SequenceEqual(new[] { "wuauserv", "UsoSvc", "WaaSMedicSvc" }) &&
+                  .SequenceEqual(new[] { "wuauserv" }) &&
               Targets(prepare, "1.11").Where(target => target.Kind == ChangeKind.PolicyValue).Select(target => target.Name).OrderBy(name => name)
-                  .SequenceEqual(new[] { "AUOptions", "DoNotConnectToWindowsUpdateInternetLocations", "NoAutoUpdate", "SetDisableUXWUAccess" }) &&
+                  .SequenceEqual(new[] { "AUOptions", "NoAutoUpdate" }) &&
               updateStep.Items.All(item => item.ActionId == TweakCatalog.WindowsUpdateActionId) &&
               prepare.Concat(finish).Where(step => step.Id != "1.11").SelectMany(step => step.Items).All(item => item.ActionId != TweakCatalog.WindowsUpdateActionId),
-            "Step 1.11 declares exactly the three services and four policies, and only they carry the Windows Update action id");
-        check(Targets(prepare, "1.6").Count(target => target.Kind == ChangeKind.ScheduledTaskState) == 4 &&
+            "Step 1.11 declares exactly the update service and two policies, and only they carry the Windows Update action id");
+        check(Targets(prepare, "1.6").Count(target => target.Kind == ChangeKind.ScheduledTaskState) == 5 &&
               Targets(prepare, "1.6").Where(target => target.Kind == ChangeKind.ServiceStartType).Select(target => target.Location).SequenceEqual(new[] { "DiagTrack", "dmwappushservice" }) &&
               Targets(prepare, "1.3").Where(target => target.Kind == ChangeKind.WindowsFeature).Select(target => target.Location).SequenceEqual(new[] { "NetFx3", "LegacyComponents", "DirectPlay" }) &&
               Targets(prepare, "1.9").Single().Kind == ChangeKind.PagefileSetting &&
@@ -120,16 +122,15 @@ static class TweakCatalogChecks
                   .All(target => request.Any(change => change.Target.Key == target.Key)),
             "Step 1.1 hands the full target list to the baseline");
         check(full.Machine.State[WindowsTweaks.ActivePowerSchemeTarget].Data == CatalogTargets.HighPerformanceScheme &&
-              full.Machine.Pagefile.Value.Serialize() == @"manual|C:\pagefile.sys=16384-16384" &&
+              full.Machine.Pagefile.Value.Serialize() == @"manual|C:\pagefile.sys=16384-49152" &&
               !full.Machine.Tools.Bcd.ContainsKey("useplatformclock") && full.Machine.Tools.Bcd["disabledynamictick"] == "Sim" &&
-              full.Machine.Tools.Services["WaaSMedicSvc"] == 4 && full.Machine.Tools.Services["XblGameSave"] == 3 &&
+              full.Machine.Tools.Services["wuauserv"] == 3 && full.Machine.Tools.Services["WaaSMedicSvc"] == 3 && full.Machine.Tools.Services["XblGameSave"] == 3 &&
               full.Machine.Tools.Features["DirectPlay"] == "Enable Pending" && full.Machine.Tools.Tasks.Values.All(enabled => !enabled) &&
               full.Machine.State[DnsStateAccessor.TargetFor("Ethernet")].Data == "1.1.1.1,1.0.0.1",
             "Desktop run: High Performance plan, fixed pagefile, BCD values, services, features, tasks and the fastest DNS");
         var journal = full.Journal.Load().Entries;
         check(journal.Where(entry => entry.ActionId == TweakCatalog.WindowsUpdateActionId).Select(entry => entry.Target.Kind).OrderBy(kind => kind)
-                  .SequenceEqual(new[] { ChangeKind.ServiceStartType, ChangeKind.ServiceStartType, ChangeKind.ServiceStartType,
-                      ChangeKind.PolicyValue, ChangeKind.PolicyValue, ChangeKind.PolicyValue, ChangeKind.PolicyValue }.OrderBy(kind => kind)),
+                  .SequenceEqual(new[] { ChangeKind.ServiceStartType, ChangeKind.PolicyValue, ChangeKind.PolicyValue }.OrderBy(kind => kind)),
             "Windows Update block is journaled as its own entries, so 'Religar' can restore exactly those");
         check(journal.Where(entry => entry.Target.Kind == ChangeKind.NonRestorable).Select(entry => entry.ActionId)
                   .Any(id => id.StartsWith("componente-vcredist-x64", StringComparison.Ordinal)) &&
@@ -178,13 +179,14 @@ static class TweakCatalogChecks
         var laptop = TweakTestData.Notebook();
         var portable = Arrange("tweaks-notebook", laptop);
         var laptopRun = RunAll(portable.Context, TweakCatalog.All(laptop));
-        check(new[] { "hibernacao", "plano-alto-desempenho", "limitacao-energia", "pcie-aspm", "placa-de-rede", "disabledynamictick" }
+        // Antes a tela/suspensão "nunca" valia também para notebook na tomada; agora é só desktop (marca em OLED).
+        check(new[] { "hibernacao", "plano-alto-desempenho", "limitacao-energia", "pcie-aspm", "placa-de-rede", "disabledynamictick", "tela-nunca", "suspensao-nunca" }
                   .All(id => Item(laptopRun, id) is { Kind: ItemOutcomeKind.Skipped } skipped && skipped.Detail.Contains("Notebook")) &&
-              Item(laptopRun, "tela-nunca").Kind == ItemOutcomeKind.Applied &&
-              Item(laptopRun, "tela-nunca").AppliedValues.Single().Target.Location.StartsWith(TweakTestData.Balanced, StringComparison.Ordinal) &&
+              Item(laptopRun, "usb-seletiva").Kind == ItemOutcomeKind.Applied &&
+              Item(laptopRun, "usb-seletiva").AppliedValues.Single().Target.Location.StartsWith(TweakTestData.Balanced, StringComparison.Ordinal) &&
               portable.Machine.State[WindowsTweaks.ActivePowerSchemeTarget].Data == TweakTestData.Balanced &&
               !portable.System.Calls.Contains("create-high-performance"),
-            "Notebook: no forced power plan, hibernation or desktop-only items; screen/sleep change only on AC of the current plan");
+            "Notebook: no forced power plan, hibernation, screen/sleep 'never' or desktop-only items; AC changes only on the current plan");
         check(TweakCatalog.All(laptop).Concat(TweakCatalog.All(desktop)).SelectMany(step => step.PlannedChanges())
                   .Where(change => change.Target.Kind == ChangeKind.PowerSetting && change.Target.Location != CatalogTargets.HibernateLocation)
                   .All(change => change.Target.Name == "AC"),
@@ -192,7 +194,8 @@ static class TweakCatalogChecks
         check(new[] { "hibernacao", "plano-alto-desempenho", "limitacao-energia", "pcie-aspm", "placa-de-rede", "disabledynamictick" }
                   .All(id => Item(first, id).Kind == ItemOutcomeKind.Applied),
             "Desktop: the desktop-only items run");
-        var amd = TweakTestData.Desktop("AMD");
+        // ULPS só com duas ou mais placas AMD (auditoria I7).
+        var amd = TweakTestData.Desktop("AMD") with { AmdDisplayIndexes = new[] { "0000", "0001" } };
         var amdRun = RunAll(Arrange("tweaks-amd", amd).Context, TweakCatalog.Finish(amd).Where(step => step.Id == "2.4"));
         var nvidiaRun = first.Where(outcome => outcome.StepId == "2.4").ToArray();
         check(Item(amdRun, "amd-ulps").Kind == ItemOutcomeKind.Applied && Item(amdRun, "servico-nvtelemetrycontainer").Kind == ItemOutcomeKind.Skipped &&
@@ -218,23 +221,25 @@ static class TweakCatalogChecks
 
         // --- falha de um item não derruba os outros ------------------------------------------------
         var isolation = Arrange("tweaks-isolation", desktop);
-        var copilotPolicy = new ChangeTarget(ChangeKind.PolicyValue, @"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot");
-        var copilotButton = new ChangeTarget(ChangeKind.RegistryValue, @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowCopilotButton");
-        isolation.Machine.State.FailWritesFor.Add(copilotPolicy.Key);
+        // (Antes era o Copilot; no 24H2 ele é pulado, então o item com dois valores usado aqui é o histórico.)
+        const string activity = @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System";
+        var publishPolicy = new ChangeTarget(ChangeKind.PolicyValue, activity, "UploadUserActivities");
+        var feedPolicy = new ChangeTarget(ChangeKind.PolicyValue, activity, "EnableActivityFeed");
+        isolation.Machine.State.FailWritesFor.Add(publishPolicy.Key);
         var privacy = RunAll(isolation.Context, TweakCatalog.Prepare(desktop).Where(step => step.Id == "1.6"));
-        check(Item(privacy, "copilot").Kind == ItemOutcomeKind.Failed && isolation.Machine.State[copilotButton] is { Exists: false } &&
-              !isolation.Journal.Load().Entries.Any(entry => entry.Target.Name is "ShowCopilotButton" or "TurnOffWindowsCopilot") &&
+        check(Item(privacy, "historico").Kind == ItemOutcomeKind.Failed && isolation.Machine.State[feedPolicy] is { Exists: false } &&
+              !isolation.Journal.Load().Entries.Any(entry => entry.Target.Name is "EnableActivityFeed" or "PublishUserActivities" or "UploadUserActivities") &&
               Item(privacy, "busca").Kind == ItemOutcomeKind.Applied && Item(privacy, "telemetria").Kind == ItemOutcomeKind.Applied &&
-              privacy.Count(outcome => outcome.Kind == ItemOutcomeKind.Applied) == privacy.Count - 1,
+              privacy.Count(outcome => outcome.Kind == ItemOutcomeKind.Applied) == privacy.Count(outcome => outcome.Kind != ItemOutcomeKind.Skipped) - 1,
             "A failed item is undone (its other value goes back) and reported; every other item still runs");
 
         var refused = Arrange("tweaks-wu-refused", desktop);
-        refused.Machine.Tools.RefusedServices.Add("WaaSMedicSvc");
+        refused.Machine.Tools.RefusedServices.Add("wuauserv");
         var block = RunAll(refused.Context, TweakCatalog.Prepare(desktop).Where(step => step.Id == "1.11"));
         var refusedEntries = refused.Journal.Load().Entries;
-        check(Item(block, "servico-waasmedicsvc") is { Kind: ItemOutcomeKind.Failed } medic && medic.Detail.Contains("Não aplicado") && medic.Detail.Contains("recusou") &&
-              Item(block, "servico-wuauserv").Kind == ItemOutcomeKind.Applied && Item(block, "politicas").Kind == ItemOutcomeKind.Applied &&
-              refused.Machine.Tools.Services["WaaSMedicSvc"] == 3 && !refusedEntries.Any(entry => entry.Target.Location == "WaaSMedicSvc") &&
+        check(Item(block, "servico-wuauserv") is { Kind: ItemOutcomeKind.Failed } medic && medic.Detail.Contains("Não aplicado") && medic.Detail.Contains("recusou") &&
+              Item(block, "politicas").Kind == ItemOutcomeKind.Applied &&
+              refused.Machine.Tools.Services["wuauserv"] == 2 && !refusedEntries.Any(entry => entry.Target.Location == "wuauserv") &&
               refusedEntries.All(entry => entry.ActionId == TweakCatalog.WindowsUpdateActionId) &&
               !refused.Machine.Tools.Calls.Any(call => call.Args.Any(arg => arg.Contains("takeown", StringComparison.OrdinalIgnoreCase) || arg.Contains("icacls", StringComparison.OrdinalIgnoreCase))),
             "Windows Update: a protected service that refuses is reported as not applied, without hacks; the rest of the block applies");

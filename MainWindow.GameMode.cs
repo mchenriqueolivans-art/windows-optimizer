@@ -178,8 +178,8 @@ public partial class MainWindow
             Dispatcher.InvokeAsync(() => ReportStageText("Liberando memória"));
             var memory = Optimizer.CleanMemory();
             return new GameModeAfterStepOutcome(true,
-                memory.StandbyPurged ? $"{memory.Trimmed} processos enxugados; lista de espera limpa."
-                                     : $"{memory.Trimmed} processos enxugados; lista de espera não limpa: {memory.StandbyError}",
+                memory.StandbyPurged ? "Memória em espera liberada."
+                                     : $"Memória em espera não liberada: {memory.StandbyError}",
                 memory.FreedBytes);
         }),
         new GameModeAfterStep(GameModeSteps.FlushDns, "Limpar o cache de DNS", () =>

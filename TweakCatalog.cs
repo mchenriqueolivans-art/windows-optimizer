@@ -196,7 +196,7 @@ public static class TweakCatalog
                         ? Result(context, "1.4", item, summary.Failures > 0 ? ItemOutcomeKind.Failed : ItemOutcomeKind.AlreadySet,
                             (summary.Detail ?? "Nada para limpar.") + failures)
                         : Result(context, "1.4", item, ItemOutcomeKind.Applied,
-                            $"{summary.Files} arquivo(s), {Megabytes(summary.Bytes)} movidos para a quarentena (podem voltar).{failures}"),
+                            $"{summary.Files} arquivo(s), {Megabytes(summary.Bytes)} apagados.{failures}"),
                 };
             },
         };
@@ -239,15 +239,21 @@ public static class TweakCatalog
 
     private static IEnumerable<TweakItem> Privacy()
     {
+        // Só a preferência do usuário: a política de máquina LetAppsRunInBackground=2 (Force Deny) valia para todos
+        // os usuários e apps e quebrava notificações de WhatsApp, Teams, Phone Link e alarmes (auditoria I4).
         yield return TweakItem.Set("apps-segundo-plano", "Apps em segundo plano", "1.6.apps-segundo-plano",
-            Dword(Hkcu + @"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 1),
-            Policy(Hklm + @"SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsRunInBackground", 2));
-        yield return TweakItem.Set("busca", "Bing e sugestões na busca", "1.6.busca",
-            Dword(Hkcu + @"Software\Microsoft\Windows\CurrentVersion\Search", "BingSearchEnabled", 0),
+            Dword(Hkcu + @"Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 1));
+        yield return TweakItem.Set("busca", "Sugestões na busca", "1.6.busca",
             Policy(Hkcu + @"Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 1));
-        yield return TweakItem.Set("copilot", "Botão do Copilot", "1.6.copilot",
-            Dword(Advanced, "ShowCopilotButton", 0),
-            Policy(Hkcu + @"Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1));
+        // BingSearchEnabled só é lido pela busca do Windows 10.
+        yield return WithPrecondition(TweakItem.Set("bing", "Bing na busca", "1.6.busca",
+                Dword(Hkcu + @"Software\Microsoft\Windows\CurrentVersion\Search", "BingSearchEnabled", 0)),
+            p => p.WindowsBuild >= 22000 ? "O Windows 11 não lê mais este valor." : null);
+        // No 24H2 o Copilot virou um app comum: o botão e a política antiga não fazem nada.
+        yield return WithPrecondition(TweakItem.Set("copilot", "Botão do Copilot", "1.6.copilot",
+                Dword(Advanced, "ShowCopilotButton", 0),
+                Policy(Hkcu + @"Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1)),
+            p => p.WindowsBuild >= 26100 ? "No Windows 11 24H2 o Copilot é um app; estes valores não têm efeito." : null);
         const string delivery = Hkcu + @"Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager";
         yield return TweakItem.Set("sugestoes", "Sugestões e anúncios", "1.6.sugestoes",
             Dword(delivery, "SubscribedContent-338388Enabled", 0),
@@ -257,8 +263,19 @@ public static class TweakCatalog
             Dword(delivery, "SilentInstalledAppsEnabled", 0),
             Dword(Hkcu + @"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", 0));
         // 1 = dados obrigatórios: o mínimo que vale em todas as edições (0 só existe no Enterprise e afeta outros recursos).
-        yield return TweakItem.Set("telemetria", "Telemetria mínima", "1.6.telemetria",
-            Policy(Hklm + @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", 1));
+        // Nunca sobe um valor mais restrito: com 0 (Enterprise/Education) fica como está.
+        var telemetry = Policy(Hklm + @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry", 1);
+        yield return new TweakItem
+        {
+            Id = "telemetria", Title = "Telemetria mínima", ActionId = "1.6.telemetria", Targets = new[] { telemetry.Target },
+            Desired = context =>
+            {
+                var current = context.Accessor.Read(telemetry.Target);
+                return current.Exists && int.TryParse(current.Data, out var level) && level <= 1
+                    ? TweakDesired.Set(new AppliedValue(telemetry.Target, current))
+                    : TweakDesired.Set(telemetry);
+            },
+        };
         const string system = Hklm + @"SOFTWARE\Policies\Microsoft\Windows\System";
         yield return TweakItem.Set("historico", "Histórico de atividades", "1.6.historico",
             Policy(system, "EnableActivityFeed", 0), Policy(system, "PublishUserActivities", 0), Policy(system, "UploadUserActivities", 0));
@@ -305,12 +322,15 @@ public static class TweakCatalog
             Dword(Hkcu + @"Software\Microsoft\Windows\CurrentVersion\PushNotifications", "ToastEnabled", 0));
         yield return TweakItem.Set("seguranca-windows", "Avisos da Segurança do Windows", "1.7.seguranca-windows",
             Policy(Hklm + @"SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications", "DisableEnhancedNotifications", 1));
-        const string firewall = Hklm + @"SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\";
-        yield return TweakItem.Set("firewall-avisos", "Avisos do firewall", "1.7.firewall-avisos",
-            Dword(firewall + "StandardProfile", "DisableNotifications", 1),
-            Dword(firewall + "PublicProfile", "DisableNotifications", 1),
-            Dword(firewall + "DomainProfile", "DisableNotifications", 1));
+        // Os avisos do firewall ficam ligados: sem eles, um programa novo que recebe conexões (hospedar partida,
+        // servidor LAN, Parsec, Remote Play) seria bloqueado em silêncio, sem o pedido de "Permitir" (auditoria I5).
     }
+
+    private static TweakItem WithPrecondition(TweakItem item, Func<MachineProfile, string?> precondition) => new()
+    {
+        Id = item.Id, Title = item.Title, ActionId = item.ActionId, Targets = item.Targets, Desired = item.Desired, Action = item.Action,
+        Precondition = profile => precondition(profile) ?? item.Precondition(profile),
+    };
 
     private static IReadOnlyList<string> PowerSchemes(MachineProfile profile) =>
         new[] { profile.ActivePowerScheme, profile.IsDesktop ? CatalogTargets.HighPerformanceScheme : null }
@@ -366,8 +386,8 @@ public static class TweakCatalog
                 return TweakDesired.Set(new AppliedValue(plan, highPerformance));
             },
         };
-        yield return PowerAc(profile, "tela-nunca", "Tela na tomada: nunca desligar", "1.8.tela", "tela", 0);
-        yield return PowerAc(profile, "suspensao-nunca", "Suspensão na tomada: nunca", "1.8.suspensao", "suspensao", 0);
+        yield return PowerAc(profile, "tela-nunca", "Tela na tomada: nunca desligar", "1.8.tela", "tela", 0, DesktopOnly);
+        yield return PowerAc(profile, "suspensao-nunca", "Suspensão na tomada: nunca", "1.8.suspensao", "suspensao", 0, DesktopOnly);
     }
 
     private static IEnumerable<TweakItem> Pagefile(MachineProfile profile)
@@ -415,16 +435,20 @@ public static class TweakCatalog
         };
     }
 
+    /// <summary>
+    /// "Sem atualização automática até religar" (decisão do dono) sem quebrar Microsoft Store, app Xbox, Game Pass,
+    /// .NET 3.5 pelo DISM e as definições do Defender: o serviço wuauserv fica (ou volta a ser) Manual e o bloqueio é só
+    /// pelas políticas documentadas NoAutoUpdate=1 e AUOptions=1. UsoSvc e WaaSMedicSvc não são mexidos (desativá-los
+    /// não é documentado e o WaaSMedicSvc é protegido); DoNotConnectToWindowsUpdateInternetLocations só vale com WSUS e
+    /// SetDisableUXWUAccess esconderia o botão de atualizar à mão (auditoria I2).
+    /// </summary>
     private static IEnumerable<TweakItem> WindowsUpdate()
     {
-        foreach (var service in new[] { "wuauserv", "UsoSvc", "WaaSMedicSvc" })
-            yield return Service("1.11", service, ServiceStartTypeAccessor.Disabled, keepDisabled: false, WindowsUpdateActionId);
+        yield return Service("1.11", "wuauserv", ServiceStartTypeAccessor.Demand, keepDisabled: false, WindowsUpdateActionId);
         const string updates = Hklm + @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate";
         yield return TweakItem.Set("politicas", "Políticas do Windows Update", WindowsUpdateActionId,
             Policy(updates + @"\AU", "NoAutoUpdate", 1),
-            Policy(updates + @"\AU", "AUOptions", 1),
-            Policy(updates, "DoNotConnectToWindowsUpdateInternetLocations", 1),
-            Policy(updates, "SetDisableUXWUAccess", 1));
+            Policy(updates + @"\AU", "AUOptions", 1));
     }
 
     private static IEnumerable<TweakItem> Integrity()
@@ -472,8 +496,7 @@ public static class TweakCatalog
             Dword(GameDvr, "AppCaptureEnabled", 0),
             Dword(GameDvr, "HistoricalCaptureEnabled", 0),
             Policy(Hklm + @"SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR", 0),
-            Dword(GameBar, "ShowStartupPanel", 0),
-            Dword(GameBar, "UseNexusForGameBarEnabled", 0));
+            Dword(GameBar, "ShowStartupPanel", 0));
         yield return TweakItem.Set("tela-cheia", "Otimizações de tela cheia", "2.1.tela-cheia",
             Dword(GameConfigStore, "GameDVR_FSEBehaviorMode", 2), Dword(GameConfigStore, "GameDVR_HonorUserFSEBehaviorMode", 1));
         var hags = Dword(GraphicsDrivers, "HwSchMode", 2);
@@ -570,17 +593,22 @@ public static class TweakCatalog
 
     private static IEnumerable<TweakItem> Video(MachineProfile profile)
     {
+        // Padrão do Windows: 2 s. Até 5 s dá folga para engasgos longos (compilação de shader) sem reiniciar o driver,
+        // e uma GPU travada de verdade congela a tela no máximo 5 s, não 10 (auditoria, Menor).
         yield return TweakItem.Set("tdr", "Tempo de recuperação da GPU", "2.4.tdr",
-            Dword(GraphicsDrivers, "TdrDelay", 10), Dword(GraphicsDrivers, "TdrDdiDelay", 10));
+            Dword(GraphicsDrivers, "TdrDelay", 5), Dword(GraphicsDrivers, "TdrDdiDelay", 5));
         yield return Service("2.4", "NvTelemetryContainer", ServiceStartTypeAccessor.Demand, keepDisabled: true, "2.4.nvidia",
             p => p.HasGpu("NVIDIA") ? null : "Sem placa NVIDIA.");
         var ulps = profile.AmdDisplayIndexes.Select(index =>
             Dword(CatalogTargets.DisplayClass + @"\" + index, "EnableUlps", 0)).ToArray();
+        // ULPS só desliga placas AMD secundárias (CrossFire). Em notebook a GPU dedicada deixaria de dormir (bateria e
+        // calor), e com uma placa só não tem efeito (auditoria I7).
         yield return new TweakItem
         {
             Id = "amd-ulps", Title = "AMD: economia ULPS desligada", ActionId = "2.4.amd",
             Targets = ulps.Select(value => value.Target).ToArray(),
-            Precondition = p => !p.HasGpu("AMD") ? "Sem placa AMD." : ulps.Length == 0 ? "Nenhuma placa AMD encontrada no Registro." : null,
+            Precondition = p => DesktopOnly(p) ?? (!p.HasGpu("AMD") ? "Sem placa AMD."
+                : ulps.Length < 2 ? "Só tem efeito com duas ou mais placas AMD." : null),
             Desired = _ => TweakDesired.Set(ulps),
         };
     }
@@ -597,12 +625,17 @@ public static class TweakCatalog
         };
         yield return PowerAc(profile, "pcie-aspm", "Economia de energia PCIe", "2.5.pcie", "pcie-aspm", 0, DesktopOnly);
         // 24 = o Windows não desliga a placa para economizar energia (os demais bits ficam como o driver espera).
-        var nics = profile.PhysicalNetworkIndexes.Select(index => Dword(CatalogTargets.NetworkClass + @"\" + index, "PnPCapabilities", 24)).ToArray();
+        // Placa com Wake-on-LAN ligado fica como está: o valor 24 tira a permissão de acordar o PC pela rede.
+        var nics = profile.PhysicalNetworkIndexes
+            .Where(index => !profile.WakeOnLanNetworkIndexes.Contains(index, StringComparer.OrdinalIgnoreCase))
+            .Select(index => Dword(CatalogTargets.NetworkClass + @"\" + index, "PnPCapabilities", 24)).ToArray();
         yield return new TweakItem
         {
             Id = "placa-de-rede", Title = "Economia de energia da placa de rede", ActionId = "2.5.placa-de-rede",
             Targets = nics.Select(value => value.Target).ToArray(),
-            Precondition = p => DesktopOnly(p) ?? (nics.Length == 0 ? "Nenhuma placa de rede física encontrada." : null),
+            Precondition = p => DesktopOnly(p) ?? (nics.Length > 0 ? null
+                : p.PhysicalNetworkIndexes.Count > 0 ? "A placa de rede usa Wake-on-LAN; a economia de energia dela fica como está."
+                : "Nenhuma placa de rede física encontrada."),
             Desired = _ => TweakDesired.Set(nics),
         };
     }
@@ -613,7 +646,7 @@ public static class TweakCatalog
         {
             var location = CatalogTargets.TcpipInterfaces + @"\" + guid;
             yield return TweakItem.Set("interface-" + guid.Trim('{', '}').ToLowerInvariant(), "TCP da interface " + guid, "2.6.interface",
-                Dword(location, "TcpAckFrequency", 1), Dword(location, "TCPNoDelay", 1), Dword(location, "TcpDelAckTicks", 0));
+                Dword(location, "TcpAckFrequency", 1));
         }
         if (profile.ActiveInterfaceGuids.Count == 0)
             yield return new TweakItem
@@ -621,8 +654,10 @@ public static class TweakCatalog
                 Id = "interfaces", Title = "TCP por interface", ActionId = "2.6.interface",
                 Precondition = _ => "Nenhuma interface de rede ativa.",
             };
+        // TCPNoDelay e TcpDelAckTicks não são lidos desde o Vista; MaxUserPort foi trocado pelo "netsh int ipv4 set
+        // dynamicport". Ficam só os valores que o Windows atual ainda lê.
         yield return TweakItem.Set("tcp-global", "Parâmetros TCP", "2.6.tcp-global",
-            Dword(TcpipParameters, "DefaultTTL", 64), Dword(TcpipParameters, "MaxUserPort", 65534), Dword(TcpipParameters, "TcpTimedWaitDelay", 30));
+            Dword(TcpipParameters, "DefaultTTL", 64), Dword(TcpipParameters, "TcpTimedWaitDelay", 30));
     }
 
     public static IReadOnlyList<string> ManualServices { get; } = new[]

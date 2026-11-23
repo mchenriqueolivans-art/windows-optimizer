@@ -52,7 +52,8 @@ public sealed class WindowsPagefileBackend : IPagefileBackend
     {
         var scope = Scope();
         using (var system = ComputerSystem(scope))
-            if (system["AutomaticManagedPagefile"] is true) return PagefileValue.Auto;
+            if (system["AutomaticManagedPagefile"] as bool? ?? throw new InvalidOperationException("O WMI não informou se a paginação é automática."))
+                return PagefileValue.Auto;
         var entries = new List<PagefileEntry>();
         using var searcher = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT Name, InitialSize, MaximumSize FROM Win32_PageFileSetting"));
         foreach (ManagementObject setting in searcher.Get())
@@ -62,7 +63,7 @@ public sealed class WindowsPagefileBackend : IPagefileBackend
                 if (!Regex.IsMatch(name, @"^[A-Za-z]:\\pagefile\.sys$", RegexOptions.IgnoreCase))
                     throw new InvalidOperationException("Arquivo de paginação em formato que o aplicativo não altera: " + name);
                 entries.Add(new PagefileEntry(name[..1].ToUpperInvariant() + @":\pagefile.sys",
-                    Convert.ToInt32(setting["InitialSize"] ?? 0u), Convert.ToInt32(setting["MaximumSize"] ?? 0u)));
+                    Size(setting, "InitialSize"), Size(setting, "MaximumSize")));
             }
         if (entries.Count == 0) throw new InvalidOperationException("O PC está sem arquivo de paginação; o aplicativo não mexe nisso.");
         return new PagefileValue(false, entries);
@@ -115,6 +116,11 @@ public sealed class WindowsPagefileBackend : IPagefileBackend
             foreach (var setting in existing.Values) setting.Dispose();
         }
     }
+
+    /// <summary>Tamanho ausente no WMI é falha de leitura: 0 significaria "gerenciado pelo sistema" (auditoria BUGS 3).</summary>
+    private static int Size(ManagementBaseObject setting, string property) =>
+        setting[property] is { } value ? Convert.ToInt32(value)
+            : throw new InvalidOperationException("O WMI não informou " + property + " do arquivo de paginação.");
 
     private static ManagementObject ComputerSystem(ManagementScope scope)
     {
@@ -230,12 +236,14 @@ public sealed class WindowsTweakSystem : ITweakSystem
         var scan = engine.Scan(now);
         if (scan.Candidates.Count == 0) return new CleanupSummary(0, 0, 0);
         var run = engine.Quarantine(scan, scan.Candidates.Select(candidate => candidate.Id).ToArray(), confirmed: true, dryRun: false, now);
-        var moved = run.Actions.Where(action => action.Status == NexCleanActionStatus.Quarantined).Select(action => action.CandidateId).ToHashSet();
+        var moved = run.Actions.Where(action => action.Status is NexCleanActionStatus.Deleted or NexCleanActionStatus.Quarantined).Select(action => action.CandidateId).ToHashSet();
         return new CleanupSummary(moved.Count, scan.Candidates.Where(candidate => moved.Contains(candidate.Id)).Sum(candidate => candidate.Bytes),
             run.Actions.Count(action => action.Status == NexCleanActionStatus.Failed));
     }
 
-    public CleanupSummary DeleteUpdateDownloadCache()
+    public CleanupSummary DeleteUpdateDownloadCache() => UpdateCacheCleanup.Run(new WmiServiceControl(), DeleteDownloadFolder);
+
+    private static CleanupSummary DeleteDownloadFolder()
     {
         var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "SoftwareDistribution", "Download");
         if (!Directory.Exists(root) || (File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0) return new CleanupSummary(0, 0, 0);
@@ -317,19 +325,14 @@ public sealed class WindowsTweakSystem : ITweakSystem
 
     public string PrepareLogFolder(DateTimeOffset now)
     {
-        var app = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BlackHole");
-        var logs = Path.Combine(app, "Logs");
-        Directory.CreateDirectory(logs);
-        foreach (var level in new[] { app, logs })
-            if ((File.GetAttributes(level) & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("A pasta das cópias é um redirecionamento; nada foi exportado.");
-        new WindowsFolderAclApplier().Apply(logs, RestoreFolderSecurity.Definition);
+        var logs = ProtectedFolders.EnsureLogsFolder();
         var folder = Path.Combine(logs, now.ToLocalTime().ToString("yyyy-MM-dd"));
         // Nunca sobrescreve cópias de uma execução anterior no mesmo dia.
         if (Directory.Exists(folder)) folder += "-" + now.ToLocalTime().ToString("HHmmss");
         Directory.CreateDirectory(folder);
         return folder;
     }
+
 
     public long? ExportEventLog(string log, string destination)
     {
@@ -387,6 +390,11 @@ public static class MachineProfileProbe
             PhysicalNetworkIndexes = ClassIndexes(CatalogTargets.NetworkClass, key =>
                 key.GetValue("NetCfgInstanceId") is string id && interfaces.Contains(id, StringComparer.OrdinalIgnoreCase) &&
                 key.GetValue("Characteristics") is int characteristics && (characteristics & 0x4) != 0),
+            // Palavras-chave padrão do NDIS ("1" = ligado; ausente = o driver não oferece Wake-on-LAN).
+            WakeOnLanNetworkIndexes = ClassIndexes(CatalogTargets.NetworkClass, key =>
+                key.GetValue("NetCfgInstanceId") is string id && interfaces.Contains(id, StringComparer.OrdinalIgnoreCase) &&
+                (key.GetValue("*WakeOnMagicPacket") as string ?? "0") is var magic && (key.GetValue("*WakeOnPattern") as string ?? "0") is var pattern &&
+                (magic.Trim() != "0" || pattern.Trim() != "0")),
             GameExecutables = Try(() => GameLibrary.Scan(customGames)
                 .Select(game => game.ExePath).Where(path => !string.IsNullOrWhiteSpace(path)).Select(path => Path.GetFileName(path!)).ToArray())
                 ?? Array.Empty<string>(),
@@ -441,6 +449,10 @@ public static class MachineProfileProbe
         }
         catch (Exception) { return null; }
     }
+
+    /// <summary>BitLocker do disco do sistema agora (o gravador do BCD consulta antes de cada gravação, inclusive na restauração).</summary>
+    public static bool? SystemDriveBitLocker() =>
+        BitLocker((Environment.GetEnvironmentVariable("SystemDrive") ?? "C:").TrimEnd('\\'));
 
     /// <summary>Falso só quando o BitLocker não existe ou está desligado; ligado, suspenso ou ilegível = não confirmado.</summary>
     private static bool? BitLocker(string systemDrive)
@@ -565,5 +577,65 @@ internal static class HardwareScheduling
             }
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or MarshalDirectiveException) { return false; }
+    }
+}
+
+/// <summary>Parar e iniciar wuauserv/BITS pelo WMI (Win32_Service), sem programa externo. Só os serviços da limpeza.</summary>
+public sealed class WmiServiceControl : IServiceControl
+{
+    private static ManagementObject? Service(string name)
+    {
+        if (!UpdateCacheCleanup.Services.Contains(name, StringComparer.OrdinalIgnoreCase)) throw new InvalidOperationException("Serviço fora da limpeza.");
+        using var searcher = new ManagementObjectSearcher(@"root\cimv2", $"SELECT Name, State FROM Win32_Service WHERE Name = '{name}'");
+        foreach (ManagementObject service in searcher.Get()) return service;
+        return null;
+    }
+
+    public bool? IsRunning(string service)
+    {
+        try
+        {
+            using var found = Service(service);
+            return found?["State"] is string state ? state.Equals("Running", StringComparison.OrdinalIgnoreCase)
+                ? true : state.Equals("Stopped", StringComparison.OrdinalIgnoreCase) ? false : null : null;
+        }
+        catch (Exception ex) when (ex is ManagementException or COMException or UnauthorizedAccessException) { return null; }
+    }
+
+    public bool Stop(string service) => Change(service, "StopService", running: false);
+
+    public bool Start(string service) => Change(service, "StartService", running: true);
+
+    private bool Change(string service, string method, bool running)
+    {
+        try
+        {
+            using (var found = Service(service))
+            {
+                if (found is null) return false;
+                found.InvokeMethod(method, null);
+            }
+            var deadline = DateTime.UtcNow.AddSeconds(30);
+            while (DateTime.UtcNow < deadline)
+            {
+                if (IsRunning(service) == running) return true;
+                Thread.Sleep(250);
+            }
+            return false;
+        }
+        catch (Exception ex) when (ex is ManagementException or COMException or UnauthorizedAccessException) { return false; }
+    }
+}
+
+/// <summary>Nomes dos valores de uma chave do HKLM (visão de 64 bits). Somente leitura; chave ausente = lista vazia.</summary>
+public static class WindowsRegistryListing
+{
+    public static IReadOnlyList<string> ValueNames(string location)
+    {
+        const string prefix = @"HKEY_LOCAL_MACHINE\";
+        if (!location.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Só o HKLM é listado.");
+        using var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+        using var key = root.OpenSubKey(location[prefix.Length..], writable: false);
+        return key?.GetValueNames() ?? Array.Empty<string>();
     }
 }

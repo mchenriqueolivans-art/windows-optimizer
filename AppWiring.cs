@@ -73,6 +73,96 @@ public static class WindowsUpdateRestoreScope
     }
 }
 
+/// <summary>Resultado do "Religar" depois da restauração: o que mudou, o que falhou e as políticas de outros.</summary>
+public sealed record WindowsUpdateReenableResult(IReadOnlyList<string> Changed, IReadOnlyList<string> Failed, IReadOnlyList<string> ForeignPolicies);
+
+/// <summary>
+/// Segunda metade do "Religar" (auditoria I3): depois de devolver o que o app gravou, põe o Windows Update nos padrões
+/// do Windows, mesmo num PC que outro otimizador já tinha travado antes da leitura inicial: <c>wuauserv</c> Manual,
+/// <c>UsoSvc</c> automático com atraso, <c>WaaSMedicSvc</c> Manual, a pausa de <c>UX\Settings</c> apagada e as políticas
+/// que o app sabe gravar removidas. Políticas que o app não grava (WSUS, drivers, versão alvo...) ficam como estão e são
+/// só relatadas. Cada mudança passa pelo diário antes de ser gravada, então a desinstalação a desfaz como qualquer ajuste.
+/// Puro: o leitor, o diário e a lista de valores do Registro vêm de fora.
+/// <para>No aplicativo: <c>WindowsUpdateReenable.Run(accessor, ChangeRecorder.Ambient, WindowsRegistryListing.ValueNames)</c>
+/// logo depois de <c>Engine().Run(..., WindowsUpdateRestoreScope.Matches)</c> em <c>RestoreRuntime.RestoreWindowsUpdate</c>.</para>
+/// </summary>
+public static class WindowsUpdateReenable
+{
+    public const string ActionId = "windows-update-religar";
+    public const string UxSettings = CatalogTargets.WindowsUpdateUxSettings;
+    private const string Policies = @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate";
+
+    /// <summary>Os valores padrão, na ordem em que são gravados.</summary>
+    public static IReadOnlyList<AppliedValue> Defaults()
+    {
+        var list = new List<AppliedValue>
+        {
+            Service("wuauserv", ServiceStartTypeAccessor.Demand),
+            Service("UsoSvc", ServiceStartTypeAccessor.DelayedAuto),
+            Service("WaaSMedicSvc", ServiceStartTypeAccessor.Demand),
+        };
+        list.AddRange(CatalogTargets.WindowsUpdatePauseValues.Select(name =>
+            new AppliedValue(new ChangeTarget(ChangeKind.RegistryValue, UxSettings, name), ChangeValue.Missing)));
+        foreach (var name in WindowsUpdateRestoreScope.PolicyNames)
+            list.Add(new AppliedValue(new ChangeTarget(ChangeKind.PolicyValue, PolicyLocation(name), name), ChangeValue.Missing));
+        return list;
+    }
+
+    private static AppliedValue Service(string name, string start) =>
+        new(ServiceStartTypeAccessor.TargetFor(name), ChangeValue.Of(start, ChangeDataKinds.ServiceStart));
+
+    private static string PolicyLocation(string name) => name is "NoAutoUpdate" or "AUOptions" ? Policies + @"\AU" : Policies;
+
+    /// <param name="valueNames">Nomes dos valores de uma chave do Registro (vazio se a chave não existe).</param>
+    public static WindowsUpdateReenableResult Run(ISystemStateAccessor accessor, ChangeRecorder recorder, Func<string, IReadOnlyList<string>> valueNames)
+    {
+        ArgumentNullException.ThrowIfNull(accessor);
+        ArgumentNullException.ThrowIfNull(recorder);
+        ArgumentNullException.ThrowIfNull(valueNames);
+        var changed = new List<string>();
+        var failed = new List<string>();
+        foreach (var value in Defaults())
+        {
+            var target = value.Target;
+            try
+            {
+                var current = accessor.Read(target);
+                // Serviço que não existe neste Windows não é criado; valor já no padrão não é regravado.
+                if (target.Kind == ChangeKind.ServiceStartType && !current.Exists) continue;
+                if (current.SameAs(value.Value)) continue;
+                recorder.Run(new[] { new PlannedChange(ActionId, "Religar o Windows Update", target) },
+                    () => accessor.Write(target, value.Value), accessor);
+                if (!accessor.Read(target).SameAs(value.Value)) failed.Add(target.Describe() + ": o Windows não confirmou.");
+                else changed.Add(target.Describe());
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                failed.Add(target.Describe() + ": " + ex.Message);
+            }
+        }
+
+        var foreign = new List<string>();
+        foreach (var location in new[] { Policies, Policies + @"\AU" })
+        {
+            IReadOnlyList<string> names;
+            try { names = valueNames(location); }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                failed.Add(location + ": não foi possível listar as políticas (" + ex.Message + ").");
+                continue;
+            }
+            foreach (var name in names.Where(name => !WindowsUpdateRestoreScope.PolicyNames.Contains(name, StringComparer.OrdinalIgnoreCase)))
+                foreign.Add(location + @"\" + name);
+        }
+        return new WindowsUpdateReenableResult(changed, failed, foreign);
+    }
+
+    /// <summary>Uma linha para a tela da conta: avisa das políticas que não são do app.</summary>
+    public static string? ForeignPolicyNote(WindowsUpdateReenableResult result) =>
+        result.ForeignPolicies.Count == 0 ? null
+        : "Ficaram políticas do Windows Update que o BLACK HOLE não gravou: " + string.Join(", ", result.ForeignPolicies.Select(p => p[(p.LastIndexOf('\\') + 1)..])) + ".";
+}
+
 /// <summary>"OTIMIZAÇÃO APLICADA" do relatório TXT, lida do diário: só o que está aplicado, sem dados pessoais.</summary>
 public static class JournalReportMapper
 {

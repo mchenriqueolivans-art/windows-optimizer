@@ -28,6 +28,11 @@ public static class GameModeRules
     public const string BrowserUnknown = "navegador-desconhecido";
     public const string DiscordCall = "discord-em-chamada";
     public const string DiscordUnknown = "discord-indefinido";
+    public const string CommunicatorCall = "comunicador-em-chamada";
+    public const string CommunicatorUnknown = "comunicador-indefinido";
+    public const string DevListening = "servidor-local";
+    public const string DevConsole = "terminal-aberto";
+    public const string UpdaterBusy = "atualizador-sem-forcar";
     public const string ObsBusy = "obs-ocupado";
     public const string ObsUnknown = "obs-indefinido";
     public const string ObsHelper = "obs-auxiliar";
@@ -147,6 +152,7 @@ public static class GameModePlanner
                 if (family != null && (_families.Count == 0 || _families.Contains(family))) _keptRoots.Add(p.Pid);
                 else if (IsDefaultBrowser(p, name)) _keptRoots.Add(p.Pid);
                 else if (GameModeCatalog.Discord.Matches(name, p.ExePath) && input.DiscordInCall != DetectionState.No) _keptRoots.Add(p.Pid);
+                else if (GameModeCatalog.Communicators.Matches(name, p.ExePath) && input.CommunicatorsInCall != DetectionState.No) _keptRoots.Add(p.Pid);
                 else if (GameModeCatalog.Obs.Matches(name, p.ExePath) && input.ObsBusy != DetectionState.No) _keptRoots.Add(p.Pid);
             }
 
@@ -208,6 +214,22 @@ public static class GameModePlanner
             if (GameModeCatalog.SamePath(p.ExePath, _in.Game!.ExePath) || GameModeCatalog.IsUnder(p.ExePath, _in.Game.InstallDir)) return true;
             string gameExe = GameModeCatalog.FileNameOf(_in.Game.ExePath);
             return gameExe.Length > 0 && GameModeCatalog.Normalize(p.Name) == gameExe;
+        }
+
+        /// <summary>
+        /// Um terminal que a pessoa acompanha: algum ancestral com janela visível (Windows Terminal, VS Code, cmd...),
+        /// fora o Explorer do Windows, ou um console visível (conhost/OpenConsole) aberto pelo próprio processo.
+        /// </summary>
+        private bool InOpenConsole(ProcessSnapshot p)
+        {
+            foreach (int pid in Ancestors(p.Pid))
+            {
+                var ancestor = _byPid[pid];
+                bool shell = GameModeCatalog.Normalize(ancestor.Name) == "explorer" && GameModeCatalog.IsUnder(ancestor.ExePath, _in.WindowsDirectory);
+                if (ancestor.HasVisibleWindow && !shell) return true;
+            }
+            return Descendants(new[] { p.Pid }).Select(pid => _byPid[pid])
+                .Any(child => child.HasVisibleWindow && GameModeCatalog.ConsoleHosts.Matches(GameModeCatalog.Normalize(child.Name), child.ExePath));
         }
 
         private bool IsDefaultBrowser(ProcessSnapshot p, string name) =>
@@ -283,6 +305,11 @@ public static class GameModePlanner
                     ? Keep(p, GameModeRules.DiscordCall, "Discord em chamada de voz.")
                     : Keep(p, GameModeRules.DiscordUnknown, "Não foi possível saber se o Discord está em chamada; fica aberto.");
 
+            if (GameModeCatalog.Communicators.Matches(name, path) && _in.CommunicatorsInCall != DetectionState.No)
+                return _in.CommunicatorsInCall == DetectionState.Yes
+                    ? Keep(p, GameModeRules.CommunicatorCall, "Há uma chamada de voz aberta num comunicador; fica aberto.")
+                    : Keep(p, GameModeRules.CommunicatorUnknown, "Não foi possível saber se há chamada de voz; fica aberto.");
+
             if (GameModeCatalog.Obs.Matches(name, path))
             {
                 if (_in.ObsBusy == DetectionState.Yes) return Keep(p, GameModeRules.ObsBusy, "OBS ao vivo ou gravando.");
@@ -303,12 +330,19 @@ public static class GameModePlanner
                         ? new ProcessDecision(p, GameModeAction.AskToClose, GameModeRules.OtherLauncher, $"{family.Label}: recebe o pedido normal de fechar e nunca é forçado.")
                         : Keep(p, GameModeRules.NotListed, $"{family.Label} sem janela: é uma máquina virtual, só fecha pelo próprio emulador.");
                 }
+                if (family.WindowCloseOnly == name)
+                    return new ProcessDecision(p, GameModeAction.AskToClose, GameModeRules.OtherLauncher, $"{why} Recebe só o pedido normal na janela e nunca é forçado.");
                 if (family.GracefulExit is { } exit && exit.Process == name)
                     return new ProcessDecision(p, GameModeAction.AskToClose, GameModeRules.OtherLauncher, why) { AllowForce = true, GracefulExitArgs = exit.Args };
                 return p.HasVisibleWindow
                     ? new ProcessDecision(p, GameModeAction.AskToClose, GameModeRules.OtherLauncher, why) { AllowForce = true }
                     : new ProcessDecision(p, GameModeAction.CloseWindowless, GameModeRules.OtherLauncher, why) { AllowForce = true };
             }
+
+            if (GameModeCatalog.NeverForcedUpdaters.Matches(name, path))
+                return p.HasVisibleWindow
+                    ? new ProcessDecision(p, GameModeAction.AskToClose, GameModeRules.UpdaterBusy, "Atualizador: recebe só o pedido normal de fechar; nunca é encerrado no meio de uma atualização.")
+                    : Keep(p, GameModeRules.UpdaterBusy, "Atualizador sem janela: pode estar atualizando; fica aberto.");
 
             if (KnownGames.Find(name) is { Ambiguous: false } known)
                 return p.HasVisibleWindow
@@ -330,6 +364,16 @@ public static class GameModePlanner
                 bool force = group.Id is "atualizador" or "comunicador" or "navegador";
                 if (p.HasVisibleWindow) return new ProcessDecision(p, GameModeAction.AskToClose, rule, $"{group.Label}: recebe o pedido normal de fechar.") { AllowForce = force };
                 if (group.Id == "vm-frontend") return Keep(p, GameModeRules.NotListed, $"{group.Label} sem janela: fica aberta.");
+                if (group.Id == "dev")
+                {
+                    // Regra do dono: ferramenta de programação sem janela fecha — mas nunca um servidor local em escuta
+                    // (bot, API, kernel do Jupyter) nem algo rodando num terminal que a pessoa tem aberto (auditoria I9).
+                    if (p.ListensOnTcp != false)
+                        return Keep(p, GameModeRules.DevListening, p.ListensOnTcp == true
+                            ? "Tem uma porta de rede em escuta (servidor local); fica aberto."
+                            : "Não foi possível saber se é um servidor local; fica aberto.");
+                    if (InOpenConsole(p)) return Keep(p, GameModeRules.DevConsole, "Roda num terminal aberto; fica aberto.");
+                }
                 return new ProcessDecision(p, GameModeAction.CloseWindowless, rule, $"{group.Label} sem janela.") { AllowForce = true };
             }
 
@@ -356,13 +400,16 @@ public static class GameModeInputCollector
         var discord = DetectionState.Unknown;
         try { discord = voice.DiscordInCall(list); } catch { }
 
+        var communicators = DetectionState.Unknown;
+        try { communicators = voice.CommunicatorsInCall(list); } catch { }
+
         var obs = DetectionState.Unknown;
         try { obs = streaming.ObsLiveOrRecording(list); } catch { }
 
         return new GameModeInput
         {
             Processes = list, Game = game, Library = library ?? Array.Empty<GameIdentity>(), DefaultBrowserExe = browserExe,
-            DiscordInCall = discord, ObsBusy = obs, TotalMemoryBytes = totalMemoryBytes, FreeMemoryBytes = freeMemoryBytes,
+            DiscordInCall = discord, CommunicatorsInCall = communicators, ObsBusy = obs, TotalMemoryBytes = totalMemoryBytes, FreeMemoryBytes = freeMemoryBytes,
             SelfPid = selfPid, CurrentSessionId = currentSessionId, WindowsDirectory = windowsDirectory,
         };
     }
@@ -375,9 +422,13 @@ public static class GameModeDetectionRules
     /// Discord em chamada. Captura ativa (microfone aberto pelo Discord) = sim. Sem captura mas com áudio saindo = desconhecido
     /// (pode ser chamada com o microfone mudo). Qualquer leitura que falhou = desconhecido. Só responde "não" com as duas leituras limpas.
     /// </summary>
-    public static DetectionState DiscordInCall(bool discordRunning, bool? captureSessionActive, bool? renderSessionActive)
+    public static DetectionState DiscordInCall(bool discordRunning, bool? captureSessionActive, bool? renderSessionActive) =>
+        VoiceCall(discordRunning, captureSessionActive, renderSessionActive);
+
+    /// <summary>A mesma regra para qualquer comunicador (Teams, Zoom, Skype, WhatsApp, Telegram, Signal, Slack).</summary>
+    public static DetectionState VoiceCall(bool running, bool? captureSessionActive, bool? renderSessionActive)
     {
-        if (!discordRunning) return DetectionState.No;
+        if (!running) return DetectionState.No;
         if (captureSessionActive == true) return DetectionState.Yes;
         if (captureSessionActive == null || renderSessionActive == null) return DetectionState.Unknown;
         return renderSessionActive == true ? DetectionState.Unknown : DetectionState.No;
@@ -426,6 +477,9 @@ public static class GameModeDetectionRules
 /// </summary>
 public static class GameModeVmText
 {
+    /// <summary>Retorno do <c>Msvm_ComputerSystem.RequestStateChange</c>: 0 = feito, 4096 = tarefa iniciada; o resto é recusa.</summary>
+    public static bool HyperVAccepted(uint returnValue) => returnValue is 0 or 4096;
+
     /// <summary>Linhas de "VBoxManage list runningvms": "Nome" {uuid}.</summary>
     public static IReadOnlyList<Guid> VirtualBoxRunningIds(string? output)
     {

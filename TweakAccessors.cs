@@ -68,11 +68,17 @@ public sealed class BootSettingAccessor : ISystemStateAccessor
     };
     private readonly ProcessRunner _run;
     private readonly string? _systemDirectory;
+    private readonly Func<bool?>? _bitLockerOn;
 
-    public BootSettingAccessor(ProcessRunner run, string? systemDirectory = null)
+    /// <param name="bitLockerOn">
+    /// BitLocker no disco do sistema (nulo = não deu para saber). Toda gravação no BCD — aplicar ou restaurar — só
+    /// acontece com BitLocker confirmado desligado; sem a consulta, nada é gravado (auditoria BUGS 9).
+    /// </param>
+    public BootSettingAccessor(ProcessRunner run, string? systemDirectory = null, Func<bool?>? bitLockerOn = null)
     {
         _run = run;
         _systemDirectory = systemDirectory;
+        _bitLockerOn = bitLockerOn;
     }
 
     public static ChangeTarget TargetFor(string valueName) => new(ChangeKind.BootSetting, CatalogTargets.BootEntry, valueName);
@@ -108,6 +114,12 @@ public sealed class BootSettingAccessor : ISystemStateAccessor
             : value.Data is "Yes" or "No"
                 ? new[] { "/set", CatalogTargets.BootEntry, name, value.Data == "Yes" ? "yes" : "no" }
                 : throw new InvalidOperationException("Valor de inicialização inválido.");
+        bool? bitLocker;
+        try { bitLocker = _bitLockerOn?.Invoke(); }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { bitLocker = null; }
+        // Com BitLocker, mexer no BCD pode pedir a chave de recuperação no próximo boot: a entrada fica para depois.
+        if (bitLocker != false)
+            throw new InvalidOperationException("BitLocker ligado ou não confirmado: o BCD não é alterado agora; fica guardado para outra tentativa.");
         var result = _run(SystemTools.StartInfo("bcdedit.exe", arguments, _systemDirectory), TimeSpan.FromSeconds(30));
         if (result.ExitCode != 0) throw new InvalidOperationException($"O Windows recusou a mudança no BCD (código {result.ExitCode}).");
     }
@@ -167,33 +179,42 @@ public sealed record PagefileValue(bool Automatic, IReadOnlyList<PagefileEntry> 
         TryParse(text, out var value) ? value : throw new InvalidOperationException("Configuração de paginação fora do formato.");
 }
 
-/// <summary>Decisão do item 1.9: tamanho fixo = RAM entre 8 e 16 GB, ou manter como está.</summary>
+/// <summary>
+/// Decisão do item 1.9: inicial = RAM e máximo = max(3× RAM, 16 GB), como o tamanho gerenciado pelo sistema, para o
+/// limite de memória ainda poder crescer (com inicial = máximo o PC de 8 GB parava em ~16 GB de commit e jogos
+/// pesados fechavam — auditoria I6). O máximo nunca deixa o disco do sistema com menos de 15% livre.
+/// </summary>
 public static class PagefilePlanner
 {
-    public const int MinimumMb = 8 * 1024;
-    public const int MaximumMb = 16 * 1024;
+    public const int MinimumMaximumMb = 16 * 1024;
     public const double MinimumFreeFraction = 0.15;
+    private const long Mb = 1024L * 1024;
 
-    public static int SizeFor(long ramBytes) => (int)Math.Clamp(ramBytes / (1024 * 1024), MinimumMb, MaximumMb);
+    public static (int InitialMb, int MaximumMb) SizesFor(long ramBytes)
+    {
+        var ram = (int)Math.Clamp(ramBytes / Mb, 1024, PagefileValue.MaximumSizeMb / 3);
+        return (ram, Math.Max(3 * ram, MinimumMaximumMb));
+    }
 
     /// <summary>
     /// O valor desejado, ou o motivo de não mexer. Só a entrada da unidade do sistema muda; as outras ficam.
-    /// Se o disco do sistema ficaria com menos de 15% livre, mantém automático (ou o que estiver).
+    /// Se nem o tamanho inicial cabe deixando 15% do disco livre, mantém automático (ou o que estiver).
     /// </summary>
     public static (PagefileValue? Desired, string? Skip) Plan(PagefileValue current, MachineProfile profile)
     {
-        var size = SizeFor(profile.RamBytes);
+        var (initial, maximum) = SizesFor(profile.RamBytes);
         var total = profile.SystemDriveTotalBytes;
         if (total <= 0) return (null, "Tamanho do disco do sistema desconhecido; o arquivo de paginação fica como está.");
-        var projectedFree = profile.SystemDriveFreeBytes + profile.SystemPagefileAllocatedBytes - size * 1024L * 1024L;
-        if (projectedFree < MinimumFreeFraction * total)
+        var roomMb = (profile.SystemDriveFreeBytes + profile.SystemPagefileAllocatedBytes - (long)(MinimumFreeFraction * total)) / Mb;
+        if (roomMb < initial)
             return (null, "O disco do sistema ficaria com menos de 15% livre; o arquivo de paginação continua automático.");
+        maximum = (int)Math.Min(maximum, roomMb);
 
         var systemPath = SystemPagefilePath(profile.SystemDrive);
         var others = current.Automatic
             ? Array.Empty<PagefileEntry>()
             : current.Entries.Where(entry => !entry.Path.Equals(systemPath, StringComparison.OrdinalIgnoreCase));
-        return (new PagefileValue(false, others.Append(new PagefileEntry(systemPath, size, size)).ToArray()), null);
+        return (new PagefileValue(false, others.Append(new PagefileEntry(systemPath, initial, maximum)).ToArray()), null);
     }
 
     public static string SystemPagefilePath(string systemDrive) =>
@@ -270,10 +291,20 @@ public sealed class WindowsFeatureAccessor : ISystemStateAccessor
         var feature = RequireFeature(target);
         var result = _run(SystemTools.StartInfo("dism.exe",
             new[] { "/Online", "/English", "/Get-FeatureInfo", "/FeatureName:" + feature }, _systemDirectory), TimeSpan.FromMinutes(3));
-        // Recurso que não existe nesta edição do Windows: nada a ler nem a alterar.
-        if (result.ExitCode != 0) return ChangeValue.Missing;
+        if (result.ExitCode != 0)
+        {
+            // Só o erro "nome de recurso desconhecido" (0x800f080c) confirma que o recurso não existe nesta edição.
+            // Qualquer outra falha (DISM ocupado, serviço parado) lança: o leitor nunca inventa "não existe".
+            if (IsUnknownFeature(result)) return ChangeValue.Missing;
+            throw new InvalidOperationException($"O DISM não leu o recurso {feature} (código {result.ExitCode}).");
+        }
         return Parse(result.Output);
     }
+
+    private const int UnknownFeature = unchecked((int)0x800f080c);
+
+    private static bool IsUnknownFeature(ProcessResult result) =>
+        result.ExitCode == UnknownFeature || (result.Output ?? "").Contains("0x800f080c", StringComparison.OrdinalIgnoreCase);
 
     public void Write(ChangeTarget target, ChangeValue value)
     {
@@ -301,11 +332,17 @@ public sealed class ScheduledTaskAccessor : ISystemStateAccessor
 {
     private readonly ProcessRunner _run;
     private readonly string? _systemDirectory;
+    private readonly Func<string, bool?>? _isRegistered;
 
-    public ScheduledTaskAccessor(ProcessRunner run, string? systemDirectory = null)
+    /// <param name="isRegistered">
+    /// Se a tarefa está registrada no Agendador (nulo = não deu para saber). Só com "não" confirmado uma falha do
+    /// schtasks vira "não existe"; sem a consulta, toda falha lança (auditoria BUGS 3).
+    /// </param>
+    public ScheduledTaskAccessor(ProcessRunner run, string? systemDirectory = null, Func<string, bool?>? isRegistered = null)
     {
         _run = run;
         _systemDirectory = systemDirectory;
+        _isRegistered = isRegistered;
     }
 
     public static ChangeTarget TargetFor(string taskPath) => new(ChangeKind.ScheduledTaskState, taskPath);
@@ -326,8 +363,17 @@ public sealed class ScheduledTaskAccessor : ISystemStateAccessor
     {
         var task = RequireTask(target);
         var result = _run(SystemTools.StartInfo("schtasks.exe", new[] { "/Query", "/TN", task, "/XML" }, _systemDirectory), TimeSpan.FromSeconds(30));
-        return result.ExitCode != 0 ? ChangeValue.Missing : Parse(result.Output);
+        if (result.ExitCode == 0) return Parse(result.Output);
+        bool? registered;
+        try { registered = _isRegistered?.Invoke(task); }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { registered = null; }
+        if (registered == false) return ChangeValue.Missing;
+        throw new InvalidOperationException($"O schtasks não leu a tarefa (código {result.ExitCode}).");
     }
+
+    /// <summary>Chave da tarefa no cache do Agendador (HKLM, <c>Schedule\TaskCache\Tree</c>): existe enquanto a tarefa está registrada.</summary>
+    public static string RegistryTreePath(string taskPath) =>
+        @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache\Tree" + (taskPath.StartsWith('\\') ? taskPath : "\\" + taskPath);
 
     public void Write(ChangeTarget target, ChangeValue value)
     {

@@ -36,7 +36,8 @@ static class TweakAccessorChecks
 
         var tools = new FakeTools();
         tools.Bcd["useplatformclock"] = "Yes";
-        var bcd = new BootSettingAccessor(tools.Run, @"C:\Windows\System32");
+        // BitLocker confirmado desligado: sem isso o gravador do BCD recusa (auditoria BUGS 9).
+        var bcd = new BootSettingAccessor(tools.Run, @"C:\Windows\System32", () => false);
         var clock = BootSettingAccessor.TargetFor("useplatformclock");
         bcd.Write(clock, ChangeValue.Missing);
         bcd.Write(BootSettingAccessor.TargetFor("disabledynamictick"), ChangeValue.Of("Yes"));
@@ -68,13 +69,14 @@ static class TweakAccessorChecks
 
         const long gb = 1024L * 1024 * 1024;
         var profile = TweakTestData.Desktop();
-        check(PagefilePlanner.SizeFor(4 * gb) == 8192 && PagefilePlanner.SizeFor(12 * gb) == 12288 && PagefilePlanner.SizeFor(64 * gb) == 16384,
-            "Pagefile size is the RAM clamped between 8 and 16 GB");
+        // Antes: tamanho fixo = RAM entre 8 e 16 GB. Agora (auditoria I6): inicial = RAM, máximo = max(3x RAM, 16 GB).
+        check(PagefilePlanner.SizesFor(4 * gb) == (4096, 16384) && PagefilePlanner.SizesFor(12 * gb) == (12288, 36864) && PagefilePlanner.SizesFor(64 * gb) == (65536, 196608),
+            "Pagefile initial size is the RAM and the maximum three times the RAM (at least 16 GB)");
         var planned = PagefilePlanner.Plan(PagefileValue.Auto, profile with { RamBytes = 32 * gb });
-        check(planned.Skip is null && planned.Desired!.Serialize() == @"manual|C:\pagefile.sys=16384-16384",
-            "Automatic pagefile becomes a fixed size on the system drive");
+        check(planned.Skip is null && planned.Desired!.Serialize() == @"manual|C:\pagefile.sys=32768-98304",
+            "Automatic pagefile becomes a RAM-sized pagefile that can grow on the system drive");
         var keepsOthers = PagefilePlanner.Plan(PagefileValue.Parse(@"manual|C:\pagefile.sys=2048-4096|D:\pagefile.sys=1024-1024"), profile);
-        check(keepsOthers.Desired!.Serialize() == @"manual|C:\pagefile.sys=16384-16384|D:\pagefile.sys=1024-1024",
+        check(keepsOthers.Desired!.Serialize() == @"manual|C:\pagefile.sys=16384-49152|D:\pagefile.sys=1024-1024",
             "Only the system drive pagefile changes; other drives keep theirs");
         // 100 GB de disco, 20 GB livres + 2 GB de paginação atual - 16 GB novos = 6 GB < 15 GB.
         var tight = PagefilePlanner.Plan(PagefileValue.Auto, profile with
@@ -119,7 +121,8 @@ static class TweakAccessorChecks
         // --- tarefas agendadas -----------------------------------------------------------------
         var consolidator = CatalogTargets.ScheduledTasks[2];
         tools.Tasks[consolidator] = true;
-        var tasks = new ScheduledTaskAccessor(tools.Run, @"C:\Windows\System32");
+        // A ausência só vale confirmada pelo Agendador (auditoria BUGS 3).
+        var tasks = new ScheduledTaskAccessor(tools.Run, @"C:\Windows\System32", task => tools.Tasks.ContainsKey(task));
         var taskTarget = ScheduledTaskAccessor.TargetFor(consolidator);
         var wasEnabled = tasks.Read(taskTarget);
         tasks.Write(taskTarget, ChangeValue.Of("Disabled"));

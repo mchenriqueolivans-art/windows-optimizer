@@ -118,7 +118,12 @@ public static class RestoreRuntime
         using var instance = AcquireRestorerLock();
         if (instance is null) return null;
         var result = Engine().Run("Religar o Windows Update (pedido na conta).", WindowsUpdateRestoreScope.Matches);
-        // MERGE: WindowsUpdateReenable
+        // Depois de devolver o que o app mudou, volta aos padroes do Windows (servicos, pausas, politicas do app).
+        if (ChangeRecorder.Ambient is { } recorder)
+        {
+            try { WindowsUpdateReenable.Run(WindowsStateAccessors.Create(new WindowsNexDnsBackend()), recorder, WindowsRegistryListing.ValueNames); }
+            catch (Exception ex) { Log("Religar (padroes do Windows): " + ex.Message); }
+        }
         try { if (result.Items.Count > 0) Storage().WriteReport(result); }
         catch (Exception ex) { Log("Relatório do Religar não gravado: " + ex.Message); }
         return result;

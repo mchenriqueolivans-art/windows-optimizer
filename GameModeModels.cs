@@ -15,6 +15,11 @@ public sealed record ProcessSnapshot(int Pid, string Name, string? ExePath, int 
     public ProcessOwner Owner { get; init; } = ProcessOwner.Unknown;
     /// <summary>Usado para descartar parentesco falso (PID reaproveitado) e para conferir a identidade antes de agir.</summary>
     public DateTime? StartTimeUtc { get; init; }
+    /// <summary>
+    /// Tem porta TCP em escuta (servidor local, bot, kernel do Jupyter). Nulo = não deu para saber, e aí a ferramenta
+    /// de programação sem janela fica aberta.
+    /// </summary>
+    public bool? ListensOnTcp { get; init; }
 }
 
 /// <summary>Um jogo: o escolhido pela pessoa ou um item da biblioteca.</summary>
@@ -30,6 +35,8 @@ public sealed record GameModeInput
     public string? DefaultBrowserExe { get; init; }
     public DetectionState DiscordInCall { get; init; } = DetectionState.Unknown;
     public DetectionState ObsBusy { get; init; } = DetectionState.Unknown;
+    /// <summary>Teams, Zoom, Skype, WhatsApp, Telegram, Signal ou Slack em chamada. Desconhecido = todos ficam abertos.</summary>
+    public DetectionState CommunicatorsInCall { get; init; } = DetectionState.Unknown;
     public long TotalMemoryBytes { get; init; }
     public long FreeMemoryBytes { get; init; }
     public int SelfPid { get; init; }
@@ -56,7 +63,10 @@ public sealed record ProcessDecision(ProcessSnapshot Process, GameModeAction Act
 {
     /// <summary>Só processos de listas conhecidas podem ser forçados, e só se sumirem da tela ou travarem.</summary>
     public bool AllowForce { get; init; }
-    /// <summary>Argumento de saída limpa do próprio programa (ex.: Steam "-shutdown"), usado no lugar do pedido de fechar janela.</summary>
+    /// <summary>
+    /// Argumento de saída limpa do próprio programa. Nenhuma regra preenche mais (o "steam.exe -shutdown" rodava
+    /// elevado a partir de uma pasta em que qualquer usuário grava); o fechamento real ignora este campo.
+    /// </summary>
     public string? GracefulExitArgs { get; init; }
     public VmProduct? Vm { get; init; }
     /// <summary>Nome de processo do Windows rodando fora da pasta do Windows. Fica aberto, mas é sinalizado.</summary>
@@ -121,6 +131,8 @@ public interface IDefaultBrowser
 public interface IVoiceCallDetector
 {
     DetectionState DiscordInCall(IReadOnlyList<ProcessSnapshot> processes);
+    /// <summary>Algum comunicador (fora o Discord) em chamada. Quem não sabe responder devolve desconhecido.</summary>
+    DetectionState CommunicatorsInCall(IReadOnlyList<ProcessSnapshot> processes) => DetectionState.Unknown;
 }
 
 public interface IStreamingDetector

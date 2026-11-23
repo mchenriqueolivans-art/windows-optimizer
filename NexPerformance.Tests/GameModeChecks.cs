@@ -175,16 +175,20 @@ public static class GameModeChecks
         check(D(plan, 400).Action == GameModeAction.Keep && D(plan, 400).Rule is GameModeRules.GameTree or GameModeRules.GameLauncher
               && D(plan, 401).Rule == GameModeRules.GameLauncher, "Riot Client is kept with VALORANT (as the game's parent and as its launcher)");
         check(D(plan, 402).Action == GameModeAction.Keep && D(plan, 413).Action == GameModeAction.Keep, "node/python descended from the kept game tree stay open");
-        check(D(plan, 801).Action == GameModeAction.CloseWindowless && D(plan, 802).Action == GameModeAction.CloseWindowless,
-            "Stand-alone node and python without a window are closed");
-        check(D(plan, 803).Action == GameModeAction.CloseWindowless, "Java without a window is closed when the game is not Minecraft");
+        // Auditoria I9: sem janela ainda fecha, mas não com porta em escuta (ou desconhecida) nem dentro de um terminal aberto.
+        var devPlan = GameModePlanner.Plan(Input(World().Select(p => p.Pid is 801 or 802 or 803 ? p with { ListensOnTcp = false } : p).ToList()));
+        check(D(devPlan, 801).Rule == GameModeRules.DevConsole && D(devPlan, 802).Action == GameModeAction.CloseWindowless &&
+              D(plan, 802).Rule == GameModeRules.DevListening,
+            "Stand-alone python without a window is closed; node in the user's open terminal and an unknown listener stay open");
+        check(D(devPlan, 803).Action == GameModeAction.CloseWindowless, "Java without a window is closed when the game is not Minecraft");
         check(D(plan, 804).Action == GameModeAction.AskToClose && !D(plan, 804).AllowForce, "A windowed user app only gets the normal close request and is never forced");
         check(D(plan, 501).Action == GameModeAction.Keep, "Main browser helper processes stay open");
         check(D(plan, 502).Action == GameModeAction.AskToClose && D(plan, 502).Rule == GameModeRules.ClosablePrefix + "navegador", "A second browser is asked to close");
 
         // Outros launchers e jogos
         var steam = D(plan, 700);
-        check(steam.Action == GameModeAction.AskToClose && steam.GracefulExitArgs == "-shutdown" && steam.AllowForce, "Another store's Steam gets its own clean shutdown");
+        // Auditoria SEGURANCA I3: nada de "steam.exe -shutdown" elevado; só o pedido na janela, nunca forçado.
+        check(steam.Action == GameModeAction.AskToClose && steam.GracefulExitArgs is null && !steam.AllowForce, "Another store's Steam is only asked to close on its window");
         check(D(plan, 701).Action == GameModeAction.CloseWindowless && D(plan, 710).Action == GameModeAction.AskToClose && D(plan, 720).Action == GameModeAction.AskToClose,
             "Other launchers (Steam helper, Epic, Battle.net) are closed");
         check(D(plan, 730).Rule == GameModeRules.OtherGame && D(plan, 731).Rule == GameModeRules.OtherGame, "Other games, windowed or not, are closed");
@@ -226,7 +230,7 @@ public static class GameModeChecks
 
         // PID reaproveitado: "pai" que nasceu depois do filho não é pai
         var reused = World();
-        reused.Add(P(950, "node.exe", @"C:\Program Files\nodejs\node.exe", 411) with { StartTimeUtc = new DateTime(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc) });
+        reused.Add(P(950, "node.exe", @"C:\Program Files\nodejs\node.exe", 411) with { StartTimeUtc = new DateTime(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc), ListensOnTcp = false });
         check(D(GameModePlanner.Plan(Input(reused)), 950).Action == GameModeAction.CloseWindowless, "A reused parent PID does not pull a process into the game tree");
 
         // Entrada vazia ou ilegível
