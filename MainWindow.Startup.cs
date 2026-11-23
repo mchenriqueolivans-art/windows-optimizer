@@ -47,14 +47,49 @@ public partial class MainWindow
         if (item.Machine && !RequireAdmin()) return;
         if (!GlassDialog.Ask(this, $"Remover {item.Name}?",
                 "Continua instalado; só deixa de abrir com o Windows. Volta em Restaurar removidos.", "REMOVER")) return;
+        // O backup é gravado antes de remover: sem gravar, nada sai da inicialização.
+        var provisional = new StartupBackup
+        {
+            Kind = item.Kind, Machine = item.Machine, Name = item.Name,
+            Command = item.Kind == "Folder" ? null : item.Command,
+            Original = item.Kind == "Folder" ? item.FilePath : null,
+        };
+        var removedNow = false;
         try
         {
-            _settings.StartupRemoved.Add(StartupManager.Remove(item));
-            _settings.Save();
+            StartupRemoval.Run(_settings.StartupRemoved, provisional, () =>
+            {
+                var backup = StartupManager.Remove(item);
+                removedNow = true;
+                return backup;
+            }, _settings.Save);
             StartupResult.Text = $"{item.Name} removido da inicialização.";
         }
-        catch (Exception ex) { StartupResult.Text = $"{item.Name}: não foi possível remover ({ex.Message})."; }
+        catch (Exception ex)
+        {
+            // Removido, mas a última gravação falhou: o backup segue na memória e vai na próxima gravação.
+            StartupResult.Text = removedNow
+                ? $"{item.Name} removido; o backup não pôde ser gravado agora ({ex.Message})."
+                : $"{item.Name}: não foi possível remover ({ex.Message}).";
+        }
         ScanStartup();
+    }
+
+    /// <summary>
+    /// Atalho da pasta Inicializar cujo backup ficou só com o provisório (o app fechou entre remover e gravar):
+    /// a cópia é a mais recente com o mesmo nome na pasta de backup.
+    /// </summary>
+    private static void ResolveFolderBackup(StartupBackup backup)
+    {
+        if (backup.Kind != "Folder" || backup.Backup is not null || backup.Original is null) return;
+        try
+        {
+            var name = System.IO.Path.GetFileName(backup.Original);
+            backup.Backup = System.IO.Directory.Exists(StartupManager.BackupFolder)
+                ? System.IO.Directory.GetFiles(StartupManager.BackupFolder, "*-" + name).OrderByDescending(path => path, StringComparer.Ordinal).FirstOrDefault()
+                : null;
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { }
     }
 
     private void BtnStartupRestore_Click(object sender, RoutedEventArgs e)
@@ -69,11 +104,19 @@ public partial class MainWindow
         var failed = new List<string>();
         foreach (var b in removed.ToList())
         {
-            try { StartupManager.Restore(b); removed.Remove(b); }
+            try
+            {
+                ResolveFolderBackup(b);
+                StartupManager.Restore(b);
+                removed.Remove(b);
+            }
             catch (Exception ex) { failed.Add($"{b.Name} ({ex.Message})"); }
         }
-        _settings.Save();
-        StartupResult.Text = failed.Count == 0 ? "Programas restaurados." : $"Não restaurados: {string.Join("; ", failed)}";
+        string? saveFailure = null;
+        try { _settings.Save(); }
+        catch (Exception ex) { saveFailure = ex.Message; }
+        StartupResult.Text = (failed.Count == 0 ? "Programas restaurados." : $"Não restaurados: {string.Join("; ", failed)}")
+                             + (saveFailure is null ? "" : $" A lista não pôde ser gravada ({saveFailure}).");
         ScanStartup();
     }
 }

@@ -45,9 +45,9 @@
                             HorizontalAlignment="Stretch" Margin="0,0,10,0" AutomationProperties.Name="Reiniciar agora"/>
                     <StackPanel Grid.Column="1" Orientation="Horizontal">
                         <Button x:Name="BtnPostpone" Content="ADIAR 10 MIN" Style="{StaticResource OutlineButton}" Click="Postpone_Click"
-                                Margin="0,0,10,0" Padding="16,11" IsDefault="True" AutomationProperties.Name="Adiar 10 minutos"/>
+                                Margin="0,0,10,0" Padding="16,11" IsDefault="True" IsCancel="True" AutomationProperties.Name="Adiar 10 minutos"/>
                         <Button x:Name="BtnLater" Content="DEPOIS" Style="{StaticResource OutlineButton}" Click="Later_Click"
-                                Padding="16,11" IsCancel="True" AutomationProperties.Name="Depois"/>
+                                Padding="16,11" AutomationProperties.Name="Depois"/>
                     </StackPanel>
                 </Grid>
             </StackPanel>

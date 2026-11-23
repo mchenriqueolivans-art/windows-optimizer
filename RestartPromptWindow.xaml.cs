@@ -6,13 +6,13 @@ namespace ResetExplode;
 
 /// <summary>
 /// "Reinício necessário": restart now, postpone ten minutes, or later.
-/// Closing it any other way counts as <see cref="RestartChoice.Later"/>; it never restarts on its own.
+/// Closing it any other way (X, Esc, Alt+F4) postpones ten minutes, like "Adiar 10 minutos"; it never restarts on its own.
 /// </summary>
 public partial class RestartPromptWindow : Window
 {
     private const int MaxListedApps = 8;
 
-    public RestartChoice Choice { get; private set; } = RestartChoice.Later;
+    public RestartChoice Choice { get; private set; } = RestartPrompt.ClosedWithoutChoice;
 
     public RestartPromptWindow(string message)
     {

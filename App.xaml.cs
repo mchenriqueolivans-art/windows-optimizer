@@ -23,8 +23,55 @@ public partial class App : Application
             .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
     }
 
+    /// <summary>
+    /// Rede de segurança: todo erro não tratado vai para o registro em <see cref="CrashLog.DefaultFolder"/>. Com janela,
+    /// também aparece um aviso de vidro e o app continua; nada é engolido em silêncio.
+    /// </summary>
+    private void InstallCrashHandlers(bool interactive)
+    {
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            if (e.ExceptionObject is Exception error) CrashLog.Write(CrashLog.DefaultFolder, error, "Processo", DateTimeOffset.UtcNow);
+        };
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            e.SetObserved();
+            var path = CrashLog.Write(CrashLog.DefaultFolder, e.Exception, "Tarefa em segundo plano", DateTimeOffset.UtcNow);
+            if (interactive) Dispatcher.BeginInvoke(new Action(() => ShowCrashNotice(path)));
+        };
+        if (!interactive) return;
+        DispatcherUnhandledException += (_, e) =>
+        {
+            e.Handled = true;
+            ShowCrashNotice(CrashLog.Write(CrashLog.DefaultFolder, e.Exception, "Tela", DateTimeOffset.UtcNow));
+        };
+    }
+
+    private static int _crashNoticeOpen;
+
+    /// <summary>Erro inesperado já capturado por quem chamou (ex.: um evento assíncrono): registra e avisa.</summary>
+    internal static void ReportUnexpected(Exception error, string source) =>
+        ShowCrashNotice(CrashLog.Write(CrashLog.DefaultFolder, error, source, DateTimeOffset.UtcNow));
+
+    private static void ShowCrashNotice(string? logPath)
+    {
+        // Uma rajada de erros mostra um aviso só (todos ficam no registro).
+        if (Interlocked.Exchange(ref _crashNoticeOpen, 1) == 1) return;
+        try
+        {
+            var owner = Current?.MainWindow is { IsLoaded: true } main ? main : null;
+            GlassDialog.Tell(owner, "Erro inesperado", logPath is null
+                ? "O BLACK HOLE encontrou um erro e não conseguiu registrá-lo."
+                : "O erro foi registrado em " + logPath + ".");
+        }
+        catch (Exception) { /* sem tela para avisar: o registro já foi gravado */ }
+        finally { Interlocked.Exchange(ref _crashNoticeOpen, 0); }
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
+        InstallCrashHandlers(interactive: SetupCommands.Parse(e.Args).Action == SetupAction.None &&
+                                          HeadlessCommands.Parse(e.Args) == HeadlessCommand.None);
         // --install / --uninstall [--quiet]: o instalador roda e sai, sem janela principal.
         // "--test-mode" junto é opção desconhecida (Invalid): o modo de teste nunca chega a instalar nada.
         var setup = SetupCommands.Parse(e.Args);
@@ -99,7 +146,7 @@ public partial class App : Application
             _single = null;
             try
             {
-                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(layout.InstalledExecutable)
+                using var installed = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(layout.InstalledExecutable)
                     { UseShellExecute = false, WorkingDirectory = layout.InstallDirectory });
             }
             catch (Exception) { return false; } // não abriu a instalada: continua nesta

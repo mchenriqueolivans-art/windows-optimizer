@@ -11,12 +11,17 @@ public partial class MainWindow
 {
     private OptimizationTestSession _optimizationTestSession = new();
     private bool _gameModeRunning;
+    /// <summary>Do clique no Modo de Jogo (ou em Trocar jogo) até o fim: escolha, leitura e plano. Trava os botões, não o fechamento.</summary>
+    private bool _gameModePlanning;
     /// <summary>Qual dos três botões está rodando (para desenhar "em andamento" no botão certo).</summary>
     private StageAction _runningStage = StageAction.None;
 
     private bool IsOptimizationTestMode => _optimizationTestSession.IsEnabled;
     private bool AnySystemOperationInProgress => OptimizationPageState.AnyOperationInProgress(
-        _workflowOperationRunning || _gameModeRunning, _dnsBusy, _cleanBusy);
+        _workflowOperationRunning || _gameModeRunning || _gameModePlanning, _dnsBusy, _cleanBusy);
+
+    /// <summary>Uma etapa que altera o Windows está rodando: fechar a janela agora deixaria tudo pela metade.</summary>
+    private bool StepRunning => _workflowOperationRunning || _gameModeRunning || _dnsBusy || _cleanBusy;
 
     /// <summary>
     /// No modo teste, as páginas que leem ou alteram o PC ficam só para ver. Otimizar (simulada), Visão geral

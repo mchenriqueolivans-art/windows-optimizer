@@ -11,6 +11,9 @@ public partial class MainWindow : Window
 {
     private readonly SensorMonitor _monitor;
     private readonly DispatcherTimer _timer;
+    private bool _closeRefusedOpen;
+    /// <summary>Tempo máximo de uma leitura de WMI ou de sensores feita fora da tela.</summary>
+    private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(8);
 
     // Placa de vídeo
     private List<GpuInfo> _gpus = new();
@@ -72,10 +75,14 @@ public partial class MainWindow : Window
         // A janela aparece já; as coletas pesadas (WMI, sensores, GPU) rodam em paralelo fora da thread da janela.
         Loaded += async (_, _) =>
         {
-            ShowPreviewDialogs();
-            // settings.json danificado foi guardado à parte e recuperado (ou recomeçado): avisa uma vez.
-            if (_settings.RecoveryNote is { } recovered && !App.StartInOptimizationTestMode) Toast("Configurações", recovered, "");
-            await LoadHardwareAsync();
+            try
+            {
+                ShowPreviewDialogs();
+                // settings.json danificado foi guardado à parte e recuperado (ou recomeçado): avisa uma vez.
+                if (_settings.RecoveryNote is { } recovered && !App.StartInOptimizationTestMode) Toast("Configurações", recovered, "");
+                await LoadHardwareAsync();
+            }
+            catch (Exception ex) { App.ReportUnexpected(ex, "Abertura da janela"); }
         };
 
         StateChanged += (_, _) =>
@@ -85,6 +92,20 @@ public partial class MainWindow : Window
             Root.Margin = max ? new Thickness(7) : new Thickness(0);
             SyncLiveTimer();
             BtnMax.Content = max ? "" : "";
+        };
+        // Fechar (X, Alt+F4 ou o pedido do instalador) com uma etapa rodando deixaria o Windows pela metade:
+        // a janela só fecha parada.
+        Closing += (_, e) =>
+        {
+            if (!CloseGuard.ShouldBlock(StepRunning)) return;
+            e.Cancel = true;
+            if (_closeRefusedOpen) return;
+            _closeRefusedOpen = true;
+            Dispatcher.BeginInvoke(new Action(() =>
+            {
+                try { GlassDialog.Tell(this, "Aguarde terminar", "Uma etapa está em andamento. Feche depois que ela terminar."); }
+                finally { _closeRefusedOpen = false; }
+            }));
         };
         Closed += (_, _) =>
         {
@@ -115,14 +136,18 @@ public partial class MainWindow : Window
 
         async Task LoadSensors()
         {
-            try { await _monitor.OpenAsync(); }
+            try
+            {
+                await _monitor.OpenAsync();
+                // Primeira leitura, fora da tela e com tempo limite; as próximas só a pedido (Meu PC, ATUALIZAR, relatório).
+                await RefreshSensorsAsync();
+            }
             catch (Exception ex)
             {
                 // Sem sensores, discos e energia ficam sem temperatura e consumo.
                 System.Diagnostics.Debug.WriteLine("Sensores indisponíveis: " + ex.Message);
                 return;
             }
-            _monitor.Refresh(); // primeira leitura; as próximas só a pedido (Meu PC, ATUALIZAR, relatório)
             if (PageMyPc.IsVisible) RefreshMyPc();
         }
 
@@ -141,7 +166,7 @@ public partial class MainWindow : Window
             SyncLiveTimer();
 
             // Dependem do nome da GPU/CPU
-            InitCpuName();
+            await InitCpuNameAsync();
             UpdateDashboard();
         }
 
@@ -205,12 +230,28 @@ public partial class MainWindow : Window
     /// abertura do app (LoadHardwareAsync); Discos e Energia são lidos aqui, em segundo plano; Rede só roda no botão TESTAR.
     /// Nenhum temporizador é criado: o estado da placa usa o temporizador geral e só enquanto a página está visível.
     /// </summary>
-    private void RefreshMyPc()
+    private async void RefreshMyPc()
     {
-        // Uma leitura dos sensores por abertura da página (temperatura dos discos, consumo, relatório).
-        if (_monitor.IsOpen) _monitor.Refresh();
-        RefreshDiskHealth();
-        RefreshEnergy();
+        // Uma leitura dos sensores por abertura da página (temperatura dos discos, consumo, relatório), fora da tela.
+        try { await RefreshSensorsAsync(); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Sensores não lidos: " + ex.Message); }
+        try
+        {
+            RefreshDiskHealth();
+            RefreshEnergy();
+        }
+        catch (Exception ex) { App.ReportUnexpected(ex, "Meu PC"); }
+    }
+
+    private Task _sensorRefresh = Task.CompletedTask;
+
+    /// <summary>Lê os sensores fora da tela, uma leitura por vez e com tempo limite (sem resposta, fica a anterior).</summary>
+    private async Task RefreshSensorsAsync()
+    {
+        if (!_monitor.IsOpen) return;
+        if (_sensorRefresh.IsCompleted) _sensorRefresh = Task.Run(_monitor.Refresh);
+        try { await _sensorRefresh.WaitAsync(ReadTimeout); }
+        catch (TimeoutException) { }
     }
 
     /// <summary>Abre a página Meu PC já rolada até uma seção (usado pelos atalhos da visão geral).</summary>
@@ -257,7 +298,10 @@ public partial class MainWindow : Window
 
     private async void RefreshDrives()
     {
-        _drives = await Task.Run(DriveMap.Read);
+        List<DriveCard> drives;
+        try { drives = await Task.Run(DriveMap.Read); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Unidades não lidas: " + ex.Message); return; }
+        _drives = drives;
         DriveCards.ItemsSource = _drives;
         long total = _drives.Sum(d => d.Total), free = _drives.Sum(d => d.Free);
         DrivesSummary.Text = $"{_drives.Count} unidades · {DriveCard.Fmt(free)} livres de {DriveCard.Fmt(total)}";
@@ -382,15 +426,19 @@ public partial class MainWindow : Window
 
     // ---------------- Nome da CPU ----------------
 
-    /// <summary>Lê o nome da CPU (WMI), usado na visão geral.</summary>
-    private void InitCpuName()
+    /// <summary>Lê o nome da CPU (WMI, fora da tela e com tempo limite), usado na visão geral.</summary>
+    private async Task InitCpuNameAsync()
     {
-        try
+        static string Read()
         {
             using var s = new System.Management.ManagementObjectSearcher("SELECT Name FROM Win32_Processor");
-            foreach (System.Management.ManagementObject mo in s.Get()) { _cpuName = mo["Name"]?.ToString()?.Trim() ?? ""; break; }
+            using var results = s.Get();
+            foreach (System.Management.ManagementObject mo in results)
+                using (mo) return mo["Name"]?.ToString()?.Trim() ?? "";
+            return "";
         }
-        catch { }
+        try { _cpuName = await Task.Run(Read).WaitAsync(ReadTimeout); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Nome da CPU não lido: " + ex.Message); }
     }
 
     // ---------------- OTIMIZAR ----------------

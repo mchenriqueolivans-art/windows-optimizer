@@ -62,12 +62,20 @@ public partial class MainWindow
     private async void SwapGame_Click(object sender, RoutedEventArgs e)
     {
         if (AnySystemOperationInProgress) return;
-        BtnSwapGame.IsEnabled = false;
+        _gameModePlanning = true;
+        RefreshWorkflow();
+        string? status = null;
         try
         {
-            if ((await ResolveGameAsync(forcePick: true)).Game is { } game) SetWorkflowStatus("Jogo: " + game.Name + ".");
+            if ((await ResolveGameAsync(forcePick: true)).Game is { } game) status = "Jogo: " + game.Name + ".";
         }
-        finally { BtnSwapGame.IsEnabled = true; }
+        catch (Exception ex) { status = "Não foi possível trocar o jogo: " + ex.Message; }
+        finally
+        {
+            _gameModePlanning = false;
+            RefreshWorkflow();
+            if (status is not null) SetWorkflowStatus(status);
+        }
     }
 
     /// <summary>"Trocar jogo" só aparece com o Modo de Jogo liberado (o que não dá para usar agora não aparece).</summary>
@@ -84,32 +92,45 @@ public partial class MainWindow
             Environment.GetFolderPath(Environment.SpecialFolder.Windows), library);
     }
 
+    /// <summary>Linha de estado (e dica) que fica depois do Modo de Jogo.</summary>
+    private sealed record GameModeOutcome(string? Status, string? Tip = null);
+
+    /// <summary>
+    /// Do clique ao fim, o Modo de Jogo segura a trava de operações: o botão e o "Trocar jogo" ficam travados enquanto a
+    /// biblioteca é lida, o plano é calculado e a confirmação está aberta. O plano usa o jogo escolhido neste clique.
+    /// </summary>
     private async void BtnOptimize_Click(object sender, RoutedEventArgs e)
     {
         if (AnySystemOperationInProgress) return;
-        BtnOptimize.IsEnabled = false; // enquanto lê a biblioteca e a escolha está aberta
-        GamePickerItem? game;
-        IReadOnlyList<GameIdentity> library;
-        try
+        _gameModePlanning = true;
+        RefreshWorkflow();
+        GameModeOutcome outcome;
+        try { outcome = await RunGameModeAsync(); }
+        catch (Exception ex) { outcome = new("Modo de Jogo não iniciado: " + ex.Message); }
+        finally
         {
-            (game, library) = await ResolveGameAsync(forcePick: false);
+            _gameModePlanning = false;
         }
-        finally { RefreshWorkflow(); }
-        if (game is null) return;
-        if (IsOptimizationTestMode) { await SimulateGameModeAsync(game.ToIdentity(), library); return; }
+        RefreshWorkflow(); // mantém o botão bloqueado até o próximo reinício
+        if (outcome.Status is not null) SetWorkflowStatus(outcome.Status);
+        if (outcome.Tip is not null) WorkflowStatus.ToolTip = outcome.Tip;
+    }
+
+    private async Task<GameModeOutcome> RunGameModeAsync()
+    {
+        var (game, library) = await ResolveGameAsync(forcePick: false);
+        if (game is null) return new(null);
+        var identity = game.ToIdentity();
+        if (IsOptimizationTestMode) return await SimulateGameModeAsync(game.Name, identity, library);
 
         GameModePlan plan;
-        try { plan = await Task.Run(() => GameModePlanner.Plan(CollectGameModeInput(game.ToIdentity(), library))); }
-        catch (Exception ex)
-        {
-            SetWorkflowStatus("Modo de Jogo não iniciado: " + ex.Message);
-            return;
-        }
+        try { plan = await Task.Run(() => GameModePlanner.Plan(CollectGameModeInput(identity, library))); }
+        catch (Exception ex) { return new("Modo de Jogo não iniciado: " + ex.Message); }
         var wouldClose = GameModeText.WouldClose(plan);
         var question = wouldClose.Count == 0
             ? $"{game.Name}: nada precisa fechar. A memória é liberada e o cache de DNS limpo."
             : $"{game.Name}. Fecha: {GameModeText.List(wouldClose)}. Salve o que estiver aberto.";
-        if (!GlassDialog.Ask(this, "Modo de Jogo", question, "ATIVAR")) return;
+        if (!GlassDialog.Ask(this, "Modo de Jogo", question, "ATIVAR")) return new(null);
 
         // O Modo de Jogo roda uma vez por inicialização: o uso é gravado antes de agir,
         // e nada é executado se a gravação falhar.
@@ -127,9 +148,7 @@ public partial class MainWindow
         {
             // Nada foi executado: o uso não pode ficar marcado em memória nem ser salvo depois.
             _settings.OptimizationWorkflow = previousWorkflow;
-            SetWorkflowStatus("Modo de Jogo não iniciado: " + ex.Message);
-            RefreshWorkflow();
-            return;
+            return new("Modo de Jogo não iniciado: " + ex.Message);
         }
 
         _gameModeRunning = true;
@@ -147,11 +166,8 @@ public partial class MainWindow
         {
             await EndStageAsync(failure is null);
             _gameModeRunning = false;
-            RefreshWorkflow(); // mantém o botão bloqueado até o próximo reinício
         }
-
-        SetWorkflowStatus(result is null ? "Modo de Jogo interrompido: " + failure : GameModeText.ResultLine(result));
-        WorkflowStatus.ToolTip = result?.Summary;
+        return result is null ? new("Modo de Jogo interrompido: " + failure) : new(GameModeText.ResultLine(result), result.Summary);
     }
 
     /// <summary>As duas etapas que o executor deixa para o fim: liberar memória e limpar o cache de DNS.</summary>
@@ -175,7 +191,7 @@ public partial class MainWindow
     };
 
     /// <summary>Simulação: lê e planeja de verdade (só leitura), mostra o que fecharia e não fecha nada.</summary>
-    private async Task SimulateGameModeAsync(GameIdentity game, IReadOnlyList<GameIdentity> library)
+    private async Task<GameModeOutcome> SimulateGameModeAsync(string name, GameIdentity game, IReadOnlyList<GameIdentity> library)
     {
         _gameModeRunning = true;
         BeginStage(StageAction.GameMode);
@@ -194,18 +210,15 @@ public partial class MainWindow
         {
             await EndStageAsync(failure is null);
             _gameModeRunning = false;
-            RefreshWorkflow();
         }
 
-        if (wouldClose is null)
-        {
-            SetWorkflowStatus("Simulação não concluída: " + failure);
-            return;
-        }
+        if (wouldClose is null) return new("Simulação não concluída: " + failure);
+        RefreshWorkflow();
         SetWorkflowStatus(GameModeText.PreviewLine(wouldClose));
         GlassDialog.Tell(this, "Simulação do Modo de Jogo",
             wouldClose.Count == 0
-                ? $"{game.Name}: nada seria fechado. Nada foi fechado."
-                : $"{game.Name}. Fecharia: {GameModeText.List(wouldClose, 12)}. Nada foi fechado.");
+                ? $"{name}: nada seria fechado. Nada foi fechado."
+                : $"{name}. Fecharia: {GameModeText.List(wouldClose, 12)}. Nada foi fechado.");
+        return new(GameModeText.PreviewLine(wouldClose));
     }
 }
