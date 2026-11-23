@@ -90,6 +90,71 @@ public sealed class RestoreAllowList : IRestoreTargetPolicy
         };
     }
 
+    private static readonly string[] MachineRunLocations =
+    {
+        Hklm + @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run",
+        Hklm + @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run",
+    };
+
+    /// <summary>Programas que executam qualquer coisa passada nos argumentos: nunca voltam para HKLM\Run pelo restaurador.</summary>
+    private static readonly string[] ScriptHosts =
+    {
+        "cmd.exe", "powershell.exe", "pwsh.exe", "mshta.exe", "wscript.exe", "cscript.exe", "rundll32.exe", "regsvr32.exe",
+        "msiexec.exe", "certutil.exe", "bitsadmin.exe", "conhost.exe", "forfiles.exe", "schtasks.exe", "reg.exe", "wmic.exe",
+    };
+
+    /// <summary>
+    /// Com o registro inteiro (auditoria M6): um comando em HKLM\Run (vale para TODOS os usuários) só volta se o próprio
+    /// app o removeu (aplicado = "não existe") e se ele aponta para um programa em Arquivos de Programas ou no Windows,
+    /// sem intérprete de comandos e sem pasta de usuário nos argumentos.
+    /// </summary>
+    public string? Reject(ChangeEntry entry)
+    {
+        if (entry is null) return "Registro incompleto.";
+        if (Reject(entry.Target, entry.Before) is { } basic) return basic;
+        if (entry.Target.Kind != ChangeKind.StartupItem || !entry.Before.Exists ||
+            !MachineRunLocations.Contains(NormalizedLocation(entry.Target.Location), StringComparer.OrdinalIgnoreCase))
+            return null;
+        if (entry.Applied is not { Exists: false })
+            return "Comando de inicialização de todos os usuários que o aplicativo não removeu.";
+        return MachineRunCommandProblem(entry.Before.Data ?? "");
+    }
+
+    private static string? MachineRunCommandProblem(string command)
+    {
+        var expanded = Environment.ExpandEnvironmentVariables(command.Trim());
+        string executable;
+        if (expanded.StartsWith('"'))
+        {
+            var end = expanded.IndexOf('"', 1);
+            if (end <= 1) return "Comando de inicialização fora do formato.";
+            executable = expanded[1..end];
+        }
+        else
+        {
+            var exe = expanded.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+            if (exe <= 0) return "Comando de inicialização sem executável.";
+            executable = expanded[..(exe + 4)];
+        }
+        if (!Path.IsPathFullyQualified(executable) || !executable.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || executable.Contains(".."))
+            return "Comando de inicialização sem caminho completo de um .exe.";
+        if (ScriptHosts.Contains(Path.GetFileName(executable), StringComparer.OrdinalIgnoreCase))
+            return "Comando de inicialização que executa scripts; não volta para todos os usuários.";
+        var trusted = new[]
+        {
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+            Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows),
+        }.Where(folder => !string.IsNullOrEmpty(folder));
+        if (!trusted.Any(folder => SetupPaths.IsSameOrInside(executable, folder)))
+            return "Comando de inicialização de todos os usuários fora de Arquivos de Programas e do Windows.";
+        var users = Path.GetDirectoryName(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+        if (expanded.Contains(@"\Users\", StringComparison.OrdinalIgnoreCase) || expanded.Contains(@"\ProgramData\", StringComparison.OrdinalIgnoreCase) ||
+            (!string.IsNullOrEmpty(users) && expanded.Contains(users, StringComparison.OrdinalIgnoreCase)))
+            return "Comando de inicialização de todos os usuários com pasta gravável por usuários nos argumentos.";
+        return null;
+    }
+
     private string? RegistryRule(ChangeTarget target, ChangeValue value)
     {
         if (RegistryValueRule(value) is { } bad) return bad;

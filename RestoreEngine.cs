@@ -36,6 +36,9 @@ public sealed class TargetUnavailableException : InvalidOperationException
 public interface IRestoreTargetPolicy
 {
     string? Reject(ChangeTarget target, ChangeValue value);
+
+    /// <summary>Com o registro inteiro (ex.: só volta o que o próprio app removeu). Padrão: só alvo e valor.</summary>
+    string? Reject(ChangeEntry entry) => Reject(entry.Target, entry.Before);
 }
 
 public sealed record RestoreItem(ChangeEntry Entry, RestoreOutcome Outcome, string Detail, ChangeValue? Current = null);
@@ -235,7 +238,7 @@ public sealed class RestoreEngine
             return new RestoreItem(entry, RestoreOutcome.Obsolete, "Já arquivado como obsoleto; não é mais tentado.");
 
         // Mesmo com o diário autenticado, só se grava o que o próprio aplicativo produz.
-        if (_policy.Reject(entry.Target, entry.Before) is { } rejection)
+        if (_policy.Reject(entry) is { } rejection)
             return new RestoreItem(entry with { Status = ChangeStatus.Failed, Note = "Recusado: " + rejection },
                 RestoreOutcome.Rejected, rejection);
 

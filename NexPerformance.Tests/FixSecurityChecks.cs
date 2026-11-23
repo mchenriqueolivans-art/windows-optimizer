@@ -89,6 +89,54 @@ static class FixSecurityChecks
         SubscriptionChecks(check);
         PublishScriptChecks(check);
         TaskChecks(check);
+        StartupChecks(check, root);
+    }
+
+    private static void StartupChecks(Action<bool, string> check, string root)
+    {
+        // I5: o comando restaurado vem do diário, não do settings.json.
+        var hkcuRun = new ChangeTarget(ChangeKind.StartupItem, @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run", "Discord");
+        var hklmRun = new ChangeTarget(ChangeKind.StartupItem, @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run", "Audio");
+        var removedByApp = new[]
+        {
+            new ChangeEntry("startup", "Inicialização · Discord", hkcuRun.ForUser(UserSid), ChangeValue.Of(@"C:\Discord\Update.exe", ChangeDataKinds.String),
+                ChangeValue.Missing, T0, ChangeStatus.Applied),
+            new ChangeEntry("startup", "Inicialização · Audio", hklmRun, ChangeValue.Of(@"""C:\Program Files\Audio\a.exe"" -s", ChangeDataKinds.String),
+                ChangeValue.Missing, T0, ChangeStatus.Applied),
+        };
+        check(StartupRestoreRules.JournalCommand(removedByApp, hkcuRun, UserSid, @"C:\Discord\Update.exe") == @"C:\Discord\Update.exe" &&
+              StartupRestoreRules.JournalCommand(removedByApp, hklmRun, UserSid, @"""C:\Program Files\Audio\a.exe"" -s") is not null &&
+              StartupRestoreRules.JournalCommand(removedByApp, hklmRun, UserSid, @"cmd.exe /c C:\Users\x\mal.exe") is null &&
+              StartupRestoreRules.JournalCommand(removedByApp, hklmRun with { Name = "Falso" }, UserSid, @"""C:\Program Files\Audio\a.exe"" -s") is null &&
+              StartupRestoreRules.JournalCommand(Array.Empty<ChangeEntry>(), hklmRun, UserSid, "x") is null,
+            "I5: 'Restore removed' writes a Run command only when the journal shows the app removed that exact name and command");
+
+        var startup = @"C:\Users\Fulano\AppData\Roaming\Microsoft\Windows\Start Menu\Programs\Startup";
+        var common = @"C:\ProgramData\Microsoft\Windows\Start Menu\Programs\StartUp";
+        var userCopies = @"C:\Users\Fulano\AppData\Roaming\NexPerformance\Startup";
+        var machineCopies = @"C:\ProgramData\BlackHole\Inicializacao";
+        string? Problem(bool machine, string original, string backup, out string? derived) =>
+            StartupRestoreRules.FolderProblem("Folder", machine, original, backup, startup, common, userCopies, machineCopies, out derived);
+        check(Problem(false, startup + @"\app.lnk", userCopies + @"\20261123-120000-app.lnk", out var ok) is null && ok == startup + @"\app.lnk" &&
+              Problem(false, @"C:\Program Files\BLACK HOLE\BlackHole.exe", userCopies + @"\x-BlackHole.exe", out _) is not null &&
+              Problem(false, startup + @"\..\..\..\evil.lnk", userCopies + @"\x-evil.lnk", out _) is not null &&
+              Problem(true, common + @"\app.lnk", userCopies + @"\20261123-120000-app.lnk", out _) is not null &&
+              Problem(true, common + @"\app.lnk", machineCopies + @"\20261123-120000-app.lnk", out var machineOk) is null && machineOk == common + @"\app.lnk",
+            "I5: a startup shortcut returns only to the known Startup folder, from the right copy folder (all-users copies only from the protected folder)");
+
+        // M6: HKLM\Run pelo restaurador só para o que o app removeu e apontando para programa instalado.
+        var allow = RestoreAllowList.ForApp(Path.Combine(root, "quarentena"));
+        var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        ChangeEntry MachineRun(string command, ChangeValue? applied) =>
+            new("startup", "Inicialização", hklmRun, ChangeValue.Of(command, ChangeDataKinds.String), applied, T0, ChangeStatus.Applied);
+        var installed = "\"" + Path.Combine(programFiles, @"Audio\a.exe") + "\" -s";
+        check(allow.Reject(MachineRun(installed, ChangeValue.Missing)) is null &&
+              allow.Reject(MachineRun(@"C:\Users\Fulano\AppData\Local\Temp\mal.exe", ChangeValue.Missing)) is not null &&
+              allow.Reject(MachineRun(Path.Combine(Environment.SystemDirectory, "cmd.exe") + @" /c C:\Users\x\mal.exe", ChangeValue.Missing)) is not null &&
+              allow.Reject(MachineRun(installed, ChangeValue.Of("outro", ChangeDataKinds.String))) is not null &&
+              allow.Reject(new ChangeEntry("startup", "x", hkcuRun.ForUser(UserSid), ChangeValue.Of(@"C:\Users\Fulano\app.exe", ChangeDataKinds.String),
+                  ChangeValue.Missing, T0, ChangeStatus.Applied)) is null,
+            "M6: the restorer writes HKLM Run only for values the app removed, pointing to an installed program (no script hosts, no user folders)");
     }
 
     private static void TaskChecks(Action<bool, string> check)

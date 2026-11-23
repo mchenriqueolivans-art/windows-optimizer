@@ -56,5 +56,7 @@
     <Compile Include="../TweakSimulation.cs" Link="TweakSimulation.cs" />
     <Compile Include="../ProtectedFolders.cs" Link="ProtectedFolders.cs" />
     <Compile Include="../CompanionManifest.cs" Link="CompanionManifest.cs" />
+    <Compile Include="../StartupRestoreRules.cs" Link="StartupRestoreRules.cs" />
+    <Compile Include="../RuntimeGuards.cs" Link="RuntimeGuards.cs" />
   </ItemGroup>
 </Project>
