@@ -167,33 +167,42 @@ public sealed record PagefileValue(bool Automatic, IReadOnlyList<PagefileEntry> 
         TryParse(text, out var value) ? value : throw new InvalidOperationException("Configuração de paginação fora do formato.");
 }
 
-/// <summary>Decisão do item 1.9: tamanho fixo = RAM entre 8 e 16 GB, ou manter como está.</summary>
+/// <summary>
+/// Decisão do item 1.9: inicial = RAM e máximo = max(3× RAM, 16 GB), como o tamanho gerenciado pelo sistema, para o
+/// limite de memória ainda poder crescer (com inicial = máximo o PC de 8 GB parava em ~16 GB de commit e jogos
+/// pesados fechavam — auditoria I6). O máximo nunca deixa o disco do sistema com menos de 15% livre.
+/// </summary>
 public static class PagefilePlanner
 {
-    public const int MinimumMb = 8 * 1024;
-    public const int MaximumMb = 16 * 1024;
+    public const int MinimumMaximumMb = 16 * 1024;
     public const double MinimumFreeFraction = 0.15;
+    private const long Mb = 1024L * 1024;
 
-    public static int SizeFor(long ramBytes) => (int)Math.Clamp(ramBytes / (1024 * 1024), MinimumMb, MaximumMb);
+    public static (int InitialMb, int MaximumMb) SizesFor(long ramBytes)
+    {
+        var ram = (int)Math.Clamp(ramBytes / Mb, 1024, PagefileValue.MaximumSizeMb / 3);
+        return (ram, Math.Max(3 * ram, MinimumMaximumMb));
+    }
 
     /// <summary>
     /// O valor desejado, ou o motivo de não mexer. Só a entrada da unidade do sistema muda; as outras ficam.
-    /// Se o disco do sistema ficaria com menos de 15% livre, mantém automático (ou o que estiver).
+    /// Se nem o tamanho inicial cabe deixando 15% do disco livre, mantém automático (ou o que estiver).
     /// </summary>
     public static (PagefileValue? Desired, string? Skip) Plan(PagefileValue current, MachineProfile profile)
     {
-        var size = SizeFor(profile.RamBytes);
+        var (initial, maximum) = SizesFor(profile.RamBytes);
         var total = profile.SystemDriveTotalBytes;
         if (total <= 0) return (null, "Tamanho do disco do sistema desconhecido; o arquivo de paginação fica como está.");
-        var projectedFree = profile.SystemDriveFreeBytes + profile.SystemPagefileAllocatedBytes - size * 1024L * 1024L;
-        if (projectedFree < MinimumFreeFraction * total)
+        var roomMb = (profile.SystemDriveFreeBytes + profile.SystemPagefileAllocatedBytes - (long)(MinimumFreeFraction * total)) / Mb;
+        if (roomMb < initial)
             return (null, "O disco do sistema ficaria com menos de 15% livre; o arquivo de paginação continua automático.");
+        maximum = (int)Math.Min(maximum, roomMb);
 
         var systemPath = SystemPagefilePath(profile.SystemDrive);
         var others = current.Automatic
             ? Array.Empty<PagefileEntry>()
             : current.Entries.Where(entry => !entry.Path.Equals(systemPath, StringComparison.OrdinalIgnoreCase));
-        return (new PagefileValue(false, others.Append(new PagefileEntry(systemPath, size, size)).ToArray()), null);
+        return (new PagefileValue(false, others.Append(new PagefileEntry(systemPath, initial, maximum)).ToArray()), null);
     }
 
     public static string SystemPagefilePath(string systemDrive) =>

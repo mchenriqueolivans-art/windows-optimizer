@@ -386,8 +386,8 @@ public static class TweakCatalog
                 return TweakDesired.Set(new AppliedValue(plan, highPerformance));
             },
         };
-        yield return PowerAc(profile, "tela-nunca", "Tela na tomada: nunca desligar", "1.8.tela", "tela", 0);
-        yield return PowerAc(profile, "suspensao-nunca", "Suspensão na tomada: nunca", "1.8.suspensao", "suspensao", 0);
+        yield return PowerAc(profile, "tela-nunca", "Tela na tomada: nunca desligar", "1.8.tela", "tela", 0, DesktopOnly);
+        yield return PowerAc(profile, "suspensao-nunca", "Suspensão na tomada: nunca", "1.8.suspensao", "suspensao", 0, DesktopOnly);
     }
 
     private static IEnumerable<TweakItem> Pagefile(MachineProfile profile)
@@ -496,8 +496,7 @@ public static class TweakCatalog
             Dword(GameDvr, "AppCaptureEnabled", 0),
             Dword(GameDvr, "HistoricalCaptureEnabled", 0),
             Policy(Hklm + @"SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR", 0),
-            Dword(GameBar, "ShowStartupPanel", 0),
-            Dword(GameBar, "UseNexusForGameBarEnabled", 0));
+            Dword(GameBar, "ShowStartupPanel", 0));
         yield return TweakItem.Set("tela-cheia", "Otimizações de tela cheia", "2.1.tela-cheia",
             Dword(GameConfigStore, "GameDVR_FSEBehaviorMode", 2), Dword(GameConfigStore, "GameDVR_HonorUserFSEBehaviorMode", 1));
         var hags = Dword(GraphicsDrivers, "HwSchMode", 2);
@@ -594,17 +593,22 @@ public static class TweakCatalog
 
     private static IEnumerable<TweakItem> Video(MachineProfile profile)
     {
+        // Padrão do Windows: 2 s. Até 5 s dá folga para engasgos longos (compilação de shader) sem reiniciar o driver,
+        // e uma GPU travada de verdade congela a tela no máximo 5 s, não 10 (auditoria, Menor).
         yield return TweakItem.Set("tdr", "Tempo de recuperação da GPU", "2.4.tdr",
-            Dword(GraphicsDrivers, "TdrDelay", 10), Dword(GraphicsDrivers, "TdrDdiDelay", 10));
+            Dword(GraphicsDrivers, "TdrDelay", 5), Dword(GraphicsDrivers, "TdrDdiDelay", 5));
         yield return Service("2.4", "NvTelemetryContainer", ServiceStartTypeAccessor.Demand, keepDisabled: true, "2.4.nvidia",
             p => p.HasGpu("NVIDIA") ? null : "Sem placa NVIDIA.");
         var ulps = profile.AmdDisplayIndexes.Select(index =>
             Dword(CatalogTargets.DisplayClass + @"\" + index, "EnableUlps", 0)).ToArray();
+        // ULPS só desliga placas AMD secundárias (CrossFire). Em notebook a GPU dedicada deixaria de dormir (bateria e
+        // calor), e com uma placa só não tem efeito (auditoria I7).
         yield return new TweakItem
         {
             Id = "amd-ulps", Title = "AMD: economia ULPS desligada", ActionId = "2.4.amd",
             Targets = ulps.Select(value => value.Target).ToArray(),
-            Precondition = p => !p.HasGpu("AMD") ? "Sem placa AMD." : ulps.Length == 0 ? "Nenhuma placa AMD encontrada no Registro." : null,
+            Precondition = p => DesktopOnly(p) ?? (!p.HasGpu("AMD") ? "Sem placa AMD."
+                : ulps.Length < 2 ? "Só tem efeito com duas ou mais placas AMD." : null),
             Desired = _ => TweakDesired.Set(ulps),
         };
     }
@@ -621,12 +625,17 @@ public static class TweakCatalog
         };
         yield return PowerAc(profile, "pcie-aspm", "Economia de energia PCIe", "2.5.pcie", "pcie-aspm", 0, DesktopOnly);
         // 24 = o Windows não desliga a placa para economizar energia (os demais bits ficam como o driver espera).
-        var nics = profile.PhysicalNetworkIndexes.Select(index => Dword(CatalogTargets.NetworkClass + @"\" + index, "PnPCapabilities", 24)).ToArray();
+        // Placa com Wake-on-LAN ligado fica como está: o valor 24 tira a permissão de acordar o PC pela rede.
+        var nics = profile.PhysicalNetworkIndexes
+            .Where(index => !profile.WakeOnLanNetworkIndexes.Contains(index, StringComparer.OrdinalIgnoreCase))
+            .Select(index => Dword(CatalogTargets.NetworkClass + @"\" + index, "PnPCapabilities", 24)).ToArray();
         yield return new TweakItem
         {
             Id = "placa-de-rede", Title = "Economia de energia da placa de rede", ActionId = "2.5.placa-de-rede",
             Targets = nics.Select(value => value.Target).ToArray(),
-            Precondition = p => DesktopOnly(p) ?? (nics.Length == 0 ? "Nenhuma placa de rede física encontrada." : null),
+            Precondition = p => DesktopOnly(p) ?? (nics.Length > 0 ? null
+                : p.PhysicalNetworkIndexes.Count > 0 ? "A placa de rede usa Wake-on-LAN; a economia de energia dela fica como está."
+                : "Nenhuma placa de rede física encontrada."),
             Desired = _ => TweakDesired.Set(nics),
         };
     }
@@ -637,7 +646,7 @@ public static class TweakCatalog
         {
             var location = CatalogTargets.TcpipInterfaces + @"\" + guid;
             yield return TweakItem.Set("interface-" + guid.Trim('{', '}').ToLowerInvariant(), "TCP da interface " + guid, "2.6.interface",
-                Dword(location, "TcpAckFrequency", 1), Dword(location, "TCPNoDelay", 1), Dword(location, "TcpDelAckTicks", 0));
+                Dword(location, "TcpAckFrequency", 1));
         }
         if (profile.ActiveInterfaceGuids.Count == 0)
             yield return new TweakItem
@@ -645,8 +654,10 @@ public static class TweakCatalog
                 Id = "interfaces", Title = "TCP por interface", ActionId = "2.6.interface",
                 Precondition = _ => "Nenhuma interface de rede ativa.",
             };
+        // TCPNoDelay e TcpDelAckTicks não são lidos desde o Vista; MaxUserPort foi trocado pelo "netsh int ipv4 set
+        // dynamicport". Ficam só os valores que o Windows atual ainda lê.
         yield return TweakItem.Set("tcp-global", "Parâmetros TCP", "2.6.tcp-global",
-            Dword(TcpipParameters, "DefaultTTL", 64), Dword(TcpipParameters, "MaxUserPort", 65534), Dword(TcpipParameters, "TcpTimedWaitDelay", 30));
+            Dword(TcpipParameters, "DefaultTTL", 64), Dword(TcpipParameters, "TcpTimedWaitDelay", 30));
     }
 
     public static IReadOnlyList<string> ManualServices { get; } = new[]

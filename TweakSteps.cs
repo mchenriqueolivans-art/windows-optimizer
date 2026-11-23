@@ -32,6 +32,8 @@ public sealed record MachineProfile
     public IReadOnlyList<string> AmdDisplayIndexes { get; init; } = Array.Empty<string>();
     /// <summary>Subchaves das placas de rede físicas.</summary>
     public IReadOnlyList<string> PhysicalNetworkIndexes { get; init; } = Array.Empty<string>();
+    /// <summary>Das placas acima, as que estão com Wake-on-LAN ligado (não recebem o ajuste de energia).</summary>
+    public IReadOnlyList<string> WakeOnLanNetworkIndexes { get; init; } = Array.Empty<string>();
     /// <summary>Executáveis (só o nome) dos jogos instalados encontrados.</summary>
     public IReadOnlyList<string> GameExecutables { get; init; } = Array.Empty<string>();
 

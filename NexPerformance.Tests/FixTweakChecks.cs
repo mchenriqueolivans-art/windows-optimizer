@@ -12,6 +12,81 @@ static class FixTweakChecks
         Memory(check);
         WindowsUpdate(check, root);
         Privacy(check, root);
+        Hardware(check, root);
+    }
+
+    // --- I6 pagefile, I7 ULPS, energia de notebook, powercfg, TDR, TCP, Wake-on-LAN, Game Bar ------------------
+    private static void Hardware(Action<bool, string> check, string root)
+    {
+        const long gb = 1024L * 1024 * 1024;
+        var desktop = TweakTestData.Desktop();
+        check(PagefilePlanner.SizesFor(8 * gb) == (8192, 24576) && PagefilePlanner.SizesFor(16 * gb) == (16384, 49152) &&
+              PagefilePlanner.SizesFor(4 * gb) == (4096, 16384),
+            "Fix I6: pagefile initial = RAM and maximum = max(3x RAM, 16 GB), so the commit limit can still grow");
+        var plan = PagefilePlanner.Plan(PagefileValue.Auto, desktop);
+        var capped = PagefilePlanner.Plan(PagefileValue.Auto, desktop with
+        {
+            RamBytes = 16 * gb, SystemDriveTotalBytes = 200 * gb, SystemDriveFreeBytes = 60 * gb, SystemPagefileAllocatedBytes = 0,
+        });
+        var tight = PagefilePlanner.Plan(PagefileValue.Auto, desktop with
+        {
+            SystemDriveTotalBytes = 100 * gb, SystemDriveFreeBytes = 25 * gb, SystemPagefileAllocatedBytes = 0,
+        });
+        // 200 GB, 60 GB livres: 15% = 30 GB; cabem 30 GB de paginação → máximo 30720 MB (menor que 48 GB), inicial 16 GB.
+        check(plan.Desired!.Serialize() == @"manual|C:\pagefile.sys=16384-49152" &&
+              capped.Desired!.Serialize() == @"manual|C:\pagefile.sys=16384-30720" && tight.Desired is null && tight.Skip!.Contains("15%"),
+            "Fix I6: the 15% free-space guard still holds (it caps the maximum, and skips when even the initial size does not fit)");
+        check(PagefileValue.Parse(plan.Desired.Serialize()).Entries.Single().MaximumMb > PagefileValue.Parse(plan.Desired.Serialize()).Entries.Single().InitialMb,
+            "Fix I6: the pagefile is never fixed at a single size and never removed");
+
+        var amdDesktop = TweakTestData.Desktop("AMD");
+        var amdItem = TweakCatalog.Finish(amdDesktop).Single(s => s.Id == "2.4").Items.Single(i => i.Id == "amd-ulps");
+        var twoAmd = amdDesktop with { AmdDisplayIndexes = new[] { "0000", "0001" } };
+        var twoAmdItem = TweakCatalog.Finish(twoAmd).Single(s => s.Id == "2.4").Items.Single(i => i.Id == "amd-ulps");
+        var amdLaptop = twoAmd with { HasBattery = true };
+        var laptopItem = TweakCatalog.Finish(amdLaptop).Single(s => s.Id == "2.4").Items.Single(i => i.Id == "amd-ulps");
+        check(amdItem.Precondition(amdDesktop) is not null && twoAmdItem.Precondition(twoAmd) is null && laptopItem.Precondition(amdLaptop) is not null,
+            "Fix I7: AMD ULPS is only turned off on a desktop with two or more AMD GPUs (never on a notebook or a single GPU)");
+
+        var laptop = TweakTestData.Notebook();
+        var power = TweakCatalog.Prepare(laptop).Single(s => s.Id == "1.8").Items;
+        check(power.Single(i => i.Id == "tela-nunca").Precondition(laptop) is not null && power.Single(i => i.Id == "suspensao-nunca").Precondition(laptop) is not null &&
+              power.Single(i => i.Id == "tela-nunca").Precondition(desktop) is null,
+            "Fix notebook: screen and sleep are never set to 'never' on a notebook, not even on AC");
+
+        check(PowerCommands.SetIndex("381b4222-f694-41f0-9685-ff5bb260df2e", "7516b95f-f776-4464-8c53-06167f40cc99", "3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e", dc: false, 0)
+                  .Select(args => string.Join(' ', args)).SequenceEqual(new[]
+                  {
+                      "/setacvalueindex 381b4222-f694-41f0-9685-ff5bb260df2e 7516b95f-f776-4464-8c53-06167f40cc99 3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e 0",
+                      "/setactive SCHEME_CURRENT",
+                  }),
+            "Fix powercfg: a power index change is followed by /setactive SCHEME_CURRENT so it takes effect at once");
+        check(PowerCommands.Hibernate("on", hiberFileType: 1).Select(args => string.Join(' ', args)).SequenceEqual(new[] { "/hibernate on", "/hibernate /type reduced" }) &&
+              PowerCommands.Hibernate("on", hiberFileType: 2).Select(args => string.Join(' ', args)).SequenceEqual(new[] { "/hibernate on", "/hibernate /type full" }) &&
+              PowerCommands.Hibernate("on", hiberFileType: null).Select(args => string.Join(' ', args)).SequenceEqual(new[] { "/hibernate on" }) &&
+              PowerCommands.Hibernate("off", hiberFileType: 1).Select(args => string.Join(' ', args)).SequenceEqual(new[] { "/hibernate off" }),
+            "Fix hibernation: turning it back on also restores the hibernation file type (reduced or full)");
+        var accessors = Source("WindowsStateAccessors.cs");
+        check(accessors.Contains("PowerCommands.SetIndex", StringComparison.Ordinal) && accessors.Contains("PowerCommands.Hibernate", StringComparison.Ordinal),
+            "Fix powercfg: the real power accessor uses those command plans");
+
+        var finish = TweakCatalog.Finish(desktop);
+        var tdr = finish.Single(s => s.Id == "2.4").Items.Single(i => i.Id == "tdr");
+        var tdrValues = tdr.Desired!(TweakSimulation.Context(desktop)).Values;
+        check(tdrValues.All(v => int.Parse(v.Value.Data!) <= 5) && tdrValues.Any(v => v.Target.Name == "TdrDelay"),
+            "Fix TDR: a GPU hang freezes the screen at most 5 s before Windows recovers it");
+        var names = AllTargets(desktop).Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        check(!names.Contains("TCPNoDelay") && !names.Contains("TcpDelAckTicks") && !names.Contains("MaxUserPort") && names.Contains("TcpAckFrequency") &&
+              !names.Contains("UseNexusForGameBarEnabled"),
+            "Fix TCP/Game Bar: values ignored since Vista are gone, and the Xbox button still opens the Game Bar");
+
+        var wol = desktop with { PhysicalNetworkIndexes = new[] { "0001", "0002" }, WakeOnLanNetworkIndexes = new[] { "0002" } };
+        var nicTargets = TweakCatalog.Finish(wol).Single(s => s.Id == "2.5").Items.Single(i => i.Id == "placa-de-rede").Targets;
+        var allWol = desktop with { WakeOnLanNetworkIndexes = desktop.PhysicalNetworkIndexes };
+        var allWolItem = TweakCatalog.Finish(allWol).Single(s => s.Id == "2.5").Items.Single(i => i.Id == "placa-de-rede");
+        check(nicTargets.Select(t => t.Location).SequenceEqual(new[] { CatalogTargets.NetworkClass + @"\0001" }) && allWolItem.Precondition(allWol)!.Contains("Wake-on-LAN"),
+            "Fix Wake-on-LAN: network adapters with Wake-on-LAN enabled keep their power settings");
+        _ = root;
     }
 
     private static IReadOnlyList<ChangeTarget> AllTargets(MachineProfile profile) =>

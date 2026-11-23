@@ -120,7 +120,7 @@ static class TweakCatalogChecks
                   .All(target => request.Any(change => change.Target.Key == target.Key)),
             "Step 1.1 hands the full target list to the baseline");
         check(full.Machine.State[WindowsTweaks.ActivePowerSchemeTarget].Data == CatalogTargets.HighPerformanceScheme &&
-              full.Machine.Pagefile.Value.Serialize() == @"manual|C:\pagefile.sys=16384-16384" &&
+              full.Machine.Pagefile.Value.Serialize() == @"manual|C:\pagefile.sys=16384-49152" &&
               !full.Machine.Tools.Bcd.ContainsKey("useplatformclock") && full.Machine.Tools.Bcd["disabledynamictick"] == "Sim" &&
               full.Machine.Tools.Services["wuauserv"] == 3 && full.Machine.Tools.Services["WaaSMedicSvc"] == 3 && full.Machine.Tools.Services["XblGameSave"] == 3 &&
               full.Machine.Tools.Features["DirectPlay"] == "Enable Pending" && full.Machine.Tools.Tasks.Values.All(enabled => !enabled) &&
@@ -177,13 +177,14 @@ static class TweakCatalogChecks
         var laptop = TweakTestData.Notebook();
         var portable = Arrange("tweaks-notebook", laptop);
         var laptopRun = RunAll(portable.Context, TweakCatalog.All(laptop));
-        check(new[] { "hibernacao", "plano-alto-desempenho", "limitacao-energia", "pcie-aspm", "placa-de-rede", "disabledynamictick" }
+        // Antes a tela/suspensão "nunca" valia também para notebook na tomada; agora é só desktop (marca em OLED).
+        check(new[] { "hibernacao", "plano-alto-desempenho", "limitacao-energia", "pcie-aspm", "placa-de-rede", "disabledynamictick", "tela-nunca", "suspensao-nunca" }
                   .All(id => Item(laptopRun, id) is { Kind: ItemOutcomeKind.Skipped } skipped && skipped.Detail.Contains("Notebook")) &&
-              Item(laptopRun, "tela-nunca").Kind == ItemOutcomeKind.Applied &&
-              Item(laptopRun, "tela-nunca").AppliedValues.Single().Target.Location.StartsWith(TweakTestData.Balanced, StringComparison.Ordinal) &&
+              Item(laptopRun, "usb-seletiva").Kind == ItemOutcomeKind.Applied &&
+              Item(laptopRun, "usb-seletiva").AppliedValues.Single().Target.Location.StartsWith(TweakTestData.Balanced, StringComparison.Ordinal) &&
               portable.Machine.State[WindowsTweaks.ActivePowerSchemeTarget].Data == TweakTestData.Balanced &&
               !portable.System.Calls.Contains("create-high-performance"),
-            "Notebook: no forced power plan, hibernation or desktop-only items; screen/sleep change only on AC of the current plan");
+            "Notebook: no forced power plan, hibernation, screen/sleep 'never' or desktop-only items; AC changes only on the current plan");
         check(TweakCatalog.All(laptop).Concat(TweakCatalog.All(desktop)).SelectMany(step => step.PlannedChanges())
                   .Where(change => change.Target.Kind == ChangeKind.PowerSetting && change.Target.Location != CatalogTargets.HibernateLocation)
                   .All(change => change.Target.Name == "AC"),
@@ -191,7 +192,8 @@ static class TweakCatalogChecks
         check(new[] { "hibernacao", "plano-alto-desempenho", "limitacao-energia", "pcie-aspm", "placa-de-rede", "disabledynamictick" }
                   .All(id => Item(first, id).Kind == ItemOutcomeKind.Applied),
             "Desktop: the desktop-only items run");
-        var amd = TweakTestData.Desktop("AMD");
+        // ULPS só com duas ou mais placas AMD (auditoria I7).
+        var amd = TweakTestData.Desktop("AMD") with { AmdDisplayIndexes = new[] { "0000", "0001" } };
         var amdRun = RunAll(Arrange("tweaks-amd", amd).Context, TweakCatalog.Finish(amd).Where(step => step.Id == "2.4"));
         var nvidiaRun = first.Where(outcome => outcome.StepId == "2.4").ToArray();
         check(Item(amdRun, "amd-ulps").Kind == ItemOutcomeKind.Applied && Item(amdRun, "servico-nvtelemetrycontainer").Kind == ItemOutcomeKind.Skipped &&

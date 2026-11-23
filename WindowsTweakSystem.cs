@@ -387,6 +387,11 @@ public static class MachineProfileProbe
             PhysicalNetworkIndexes = ClassIndexes(CatalogTargets.NetworkClass, key =>
                 key.GetValue("NetCfgInstanceId") is string id && interfaces.Contains(id, StringComparer.OrdinalIgnoreCase) &&
                 key.GetValue("Characteristics") is int characteristics && (characteristics & 0x4) != 0),
+            // Palavras-chave padrão do NDIS ("1" = ligado; ausente = o driver não oferece Wake-on-LAN).
+            WakeOnLanNetworkIndexes = ClassIndexes(CatalogTargets.NetworkClass, key =>
+                key.GetValue("NetCfgInstanceId") is string id && interfaces.Contains(id, StringComparer.OrdinalIgnoreCase) &&
+                (key.GetValue("*WakeOnMagicPacket") as string ?? "0") is var magic && (key.GetValue("*WakeOnPattern") as string ?? "0") is var pattern &&
+                (magic.Trim() != "0" || pattern.Trim() != "0")),
             GameExecutables = Try(() => GameLibrary.Scan(customGames)
                 .Select(game => game.ExePath).Where(path => !string.IsNullOrWhiteSpace(path)).Select(path => Path.GetFileName(path!)).ToArray())
                 ?? Array.Empty<string>(),

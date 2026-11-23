@@ -126,13 +126,16 @@ public sealed class WindowsPowerSettingAccessor : ISystemStateAccessor
         if (target.Location == CatalogTargets.HibernateLocation)
         {
             if (value.Data is not ("on" or "off")) throw new InvalidOperationException("Estado de hibernação inválido.");
-            WindowsProcess.Run("powercfg.exe", "/hibernate", value.Data);
+            using var power = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Power");
+            var type = power?.GetValue("HiberFileType") is int hiberFileType ? hiberFileType : (int?)null;
+            foreach (var arguments in PowerCommands.Hibernate(value.Data, type)) WindowsProcess.Run("powercfg.exe", arguments);
             return;
         }
         if (!value.Exists || !uint.TryParse(value.Data, out var number))
             throw new InvalidOperationException("Valor original de energia inválido.");
         var (scheme, subgroup, setting) = Parts(target);
-        WindowsProcess.Run("powercfg.exe", target.Name == "DC" ? "/setdcvalueindex" : "/setacvalueindex", scheme, subgroup, setting, number.ToString());
+        foreach (var arguments in PowerCommands.SetIndex(scheme, subgroup, setting, target.Name == "DC", number))
+            WindowsProcess.Run("powercfg.exe", arguments);
     }
 
     private static (string, string, string) Parts(ChangeTarget target)
