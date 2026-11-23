@@ -110,8 +110,7 @@ public partial class MainWindow : Window
             try
             {
                 var info = await Task.Run(SystemInfoCollector.Collect);
-                InfoCategories.ItemsSource = info;
-                InfoCategories.SelectedIndex = 0;
+                ShowSystemInfo(info);
                 SystemSub.Text = $"{Environment.MachineName} · {info.Count} categorias";
             }
             catch (Exception ex) { SystemSub.Text = $"Não foi possível ler as informações do sistema: {ex.Message}"; }
@@ -269,45 +268,24 @@ public partial class MainWindow : Window
         }), DispatcherPriority.Loaded);
     }
 
-    /// <summary>
-    /// Lista com rolagem própria dentro da página Meu PC: enquanto ela ainda tem para onde rolar, a roda do mouse
-    /// rola a lista; no fim (ou quando ela não rola), a roda volta a rolar a página.
-    /// </summary>
-    private void MyPcNested_PreviewMouseWheel(object sender, System.Windows.Input.MouseWheelEventArgs e)
-    {
-        var inner = sender as ScrollViewer ?? FindDescendant<ScrollViewer>((DependencyObject)sender);
-        bool innerCanScroll = inner != null &&
-            (e.Delta > 0 ? inner.VerticalOffset > 0 : inner.VerticalOffset < inner.ScrollableHeight);
-        if (innerCanScroll) return;
-        e.Handled = true;
-        PageMyPc.RaiseEvent(new System.Windows.Input.MouseWheelEventArgs(e.MouseDevice, e.Timestamp, e.Delta)
-        {
-            RoutedEvent = MouseWheelEvent,
-            Source = sender
-        });
-    }
-
-    private static T? FindDescendant<T>(DependencyObject root) where T : DependencyObject
-    {
-        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        {
-            var child = VisualTreeHelper.GetChild(root, i);
-            if (child is T match) return match;
-            if (FindDescendant<T>(child) is { } deeper) return deeper;
-        }
-        return null;
-    }
-
     // ---------------- Sistema ----------------
 
-    private void InfoCategories_Changed(object sender, SelectionChangedEventArgs e)
+    /// <summary>Categorias lidas na abertura (seção Sistema e relatório exportado).</summary>
+    private List<InfoNode> _systemInfo = new();
+
+    private InfoNode? StorageNode => _systemInfo.FirstOrDefault(c => c.Header == "Armazenamento");
+
+    /// <summary>Um cartão por categoria; Armazenamento vai no cartão próprio, com as unidades e os discos físicos.</summary>
+    private void ShowSystemInfo(List<InfoNode> info)
     {
-        if (InfoCategories.SelectedItem is not InfoNode node) return;
-        InfoTitle.Text = node.Header;
-        InfoDetails.ItemsSource = node.Children;
-        bool storage = node.Header == "Armazenamento";
-        DrivesPanel.Visibility = storage ? Visibility.Visible : Visibility.Collapsed;
-        if (storage) RefreshDrives();
+        _systemInfo = info;
+        var storage = StorageNode;
+        SystemCards.ItemsSource = info.Where(n => n != storage).ToList();
+        if (storage == null) return;
+        StorageTitle.Text = storage.HeaderUpper;
+        StorageDetails.ItemsSource = storage.Children;
+        StorageCard.Visibility = Visibility.Visible;
+        RefreshDrives();
     }
 
     // ---------------- Unidades e dispositivos conectados ----------------
@@ -387,12 +365,13 @@ public partial class MainWindow : Window
         _drives = now;
 
         // Discos físicos (lista abaixo dos cartões) também mudam com pendrive/HD externo.
-        if (InfoCategories.ItemsSource is IEnumerable<InfoNode> cats && cats.FirstOrDefault(c => c.Header == "Armazenamento") is { } storage)
+        if (StorageNode is { } storage)
         {
             await Task.Run(() => SystemInfoCollector.RefreshDisks(storage));
-            if (InfoCategories.SelectedItem == storage) { InfoDetails.ItemsSource = null; InfoDetails.ItemsSource = storage.Children; }
+            StorageDetails.ItemsSource = null;
+            StorageDetails.ItemsSource = storage.Children;
         }
-        if (DrivesPanel.IsVisible) RefreshDrives();
+        RefreshDrives();
     }
 
     private async void DiffUsb()
