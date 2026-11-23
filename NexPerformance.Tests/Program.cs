@@ -722,6 +722,7 @@ finally
 }
 var restoreRoot = Path.Combine(settingsDirectory.Root, "restore");
 ChangeJournalTests.Run(Check, restoreRoot);
+SetupChecks.Run(Check);
 Console.WriteLine($"{count} checks passed");
 
 sealed class FakeDnsBackend : INexDnsBackend

@@ -17,5 +17,11 @@
     <Compile Include="../DurableFile.cs" Link="DurableFile.cs" />
     <Compile Include="../ChangeJournal.cs" Link="ChangeJournal.cs" />
     <Compile Include="../SystemStateAccessor.cs" Link="SystemStateAccessor.cs" />
+    <Compile Include="../SetupPaths.cs" Link="SetupPaths.cs" />
+    <Compile Include="../SetupContracts.cs" Link="SetupContracts.cs" />
+    <Compile Include="../InstallPlanner.cs" Link="InstallPlanner.cs" />
+    <Compile Include="../DeferredDelete.cs" Link="DeferredDelete.cs" />
+    <Compile Include="../UninstallFlow.cs" Link="UninstallFlow.cs" />
+    <Compile Include="../SetupCommands.cs" Link="SetupCommands.cs" />
   </ItemGroup>
 </Project>
