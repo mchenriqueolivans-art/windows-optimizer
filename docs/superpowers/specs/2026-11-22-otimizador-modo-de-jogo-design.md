@@ -67,6 +67,23 @@ O app classifica cada programa aberto:
 
 Critério: se a pessoa perderia algo, congela; se não, fecha.
 
+Pedido do dono (22 Nov 2026): o Modo de Jogo também tira do caminho **ferramentas de programação e máquinas virtuais** — Node.js, Python, WSL e "PC virtual" em geral.
+
+| Tipo | Ação proposta |
+|---|---|
+| WSL | `wsl --shutdown` (desligamento limpo; libera a RAM do `vmmem`, que congelar não libera) |
+| Hyper-V, VirtualBox, VMware, emuladores Android | Pedir o desligamento/salvar estado da máquina; nunca matar o processo |
+| Node.js, Python, Java e similares | Fecha os que não têm janela; os que têm terminal aberto, congela |
+| Docker Desktop | Para o serviço e desliga a máquina dele |
+
+Nunca tocar em processos Node/Python que pertençam ao jogo escolhido, ao launcher dele ou ao próprio app.
+
+**Simplificação decidida pelo dono (22 Nov 2026):** como o Modo de Jogo só ativa uma vez por inicialização, ele roda com o PC recém-reiniciado, quando quase nada importante está aberto. Então a regra geral passa a ser **fechar**, não congelar. Congelar e devolver sai do escopo inicial.
+
+- Fechamento sempre pelo pedido normal primeiro; forçar só o que não responder.
+- As exceções continuam: jogo escolhido e seu launcher/anti-cheat, navegador principal, Discord em call, OBS em live ou gravando.
+- Ressalva minha: "uma vez por inicialização" não garante que seja logo após ligar. Se houver programa com janela e trabalho não salvo, ele recebe o pedido de fechar e pode mostrar "deseja salvar?"; o app não força esse.
+
 Regras:
 
 - Não mexe no processo do jogo (anti-cheat bloqueia e pode punir).
@@ -110,6 +127,7 @@ Menu alvo: Visão geral · Otimizar/Modo de Jogo · Anti-Cheat · Meu PC · Inic
 - Nome exibido: **BLACK HOLE** (decidido pelo dono), com o nome da tela ao lado, como o Reset já faz.
 - Arquivos da logo no projeto do site: `C:\Users\Henrique\Videos\Black-Hole-Cup\WinnersCup-Avancado\web\images\icone-blackhole-192.png` e `-64.png` (branca, fundo transparente) e `C:\Users\Henrique\Videos\Black-Hole-Cup\Backups\logo\logo-guilda-blackhole.png` (1254 px, branca sobre preto).
 - Depois, a mesma logo como ícone do app (janela, barra de tarefas, instalador).
+- O dono autorizou **redesenhar a logo do zero** se a original não ficar boa em tamanho pequeno: o ícone precisa aparecer grande e destacado na barra de tarefas. Manter a mesma ideia (buraco negro com anel), em traço mais grosso.
 - A função "limpar portas COM" não entra no botão 2: sem ganho para jogos (avaliação minha, aceita pelo dono ao pedir a remoção do RESET MAKER).
 - O aviso de copyright do ResetExplode (licença MIT) continua no `LICENSE` e numa tela "Sobre".
 
