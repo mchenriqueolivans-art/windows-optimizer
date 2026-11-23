@@ -46,9 +46,10 @@ public static class GameModeRules
 /// Modelo de segurança: lista de permissão. Só fecha (a) aplicativo do usuário com janela e (b) processo de lista
 /// fechável conhecida. Todo o resto fica aberto. Na dúvida, fica aberto.
 ///
-/// Regra do impostor: um nome de processo do Windows (ex.: svchost.exe) rodando fora da pasta do Windows NÃO é
-/// fechado. O nome continua protegido e a decisão sai marcada como suspeita, para a pessoa conferir com o antivírus.
-/// Este app não é antivírus, e fechar por suspeita seria o primeiro passo para fechar a coisa errada.
+/// Regra do impostor: um nome de processo do Windows (ex.: svchost.exe) rodando fora da pasta do Windows não é
+/// protegido pelo nome, mas também nunca é encerrado à força. Com janela, recebe só o pedido normal de fechar; sem
+/// janela, fica aberto. Nos dois casos a decisão sai marcada como suspeita, para a pessoa conferir com o antivírus.
+/// Este app não é antivírus, e encerrar por suspeita seria o primeiro passo para encerrar a coisa errada.
 /// </summary>
 public static class GameModePlanner
 {
@@ -96,8 +97,8 @@ public static class GameModePlanner
         text += kept == 1 ? " 1 processo fica aberto." : $" {kept.ToString(PtBr)} processos ficam abertos.";
         if (lowMemory) text += " Memória livre baixa: programas de segundo plano também entram.";
         if (suspicious > 0) text += suspicious == 1
-            ? " Atenção: 1 processo usa nome do Windows fora da pasta do sistema; ele não foi tocado."
-            : $" Atenção: {suspicious} processos usam nome do Windows fora da pasta do sistema; eles não foram tocados.";
+            ? " Atenção: 1 processo usa nome do Windows fora da pasta do sistema; ele nunca é forçado. Confira com o antivírus."
+            : $" Atenção: {suspicious} processos usam nome do Windows fora da pasta do sistema; eles nunca são forçados. Confira com o antivírus.";
         return text;
     }
 
@@ -243,9 +244,14 @@ public static class GameModePlanner
 
             bool underWindows = GameModeCatalog.IsUnder(path, _in.WindowsDirectory);
             if (GameModeCatalog.WindowsCore.Matches(name, path) || GameModeCatalog.WindowsCore.Matches(GameModeCatalog.FileNameOf(path), path))
-                return underWindows
-                    ? Keep(p, GameModeRules.System, "Processo do Windows.")
-                    : Keep(p, GameModeRules.Impostor, "Usa o nome de um processo do Windows, mas roda fora da pasta do sistema. Não foi tocado; confira com o antivírus.") with { Suspicious = true };
+            {
+                if (underWindows) return Keep(p, GameModeRules.System, "Processo do Windows.");
+                // Impostor: o nome sozinho não protege, mas também nunca autoriza forçar.
+                return p.HasVisibleWindow
+                    ? new ProcessDecision(p, GameModeAction.AskToClose, GameModeRules.Impostor,
+                        "Usa o nome de um processo do Windows, mas roda fora da pasta do sistema. Recebe só o pedido normal de fechar; confira com o antivírus.") { Suspicious = true }
+                    : Keep(p, GameModeRules.Impostor, "Usa o nome de um processo do Windows, mas roda fora da pasta do sistema. Sem janela, não é encerrado; confira com o antivírus.") with { Suspicious = true };
+            }
             if (underWindows) return Keep(p, GameModeRules.Windows, "Componente instalado na pasta do Windows.");
 
             string fileName = GameModeCatalog.FileNameOf(path);
@@ -410,5 +416,44 @@ public static class GameModeDetectionRules
         candidate = candidate.Trim();
         bool rooted = candidate.Length > 3 && candidate[1] == ':' && candidate[2] == '\\';
         return rooted && candidate.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? candidate : null;
+    }
+}
+
+/// <summary>
+/// Leitura pura da saída das ferramentas de máquina virtual. Nada lido aqui vira linha de comando como texto:
+/// os ids do VirtualBox são relidos como <see cref="Guid"/> e os caminhos do VMware precisam ser absolutos, terminar em
+/// ".vmx" e não conter aspas nem quebras de linha (quem chama ainda confere se o arquivo existe).
+/// </summary>
+public static class GameModeVmText
+{
+    /// <summary>Linhas de "VBoxManage list runningvms": "Nome" {uuid}.</summary>
+    public static IReadOnlyList<Guid> VirtualBoxRunningIds(string? output)
+    {
+        var ids = new List<Guid>();
+        if (string.IsNullOrWhiteSpace(output)) return ids;
+        foreach (var raw in output.Split('\n'))
+        {
+            string line = raw.Trim();
+            int open = line.LastIndexOf('{'), close = line.LastIndexOf('}');
+            if (open < 0 || close != line.Length - 1 || close - open != 37) continue;
+            if (Guid.TryParseExact(line[(open + 1)..close], "D", out var id) && !ids.Contains(id)) ids.Add(id);
+        }
+        return ids;
+    }
+
+    /// <summary>Saída de "vmrun list": primeira linha "Total running VMs: N", depois um caminho .vmx por linha.</summary>
+    public static IReadOnlyList<string> VmwareRunningVmx(string? output)
+    {
+        var list = new List<string>();
+        if (string.IsNullOrWhiteSpace(output)) return list;
+        foreach (var raw in output.Split('\n'))
+        {
+            string line = raw.Trim();
+            if (line.Length < 8 || line.IndexOfAny(new[] { '"', '\r', '\n', '\0', '|', '<', '>' }) >= 0) continue;
+            bool rooted = char.IsLetter(line[0]) && line[1] == ':' && line[2] == '\\';
+            if (!rooted || !line.EndsWith(".vmx", StringComparison.OrdinalIgnoreCase) || line.Contains("..", StringComparison.Ordinal)) continue;
+            if (!list.Contains(line, StringComparer.OrdinalIgnoreCase)) list.Add(line);
+        }
+        return list;
     }
 }
