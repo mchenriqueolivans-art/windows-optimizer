@@ -779,6 +779,22 @@ finally
     Environment.SetEnvironmentVariable("TMP", originalTmp);
     if (Directory.Exists(cleanSandbox)) Directory.Delete(cleanSandbox, recursive: true);
 }
+// ---- Painel CONFIGURAR CONTA: sem servidor, nada inventado ----
+var noAccount = new DisconnectedAccount();
+var noAccountView = AccountView.From(noAccount);
+Check(!noAccount.IsConnected && noAccountView.StatusBadge == "NÃO CONECTADO"
+    && new[] { noAccountView.Email, noAccountView.AccountName, noAccountView.Discord, noAccountView.Plan,
+        noAccountView.Validity, noAccountView.PaymentMethod, noAccountView.PaymentHistoryEmpty }.All(text => text == AccountView.NotConnected),
+    "Account: without a server every field says 'Não conectado'");
+Check(!noAccount.CanSignIn && !noAccount.CanManagePayment && !noAccount.CanReenableWindowsUpdate && !noAccount.CanUninstall
+    && noAccount.Payments.Count == 0,
+    "Account: buttons without a backend stay disabled and there is no payment history");
+Check(WindowsUpdateStatus.From(4, null) == WindowsUpdateState.Blocked && WindowsUpdateStatus.From(3, 1) == WindowsUpdateState.Blocked
+    && WindowsUpdateStatus.From(3, null) == WindowsUpdateState.Active && WindowsUpdateStatus.From(2, 0) == WindowsUpdateState.Active,
+    "Account: Windows Update reads blocked from a disabled service or the no-auto-update policy");
+Check(ShortDate.Day(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 23, 0, 0, 0, TimeSpan.Zero)) == "10 Dez"
+    && ShortDate.Day(new DateTimeOffset(2027, 1, 5, 12, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 23, 0, 0, 0, TimeSpan.Zero)) == "5 Jan 2027",
+    "Short dates: '10 Dez', and the year only when it differs");
 Console.WriteLine($"{count} checks passed");
 
 sealed class FakeDnsBackend : INexDnsBackend
