@@ -126,7 +126,7 @@ public sealed class WindowsProcessSource : IProcessSource
                         long memory = 0;
                         try { memory = p.WorkingSet64; } catch { }
                         list.Add(new ProcessSnapshot(pid, name, path, parents.GetValueOrDefault(pid), windows.ContainsKey(pid), session, memory)
-                        { Owner = owner, StartTimeUtc = start, ListensOnTcp = listening?.Contains(pid) };
+                        { Owner = owner, StartTimeUtc = start, ListensOnTcp = listening?.Contains(pid) });
                     }
                     catch { }
                 }
