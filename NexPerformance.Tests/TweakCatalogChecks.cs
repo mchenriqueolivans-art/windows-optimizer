@@ -44,7 +44,7 @@ static class TweakCatalogChecks
               updateStep.Items.All(item => item.ActionId == TweakCatalog.WindowsUpdateActionId) &&
               prepare.Concat(finish).Where(step => step.Id != "1.11").SelectMany(step => step.Items).All(item => item.ActionId != TweakCatalog.WindowsUpdateActionId),
             "Step 1.11 declares exactly the update service and two policies, and only they carry the Windows Update action id");
-        check(Targets(prepare, "1.6").Count(target => target.Kind == ChangeKind.ScheduledTaskState) == 4 &&
+        check(Targets(prepare, "1.6").Count(target => target.Kind == ChangeKind.ScheduledTaskState) == 5 &&
               Targets(prepare, "1.6").Where(target => target.Kind == ChangeKind.ServiceStartType).Select(target => target.Location).SequenceEqual(new[] { "DiagTrack", "dmwappushservice" }) &&
               Targets(prepare, "1.3").Where(target => target.Kind == ChangeKind.WindowsFeature).Select(target => target.Location).SequenceEqual(new[] { "NetFx3", "LegacyComponents", "DirectPlay" }) &&
               Targets(prepare, "1.9").Single().Kind == ChangeKind.PagefileSetting &&
@@ -217,14 +217,16 @@ static class TweakCatalogChecks
 
         // --- falha de um item não derruba os outros ------------------------------------------------
         var isolation = Arrange("tweaks-isolation", desktop);
-        var copilotPolicy = new ChangeTarget(ChangeKind.PolicyValue, @"HKEY_CURRENT_USER\Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot");
-        var copilotButton = new ChangeTarget(ChangeKind.RegistryValue, @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced", "ShowCopilotButton");
-        isolation.Machine.State.FailWritesFor.Add(copilotPolicy.Key);
+        // (Antes era o Copilot; no 24H2 ele é pulado, então o item com dois valores usado aqui é o histórico.)
+        const string activity = @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System";
+        var publishPolicy = new ChangeTarget(ChangeKind.PolicyValue, activity, "UploadUserActivities");
+        var feedPolicy = new ChangeTarget(ChangeKind.PolicyValue, activity, "EnableActivityFeed");
+        isolation.Machine.State.FailWritesFor.Add(publishPolicy.Key);
         var privacy = RunAll(isolation.Context, TweakCatalog.Prepare(desktop).Where(step => step.Id == "1.6"));
-        check(Item(privacy, "copilot").Kind == ItemOutcomeKind.Failed && isolation.Machine.State[copilotButton] is { Exists: false } &&
-              !isolation.Journal.Load().Entries.Any(entry => entry.Target.Name is "ShowCopilotButton" or "TurnOffWindowsCopilot") &&
+        check(Item(privacy, "historico").Kind == ItemOutcomeKind.Failed && isolation.Machine.State[feedPolicy] is { Exists: false } &&
+              !isolation.Journal.Load().Entries.Any(entry => entry.Target.Name is "EnableActivityFeed" or "PublishUserActivities" or "UploadUserActivities") &&
               Item(privacy, "busca").Kind == ItemOutcomeKind.Applied && Item(privacy, "telemetria").Kind == ItemOutcomeKind.Applied &&
-              privacy.Count(outcome => outcome.Kind == ItemOutcomeKind.Applied) == privacy.Count - 1,
+              privacy.Count(outcome => outcome.Kind == ItemOutcomeKind.Applied) == privacy.Count(outcome => outcome.Kind != ItemOutcomeKind.Skipped) - 1,
             "A failed item is undone (its other value goes back) and reported; every other item still runs");
 
         var refused = Arrange("tweaks-wu-refused", desktop);

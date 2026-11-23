@@ -35,6 +35,8 @@ public static class TweakSafety
         @"\Services\WdNisSvc", @"\Services\Sense", @"\Services\SecurityHealthService", @"\Services\wscsvc", @"\Services\BFE",
         @"CurrentVersion\Policies\System", @"\Windows\System\SmartScreen", @"\SmartScreen", @"\TPM", @"\Control\Session Manager\Memory Management",
         @"\Control\Session Manager\kernel", @"\FirewallRules", @"\Services\vgc", @"\Services\vgk", @"\Services\EasyAntiCheat", @"\Services\BEService",
+        // Avisos do firewall (I5) e a política de máquina de apps em segundo plano (I4) saíram do catálogo de vez.
+        @"\FirewallPolicy\", @"\Policies\Microsoft\Windows\AppPrivacy",
     };
 
     /// <summary>Exceções exatas de local que contém um trecho proibido mas só silencia avisos (1.7).</summary>

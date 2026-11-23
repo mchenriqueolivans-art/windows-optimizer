@@ -11,6 +11,65 @@ static class FixTweakChecks
     {
         Memory(check);
         WindowsUpdate(check, root);
+        Privacy(check, root);
+    }
+
+    private static IReadOnlyList<ChangeTarget> AllTargets(MachineProfile profile) =>
+        TweakCatalog.All(profile).SelectMany(step => step.PlannedChanges()).Select(change => change.Target).ToArray();
+
+    private static ItemOutcome RunItem(MachineProfile profile, string stepId, string itemId, FakeMachine machine, string root, string name)
+    {
+        var step = TweakCatalog.All(profile).Single(s => s.Id == stepId);
+        var journal = new ChangeJournal(Path.Combine(root, name));
+        var context = new TweakContext(machine.Accessor, new ChangeRecorder(journal, machine.Accessor, () => T0, UserSid), profile, new FakeTweakSystem(), () => T0);
+        return TweakRunner.RunStep(step, context).Single(o => o.ItemId == itemId);
+    }
+
+    // --- I4, I5, telemetria, Copilot/Bing, tarefas do 24H2 ------------------------------------------------
+    private static void Privacy(Action<bool, string> check, string root)
+    {
+        var w11 = TweakTestData.Desktop();
+        var targets = AllTargets(w11);
+        check(!targets.Any(t => t.Name == "LetAppsRunInBackground") &&
+              targets.Any(t => t.Name == "GlobalUserDisabled" && t.Location.StartsWith(@"HKEY_CURRENT_USER\", StringComparison.Ordinal)),
+            "Fix I4: background apps are turned off only in the user's own preference, never by the machine-wide Force Deny policy");
+        check(!targets.Any(t => t.Location.Contains("FirewallPolicy", StringComparison.OrdinalIgnoreCase)) &&
+              TweakCatalog.Prepare(w11).Single(s => s.Id == "1.7").Items.All(i => i.Id != "firewall-avisos"),
+            "Fix I5: firewall notifications stay on (a new program that listens still gets the 'Allow' prompt)");
+        check(TweakSafety.Forbidden(new ChangeTarget(ChangeKind.RegistryValue,
+                  @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\SharedAccess\Parameters\FirewallPolicy\PublicProfile", "DisableNotifications")) is not null &&
+              TweakSafety.Forbidden(new ChangeTarget(ChangeKind.PolicyValue, @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsRunInBackground")) is not null,
+            "Fix I4/I5: the safety guard now refuses firewall-notification and machine-wide background-app targets");
+
+        var telemetry = new ChangeTarget(ChangeKind.PolicyValue, @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry");
+        var enterprise = TweakTestData.Machine(w11);
+        enterprise.State[telemetry] = ChangeValue.Of("0", ChangeDataKinds.DWord);
+        var kept = RunItem(w11, "1.6", "telemetria", enterprise, root, "fix-telemetry-0");
+        var full = TweakTestData.Machine(w11);
+        full.State[telemetry] = ChangeValue.Of("3", ChangeDataKinds.DWord);
+        var lowered = RunItem(w11, "1.6", "telemetria", full, root, "fix-telemetry-3");
+        var missing = RunItem(w11, "1.6", "telemetria", TweakTestData.Machine(w11), root, "fix-telemetry-missing");
+        check(kept.Kind == ItemOutcomeKind.AlreadySet && enterprise.State[telemetry].Data == "0" &&
+              lowered.Kind == ItemOutcomeKind.Applied && full.State[telemetry].Data == "1" && missing.Kind == ItemOutcomeKind.Applied,
+            "Fix telemetry: a stricter value (0) is never raised; only a higher or missing value becomes 1");
+
+        var w10 = w11 with { WindowsBuild = 19045 };
+        var w11Prepare = TweakCatalog.Prepare(w11).Single(s => s.Id == "1.6");
+        check(w11Prepare.Items.Single(i => i.Id == "copilot").Precondition(w11) is not null &&
+              w11Prepare.Items.Single(i => i.Id == "bing").Precondition(w11) is not null &&
+              w11Prepare.Items.Single(i => i.Id == "bing").Precondition(w10) is null &&
+              w11Prepare.Items.Single(i => i.Id == "copilot").Precondition(w11 with { WindowsBuild = 22631 }) is null &&
+              w11Prepare.Items.Single(i => i.Id == "busca").Targets.Select(t => t.Name).SequenceEqual(new[] { "DisableSearchBoxSuggestions" }),
+            "Fix Copilot/Bing: values that do nothing on 24H2 are skipped there; Bing only on Windows 10, Copilot only before 24H2");
+
+        check(CatalogTargets.ScheduledTasks.Contains(@"\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser Exp") &&
+              TweakCatalog.Prepare(w11).Single(s => s.Id == "1.6").Items.Count(i => i.Targets.Any(t => t.Kind == ChangeKind.ScheduledTaskState)) == CatalogTargets.ScheduledTasks.Count,
+            "Fix tasks: the 24H2 'Compatibility Appraiser Exp' task is in the list (missing tasks are skipped)");
+        var noUpdater = TweakTestData.Machine(w11);
+        noUpdater.Tools.Tasks.Remove(@"\Microsoft\Windows\Application Experience\ProgramDataUpdater");
+        var skipped = RunItem(w11, "1.6", "tarefa-programdataupdater", noUpdater, root, "fix-task-missing");
+        check(skipped.Kind == ItemOutcomeKind.Skipped,
+            "Fix tasks: a task that does not exist on this Windows (ProgramDataUpdater on 24H2) is skipped, not failed");
     }
 
     private const string WuPolicies = @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate";

@@ -61,6 +61,8 @@ public static class CatalogTargets
         @"\Microsoft\Windows\Application Experience\ProgramDataUpdater",
         @"\Microsoft\Windows\Customer Experience Improvement Program\Consolidator",
         @"\Microsoft\Windows\Customer Experience Improvement Program\UsbCeip",
+        // 24H2: o ProgramDataUpdater não existe mais (é pulado) e aparece esta.
+        @"\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser Exp",
     };
 
     /// <summary>LegacyComponents é o pai do DirectPlay: ligado antes dele, para cada um voltar sozinho.</summary>
