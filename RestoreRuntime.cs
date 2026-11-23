@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Security.Principal;
 using System.Text.Json;
 using Microsoft.Win32;
@@ -72,6 +72,7 @@ public static class RestoreRuntime
             AfterRestore = AfterRestore,
             // App apagado e tudo restaurado: o restaurador tira a tarefa, a entrada de desinstalação e a própria pasta.
             FinishUninstall = () => SetupRuntime.Run(AppGoneCleanup.Command, new RestoreAllAdapter()),
+            InstalledCopyExists = () => File.Exists(SetupRuntime.DefaultLayout().InstalledExecutable),
             Log = Log,
         };
         return HeadlessCommands.Run(command, environment);
@@ -98,7 +99,9 @@ public static class RestoreRuntime
         using var instance = AcquireRestorerLock();
         if (instance is null) return null;
         var result = Engine().Run(reason);
-        AfterRestore(result);
+        // O relatório e a tarefa são consequência: se falharem, a restauração já feita continua valendo.
+        try { AfterRestore(result); }
+        catch (Exception ex) { Log("Depois da restauração (relatório/tarefa): " + ex.Message); }
         return result;
     }
 
@@ -108,7 +111,8 @@ public static class RestoreRuntime
         using var instance = AcquireRestorerLock();
         if (instance is null) return null;
         var result = Engine().Run("Religar o Windows Update (pedido na conta).", WindowsUpdateRestoreScope.Matches);
-        if (result.Items.Count > 0) Storage().WriteReport(result);
+        try { if (result.Items.Count > 0) Storage().WriteReport(result); }
+        catch (Exception ex) { Log("Relatório do Religar não gravado: " + ex.Message); }
         return result;
     }
 

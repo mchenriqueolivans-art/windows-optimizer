@@ -1,4 +1,4 @@
-namespace ResetExplode;
+﻿namespace ResetExplode;
 
 public enum HeadlessCommand { None, RestoreAll, SubscriptionCheck, Invalid }
 
@@ -54,6 +54,8 @@ public sealed class HeadlessEnvironment
     /// (<see cref="AppGoneCleanup.ShouldUninstall"/>). Roda depois de soltar a trava; devolve o código do desinstalador.
     /// </summary>
     public Func<int>? FinishUninstall { get; init; }
+    /// <summary>Verdadeiro quando a cÃ³pia instalada (Arquivos de Programas) existe; sem resposta, nada Ã© desinstalado.</summary>
+    public Func<bool>? InstalledCopyExists { get; init; }
 }
 
 /// <summary><c>--restore-all</c> e <c>--subscription-check</c>: sem janela, rápidos, uma instância por vez.</summary>
@@ -115,7 +117,7 @@ public static class HeadlessCommands
             environment.AfterRestore?.Invoke(result);
             log(result.Succeeded ? "Restauração completa." : "Restauração incompleta; será tentada de novo no próximo logon.");
             exitCode = result.Succeeded ? HeadlessExitCodes.Ok : HeadlessExitCodes.RestoreIncomplete;
-            finishUninstall = AppGoneCleanup.ShouldUninstall(presence, result);
+            finishUninstall = AppGoneCleanup.ShouldUninstall(presence, result, environment.InstalledCopyExists?.Invoke() ?? true);
         }
         catch (Exception ex)
         {

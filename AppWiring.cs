@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.RegularExpressions;
 
 namespace ResetExplode;
@@ -174,8 +174,13 @@ public static class AppGoneCleanup
     /// Só com o app removido e a restauração completa (sem falha, diário arquivado ou vazio). Aí o restaurador roda
     /// <c>--uninstall --quiet</c>: tira a tarefa, a entrada de "Adicionar ou remover programas" e a própria pasta.
     /// </summary>
-    public static bool ShouldUninstall(AppPresence presence, RestoreResult result) =>
-        presence == AppPresence.Removed && result.Succeeded && (result.ArchivePath is not null || result.Items.Count == 0);
+    /// <param name="installedCopyExists">
+    /// BlackHole.exe em Arquivos de Programas. Se ele existe, o que sumiu foi outra cÃ³pia (ex.: a baixada, aberta
+    /// com "SÃ³ abrir" e apagada depois): restaurar pode, desinstalar a instalada nÃ£o.
+    /// </param>
+    public static bool ShouldUninstall(AppPresence presence, RestoreResult result, bool installedCopyExists) =>
+        presence == AppPresence.Removed && !installedCopyExists && result.Succeeded &&
+        (result.ArchivePath is not null || result.Items.Count == 0);
 
     public static readonly SetupCommand Command = new(SetupAction.Uninstall, Quiet: true);
 }

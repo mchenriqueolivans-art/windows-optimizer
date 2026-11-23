@@ -1,4 +1,4 @@
-using ResetExplode;
+﻿using ResetExplode;
 using static RestoreTestData;
 
 /// <summary>
@@ -187,17 +187,18 @@ static class WiringChecks
     {
         var restored = Result(new[] { Item(RestoreOutcome.Restored) }, @"C:\x\arquivo.bhse");
         var incomplete = Result(new[] { Item(RestoreOutcome.Failed) }, null);
-        check(AppGoneCleanup.ShouldUninstall(AppPresence.Removed, restored) &&
-              AppGoneCleanup.ShouldUninstall(AppPresence.Removed, Result(Array.Empty<RestoreItem>(), null)) &&
-              !AppGoneCleanup.ShouldUninstall(AppPresence.Present, restored) &&
-              !AppGoneCleanup.ShouldUninstall(AppPresence.Unknown, restored) &&
-              !AppGoneCleanup.ShouldUninstall(AppPresence.Removed, incomplete) &&
-              !AppGoneCleanup.ShouldUninstall(AppPresence.Removed, Result(new[] { Item(RestoreOutcome.Restored) }, null)),
-            "The restorer cleans up only when the app is gone and everything came back");
+        check(AppGoneCleanup.ShouldUninstall(AppPresence.Removed, restored, false) &&
+              AppGoneCleanup.ShouldUninstall(AppPresence.Removed, Result(Array.Empty<RestoreItem>(), null), false) &&
+              !AppGoneCleanup.ShouldUninstall(AppPresence.Removed, restored, installedCopyExists: true) &&
+              !AppGoneCleanup.ShouldUninstall(AppPresence.Present, restored, false) &&
+              !AppGoneCleanup.ShouldUninstall(AppPresence.Unknown, restored, false) &&
+              !AppGoneCleanup.ShouldUninstall(AppPresence.Removed, incomplete, false) &&
+              !AppGoneCleanup.ShouldUninstall(AppPresence.Removed, Result(new[] { Item(RestoreOutcome.Restored) }, null), false),
+            "The restorer cleans up only when the app is gone, no installed copy remains and everything came back");
 
         var held = 0;
         var uninstalls = new List<int>();
-        int Headless(HeadlessCommand command, AppPresence presence, SubscriptionVerdict verdict, RestoreResult result, bool throws = false) =>
+        int Headless(HeadlessCommand command, AppPresence presence, SubscriptionVerdict verdict, RestoreResult result, bool throws = false, bool installed = false) =>
             HeadlessCommands.Run(command, new HeadlessEnvironment
             {
                 IsElevated = true,
@@ -206,6 +207,7 @@ static class WiringChecks
                 CheckSubscription = () => new SubscriptionDecision(verdict, "teste"),
                 DetectAppPresence = () => presence,
                 Armed = true,
+                InstalledCopyExists = () => installed,
                 FinishUninstall = () =>
                 {
                     uninstalls.Add(held);
@@ -224,6 +226,9 @@ static class WiringChecks
         var failing = Headless(HeadlessCommand.SubscriptionCheck, AppPresence.Removed, SubscriptionVerdict.Valid, restored, throws: true);
         check(failing == HeadlessExitCodes.Ok && uninstalls.Count == 2,
             "A failing final cleanup does not change the restore exit code");
+        var otherCopyGone = Headless(HeadlessCommand.SubscriptionCheck, AppPresence.Removed, SubscriptionVerdict.Valid, restored, installed: true);
+        check(otherCopyGone == HeadlessExitCodes.Ok && uninstalls.Count == 2,
+            "A deleted downloaded copy never uninstalls the copy still installed in Program Files");
     }
 
     private static void RestorerFiles(Action<bool, string> check, string root)
