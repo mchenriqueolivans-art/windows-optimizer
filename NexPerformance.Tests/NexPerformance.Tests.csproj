@@ -14,5 +14,8 @@
     <Compile Include="../NexDnsOptimizationEngine.cs" Link="NexDnsOptimizationEngine.cs" />
     <Compile Include="../WindowsTweaks.cs" Link="WindowsTweaks.cs" />
     <Compile Include="../AppSettings.cs" Link="AppSettings.cs" />
+    <Compile Include="../DurableFile.cs" Link="DurableFile.cs" />
+    <Compile Include="../ChangeJournal.cs" Link="ChangeJournal.cs" />
+    <Compile Include="../SystemStateAccessor.cs" Link="SystemStateAccessor.cs" />
   </ItemGroup>
 </Project>

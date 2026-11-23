@@ -720,6 +720,8 @@ finally
     Environment.SetEnvironmentVariable("TMP", originalTmp);
     if (Directory.Exists(cleanSandbox)) Directory.Delete(cleanSandbox, recursive: true);
 }
+var restoreRoot = Path.Combine(settingsDirectory.Root, "restore");
+ChangeJournalTests.Run(Check, restoreRoot);
 Console.WriteLine($"{count} checks passed");
 
 sealed class FakeDnsBackend : INexDnsBackend
