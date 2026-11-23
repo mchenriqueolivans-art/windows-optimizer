@@ -188,14 +188,15 @@ public static class WindowsTweaks
                 {
                     // Alguns PCs vêm sem o plano listado: duplicar o modelo padrão o recria com o mesmo GUID.
                     if (!PowerCfg("/list").Contains(HighPerformance, StringComparison.OrdinalIgnoreCase))
-                        PowerCfg($"-duplicatescheme {HighPerformance} {HighPerformance}");
-                    PowerCfg($"/setactive {HighPerformance}");
+                        PowerCfg("-duplicatescheme", HighPerformance, HighPerformance);
+                    PowerCfg(PowerCommands.SetActive(HighPerformance));
                 }
+                // O plano anterior vem do settings.json: só um GUID puro, como argumento separado (SEGURANCA M2).
                 else if (s.TweakBackup["power"] is string prev && !prev.Equals(HighPerformance, StringComparison.OrdinalIgnoreCase))
-                    PowerCfg($"/setactive {prev}");
-                else PowerCfg("/setactive 381b4222-f694-41f0-9685-ff5bb260df2e"); // Equilibrado
+                    PowerCfg(PowerCommands.SetActive(prev));
+                else PowerCfg(PowerCommands.SetActive("381b4222-f694-41f0-9685-ff5bb260df2e")); // Equilibrado
             },
-            Restore = s => { if (s.TweakBackup.GetValueOrDefault("power") is string prev) PowerCfg($"/setactive {prev}"); },
+            Restore = s => { if (s.TweakBackup.GetValueOrDefault("power") is string prev) PowerCfg(PowerCommands.SetActive(prev)); },
             VerifyRestore = s => VerifyPowerScheme(s),
             Targets = new[] { new TweakTarget(ActivePowerSchemeTarget, "power", ChangeDataKinds.PowerScheme) },
         },
@@ -518,12 +519,13 @@ public static class WindowsTweaks
         return m.Success ? m.Value.ToLowerInvariant() : null;
     }
 
-    private static string PowerCfg(string args)
+    private static string PowerCfg(params string[] args)
     {
-        var psi = new ProcessStartInfo(SystemTools.PathOf("powercfg.exe"), args)
+        var psi = new ProcessStartInfo(SystemTools.PathOf("powercfg.exe"))
         {
             RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true
         };
+        foreach (var argument in args) psi.ArgumentList.Add(argument);
         using var p = Process.Start(psi)!;
         string output = p.StandardOutput.ReadToEnd();
         p.WaitForExit(5000);

@@ -39,6 +39,12 @@ public static class PowerCommands
     }
 
     /// <summary>
+    /// Ativa um plano. O GUID pode vir do <c>settings.json</c> (editável pelo usuário): fora do formato, lança antes
+    /// de qualquer programa rodar, e vai como argumento separado, nunca concatenado (auditoria SEGURANCA M2).
+    /// </summary>
+    public static string[] SetActive(string? scheme) => new[] { "/setactive", ActiveScheme(scheme) };
+
+    /// <summary>
     /// Liga ou desliga a hibernação. Ao religar, devolve o tipo do arquivo (<c>HiberFileType</c> do Registro:
     /// 1 = reduzido, 2 = completo), que o <c>/hibernate off</c> não guarda no arquivo apagado.
     /// </summary>

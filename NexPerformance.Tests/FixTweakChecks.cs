@@ -148,6 +148,11 @@ static class FixTweakChecks
               !library.Contains("WriteAllText", StringComparison.Ordinal) && !library.Contains("File.Copy", StringComparison.Ordinal) &&
               !launcher.Contains("new ProcessStartInfo(\"powercfg.exe\"", StringComparison.Ordinal) && launcher.Contains("SystemTools.PathOf(\"powercfg.exe\")", StringComparison.Ordinal),
             "Fix SEGURANCA M8: no code writes into the Steam folder, and every powercfg runs by its System32 path");
+        var tweaks = Source("WindowsTweaks.cs");
+        check(PowerCommands.SetActive("8C5E7FDA-E8BF-4A96-9A85-A6E23A8C635C").SequenceEqual(new[] { "/setactive", "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" }) &&
+              Throws(() => PowerCommands.SetActive("381b4222-f694-41f0-9685-ff5bb260df2e /hibernate off")) &&
+              !tweaks.Contains("PowerCfg($\"/setactive {prev}\")", StringComparison.Ordinal) && tweaks.Contains("PowerCommands.SetActive(prev)", StringComparison.Ordinal),
+            "Fix SEGURANCA M2: a power plan read from settings.json must be a bare GUID and goes to powercfg as a separate argument");
     }
 
     private sealed class FakeServiceControl : IServiceControl
