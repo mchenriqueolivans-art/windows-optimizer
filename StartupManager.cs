@@ -168,11 +168,16 @@ public static class StartupManager
             {
                 // Atalho de todos os usuários: a cópia fica na pasta protegida (só administradores), senão qualquer
                 // programa da conta trocaria o arquivo que o "Restaurar" devolve para a pasta Inicializar comum.
+                // Auditoria R3: nada de File.Move pelo caminho; as duas pastas são abertas pelo handle, sem seguir
+                // redirecionamento, e o atalho é copiado byte a byte e apagado pelo próprio handle.
+                var startup = StartupFolder(e.Machine);
+                var name = Path.GetFileName(e.FilePath!);
+                if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(e.FilePath!)), Path.TrimEndingDirectorySeparator(startup), StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("O atalho não está na pasta Inicializar; nada foi movido.");
                 var folder = e.Machine ? ProtectedFolders.EnsureStartupBackupFolder() : BackupFolder;
-                Directory.CreateDirectory(folder);
-                string copy = Path.Combine(folder, $"{DateTime.Now:yyyyMMdd-HHmmss}-{Path.GetFileName(e.FilePath!)}");
-                File.Move(e.FilePath!, copy);
-                b = new StartupBackup { Kind = e.Kind, Machine = e.Machine, Name = e.Name, Backup = copy, Original = e.FilePath };
+                var copyName = $"{DateTime.Now:yyyyMMdd-HHmmss}-{name}";
+                StartupFileMover.Move(FolderContainer(e.Machine), startup, name, FolderContainer(e.Machine), folder, copyName);
+                b = new StartupBackup { Kind = e.Kind, Machine = e.Machine, Name = e.Name, Backup = Path.Combine(folder, copyName), Original = e.FilePath };
             }
             else
             {
@@ -230,26 +235,34 @@ public static class StartupManager
 
     private static void RestoreShortcut(StartupBackup b)
     {
-        var userStartup = Environment.GetFolderPath(Environment.SpecialFolder.Startup);
-        var commonStartup = Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup);
+        var userStartup = StartupFolder(machine: false);
+        var commonStartup = StartupFolder(machine: true);
         var machineCopies = Path.Combine(ProtectedFolders.AppRoot, ProtectedFolders.StartupBackupFolderName);
         if (StartupRestoreRules.FolderProblem(b.Kind, b.Machine, b.Original, b.Backup, userStartup, commonStartup, BackupFolder, machineCopies,
                 out var original) is { } problem)
             throw new InvalidOperationException(problem);
         var backup = Path.GetFullPath(b.Backup!);
-        var folders = new WindowsProtectedFolderSystem();
-        if (!File.Exists(backup)) throw new InvalidOperationException("A cópia do atalho não existe mais.");
-        if (folders.IsReparsePoint(backup) || WindowsProtectedFolderSystem.LinkCount(backup) != 1)
-            throw new InvalidOperationException("A cópia do atalho é um redirecionamento; nada foi movido.");
-        // Nenhum componente da pasta Inicializar pode ser redirecionado (o administrador gravaria em outro lugar).
-        var profileRoot = b.Machine ? ProtectedFolders.ProgramData : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        if (ProtectedFolders.HasReparseComponent(folders, profileRoot, Path.GetDirectoryName(original!)!) ||
-            ProtectedFolders.HasReparseComponent(folders, b.Machine ? ProtectedFolders.AppRoot : profileRoot, Path.GetDirectoryName(backup)!))
-            throw new InvalidOperationException("A pasta Inicializar ou a de cópias contém um redirecionamento; nada foi movido.");
-        if (File.Exists(original) || Directory.Exists(original))
-            throw new InvalidOperationException("Já existe um arquivo com esse nome na pasta Inicializar; nada foi sobrescrito.");
-        File.Move(backup, original!, overwrite: false);
+        // Auditoria R3: a pasta de cópias e a pasta Inicializar são abertas pelo handle, sem seguir redirecionamento e
+        // conferidas dentro do perfil (ou do ProgramData, para todos os usuários); o atalho é copiado byte a byte para
+        // um arquivo NOVO criado relativo ao handle da pasta Inicializar (nunca sobrescreve) e a cópia sai pelo handle.
+        try
+        {
+            StartupFileMover.Move(FolderContainer(b.Machine), Path.GetDirectoryName(backup)!, Path.GetFileName(backup),
+                FolderContainer(b.Machine), Path.GetDirectoryName(original!)!, Path.GetFileName(original!));
+        }
+        catch (FileNotFoundException) { throw new InvalidOperationException("A cópia do atalho não existe mais."); }
+        catch (IOException ex) { throw new InvalidOperationException(ex.Message + " Nada foi movido.", ex); }
     }
+
+    /// <summary>Pasta Inicializar pela pasta conhecida do Windows.</summary>
+    private static string StartupFolder(bool machine) =>
+        Environment.GetFolderPath(machine ? Environment.SpecialFolder.CommonStartup : Environment.SpecialFolder.Startup);
+
+    /// <summary>
+    /// Pasta de partida das conferências: o perfil (HKLM\...\ProfileList) para o usuário, o ProgramData para todos os
+    /// usuários. Uma pasta Inicializar redirecionada para fora dela é recusada.
+    /// </summary>
+    private static string FolderContainer(bool machine) => machine ? ProtectedFolders.ProgramData : KnownFolders.Profile;
 
     // ----- utilidades -----
 

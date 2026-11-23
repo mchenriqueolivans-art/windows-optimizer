@@ -15,6 +15,7 @@ static class Fix2Checks
         CleanupRootChecks(check, root);
         LegacyQuarantineChecks(check, root);
         UserFolderWriteChecks(check);
+        StartupMoveChecks(check);
     }
 
     // ---------------------------------------------------------------- utilidades
@@ -292,4 +293,67 @@ static class Fix2Checks
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool CreateSymbolicLink(string link, string target, int flags);
+
+    // ---------------------------------------------------------------- R3: atalhos da pasta Inicializar
+
+    private static void StartupMoveChecks(Action<bool, string> check)
+    {
+        var sandbox = Sandbox("r3");
+        try
+        {
+            var startup = Path.Combine(sandbox, "AppData", "Roaming", "Microsoft", "Windows", "Start Menu", "Programs", "Startup");
+            var copies = Path.Combine(sandbox, "AppData", "Roaming", "NexPerformance", "Startup");
+            Directory.CreateDirectory(startup);
+            File.WriteAllBytes(Path.Combine(startup, "App.lnk"), new byte[] { 1, 2, 3 });
+
+            StartupFileMover.Move(sandbox, startup, "App.lnk", sandbox, copies, "20261123-120000-App.lnk");
+            check(!File.Exists(Path.Combine(startup, "App.lnk")) && File.ReadAllBytes(Path.Combine(copies, "20261123-120000-App.lnk")).SequenceEqual(new byte[] { 1, 2, 3 }),
+                "R3 (Windows real): removing a startup shortcut copies its bytes into the backup folder by handle and deletes the source by handle");
+
+            // Restaurar com a pasta Inicializar trocada por uma junção (o ataque troca para o System32): recusado, nada gravado do outro lado.
+            var outside = Path.Combine(sandbox, "System32-falso");
+            Directory.CreateDirectory(outside);
+            var swapped = Path.Combine(sandbox, "Startup-trocada");
+            Junction(swapped, outside);
+            check(Throws<IOException>(() => StartupFileMover.Move(sandbox, copies, "20261123-120000-App.lnk", sandbox, swapped, "version.dll")) &&
+                  !Directory.EnumerateFileSystemEntries(outside).Any() && File.Exists(Path.Combine(copies, "20261123-120000-App.lnk")),
+                "R3 (Windows real): restoring into a Startup folder swapped for a junction is refused; nothing lands behind it and the backup stays");
+
+            // Junção num nível ACIMA da pasta Inicializar também é recusada.
+            Junction(Path.Combine(sandbox, "Menu"), Path.Combine(sandbox, "AppData", "Roaming", "Microsoft", "Windows"));
+            check(Throws<IOException>(() => StartupFileMover.Move(sandbox, copies, "20261123-120000-App.lnk", sandbox,
+                      Path.Combine(sandbox, "Menu", "Start Menu", "Programs", "Startup"), "App.lnk")) &&
+                  File.Exists(Path.Combine(copies, "20261123-120000-App.lnk")),
+                "R3 (Windows real): a junction anywhere above the Startup folder is refused");
+
+            // Nunca sobrescreve: já existe um item com o nome original.
+            File.WriteAllText(Path.Combine(startup, "App.lnk"), "outro");
+            check(Throws<IOException>(() => StartupFileMover.Move(sandbox, copies, "20261123-120000-App.lnk", sandbox, startup, "App.lnk")) &&
+                  File.ReadAllText(Path.Combine(startup, "App.lnk")) == "outro" && File.Exists(Path.Combine(copies, "20261123-120000-App.lnk")),
+                "R3 (Windows real): restoring never overwrites an existing item in the Startup folder");
+            File.Delete(Path.Combine(startup, "App.lnk"));
+
+            // A cópia trocada por um link físico para outro arquivo: recusada (o conteúdo seria de outro arquivo).
+            var secret = Path.Combine(sandbox, "segredo.txt");
+            File.WriteAllText(secret, "segredo");
+            var hard = Path.Combine(copies, "20261123-130000-Seg.lnk");
+            if (CreateHardLink(hard, secret, IntPtr.Zero))
+                check(Throws<IOException>(() => StartupFileMover.Move(sandbox, copies, "20261123-130000-Seg.lnk", sandbox, startup, "Seg.lnk")) &&
+                      !File.Exists(Path.Combine(startup, "Seg.lnk")) && File.ReadAllText(secret) == "segredo",
+                    "R3 (Windows real): a backup that is a hard link to another file is refused");
+
+            StartupFileMover.Move(sandbox, copies, "20261123-120000-App.lnk", sandbox, startup, "App.lnk");
+            check(File.ReadAllBytes(Path.Combine(startup, "App.lnk")).SequenceEqual(new byte[] { 1, 2, 3 }) && !File.Exists(Path.Combine(copies, "20261123-120000-App.lnk")),
+                "R3 (Windows real): restoring puts the same bytes back in the Startup folder and removes the backup");
+
+            check(Throws<IOException>(() => StartupFileMover.Move(sandbox, startup, "App.lnk", sandbox, copies, @"..\..\x.lnk")) &&
+                  Throws<IOException>(() => StartupFileMover.Move(sandbox, startup, "App.lnk", sandbox, copies, "x.lnk:fluxo")) &&
+                  File.Exists(Path.Combine(startup, "App.lnk")),
+                "R3: destination names with separators, '..' or an alternate data stream are refused");
+        }
+        finally { Cleanup(sandbox); }
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool CreateHardLink(string link, string existing, IntPtr security);
 }

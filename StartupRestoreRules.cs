@@ -60,3 +60,42 @@ public static class StartupRestoreRules
         return null;
     }
 }
+
+/// <summary>
+/// Move um atalho entre a pasta Inicializar e a pasta de cópias, como administrador, SEM nunca seguir um
+/// redirecionamento (auditoria R3). As duas pastas são abertas nível por nível pelo handle (<see cref="NoFollowDirectory"/>)
+/// a partir de uma pasta de partida do Windows (perfil ou ProgramData); o arquivo de origem é aberto pelo handle da
+/// pasta (comum, um nome só, sem escrita/exclusão de outros enquanto é lido); o destino é CRIADO NOVO relativo ao
+/// handle da outra pasta com os mesmos bytes; só então a origem é apagada pelo próprio handle. Trocar uma das pastas
+/// por uma junção no meio (oplock) não adianta: os handles já apontam para as pastas conferidas.
+/// Escolha: copiar bytes em vez de MoveFileEx — renomear entre pastas pelo caminho resolveria o caminho de novo.
+/// </summary>
+public static class StartupFileMover
+{
+    /// <summary>Atalhos são pequenos; um arquivo maior que isto não é um atalho de verdade.</summary>
+    public const long MaximumBytes = 16L * 1024 * 1024;
+
+    public static void Move(string sourceContainer, string sourceFolder, string sourceName,
+        string destinationContainer, string destinationFolder, string destinationName)
+    {
+        using var source = NoFollowDirectory.OpenWithin(sourceContainer, sourceFolder, create: false);
+        using var destination = NoFollowDirectory.OpenWithin(destinationContainer, destinationFolder, create: true);
+        Move(source, sourceName, destination, destinationName);
+    }
+
+    public static void Move(NoFollowDirectory source, string sourceName, NoFollowDirectory destination, string destinationName)
+    {
+        using var input = source.OpenFile(sourceName, FileMode.Open, FileAccess.Read, singleLink: true, delete: true);
+        if (input.Length > MaximumBytes) throw new IOException($"{sourceName} é grande demais para ser um atalho; nada foi movido.");
+        var bytes = new byte[input.Length];
+        input.ReadExactly(bytes);
+        destination.CreateNew(destinationName, bytes);
+        // Cópia gravada: a origem sai pelo handle já aberto (o mesmo objeto que foi lido).
+        try { NoFollowNative.MarkForDeletion(input.SafeFileHandle); }
+        catch (IOException)
+        {
+            try { destination.DeleteEntry(destinationName); } catch (IOException) { }
+            throw;
+        }
+    }
+}
