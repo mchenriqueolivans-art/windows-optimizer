@@ -143,15 +143,15 @@ Check(!preparationRollbackFailure.Succeeded && preparationRollbackFailure.Compen
     "Compensation failure is surfaced without claiming the original state was restored");
 
 Check(completed.HasGameAccess(completedAt), "Verified completion unlocks");
-Check(completed.HasGameAccess(completedAt.AddDays(7).AddTicks(-1)), "Access before expiry");
-Check(!completed.HasGameAccess(completedAt.AddDays(7)), "Exact seven-day expiry");
+Check(completed.HasGameAccess(completedAt.AddDays(6).AddTicks(-1)), "Access before expiry");
+Check(!completed.HasGameAccess(completedAt.AddDays(6)), "Exact six-day expiry");
 Check(!completed.HasGameAccess(now), "Future completion rejected");
 Check(!(completed with { VerificationReportId = null }).HasGameAccess(completedAt), "Missing evidence rejected");
-Reject(() => completed.Prepare(completedAt.AddDays(6), "boot-3", "snapshot-prepare-2"),
-    "New optimization is blocked during the seven-day validity window");
-var renewed = completed.Prepare(completedAt.AddDays(7), "boot-3", "snapshot-prepare-2");
-Check(!renewed.HasGameAccess(completedAt.AddDays(7)) && renewed.PreparedAtUtc == completedAt.AddDays(7),
-    "New optimization is allowed at exact seven-day expiry");
+Reject(() => completed.Prepare(completedAt.AddDays(5), "boot-3", "snapshot-prepare-2"),
+    "New optimization is blocked during the six-day validity window");
+var renewed = completed.Prepare(completedAt.AddDays(6), "boot-3", "snapshot-prepare-2");
+Check(!renewed.HasGameAccess(completedAt.AddDays(6)) && renewed.PreparedAtUtc == completedAt.AddDays(6),
+    "New optimization is allowed at exact six-day expiry");
 var restored = JsonSerializer.Deserialize<OptimizationLifecycle>(JsonSerializer.Serialize(completed))!;
 Check(restored.HasGameAccess(completedAt), "JSON roundtrip retains access evidence");
 Check(completed.CompletionBootId == "boot-2", "Completion records its boot");
@@ -255,11 +255,11 @@ Check(stageGameUsed.Buttons == new StageButtons(StageButtonState.Done, StageButt
     "Buttons: Game Mode used in this boot is locked until the next restart");
 Check(OptimizationPageState.From(usedGameMode, completedAt, currentBootId: "boot-4").Buttons == new StageButtons(StageButtonState.Done, StageButtonState.Done, StageButtonState.Available),
     "Buttons: the next boot offers Game Mode again");
-var stageReopened = OptimizationPageState.From(usedGameMode, completedAt.AddDays(7), currentBootId: "boot-9");
+var stageReopened = OptimizationPageState.From(usedGameMode, completedAt.AddDays(6), currentBootId: "boot-9");
 Check(stageReopened.Buttons == new StageButtons(StageButtonState.Available, StageButtonState.Locked, StageButtonState.Locked) && stageReopened.CanPrepare,
-    "Buttons: seven days after completion the cycle reopens at 1");
-Check(OptimizationPageState.From(completed, completedAt.AddDays(7).AddTicks(-1), currentBootId: "boot-9").Buttons.Prepare == StageButtonState.Done,
-    "Buttons: one tick before seven days 1 is still locked");
+    "Buttons: six days after completion the cycle reopens at 1");
+Check(OptimizationPageState.From(completed, completedAt.AddDays(6).AddTicks(-1), currentBootId: "boot-9").Buttons.Prepare == StageButtonState.Done,
+    "Buttons: one tick before six days 1 is still locked");
 var runningPrepare = OptimizationPageState.From(initial, now, workflowActionInProgress: true, currentBootId: "boot-1");
 Check(runningPrepare.Buttons.AvailableCount == 0
     && runningPrepare.ButtonsWhile(StageAction.Prepare) == new StageButtons(StageButtonState.Running, StageButtonState.Locked, StageButtonState.Locked),

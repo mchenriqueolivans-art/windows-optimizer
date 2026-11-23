@@ -65,9 +65,12 @@ public sealed record OptimizationLifecycle
         !string.IsNullOrWhiteSpace(PreparationSnapshotId) &&
         !string.IsNullOrWhiteSpace(currentBootId) && currentBootId != PreparationBootId;
 
+    /// <summary>Janela em que a otimização vale: só o Modo de Jogo fica; os botões 1 e 2 somem e voltam quando ela expira (pedido do dono: 6 dias).</summary>
+    public static readonly TimeSpan GameAccessWindow = TimeSpan.FromDays(6);
+
     public bool HasGameAccess(DateTimeOffset now) =>
         CompletedAtUtc is { } completed && completed <= now &&
-        now - completed < TimeSpan.FromDays(7) &&
+        now - completed < GameAccessWindow &&
         !string.IsNullOrWhiteSpace(VerificationReportId);
 
     /// <summary>True while the completed optimization still waits for its own restart.</summary>
@@ -91,12 +94,12 @@ public sealed record OptimizationLifecycle
 
     public bool CanStartNewCycle(DateTimeOffset now) =>
         CompletedAtUtc is not { } completed ||
-        completed <= now && now - completed >= TimeSpan.FromDays(7);
+        completed <= now && now - completed >= GameAccessWindow;
 
     public OptimizationLifecycle Prepare(DateTimeOffset now, string bootId, string snapshotId)
     {
         if (!CanStartNewCycle(now))
-            throw new InvalidOperationException("A próxima otimização estará disponível sete dias após a conclusão atual.");
+            throw new InvalidOperationException("A próxima otimização estará disponível seis dias após a conclusão atual.");
         ArgumentException.ThrowIfNullOrWhiteSpace(bootId);
         ArgumentException.ThrowIfNullOrWhiteSpace(snapshotId);
         return new() { PreparedAtUtc = now, PreparationBootId = bootId, PreparationSnapshotId = snapshotId };

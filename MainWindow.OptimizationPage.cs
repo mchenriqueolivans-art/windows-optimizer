@@ -78,6 +78,14 @@ public partial class MainWindow
         PaintStageButton(BtnWorkflowPrepare, buttons.Prepare);
         PaintStageButton(BtnWorkflowFinish, buttons.Finish);
         PaintStageButton(BtnOptimize, buttons.GameMode);
+        // Pedido do dono: terminadas as 2 otimizações (estágio Modo de Jogo = janela de 6 dias), os cards 1 e 2 SOMEM
+        // e só o Modo de Jogo fica, ocupando a linha inteira. Quando a janela expira, o estágio volta a Preparar e eles
+        // reaparecem sozinhos (ver OptimizationLifecycle.GameAccessWindow).
+        bool onlyGameMode = state.Stage == OptimizationStage.GameMode;
+        BtnWorkflowPrepare.Visibility = onlyGameMode ? Visibility.Collapsed : Visibility.Visible;
+        BtnWorkflowFinish.Visibility = onlyGameMode ? Visibility.Collapsed : Visibility.Visible;
+        Grid.SetColumn(BtnOptimize, onlyGameMode ? 0 : 4);
+        Grid.SetColumnSpan(BtnOptimize, onlyGameMode ? 5 : 1);
         var retry = state.FinishFailedItems > 0 && buttons.Finish == StageButtonState.Available;
         FinishRetryNote.Text = retry ? (state.FinishFailedItems == 1 ? "1 FALHOU" : $"{state.FinishFailedItems} FALHARAM") : "";
         FinishRetryNote.Visibility = retry ? Visibility.Visible : Visibility.Collapsed;
@@ -107,7 +115,7 @@ public partial class MainWindow
                 : "Reinicie o PC para liberar o Modo de Jogo.";
         if (buttons.GameMode == StageButtonState.Available && !IsOptimizationTestMode &&
             _settings.OptimizationWorkflow?.CompletedAtUtc is { } completed)
-            return $"Otimização válida até {ShortDate.Day(completed.AddDays(7).ToLocalTime())}.";
+            return $"Otimização válida até {ShortDate.Day(completed.Add(OptimizationLifecycle.GameAccessWindow).ToLocalTime())}.";
         return "";
     }
 

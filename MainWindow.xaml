@@ -856,8 +856,6 @@
                                     <TextBlock x:Name="StartupSummary" Text="Programas que abrem com o Windows" Style="{StaticResource Sub}"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,0,0">
-                                    <Button x:Name="BtnStartupRestore" Style="{StaticResource OutlineButton}" Content="RESTAURAR REMOVIDOS" Padding="16,9"
-                                            Margin="0,0,10,0" Click="BtnStartupRestore_Click" AutomationProperties.Name="Restaurar removidos"/>
                                     <Button Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" Padding="20,9" Click="BtnStartupScan_Click"
                                             AutomationProperties.Name="Atualizar inicialização"/>
                                 </StackPanel>
@@ -888,9 +886,6 @@
                                                             <TextBlock Text="{Binding Source}" Foreground="{StaticResource Faint}" FontSize="10.5" TextTrimming="CharacterEllipsis"
                                                                        ToolTip="{Binding Command}" Margin="0,2,0,0"/>
                                                         </StackPanel>
-                                                        <Button Grid.Column="2" Style="{StaticResource OutlineButton}" Content="REMOVER" Padding="12,6" FontSize="11"
-                                                                Tag="{Binding}" Click="StartupRemove_Click" VerticalAlignment="Center" Margin="14,0,0,0"
-                                                                AutomationProperties.Name="{Binding Name, StringFormat=Remover {0}}"/>
                                                     </Grid>
                                                 </Border>
                                                 <DataTemplate.Triggers>
