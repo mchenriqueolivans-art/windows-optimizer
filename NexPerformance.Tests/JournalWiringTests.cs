@@ -300,7 +300,8 @@ static class JournalWiringTests
             Environment.SetEnvironmentVariable("TEMP", source);
             Environment.SetEnvironmentVariable("TMP", source);
             var recorder = Recorder(root, "wiring-clean-journal", new FakeSystemState(), out var journal);
-            var engine = new NexCleanQuarantineEngine(quarantineRoot, recorder);
+            // Pastas isoladas: o motor varre SÓ este sandbox, não o LocalAppData\Temp real (teto de 500 arquivos).
+            var engine = new NexCleanQuarantineEngine(quarantineRoot, recorder, new NexCleanFolders(() => sandbox, () => source, () => sandbox));
             string[] Ids(NexCleanScan scan, params string[] paths) =>
                 scan.Candidates.Where(candidate => paths.Contains(candidate.Path)).Select(candidate => candidate.Id).ToArray();
 

@@ -716,7 +716,10 @@ try
     Environment.SetEnvironmentVariable("TMP", cleanSource);
     var cleanEngineType = typeof(OptimizationTransaction).Assembly.GetType("ResetExplode.NexCleanQuarantineEngine");
     Check(cleanEngineType is not null, "NEXT clean engine is available for bounded reversible cleanup");
-    var cleanEngine = Activator.CreateInstance(cleanEngineType!, cleanQuarantine)!;
+    // Pastas isoladas do teste: o motor varre SÓ este sandbox (não o LocalAppData\Temp real, que tem o teto de 500
+    // arquivos e deixaria o teste dependente do que houver na máquina). Temp fica dentro de Profile, como no Windows.
+    var cleanFolders = new NexCleanFolders(() => cleanSandbox, () => cleanSource, () => cleanSandbox);
+    var cleanEngine = Activator.CreateInstance(cleanEngineType!, cleanQuarantine, null, cleanFolders)!;
     object? ReadCleanProperty(object value, string name) => value.GetType().GetProperty(name)!.GetValue(value);
     var cleanScan = cleanEngineType!.GetMethod("Scan")!.Invoke(cleanEngine, new object[] { now })!;
     var cleanCandidates = ((System.Collections.IEnumerable)ReadCleanProperty(cleanScan, "Candidates")!)
