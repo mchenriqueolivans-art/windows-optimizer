@@ -76,7 +76,7 @@ public sealed record RecoveryFootprint(string DataRoot, string RestorerExecutabl
 /// Resultado de "restaurar tudo". <see cref="RemainingEntries"/> é quantos itens ainda estão como o app deixou
 /// (-1 = não se sabe). Completo só com sucesso e nada restante: é a única condição em que o diário pode ir embora.
 /// </summary>
-public sealed record RestoreOutcome(bool Succeeded, string ReportText, int RemainingEntries)
+public sealed record UninstallRestoreOutcome(bool Succeeded, string ReportText, int RemainingEntries)
 {
     public bool Complete => Succeeded && RemainingEntries == 0;
 }
@@ -85,7 +85,7 @@ public sealed record RestoreOutcome(bool Succeeded, string ReportText, int Remai
 public interface IRestoreAll
 {
     RecoveryFootprint Footprint { get; }
-    RestoreOutcome RunRestoreAll();
+    UninstallRestoreOutcome RunRestoreAll();
 }
 
 /// <summary>Tudo de que o instalador precisa, montado uma vez. Os testes montam com falsos.</summary>

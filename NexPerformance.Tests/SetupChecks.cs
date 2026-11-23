@@ -175,7 +175,7 @@ static class SetupChecks
     {
         // Sucesso total.
         var full = InstalledRig();
-        full.Restore.Next = () => new RestoreOutcome(true, "12 itens voltaram ao original.", 0);
+        full.Restore.Next = () => new UninstallRestoreOutcome(true, "12 itens voltaram ao original.", 0);
         var code = SetupCommands.Run(new SetupCommand(SetupAction.Uninstall, true), full.Env);
         var restoreAt = full.Log.IndexOf("restore");
         var firstRemoval = full.Log.FindIndex(e => e.StartsWith("task:remove") || e.StartsWith("delete") || e == "arp:delete" || e.StartsWith("deferred"));
@@ -199,7 +199,7 @@ static class SetupChecks
 
         // Parcial: o programa sai, diário + restaurador + tarefa ficam.
         var partial = InstalledRig();
-        partial.Restore.Next = () => new RestoreOutcome(false, "1 item não voltou: plano de energia.", 1);
+        partial.Restore.Next = () => new UninstallRestoreOutcome(false, "1 item não voltou: plano de energia.", 1);
         var partialResult = UninstallFlow.Run(partial.Env);
         check(partialResult.Verdict == UninstallVerdict.RemovedRestorePending && partialResult.Result.ExitCode == SetupExitCodes.RestorePending &&
               partial.Fs.FileExists(Journal) && partial.Fs.FileExists(Restorer) && partial.Tasks.Names.Contains(Task) &&
@@ -213,7 +213,7 @@ static class SetupChecks
 
         var noRestorer = InstalledRig();
         noRestorer.Fs.Remove(Restorer);
-        noRestorer.Restore.Next = () => new RestoreOutcome(false, "falhou", 2);
+        noRestorer.Restore.Next = () => new UninstallRestoreOutcome(false, "falhou", 2);
         var kept = UninstallFlow.Run(noRestorer.Env);
         check(kept.Verdict == UninstallVerdict.KeptForRetry && kept.Result.ExitCode == SetupExitCodes.KeptForRetry &&
               noRestorer.Fs.FileExists(InstalledExe) && noRestorer.Reg.Entries.ContainsKey(SetupPaths.UninstallKeyName) &&
@@ -223,12 +223,12 @@ static class SetupChecks
 
         var noTask = InstalledRig();
         noTask.Tasks.Names.Clear();
-        noTask.Restore.Next = () => new RestoreOutcome(false, "falhou", 1);
+        noTask.Restore.Next = () => new UninstallRestoreOutcome(false, "falhou", 1);
         check(UninstallFlow.Run(noTask.Env).Verdict == UninstallVerdict.KeptForRetry && noTask.Fs.FileExists(InstalledExe),
             "Uninstall: without a registered logon task a partial restore removes nothing");
 
         var restorerInside = InstalledRig(restorer: InstallDir + @"\restaurador\BlackHole.exe");
-        restorerInside.Restore.Next = () => new RestoreOutcome(false, "falhou", 1);
+        restorerInside.Restore.Next = () => new UninstallRestoreOutcome(false, "falhou", 1);
         check(UninstallFlow.Run(restorerInside.Env).Verdict == UninstallVerdict.KeptForRetry,
             "Uninstall: a restorer inside the program folder does not count, since it would be deleted with it");
 
@@ -240,7 +240,7 @@ static class SetupChecks
             "Uninstall: a restore that throws counts as incomplete and the journal is kept");
 
         var claimsSuccess = InstalledRig();
-        claimsSuccess.Restore.Next = () => new RestoreOutcome(true, "ok", 3);
+        claimsSuccess.Restore.Next = () => new UninstallRestoreOutcome(true, "ok", 3);
         check(UninstallFlow.Run(claimsSuccess.Env).Verdict == UninstallVerdict.RemovedRestorePending && claimsSuccess.Fs.FileExists(Journal),
             "Uninstall: success with entries still remaining is not complete and never deletes the journal");
 
@@ -253,7 +253,7 @@ static class SetupChecks
 
         // Rodar de novo converge.
         var twice = InstalledRig();
-        twice.Restore.Next = () => new RestoreOutcome(true, "ok", 0);
+        twice.Restore.Next = () => new UninstallRestoreOutcome(true, "ok", 0);
         UninstallFlow.Run(twice.Env);
         twice.Fs.Remove(InstalledExe); // o apagamento adiado terminou
         var again = UninstallFlow.Run(twice.Env);
@@ -262,7 +262,7 @@ static class SetupChecks
             "Uninstall: running it again after a full uninstall is a clean no-op");
 
         var interrupted = InstalledRig();
-        interrupted.Restore.Next = () => new RestoreOutcome(true, "ok", 0);
+        interrupted.Restore.Next = () => new UninstallRestoreOutcome(true, "ok", 0);
         interrupted.Reg.FailDelete = true;
         var first = UninstallFlow.Run(interrupted.Env);
         interrupted.Reg.FailDelete = false;
@@ -273,11 +273,11 @@ static class SetupChecks
 
         // Restauração terminada depois, pelo restaurador fora da pasta (programa já removido).
         var late = InstalledRig();
-        late.Restore.Next = () => new RestoreOutcome(false, "1 item não voltou.", 1);
+        late.Restore.Next = () => new UninstallRestoreOutcome(false, "1 item não voltou.", 1);
         UninstallFlow.Run(late.Env);
         late.Fs.RemoveTree(InstallDir);
         var lateEnv = late.WithCurrentExecutable(Restorer);
-        late.Restore.Next = () => new RestoreOutcome(true, "o item que faltava voltou.", 0);
+        late.Restore.Next = () => new UninstallRestoreOutcome(true, "o item que faltava voltou.", 0);
         late.Deferred.Scheduled.Clear();
         var finished = UninstallFlow.Run(lateEnv);
         check(finished.Verdict == UninstallVerdict.Removed && finished.Result.ExitCode == SetupExitCodes.Ok &&
@@ -286,21 +286,21 @@ static class SetupChecks
             "Uninstall: once the outside restorer finishes, the same flow removes the task and defers deleting its own folder");
 
         var unsafeRoot = InstalledRig(dataRoot: ProgramData);
-        unsafeRoot.Restore.Next = () => new RestoreOutcome(true, "ok", 0);
+        unsafeRoot.Restore.Next = () => new UninstallRestoreOutcome(true, "ok", 0);
         var refused = UninstallFlow.Run(unsafeRoot.Env);
         check(refused.Result.ExitCode == SetupExitCodes.Failed && unsafeRoot.Fs.FileExists(Journal) &&
               !unsafeRoot.Log.Contains("delete-dir:" + ProgramData) && refused.Result.Problems.Any(p => p.Contains("recusada")),
             "Uninstall: a footprint pointing at a folder that is not ours is refused, never deleted");
 
         var lockedOutside = InstalledRig();
-        lockedOutside.Restore.Next = () => new RestoreOutcome(true, "ok", 0);
+        lockedOutside.Restore.Next = () => new UninstallRestoreOutcome(true, "ok", 0);
         lockedOutside.Fs.Locked.Add(Journal);
         UninstallFlow.Run(lockedOutside.Env);
         check(lockedOutside.Deferred.Scheduled.SequenceEqual(new[] { InstallDir, DataRoot }),
             "Uninstall: a folder that cannot be deleted now is handed to the deferred delete");
 
         var noDeferred = InstalledRig();
-        noDeferred.Restore.Next = () => new RestoreOutcome(true, "ok", 0);
+        noDeferred.Restore.Next = () => new UninstallRestoreOutcome(true, "ok", 0);
         noDeferred.Deferred.Method = DeferredDeleteMethod.Failed;
         check(UninstallFlow.Run(noDeferred.Env).Result.ExitCode == SetupExitCodes.Failed,
             "Uninstall: failing to schedule the deferred delete is reported as a failure");
@@ -355,13 +355,13 @@ static class SetupChecks
             "CLI: answering No exits 1602 before anything is restored or removed");
 
         var asked = InstalledRig();
-        asked.Restore.Next = () => new RestoreOutcome(true, "ok", 0);
+        asked.Restore.Next = () => new UninstallRestoreOutcome(true, "ok", 0);
         check(SetupCommands.Run(new SetupCommand(SetupAction.Uninstall, false), asked.Env) == SetupExitCodes.Ok &&
               asked.Prompt.Confirms == 1 && asked.Prompt.Messages.Single().Contains("O relatório ficou em Documentos"),
             "CLI: interactive uninstall asks once, then shows the result");
 
         var quiet = InstalledRig();
-        quiet.Restore.Next = () => new RestoreOutcome(false, "x", 1);
+        quiet.Restore.Next = () => new UninstallRestoreOutcome(false, "x", 1);
         check(SetupCommands.Run(new SetupCommand(SetupAction.Uninstall, true), quiet.Env) == SetupExitCodes.RestorePending &&
               quiet.Prompt.Confirms == 0 && quiet.Prompt.Messages.Count == 0,
             "CLI: --uninstall --quiet never asks or shows a window and exits 2 when the restore is pending");
@@ -593,9 +593,9 @@ static class SetupChecks
     {
         private readonly List<string> _log;
         public RecoveryFootprint Footprint { get; }
-        public Func<RestoreOutcome> Next { get; set; } = () => new RestoreOutcome(true, "ok", 0);
+        public Func<UninstallRestoreOutcome> Next { get; set; } = () => new UninstallRestoreOutcome(true, "ok", 0);
         public int Calls { get; private set; }
         public FakeRestore(List<string> log, RecoveryFootprint footprint) { _log = log; Footprint = footprint; }
-        public RestoreOutcome RunRestoreAll() { Calls++; _log.Add("restore"); return Next(); }
+        public UninstallRestoreOutcome RunRestoreAll() { Calls++; _log.Add("restore"); return Next(); }
     }
 }

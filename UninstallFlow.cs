@@ -13,7 +13,7 @@ public enum UninstallVerdict
     KeptForRetry,
 }
 
-public sealed record UninstallResult(UninstallVerdict Verdict, SetupResult Result, RestoreOutcome Restore);
+public sealed record UninstallResult(UninstallVerdict Verdict, SetupResult Result, UninstallRestoreOutcome Restore);
 
 /// <summary>
 /// Desinstalação: restaura primeiro, decide pelo resultado e só então remove.
@@ -33,16 +33,16 @@ public static class UninstallFlow
         catch (Exception ex) { stillOpen = -1; problems.Add("Não foi possível conferir se o BLACK HOLE está aberto: " + ex.Message); }
         if (stillOpen != 0)
         {
-            var notRun = new RestoreOutcome(false, "A restauração não foi iniciada.", -1);
+            var notRun = new UninstallRestoreOutcome(false, "A restauração não foi iniciada.", -1);
             return new UninstallResult(UninstallVerdict.KeptForRetry, new SetupResult(SetupExitCodes.Failed,
                 "O BLACK HOLE ainda está aberto. Feche o programa e tente desinstalar de novo.",
                 problems.Count > 0 ? problems : new[] { "Instância aberta não fechou." }), notRun);
         }
 
         // 1. Restaurar antes de qualquer remoção.
-        RestoreOutcome outcome;
+        UninstallRestoreOutcome outcome;
         try { outcome = env.Restore.RunRestoreAll(); }
-        catch (Exception ex) { outcome = new RestoreOutcome(false, "A restauração parou com erro: " + ex.Message, -1); }
+        catch (Exception ex) { outcome = new UninstallRestoreOutcome(false, "A restauração parou com erro: " + ex.Message, -1); }
 
         var footprint = env.Restore.Footprint;
         var verdict = outcome.Complete ? UninstallVerdict.Removed
@@ -204,7 +204,7 @@ public static class UninstallFlow
     public static string ReportFileName(DateTime when) =>
         $"BLACK HOLE - relatório de desinstalação {when:yyyy'-'MM'-'dd HH'h'mm}.txt";
 
-    public static string BuildReport(DateTime when, string message, RestoreOutcome outcome, IReadOnlyList<string> lines, IReadOnlyList<string> problems)
+    public static string BuildReport(DateTime when, string message, UninstallRestoreOutcome outcome, IReadOnlyList<string> lines, IReadOnlyList<string> problems)
     {
         var text = new StringBuilder();
         text.AppendLine("BLACK HOLE — relatório de desinstalação");

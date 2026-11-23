@@ -72,7 +72,7 @@ public sealed class UnwiredRestoreAll : IRestoreAll
 {
     public RecoveryFootprint Footprint { get; } = DefaultFootprint();
 
-    public RestoreOutcome RunRestoreAll() =>
+    public UninstallRestoreOutcome RunRestoreAll() =>
         new(false, "A restauração automática ainda não foi ligada nesta versão; nada foi desfeito.", -1);
 
     /// <summary>Caminhos do plano 2026-11-23-diario-e-restauracao.md; no merge vêm da própria camada de restauração.</summary>
