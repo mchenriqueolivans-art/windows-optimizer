@@ -187,22 +187,11 @@ static class FixTweakChecks
         check(!called && refused.Files == 0 && refused.Failures == 1 && refused.Detail!.Contains("BITS") && stuck.Running["wuauserv"],
             "Fix WU cache: if a service does not stop, nothing is deleted and the stopped one is started again");
 
-        var reparse = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var children = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
-        {
-            [@"C:\ProgramData\BlackHole\Logs"] = new[] { @"C:\ProgramData\BlackHole\Logs\2026-11-01", @"C:\ProgramData\BlackHole\Logs\x" },
-        };
-        string? Guard() => LogsFolderGuard.Problem(@"C:\ProgramData\BlackHole", @"C:\ProgramData\BlackHole\Logs", reparse.Contains,
-            path => children.GetValueOrDefault(path) ?? Array.Empty<string>());
-        var clean = Guard();
-        reparse.Add(@"C:\ProgramData\BlackHole\Logs\x");
-        var junctionInside = Guard();
-        reparse.Clear();
-        reparse.Add(@"C:\ProgramData\BlackHole");
-        var junctionApp = Guard();
-        check(clean is null && junctionInside is not null && junctionApp is not null &&
-              Source("WindowsTweakSystem.cs").Contains("EnsureLogsFolder()", StringComparison.Ordinal),
-            "Fix Logs folder: the protected folder is refused if it, its parent or anything inside is a junction/link (no ACL change through a redirect)");
+        // A pasta dos logs é a da API protegida (ProtectedFolders.Ensure, conferida em FixSecurityChecks C2); a guarda
+        // provisória que só os testes usavam foi removida (REVISAO-FINAL: testava código morto).
+        check(Source("WindowsTweakSystem.cs").Contains("ProtectedFolders.EnsureLogsFolder()", StringComparison.Ordinal) &&
+              !Source("UpdateCacheCleanup.cs").Contains("LogsFolderGuard", StringComparison.Ordinal),
+            "Fix Logs folder: the event-log copies use the protected folder API (junction-checked Ensure), not a test-only guard");
     }
 
     private static bool Throws(Action action)

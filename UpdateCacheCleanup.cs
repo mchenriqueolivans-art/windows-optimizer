@@ -47,19 +47,3 @@ public static class UpdateCacheCleanup
     }
 }
 
-/// <summary>
-/// Guarda provisória da pasta das cópias dos logs (<c>%ProgramData%\BlackHole\Logs</c>) até a API protegida da
-/// restauração assumir a criação: recusa a pasta se ela, a pasta do app ou qualquer item dentro dela for um
-/// redirecionamento (junção, link), para a ACL nunca ser aplicada através de um atalho (auditoria SEGURANCA C2).
-/// </summary>
-public static class LogsFolderGuard
-{
-    public static string? Problem(string appFolder, string logsFolder, Func<string, bool> isReparsePoint, Func<string, IEnumerable<string>> entries)
-    {
-        foreach (var level in new[] { appFolder, logsFolder })
-            if (isReparsePoint(level)) return "A pasta " + level + " é um redirecionamento; nada foi exportado.";
-        foreach (var entry in entries(logsFolder))
-            if (isReparsePoint(entry)) return "Há um redirecionamento dentro da pasta das cópias (" + entry + "); nada foi exportado.";
-        return null;
-    }
-}

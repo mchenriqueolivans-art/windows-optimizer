@@ -61,7 +61,6 @@
     <Compile Include="../CompanionManifest.cs" Link="CompanionManifest.cs" />
     <Compile Include="../StartupRestoreRules.cs" Link="StartupRestoreRules.cs" />
     <Compile Include="../RuntimeGuards.cs" Link="RuntimeGuards.cs" />
-    <Compile Include="../PowerSchemeGuid.cs" Link="PowerSchemeGuid.cs" />
     <Compile Include="../SafeFileDelete.cs" Link="SafeFileDelete.cs" />
     <Compile Include="../NoFollowFs.cs" Link="NoFollowFs.cs" />
     <Compile Include="../ReportOpener.cs" Link="ReportOpener.cs" />

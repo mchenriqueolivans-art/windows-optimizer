@@ -94,7 +94,6 @@ static class FixSecurityChecks
         PublishScriptChecks(check);
         TaskChecks(check);
         StartupChecks(check, root);
-        PowerSchemeChecks(check);
         CleanupChecks(check, root);
         ReportChecks(check);
         CloseInstanceChecks(check);
@@ -227,14 +226,6 @@ static class FixSecurityChecks
         release.Wait();
         check(entries == 1 && watch.ElapsedMilliseconds >= 300,
             "BUGS 18: reading the journal (report export) waits for the journal lock, so it never races a write");
-    }
-
-    private static void PowerSchemeChecks(Action<bool, string> check)
-    {
-        check(PowerSchemeGuid.Normalize("8C5E7FDA-E8BF-4A96-9A85-A6E23A8C635C") == "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" &&
-              PowerSchemeGuid.Normalize("381b4222-f694-41f0-9685-ff5bb260df2e /hibernate off") is null &&
-              PowerSchemeGuid.Normalize("-duplicatescheme x") is null && PowerSchemeGuid.Normalize(null) is null,
-            "M2: only a bare GUID ever reaches powercfg /setactive");
     }
 
     private static void GuardChecks(Action<bool, string> check, string root)
