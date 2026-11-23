@@ -245,7 +245,6 @@ public partial class MainWindow : Window
             case "PageInteg": InitInteg(); break;
             case "PageDriver": InitDriver(); break;
             case "PageStartup": ScanStartup(); break;
-            case "PageApps": InitApps(); break;
             case "PageMakerPorts": ScanUsb(); break;
             case "PageMakerDrv": InitMakerDrivers(); break;
             case "PageOptimize": InitOptimize(); break;
@@ -256,7 +255,7 @@ public partial class MainWindow : Window
     {
         PageDash, PageAntiCheat, PageDefender, PageSystem, PageSensors, PageGpu,
         PageOptimize, PageInteg,
-        PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy,
+        PageDriver, PageStartup, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy,
         PageNet
     };
 
