@@ -98,7 +98,7 @@ public sealed class GamePreferenceStateAccessor : ISystemStateAccessor
     }
 }
 
-/// <summary>Uma execução de quarentena (alvo = pasta da quarentena + id do snapshot). Restaurar devolve os arquivos.</summary>
+/// <summary>Quarentena de versões anteriores (alvo = pasta + id do snapshot). "Restaurar" esvazia: apaga os temporários guardados, nunca os move de volta (I4).</summary>
 public sealed class QuarantineStateAccessor : ISystemStateAccessor
 {
     private readonly Func<DateTimeOffset> _clock;
@@ -111,7 +111,7 @@ public sealed class QuarantineStateAccessor : ISystemStateAccessor
     public void Write(ChangeTarget target, ChangeValue value)
     {
         if (!value.Exists || value.Data != NexCleanQuarantineEngine.StateInPlace)
-            throw new InvalidOperationException("A quarentena só pode ser desfeita devolvendo os arquivos ao local original.");
+            throw new InvalidOperationException("A quarentena antiga só pode ser esvaziada.");
         var run = Engine(target).Restore(target.Name ?? "", confirmed: true, _clock());
         if (run.Warnings.Count > 0) throw new InvalidOperationException(string.Join(" ", run.Warnings));
     }

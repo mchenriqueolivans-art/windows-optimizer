@@ -737,34 +737,19 @@ try
     Check(File.Exists(oldCleanFile) && Equals(ReadCleanProperty(((System.Collections.IEnumerable)ReadCleanProperty(dryCleanRun, "Actions")!).Cast<object>().Single(), "Status")?.ToString(), "DryRun"),
         "Cleanup dry-run keeps the original file in place");
     var cleanRun = quarantineMethod.Invoke(cleanEngine, new object[] { cleanScan, new[] { oldCandidateId }, true, false, now })!;
-    var quarantinedAction = ((System.Collections.IEnumerable)ReadCleanProperty(cleanRun, "Actions")!).Cast<object>().Single();
-    var snapshotId = (string)ReadCleanProperty(cleanRun, "SnapshotId")!;
-    Check(!File.Exists(oldCleanFile) && Equals(ReadCleanProperty(quarantinedAction, "Status")?.ToString(), "Quarantined") &&
-          Directory.Exists(cleanQuarantine), "Confirmed cleanup moves eligible data to a recorded quarantine");
+    var deletedAction = ((System.Collections.IEnumerable)ReadCleanProperty(cleanRun, "Actions")!).Cast<object>().Single();
+    // Auditoria I4: a limpeza só apaga (nada é movido como administrador entre pastas do usuário).
+    Check(!File.Exists(oldCleanFile) && Equals(ReadCleanProperty(deletedAction, "Status")?.ToString(), "Deleted") &&
+          (!Directory.Exists(cleanQuarantine) || !Directory.EnumerateFiles(cleanQuarantine, "*", SearchOption.AllDirectories).Any()),
+        "Confirmed cleanup deletes eligible temporary files in place, with no quarantine copy");
     var listCleanSnapshots = cleanEngineType.GetMethod("ListSnapshots");
-    Check(listCleanSnapshots is not null, "Quarantine snapshots can be listed for recovery");
-    var snapshotsBeforeRestore = ((System.Collections.IEnumerable)listCleanSnapshots!.Invoke(cleanEngine, null)!)
-        .Cast<object>().ToArray();
-    Check(snapshotsBeforeRestore.Length == 1 && Convert.ToInt32(ReadCleanProperty(snapshotsBeforeRestore.Single(), "FilesAvailableToRestore")) == 1,
-        "Quarantine snapshots remain discoverable after a later app launch");
+    Check(listCleanSnapshots is not null && ((System.Collections.IEnumerable)listCleanSnapshots.Invoke(cleanEngine, null)!).Cast<object>().Count() == 0,
+        "A delete-only cleanup leaves no quarantine snapshot behind");
     var restoreMethod = cleanEngineType.GetMethod("Restore")!;
-    var unconfirmedRestore = restoreMethod.Invoke(cleanEngine, new object[] { snapshotId, false, now })!;
-    Check(!File.Exists(oldCleanFile) && Equals(ReadCleanProperty(((System.Collections.IEnumerable)ReadCleanProperty(unconfirmedRestore, "Actions")!).Cast<object>().Single(), "Status")?.ToString(), "ConfirmationRequired"),
-        "Restoration also requires an explicit confirmation");
-    File.WriteAllText(oldCleanFile, "created after quarantine");
-    var conflictRestore = restoreMethod.Invoke(cleanEngine, new object[] { snapshotId, true, now })!;
-    Check(File.ReadAllText(oldCleanFile) == "created after quarantine" &&
-          Equals(ReadCleanProperty(((System.Collections.IEnumerable)ReadCleanProperty(conflictRestore, "Actions")!).Cast<object>().Single(), "Status")?.ToString(), "Failed"),
-        "Restore refuses to overwrite a path created after quarantine");
-    File.Delete(oldCleanFile);
-    var restoreRun = restoreMethod.Invoke(cleanEngine, new object[] { snapshotId, true, now })!;
-    var restoreAction = ((System.Collections.IEnumerable)ReadCleanProperty(restoreRun, "Actions")!).Cast<object>().Single();
-    Check(File.Exists(oldCleanFile) && Equals(ReadCleanProperty(restoreAction, "Status")?.ToString(), "Restored"),
-        "Quarantined files can be restored to their original path");
-    var snapshotsAfterRestore = ((System.Collections.IEnumerable)listCleanSnapshots.Invoke(cleanEngine, null)!)
-        .Cast<object>().ToArray();
-    Check(snapshotsAfterRestore.Length == 1 && Convert.ToInt32(ReadCleanProperty(snapshotsAfterRestore.Single(), "FilesAvailableToRestore")) == 0,
-        "Restored snapshots no longer offer already-returned files");
+    var unknownRestore = restoreMethod.Invoke(cleanEngine, new object[] { Guid.NewGuid().ToString("N"), true, now })!;
+    Check(((System.Collections.IEnumerable)ReadCleanProperty(unknownRestore, "Actions")!).Cast<object>().Count() == 0 &&
+          ((System.Collections.IEnumerable)ReadCleanProperty(unknownRestore, "Warnings")!).Cast<object>().Any(),
+        "Restoring an unknown quarantine snapshot does nothing and says so");
 }
 finally
 {

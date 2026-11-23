@@ -59,5 +59,6 @@
     <Compile Include="../StartupRestoreRules.cs" Link="StartupRestoreRules.cs" />
     <Compile Include="../RuntimeGuards.cs" Link="RuntimeGuards.cs" />
     <Compile Include="../PowerSchemeGuid.cs" Link="PowerSchemeGuid.cs" />
+    <Compile Include="../SafeFileDelete.cs" Link="SafeFileDelete.cs" />
   </ItemGroup>
 </Project>

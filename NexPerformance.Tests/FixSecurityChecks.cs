@@ -91,7 +91,101 @@ static class FixSecurityChecks
         TaskChecks(check);
         StartupChecks(check, root);
         PowerSchemeChecks(check);
+        CleanupChecks(check, root);
         GuardChecks(check, root); // por último: mexe nas travas globais e as devolve
+    }
+
+    private static void CleanupChecks(Action<bool, string> check, string root)
+    {
+        var allow = RestoreAllowList.ForApp(@"C:\Windows\System32\config\systemprofile\AppData\Roaming\NexPerformance\quarantine\clean");
+        var state = ChangeValue.Of(NexCleanQuarantineEngine.StateInPlace, ChangeDataKinds.Quarantine);
+        const string id = "0123456789abcdef0123456789abcdef";
+        check(allow.Reject(new ChangeTarget(ChangeKind.FileQuarantine, @"C:\Users\Fulano\AppData\Roaming\NexPerformance\quarantine\clean", id), state) is null &&
+              allow.Reject(new ChangeTarget(ChangeKind.FileQuarantine, @"C:\Users\Fulano\AppData\Roaming\Outro\quarantine\clean", id), state) is not null &&
+              allow.Reject(new ChangeTarget(ChangeKind.FileQuarantine, @"C:\Users\Fulano\..\..\Windows\quarantine\clean", id), state) is not null,
+            "I1/I4: the SYSTEM restorer accepts an old quarantine in the person's own profile (to empty it), nothing else");
+
+        check(NexCleanQuarantineEngine.LocationIds.SequenceEqual(new[] { "user-temp" }),
+            "AJUSTES I8: the routine clean-up touches only temporary files, never shader caches");
+
+        var sandbox = Path.Combine(Path.GetTempPath(), "bh-fix-clean-" + Guid.NewGuid().ToString("N"));
+        var source = Path.Combine(sandbox, "temp");
+        var outside = Path.Combine(sandbox, "fora");
+        var quarantine = Path.Combine(sandbox, "quarentena");
+        Directory.CreateDirectory(source);
+        Directory.CreateDirectory(outside);
+        var originalTemp = Environment.GetEnvironmentVariable("TEMP");
+        try
+        {
+            Environment.SetEnvironmentVariable("TEMP", source);
+            var file = Path.Combine(source, "velho.tmp");
+            File.WriteAllText(file, "lixo");
+            File.SetLastWriteTimeUtc(file, T0.AddDays(-2).UtcDateTime);
+            var journal = FreshJournal(root, "fix-clean-journal");
+            var recorder = new ChangeRecorder(journal, new FakeSystemState(), () => T0);
+            var engine = new NexCleanQuarantineEngine(quarantine, recorder);
+            var scan = engine.Scan(T0);
+            var run = engine.DeleteTemporary(scan, scan.Candidates.Select(candidate => candidate.Id).ToArray(), confirmed: true, dryRun: false, T0);
+            var entry = journal.Load().Entries.Single();
+            check(!File.Exists(file) && run.Actions.Single().Status == NexCleanActionStatus.Deleted &&
+                  (!Directory.Exists(quarantine) || !Directory.EnumerateFiles(quarantine, "*", SearchOption.AllDirectories).Any()) &&
+                  entry.Target.Kind == ChangeKind.NonRestorable && entry.Applied!.Data!.Contains("apagados", StringComparison.Ordinal),
+                "I4: temporary files are deleted in place (nothing moved as admin between user folders) and journaled as non-restorable");
+
+            // Junção dentro do TEMP apontando para fora: o arquivo de fora nunca é apagado.
+            var victim = Path.Combine(outside, "importante.dll");
+            File.WriteAllText(victim, "não apagar");
+            var junction = Path.Combine(source, "pasta");
+            var mklink = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                Path.Combine(Environment.SystemDirectory, "cmd.exe"), $"/d /c mklink /J \"{junction}\" \"{outside}\"")
+            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
+            mklink.WaitForExit(10000);
+            var blocked = false;
+            try { SafeFileDelete.DeleteWithin(source, Path.Combine(junction, "importante.dll")); }
+            catch (IOException) { blocked = true; }
+            check(Directory.Exists(junction) && blocked && File.Exists(victim),
+                "I4: deleting through a junction swapped into TEMP is refused by the handle check; the real target is untouched");
+            Directory.Delete(junction);
+
+            // Quarentena de versão antiga: esvaziada por idade e nunca devolvida para a pasta do usuário.
+            var legacyId = Guid.NewGuid().ToString("N");
+            var legacyFiles = Path.Combine(quarantine, legacyId, "files");
+            Directory.CreateDirectory(legacyFiles);
+            var held = Path.Combine(legacyFiles, "ABC.bin");
+            File.WriteAllText(held, "antigo");
+            var legacyOriginal = Path.Combine(source, "antigo.tmp");
+            var manifest = new
+            {
+                SchemaVersion = 1, Id = legacyId, CreatedAtUtc = T0.AddDays(-10),
+                Entries = new[] { new { CandidateId = "ABC", LocationId = "user-temp", Name = "antigo.tmp", OriginalPath = legacyOriginal, QuarantinePath = held, Bytes = 6L, Status = "Quarantined", Error = (string?)null } },
+            };
+            File.WriteAllText(Path.Combine(quarantine, legacyId, "manifest.json"), System.Text.Json.JsonSerializer.Serialize(manifest));
+            var legacy = new NexCleanQuarantineEngine(quarantine, ChangeRecorder.Disabled);
+            var restored = legacy.Restore(legacyId, confirmed: true, T0);
+            check(!File.Exists(held) && !File.Exists(legacyOriginal) && restored.Actions.Single().Status == NexCleanActionStatus.Deleted &&
+                  legacy.SnapshotState(legacyId) == NexCleanQuarantineEngine.StateInPlace,
+                "I4: an old quarantine is emptied on restore, never moved back into the user's folder as admin");
+
+            File.WriteAllText(held, "antigo");
+            check(legacy.PurgeExpiredSnapshots(T0) == 0, "BUGS 22: already-purged entries are not counted twice");
+            var oldId = Guid.NewGuid().ToString("N");
+            var oldFiles = Path.Combine(quarantine, oldId, "files");
+            Directory.CreateDirectory(oldFiles);
+            var oldHeld = Path.Combine(oldFiles, "DEF.bin");
+            File.WriteAllText(oldHeld, "velho");
+            File.WriteAllText(Path.Combine(quarantine, oldId, "manifest.json"), System.Text.Json.JsonSerializer.Serialize(manifest with
+            {
+                Id = oldId,
+                Entries = new[] { manifest.Entries[0] with { QuarantinePath = oldHeld } },
+            }));
+            check(legacy.PurgeExpiredSnapshots(T0) == 1 && !File.Exists(oldHeld),
+                "BUGS 22: quarantine left by older versions is emptied after LegacySnapshotMaxAge");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("TEMP", originalTemp);
+            try { Directory.Delete(sandbox, recursive: true); } catch (IOException) { }
+        }
     }
 
     private static void PowerSchemeChecks(Action<bool, string> check)

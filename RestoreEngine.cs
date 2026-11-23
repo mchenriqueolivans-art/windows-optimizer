@@ -282,7 +282,9 @@ public sealed class RestoreEngine
                 return Failure(entry, "A releitura não confirmou o valor original.", current);
 
             return new RestoreItem(entry with { Status = ChangeStatus.Restored, Note = null },
-                RestoreOutcome.Restored, "Valor original restaurado e conferido.", current);
+                RestoreOutcome.Restored, entry.Target.Kind == ChangeKind.FileQuarantine
+                    ? "Quarentena antiga esvaziada: os temporários guardados foram apagados (não voltam)."
+                    : "Valor original restaurado e conferido.", current);
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)

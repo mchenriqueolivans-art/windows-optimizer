@@ -232,9 +232,18 @@ public sealed class RestoreAllowList : IRestoreTargetPolicy
             ? null : "Configuração de energia fora do catálogo.";
     }
 
+    /// <summary>
+    /// A quarentena das versões anteriores fica no perfil da pessoa. O restaurador roda como SYSTEM (I1), cujo
+    /// %AppData% é outro: aceita também esse caminho exato no perfil de qualquer usuário — ali ele só apaga.
+    /// </summary>
+    private static readonly Regex ProfileQuarantine = new(
+        @"^[A-Za-z]:\\Users\\[^\\/:*?""<>|.][^\\/:*?""<>|]*\\AppData\\Roaming\\NexPerformance\\quarantine\\clean$",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     private string? QuarantineRule(ChangeTarget target, ChangeValue value) =>
-        _quarantineRoot is not null &&
-        string.Equals(Path.TrimEndingDirectorySeparator(target.Location), _quarantineRoot, StringComparison.OrdinalIgnoreCase) &&
+        (_quarantineRoot is not null &&
+         string.Equals(Path.TrimEndingDirectorySeparator(target.Location), _quarantineRoot, StringComparison.OrdinalIgnoreCase) ||
+         ProfileQuarantine.IsMatch(target.Location ?? "")) &&
         System.Guid.TryParseExact(target.Name, "N", out _) &&
         value.Exists && value.Data == NexCleanQuarantineEngine.StateInPlace
             ? null : "Quarentena fora da pasta do aplicativo.";

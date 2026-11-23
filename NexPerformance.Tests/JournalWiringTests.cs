@@ -313,30 +313,14 @@ static class JournalWiringTests
 
             var run = engine.Quarantine(scan, Ids(scan, first), confirmed: true, dryRun: false, now);
             var entry = journal.Load().Entries.Single();
-            check(!File.Exists(first) && entry.Target.Kind == ChangeKind.FileQuarantine && entry.Target.Name == run.SnapshotId &&
-                  entry.Target.Location == Path.GetFullPath(quarantineRoot) && entry.ActionId == "clean" &&
-                  entry.Before.Data == NexCleanQuarantineEngine.StateInPlace && entry.Applied!.Data == NexCleanQuarantineEngine.StateQuarantined,
-                "A quarantine run is journaled as one small entry, not one per file");
+            // Auditoria I4: limpeza só por exclusão; um registro informativo (sem volta), não um por arquivo.
+            check(!File.Exists(first) && run.Actions.Single().Status == NexCleanActionStatus.Deleted &&
+                  entry.Target.Kind == ChangeKind.NonRestorable && entry.Applied!.Data!.Contains("1 arquivo", StringComparison.Ordinal),
+                "A clean-up run is journaled as one small non-restorable entry, not one per file");
 
-            var accessor = new QuarantineStateAccessor(() => now);
-            var restored = new RestoreEngine(journal, accessor, () => T0, TestPolicy.Any).Run("teste");
-            check(restored.Succeeded && restored.Restored.Count == 1 && File.ReadAllText(first) == "primeiro" && journal.Load().Entries.Count == 0,
-                "The restore engine returns quarantined files to their original paths");
-
-            scan = engine.Scan(now);
-            var second = engine.Quarantine(scan, Ids(scan, first), confirmed: true, dryRun: false, now);
-            engine.Restore(second.SnapshotId!, confirmed: true, now);
-            check(File.Exists(first) && journal.Load().Entries.Count == 0,
-                "The clean-up engine's own restore clears the journal entry it undid");
-
-            scan = engine.Scan(now);
-            var third = engine.Quarantine(scan, Ids(scan, first), confirmed: true, dryRun: false, now);
-            File.WriteAllText(first, "criado depois pela pessoa");
-            var conflict = new RestoreEngine(journal, accessor, () => T0, TestPolicy.Any).Run("teste");
-            check(conflict.Succeeded && conflict.Kept.Single().Entry.Target.Name == third.SnapshotId &&
-                  File.ReadAllText(first) == "criado depois pela pessoa" &&
-                  engine.SnapshotState(third.SnapshotId!) == NexCleanQuarantineEngine.StateBlocked,
-                "A path recreated after the quarantine is kept as the person left it and never overwritten");
+            var restored = new RestoreEngine(journal, new FakeSystemState(), () => T0, TestPolicy.Any).Run("teste");
+            check(restored.Succeeded && restored.NotRestorable.Count == 1 && !File.Exists(first),
+                "The restore engine reports deleted temporary files honestly as non-restorable");
         }
         finally
         {
