@@ -146,6 +146,7 @@ public static class StartupManager
     private static void Journaled(string title, IReadOnlyList<ChangeTarget> targets, bool restoring, Action action)
     {
         var recorder = ChangeRecorder.Ambient;
+        RuntimeGuards.RequireWritable(recorder); // M1: modo de teste nunca grava; sem diário no app, recusa.
         if (recorder is null)
         {
             action();

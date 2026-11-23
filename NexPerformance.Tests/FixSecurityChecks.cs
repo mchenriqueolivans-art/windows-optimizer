@@ -90,6 +90,41 @@ static class FixSecurityChecks
         PublishScriptChecks(check);
         TaskChecks(check);
         StartupChecks(check, root);
+        PowerSchemeChecks(check);
+        GuardChecks(check, root); // por último: mexe nas travas globais e as devolve
+    }
+
+    private static void PowerSchemeChecks(Action<bool, string> check)
+    {
+        check(PowerSchemeGuid.Normalize("8C5E7FDA-E8BF-4A96-9A85-A6E23A8C635C") == "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" &&
+              PowerSchemeGuid.Normalize("381b4222-f694-41f0-9685-ff5bb260df2e /hibernate off") is null &&
+              PowerSchemeGuid.Normalize("-duplicatescheme x") is null && PowerSchemeGuid.Normalize(null) is null,
+            "M2: only a bare GUID ever reaches powercfg /setactive");
+    }
+
+    private static void GuardChecks(Action<bool, string> check, string root)
+    {
+        var backend = new FakeDnsBackend(new[] { new NexDnsAdapterState("Ethernet", new[] { "192.0.2.53" }) });
+        var store = new OptimizationRunSnapshotStore(Path.Combine(root, "fix-guard-dns"));
+        try
+        {
+            RuntimeGuards.AppStarted = true;
+            var noJournal = new NexDnsOptimizationEngine(backend, store).Apply("cloudflare", confirmed: true, dryRun: false);
+            check(noJournal.Status == NexDnsRunStatus.Failed && backend.SetCalls == 0,
+                "M1: outside tests, an engine with no journal refuses to change DNS");
+            RuntimeGuards.AppStarted = false;
+            RuntimeGuards.TestMode = true;
+            var journal = FreshJournal(root, "fix-guard-journal");
+            var recorder = new ChangeRecorder(journal, new FakeSystemState());
+            var testMode = new NexDnsOptimizationEngine(backend, store, recorder).Apply("cloudflare", confirmed: true, dryRun: false);
+            check(testMode.Status == NexDnsRunStatus.Failed && backend.SetCalls == 0 && journal.Load().Entries.Count == 0,
+                "M1: test mode never writes, even with a journal");
+        }
+        finally
+        {
+            RuntimeGuards.AppStarted = false;
+            RuntimeGuards.TestMode = false;
+        }
     }
 
     private static void StartupChecks(Action<bool, string> check, string root)

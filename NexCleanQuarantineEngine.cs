@@ -114,6 +114,7 @@ public sealed class NexCleanQuarantineEngine
     private void Journaled(string snapshotId, bool restoring, Action action)
     {
         var recorder = _recorder ?? ChangeRecorder.Ambient;
+        RuntimeGuards.RequireWritable(recorder); // M1: modo de teste nunca grava; sem diário no app, recusa.
         if (recorder is null)
         {
             action();

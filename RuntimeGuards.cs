@@ -14,7 +14,7 @@ public static class RuntimeGuards
     public static bool TestMode { get; set; }
 
     /// <summary>Verdadeiro depois que o aplicativo real preparou o diário (ou o bloqueio).</summary>
-    public static bool AppStarted { get; private set; }
+    public static bool AppStarted { get; set; }
 
     public static void MarkAppStarted() => AppStarted = true;
 

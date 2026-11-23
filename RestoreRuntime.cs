@@ -36,7 +36,14 @@ public static class RestoreRuntime
     /// </summary>
     public static void InitializeForApp(bool elevated, bool testMode)
     {
-        if (testMode) return;
+        // M1: a partir daqui um motor sem diário recusa gravar; no modo de teste nada é gravado (nem para desfazer).
+        RuntimeGuards.MarkAppStarted();
+        if (testMode)
+        {
+            RuntimeGuards.TestMode = true;
+            ChangeRecorder.Ambient = ChangeRecorder.Blocked(RuntimeGuards.TestModeMessage);
+            return;
+        }
         if (!elevated)
         {
             ChangeRecorder.Ambient = ChangeRecorder.Blocked("Abra o BLACK HOLE como administrador; nada foi alterado.");
