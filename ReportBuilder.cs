@@ -42,10 +42,12 @@ public static class ReportBuilder
         return new ReportNode(h, string.IsNullOrEmpty(n.Value) ? null : n.Value, kids.Count > 0 ? kids : null);
     }
 
-    public static string Json(ReportData d) => JsonSerializer.Serialize(new
+    /// <summary>JSON sem nome do PC nem identificadores (MAC, IP, GUID, ids PCI), como o TXT (auditoria M5).</summary>
+    public static string Json(ReportData data) => JsonForSanitized(Sanitize(data));
+
+    private static string JsonForSanitized(ReportData d) => JsonSerializer.Serialize(new
     {
         gerado_em = d.Date.ToString("s"),
-        computador = d.Machine,
         versao_do_programa = d.AppVersion,
         sistema = d.System,
         placas_de_video = d.Gpus,
@@ -82,18 +84,67 @@ public static class ReportBuilder
 
     private static string E(string? s) => WebUtility.HtmlEncode(s ?? "");
 
-    public static string Html(ReportData d)
+    private const string Omitted = "(omitido)";
+
+    /// <summary>
+    /// Cópia dos dados sem o nome do PC e sem nada que <see cref="IsIdentifier"/> reconheça (MAC, IP, GUID, ids PCI,
+    /// série): a mesma regra do TXT vale para o HTML e o JSON (auditoria M5).
+    /// </summary>
+    public static ReportData Sanitize(ReportData d) => new()
     {
+        Date = d.Date,
+        Machine = "",
+        AppVersion = d.AppVersion,
+        LogoBase64 = d.LogoBase64,
+        System = CleanNodes(d.System),
+        Gpus = (d.Gpus ?? new()).Where(g => g != null)
+            .Select(g => new ReportGpu(g.Name ?? "", IsIdentifier(null, g.Subtitle) ? "" : g.Subtitle ?? "", CleanNodes(g.Sections))).ToList(),
+        Disks = CleanCards(d.Disks),
+        Power = CleanCards(d.Power),
+        Network = CleanCards(d.Network),
+        Optimizations = (d.Optimizations ?? new()).Where(o => o != null).Select(o => o with
+        {
+            Before = IsIdentifier(null, o.Before) ? Omitted : o.Before,
+            After = IsIdentifier(null, o.After) ? Omitted : o.After,
+        }).ToList(),
+    };
+
+    private static List<ReportNode> CleanNodes(List<ReportNode>? nodes)
+    {
+        var result = new List<ReportNode>();
+        foreach (var node in nodes ?? new List<ReportNode>())
+        {
+            if (node is null || IsIdentifier(node.Name, node.Value)) continue;
+            var children = node.Children is null ? null : CleanNodes(node.Children);
+            if (node.Children is { Count: > 0 } && children!.Count == 0 && string.IsNullOrEmpty(node.Value)) continue;
+            result.Add(node with { Children = children is { Count: > 0 } ? children : null });
+        }
+        return result;
+    }
+
+    private static List<ReportDisk> CleanCards(List<ReportDisk>? cards) =>
+        (cards ?? new()).Where(card => card != null).Select(card => card with
+        {
+            Name = IsIdentifier(null, card.Name) ? Omitted : card.Name,
+            Details = IsIdentifier(null, card.Details) ? "" : card.Details ?? "",
+            Reasons = IsIdentifier(null, card.Reasons) ? "" : card.Reasons ?? "",
+            Metrics = (card.Metrics ?? new()).Where(m => !string.IsNullOrWhiteSpace(m.Key) && !IsIdentifier(m.Key, m.Value)).ToList(),
+        }).ToList();
+
+    /// <summary>HTML sem nome do PC nem identificadores, como o TXT (auditoria M5).</summary>
+    public static string Html(ReportData data)
+    {
+        var d = Sanitize(data);
         var sb = new StringBuilder(64 * 1024);
         sb.Append("<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
-        sb.Append($"<title>BLACK HOLE · Relatório · {E(d.Machine)}</title><style>{Css}</style></head><body><div class=\"wrap\">");
+        sb.Append($"<title>BLACK HOLE · Relatório</title><style>{Css}</style></head><body><div class=\"wrap\">");
 
         sb.Append("<header>");
         if (!string.IsNullOrEmpty(d.LogoBase64)) sb.Append($"<img class=\"logo\" alt=\"\" src=\"data:image/png;base64,{d.LogoBase64}\">");
-        sb.Append($"<div><h1>BLACK HOLE</h1><p class=\"sub\">Relatório de hardware · {E(d.Machine)} · {d.Date:dd/MM/yyyy HH:mm}");
+        sb.Append($"<div><h1>BLACK HOLE</h1><p class=\"sub\">Relatório de hardware · {d.Date:dd/MM/yyyy HH:mm}");
         if (d.AppVersion.Length > 0) sb.Append($" · v{E(d.AppVersion)}");
         sb.Append("</p></div></header>");
-        sb.Append("<p class=\"note\">Números de série foram omitidos deste relatório.</p>");
+        sb.Append("<p class=\"note\">Números de série e identificadores do hardware e da rede (nome do PC, MAC, IP, GUID) foram omitidos.</p>");
 
         // Resumo dos discos no topo (o que mais interessa de imediato)
         Section(sb, "Saúde dos discos", d.Disks);

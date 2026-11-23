@@ -92,6 +92,9 @@ static class FixSecurityChecks
         StartupChecks(check, root);
         PowerSchemeChecks(check);
         CleanupChecks(check, root);
+        ReportChecks(check);
+        OpenerChecks(check);
+        JournalLockChecks(check, root);
         GuardChecks(check, root); // por último: mexe nas travas globais e as devolve
     }
 
@@ -186,6 +189,59 @@ static class FixSecurityChecks
             Environment.SetEnvironmentVariable("TEMP", originalTemp);
             try { Directory.Delete(sandbox, recursive: true); } catch (IOException) { }
         }
+    }
+
+    private static void ReportChecks(Action<bool, string> check)
+    {
+        var data = new ReportData
+        {
+            Machine = "PC-DO-FULANO",
+            AppVersion = "1.0.0",
+            System = new List<ReportNode>
+            {
+                new("Rede", null, new List<ReportNode>
+                {
+                    new("Endereço MAC", "AA-BB-CC-DD-EE-FF", null),
+                    new("IPv4", "192.168.0.10", null),
+                    new("Adaptador", "Intel {01234567-89AB-CDEF-0123-456789ABCDEF}", null),
+                    new("Velocidade", "1 Gbps", null),
+                }),
+            },
+            Network = { new ReportDisk("Wi-Fi", "gateway 192.168.0.1", "ESTÁVEL", "ok", new List<KeyValuePair<string, string>> { new("IP", "10.0.0.5"), new("Ping", "12 ms") }) },
+            Optimizations = { new ReportOptimizationEntry("DNS", "192.168.0.1", "1.1.1.1", null) },
+        };
+        var secrets = new[] { "PC-DO-FULANO", "AA-BB-CC-DD-EE-FF", "192.168.0.10", "01234567-89AB-CDEF-0123-456789ABCDEF", "10.0.0.5", "192.168.0.1" };
+        var html = ReportBuilder.Html(data);
+        var json = ReportBuilder.Json(data);
+        check(secrets.All(secret => !html.Contains(secret, StringComparison.OrdinalIgnoreCase) && !json.Contains(secret, StringComparison.OrdinalIgnoreCase)) &&
+              html.Contains("1 Gbps", StringComparison.Ordinal) && json.Contains("12 ms", StringComparison.Ordinal),
+            "M5: HTML and JSON reports drop the machine name, MAC, IP and GUIDs, like the TXT");
+    }
+
+    private static void OpenerChecks(Action<bool, string> check)
+    {
+        var info = ReportOpener.StartInfo(@"C:\Users\Fulano\Documents\BLACK-HOLE relatorio.txt");
+        var refused = false;
+        try { ReportOpener.StartInfo("relatorio.txt\" & calc"); }
+        catch (ArgumentException) { refused = true; }
+        check(!info.UseShellExecute && string.Equals(Path.GetFileName(info.FileName), "explorer.exe", StringComparison.OrdinalIgnoreCase) &&
+              Path.IsPathFullyQualified(info.FileName) && info.ArgumentList.Single() == @"C:\Users\Fulano\Documents\BLACK-HOLE relatorio.txt" && refused,
+            "I6: the exported report opens through explorer.exe by full path with the file as the only argument, never ShellExecute");
+    }
+
+    private static void JournalLockChecks(Action<bool, string> check, string root)
+    {
+        var journal = FreshJournal(root, "fix-journal-lock");
+        journal.Append(Applied("x", Reg("Lock"), Dword(0), Dword(1)));
+        var lockPath = Path.Combine(journal.Directory, "diario.lock");
+        var held = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        var release = Task.Run(async () => { await Task.Delay(400); held.Dispose(); });
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var entries = journal.Load().Entries.Count;
+        watch.Stop();
+        release.Wait();
+        check(entries == 1 && watch.ElapsedMilliseconds >= 300,
+            "BUGS 18: reading the journal (report export) waits for the journal lock, so it never races a write");
     }
 
     private static void PowerSchemeChecks(Action<bool, string> check)

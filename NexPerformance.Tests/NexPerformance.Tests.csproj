@@ -60,5 +60,6 @@
     <Compile Include="../RuntimeGuards.cs" Link="RuntimeGuards.cs" />
     <Compile Include="../PowerSchemeGuid.cs" Link="PowerSchemeGuid.cs" />
     <Compile Include="../SafeFileDelete.cs" Link="SafeFileDelete.cs" />
+    <Compile Include="../ReportOpener.cs" Link="ReportOpener.cs" />
   </ItemGroup>
 </Project>

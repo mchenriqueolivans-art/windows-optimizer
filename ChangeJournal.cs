@@ -184,8 +184,14 @@ public sealed class ChangeJournal
     /// <summary>Cópias dos arquivos recusados (adulterados ou de outra chave), guardadas para inspeção.</summary>
     public string SuspectDirectory => Path.Combine(Directory, SuspectFolderName);
 
+    /// <summary>
+    /// Leitura consistente (BUGS 18): pega a mesma trava das gravações, então o principal e a cópia nunca são lidos
+    /// no meio de uma gravação, e a leitura nunca faz uma gravação de outro processo falhar.
+    /// </summary>
     public ChangeJournalSnapshot Load()
     {
+        if (!File.Exists(MainPath) && !File.Exists(BackupPath)) return new ChangeJournalSnapshot(Array.Empty<ChangeEntry>(), false, null);
+        using var guard = AcquireLock();
         var (document, recovered, note) = Read();
         return new ChangeJournalSnapshot(document?.Entries ?? Array.Empty<ChangeEntry>(), recovered, note);
     }
@@ -302,7 +308,13 @@ public sealed class ChangeJournal
         document = null;
         try
         {
-            var bytes = File.ReadAllBytes(path);
+            byte[] bytes;
+            // Compartilha exclusão: a leitura nunca impede a troca atômica do arquivo por outra gravação.
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                bytes = new byte[stream.Length];
+                stream.ReadExactly(bytes);
+            }
             string text;
             if (_envelope is not null)
             {
