@@ -247,7 +247,7 @@ static class SetupChecks
         var open = InstalledRig();
         open.Processes.Running = 1;
         open.Processes.Unclosable = true;
-        check(SetupCommands.Run(new SetupCommand(SetupAction.Uninstall, true), open.Env) == SetupExitCodes.Failed &&
+        check(SetupCommands.Run(new SetupCommand(SetupAction.Uninstall, true), open.Env) == SetupBusy.ExitCode &&
               open.Restore.Calls == 0 && open.Fs.FileExists(InstalledExe),
             "Uninstall: if a running copy will not close, nothing is restored or removed");
 

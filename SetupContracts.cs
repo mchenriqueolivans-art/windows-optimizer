@@ -110,3 +110,44 @@ public sealed class SetupEnvironment
 }
 
 public sealed record SetupResult(int ExitCode, string Message, IReadOnlyList<string> Problems, string? ReportPath = null);
+
+/// <summary>Código de saída do instalador/desinstalador quando o BLACK HOLE continua aberto rodando uma etapa.</summary>
+public static class SetupBusy
+{
+    public const int ExitCode = 4;
+    public const string Message =
+        "O BLACK HOLE está aberto rodando uma etapa e não fechou em 2 minutos; nada foi alterado. " +
+        "Espere a etapa terminar, feche o programa e tente de novo.";
+}
+
+/// <summary>
+/// Como o instalador fecha o app aberto: pede para fechar (WM_CLOSE), repete o pedido enquanto espera, e desiste depois
+/// de <see cref="GracePeriod"/>. Nunca encerra o processo à força: o app recusa fechar no meio de uma etapa, e
+/// matá-lo deixaria o Windows meio alterado, sem diário confirmado nem relatório (BUGS 7).
+/// </summary>
+public static class InstanceClosePolicy
+{
+    public static readonly TimeSpan GracePeriod = TimeSpan.FromMinutes(2);
+    public static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(500);
+    public static readonly TimeSpan RepeatCloseEvery = TimeSpan.FromSeconds(10);
+
+    /// <summary>Devolve quantas instâncias continuam abertas (0 = todas fecharam).</summary>
+    public static int CloseAndWait(Action requestClose, Func<int> countOpen, Func<TimeSpan> elapsed, Action<TimeSpan> wait)
+    {
+        requestClose();
+        var lastRequest = elapsed();
+        while (true)
+        {
+            var open = countOpen();
+            if (open == 0) return 0;
+            var now = elapsed();
+            if (now >= GracePeriod) return open;
+            if (now - lastRequest >= RepeatCloseEvery)
+            {
+                requestClose();
+                lastRequest = now;
+            }
+            wait(PollInterval);
+        }
+    }
+}

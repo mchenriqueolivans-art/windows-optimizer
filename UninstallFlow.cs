@@ -34,8 +34,8 @@ public static class UninstallFlow
         if (stillOpen != 0)
         {
             var notRun = new UninstallRestoreOutcome(false, "A restauração não foi iniciada.", -1);
-            return new UninstallResult(UninstallVerdict.KeptForRetry, new SetupResult(SetupExitCodes.Failed,
-                "O BLACK HOLE ainda está aberto. Feche o programa e tente desinstalar de novo.",
+            return new UninstallResult(UninstallVerdict.KeptForRetry, new SetupResult(stillOpen > 0 ? SetupBusy.ExitCode : SetupExitCodes.Failed,
+                stillOpen > 0 ? SetupBusy.Message : "Não foi possível conferir se o BLACK HOLE está aberto; nada foi removido. Tente de novo.",
                 problems.Count > 0 ? problems : new[] { "Instância aberta não fechou." }), notRun);
         }
 

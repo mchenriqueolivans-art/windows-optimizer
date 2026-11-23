@@ -93,6 +93,7 @@ static class FixSecurityChecks
         PowerSchemeChecks(check);
         CleanupChecks(check, root);
         ReportChecks(check);
+        CloseInstanceChecks(check);
         OpenerChecks(check);
         JournalLockChecks(check, root);
         GuardChecks(check, root); // por último: mexe nas travas globais e as devolve
@@ -216,6 +217,38 @@ static class FixSecurityChecks
         check(secrets.All(secret => !html.Contains(secret, StringComparison.OrdinalIgnoreCase) && !json.Contains(secret, StringComparison.OrdinalIgnoreCase)) &&
               html.Contains("1 Gbps", StringComparison.Ordinal) && json.Contains("12 ms", StringComparison.Ordinal),
             "M5: HTML and JSON reports drop the machine name, MAC, IP and GUIDs, like the TXT");
+    }
+
+    private sealed class StillOpen : IProcessControl
+    {
+        public int CloseInstances(string directory, int exceptProcessId) => 1;
+    }
+
+    private static void CloseInstanceChecks(Action<bool, string> check)
+    {
+        var clock = TimeSpan.Zero;
+        var closeRequests = 0;
+        var busy = InstanceClosePolicy.CloseAndWait(() => closeRequests++, () => 1, () => clock, step => clock += step);
+        check(busy == 1 && clock >= InstanceClosePolicy.GracePeriod && clock < InstanceClosePolicy.GracePeriod + TimeSpan.FromSeconds(2) &&
+              closeRequests >= 2 && InstanceClosePolicy.GracePeriod == TimeSpan.FromMinutes(2),
+            "Setup: an app that refuses to close (a step is running) is asked again for up to 2 minutes and never killed; setup gives up");
+
+        clock = TimeSpan.Zero;
+        var finishesAt = TimeSpan.FromSeconds(30);
+        var closed = InstanceClosePolicy.CloseAndWait(() => { }, () => clock >= finishesAt ? 0 : 1, () => clock, step => clock += step);
+        check(closed == 0 && clock >= finishesAt && clock < finishesAt + TimeSpan.FromSeconds(2),
+            "Setup: when the running step ends and the app closes, setup continues right away");
+
+        var result = UninstallFlow.Run(new SetupEnvironment
+        {
+            Layout = SetupLayout.For(@"C:\Program Files", @"C:\ProgramData\Microsoft\Windows\Start Menu\Programs", @"C:\Users\Public\Desktop"),
+            Files = null!, Registry = null!, Shortcuts = null!, Processes = new StillOpen(), Tasks = null!, Deferred = null!, Prompt = null!, Restore = null!,
+            CurrentExecutable = @"C:\Temp\BlackHole.exe", CurrentProcessId = 1, Version = new Version(1, 0, 0), DocumentsDirectory = @"C:\Temp",
+            RemovableRoots = Array.Empty<string>(),
+        });
+        check(result.Result.ExitCode == SetupBusy.ExitCode && result.Verdict == UninstallVerdict.KeptForRetry &&
+              result.Result.Message.Contains("2 minutos", StringComparison.Ordinal),
+            "Setup: uninstall aborts with its own exit code when the app is still running a step, removing nothing");
     }
 
     private static void OpenerChecks(Action<bool, string> check)
