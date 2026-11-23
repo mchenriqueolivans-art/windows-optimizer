@@ -63,16 +63,6 @@
                 </StackPanel>
             </Border>
         </DataTemplate>
-
-        <Style x:Key="MonoCell" TargetType="TextBlock">
-            <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
-        </Style>
-        <Style x:Key="MutedCell" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
-        </Style>
-        <Style x:Key="MutedMonoCell" TargetType="TextBlock" BasedOn="{StaticResource MonoCell}">
-            <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
-        </Style>
     </Window.Resources>
 
     <Border x:Name="Root" BorderBrush="{DynamicResource Line}" BorderThickness="1">
@@ -173,12 +163,6 @@
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE7F8;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
                                     <TextBlock Text="Sistema" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="NavSensors" Style="{StaticResource NavItem}" Tag="PageSensors" Checked="Nav_Checked">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Sensores" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
                             <RadioButton x:Name="NavGpu" Style="{StaticResource NavItem}" Tag="PageGpu" Checked="Nav_Checked">
@@ -592,45 +576,6 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <!-- ===== SENSORES ===== -->
-                <Grid x:Name="PageSensors" Margin="36,30,36,30" Visibility="Collapsed">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <Grid Margin="0,0,0,20">
-                        <StackPanel>
-                            <TextBlock Text="Sensores" Style="{StaticResource H1}"/>
-                            <TextBlock x:Name="StatusText" Text="Lendo sensores…" Style="{StaticResource Sub}"/>
-                        </StackPanel>
-                        <TextBox x:Name="SensorSearch" Width="260" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                 Tag="Buscar sensor ou hardware…" TextChanged="SensorSearch_Changed"/>
-                    </Grid>
-                    <WrapPanel x:Name="CategoryChips" Grid.Row="1" Margin="0,0,0,14"/>
-                    <Border Grid.Row="2" Style="{StaticResource CardBorder}" Padding="6,14,6,6">
-                        <DataGrid x:Name="SensorGrid" AutoGenerateColumns="False" IsReadOnly="True"
-                                  CanUserResizeColumns="False">
-                            <DataGrid.GroupStyle>
-                                <GroupStyle>
-                                    <GroupStyle.HeaderTemplate>
-                                        <DataTemplate>
-                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Margin="12,22,0,8"/>
-                                        </DataTemplate>
-                                    </GroupStyle.HeaderTemplate>
-                                </GroupStyle>
-                            </DataGrid.GroupStyle>
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="SENSOR" Binding="{Binding Name}" Width="*"/>
-                                <DataGridTextColumn Header="TIPO" Binding="{Binding Category}" Width="130" ElementStyle="{StaticResource MutedCell}"/>
-                                <DataGridTextColumn Header="VALOR" Binding="{Binding Value}" Width="130" ElementStyle="{StaticResource MonoCell}"/>
-                                <DataGridTextColumn Header="MÍN." Binding="{Binding Min}" Width="120" ElementStyle="{StaticResource MutedMonoCell}"/>
-                                <DataGridTextColumn Header="MÁX." Binding="{Binding Max}" Width="120" ElementStyle="{StaticResource MutedMonoCell}"/>
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </Border>
-                </Grid>
-
                 <!-- ===== PLACA DE VÍDEO ===== -->
                 <Grid x:Name="PageGpu" Margin="36,30,36,30" Visibility="Collapsed">
                     <Grid.RowDefinitions>
@@ -642,7 +587,7 @@
                     <Grid Margin="0,0,0,20">
                         <StackPanel>
                             <TextBlock Text="Placa de vídeo" Style="{StaticResource H1}"/>
-                            <TextBlock Text="Especificações completas e sensores em tempo real" Style="{StaticResource Sub}"/>
+                            <TextBlock Text="Especificações completas da placa" Style="{StaticResource Sub}"/>
                         </StackPanel>
                         <WrapPanel x:Name="GpuChips" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
                     </Grid>
@@ -670,11 +615,12 @@
                             <ItemsControl x:Name="GpuSections" ItemTemplate="{StaticResource GpuSection}"/>
                         </ScrollViewer>
 
-                        <!-- Sensores (equivalente à aba Sensors do GPU-Z) -->
-                        <Border Grid.Column="2" Style="{StaticResource CardBorder}" Padding="20,16,12,12">
-                            <DockPanel>
-                                <TextBlock DockPanel.Dock="Top" Text="SENSORES AO VIVO" Style="{StaticResource Label}" Margin="0,0,0,6"/>
-                                <ItemsControl x:Name="GpuExtras" DockPanel.Dock="Top" Margin="0,0,8,6">
+                        <!-- Estado da placa lido pelo driver NVIDIA (P-state, limitador, PCIe em uso); some quando não há leitura -->
+                        <Border x:Name="GpuExtrasCard" Grid.Column="2" Style="{StaticResource CardBorder}" Padding="20,16,12,12"
+                                VerticalAlignment="Top" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Text="ESTADO DA PLACA" Style="{StaticResource Label}" Margin="0,0,0,6"/>
+                                <ItemsControl x:Name="GpuExtras" Margin="0,0,8,6">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Grid Margin="0,5">
@@ -684,24 +630,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <ScrollViewer VerticalScrollBarVisibility="Auto">
-                                    <ItemsControl x:Name="GpuLive" Margin="0,0,8,0">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,6">
-                                                    <Grid>
-                                                        <TextBlock>
-                                                            <Run Text="{Binding Category, Mode=OneWay}" Foreground="{DynamicResource Faint}"/>
-                                                            <Run Text="{Binding Name, Mode=OneWay}" Foreground="{DynamicResource Muted}"/>
-                                                        </TextBlock>
-                                                        <TextBlock Text="{Binding Value}" FontFamily="{StaticResource Mono}" HorizontalAlignment="Right"/>
-                                                    </Grid>
-                                                </Border>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </ScrollViewer>
-                            </DockPanel>
+                            </StackPanel>
                         </Border>
                     </Grid>
                 </Grid>

@@ -57,7 +57,7 @@ public partial class MainWindow
     private void DashGo_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: string page }) return;
-        var nav = new RadioButton[] { NavSensors, NavGpu, NavSystem, NavDisks }.FirstOrDefault(n => (string)n.Tag == page);
+        var nav = new RadioButton[] { NavGpu, NavSystem, NavDisks }.FirstOrDefault(n => (string)n.Tag == page);
         if (nav != null) nav.IsChecked = true;
     }
 
@@ -76,7 +76,7 @@ public partial class MainWindow
         {
             new("", "Processador", HardwareNames.ShortCpuName(_cpuName),
                 F(_monitor.CpuTemperature, "0", " °C"), F(_monitor.CpuLoad, "0", " %"), F(CpuClockAvg(), "0", " MHz"),
-                F(_monitor.CpuPower, "0", " W"), "PageSensors"),
+                F(_monitor.CpuPower, "0", " W"), "PageSystem"),
         };
         if (_gpus.Count > 0)
         {

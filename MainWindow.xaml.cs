@@ -1,8 +1,6 @@
-using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
 using LibreHardwareMonitor.Hardware;
@@ -13,9 +11,6 @@ public partial class MainWindow : Window
 {
     private readonly SensorMonitor _monitor;
     private readonly DispatcherTimer _timer;
-    private readonly ICollectionView _view;
-    private string? _category;   // filtro por chip (null = todos)
-    private string _search = ""; // filtro por texto
 
     // Placa de vídeo
     private List<GpuInfo> _gpus = new();
@@ -51,13 +46,9 @@ public partial class MainWindow : Window
         RefreshOptimizationPageState();
         ShowPage("PageDash");
 
-        // Sensores: a lista começa vazia e é preenchida quando a detecção do hardware termina (LoadHardwareAsync).
+        // Sensores (visão geral e rodapé do menu): as leituras começam quando a detecção do hardware termina (LoadHardwareAsync).
         _monitor = new SensorMonitor();
-        _view = CollectionViewSource.GetDefaultView(_monitor.Rows);
-        _view.GroupDescriptions.Add(new PropertyGroupDescription(nameof(SensorRow.Hardware)));
-        SensorGrid.ItemsSource = _view;
         SystemSub.Text = "Lendo informações do sistema…";
-        StatusText.Text = "Detectando o hardware…";
 
         SnapshotUsb();
         RefreshDrives();
@@ -79,7 +70,6 @@ public partial class MainWindow : Window
         _timer.Tick += (_, _) =>
         {
             _monitor.Refresh();
-            if (_monitor.IsOpen) StatusText.Text = $"{_monitor.Rows.Count} sensores · atualizado {DateTime.Now:HH:mm:ss}";
             UpdateSideCpu();
             UpdateGpuLive();
             UpdateCpuSensorWarning();
@@ -130,12 +120,14 @@ public partial class MainWindow : Window
         async Task LoadSensors()
         {
             try { await _monitor.OpenAsync(); }
-            catch (Exception ex) { StatusText.Text = $"Sensores indisponíveis: {ex.Message}"; return; }
+            catch (Exception ex)
+            {
+                // Sem sensores, a visão geral e o rodapé do menu continuam sem leitura.
+                System.Diagnostics.Debug.WriteLine("Sensores indisponíveis: " + ex.Message);
+                return;
+            }
             _monitor.Refresh();
             UpdateCpuSensorWarning();
-            AddChip("Todos", null, isChecked: true);
-            foreach (var c in _monitor.Rows.Select(r => r.Category).Distinct().OrderBy(x => x))
-                AddChip(c, c);
             UpdateDashboard();
         }
 
@@ -248,7 +240,7 @@ public partial class MainWindow : Window
 
     private FrameworkElement[] ContentPages => new FrameworkElement[]
     {
-        PageDash, PageAntiCheat, PageDefender, PageSystem, PageSensors, PageGpu,
+        PageDash, PageAntiCheat, PageDefender, PageSystem, PageGpu,
         PageOptimize,
         PageStartup, PageDisks, PageEnergy,
         PageNet
@@ -394,16 +386,15 @@ public partial class MainWindow : Window
         GpuSubtitle.Text = g.Subtitle;
         GpuVendor.Text = g.Vendor;
         GpuSections.ItemsSource = g.Sections;
+        ShowGpuExtras(g);
+    }
 
-        // Sensores do LibreHardwareMonitor deste hardware, em ordem fixa (clock, temperatura, carga...).
-        var live = new ListCollectionView(_monitor.Rows)
-        {
-            Filter = o => ((SensorRow)o).Hardware == g.Name
-        };
-        live.SortDescriptions.Add(new SortDescription(nameof(SensorRow.Order), ListSortDirection.Ascending));
-        live.SortDescriptions.Add(new SortDescription(nameof(SensorRow.Name), ListSortDirection.Ascending));
-        GpuLive.ItemsSource = live;
-        GpuExtras.ItemsSource = g.LiveExtras();
+    /// <summary>Estado lido pelo driver NVIDIA (P-state, limitador, PCIe em uso). Sem leitura, o cartão some.</summary>
+    private void ShowGpuExtras(GpuInfo g)
+    {
+        var extras = g.LiveExtras();
+        GpuExtras.ItemsSource = extras;
+        GpuExtrasCard.Visibility = extras.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void UpdateGpuLive()
@@ -416,7 +407,7 @@ public partial class MainWindow : Window
             SideGpuTemp.Text = MainGpuTemp() is float t ? $"{t:0.#} °C" : "—";
             SideGpuLoad.Text = load?.RawValue is float l ? $"{l:0} %" : "—";
         }
-        if (_gpu != null && PageGpu.IsVisible) GpuExtras.ItemsSource = _gpu.LiveExtras();
+        if (_gpu != null && PageGpu.IsVisible) ShowGpuExtras(_gpu);
     }
 
     // ---------------- Nome da CPU ----------------
@@ -618,41 +609,6 @@ public partial class MainWindow : Window
         if (msg == 0x0219) // WM_DEVICECHANGE
             OnDeviceChange(wParam.ToInt32(), lParam);
         return IntPtr.Zero;
-    }
-
-    // ---------------- Sensores ----------------
-
-    private void AddChip(string label, string? category, bool isChecked = false)
-    {
-        var chip = new RadioButton
-        {
-            Content = label,
-            GroupName = "Category",
-            Style = (Style)FindResource("Chip"),
-            IsChecked = isChecked
-        };
-        chip.Checked += (_, _) => { _category = category; ApplySensorFilter(); };
-        CategoryChips.Children.Add(chip);
-    }
-
-    private void SensorSearch_Changed(object sender, TextChangedEventArgs e)
-    {
-        _search = SensorSearch.Text.Trim();
-        ApplySensorFilter();
-    }
-
-    private void ApplySensorFilter()
-    {
-        if (_view == null) return;
-        if (_category == null && _search.Length == 0) { _view.Filter = null; return; }
-        _view.Filter = o =>
-        {
-            var r = (SensorRow)o;
-            return (_category == null || r.Category == _category)
-                && (_search.Length == 0
-                    || r.Name.Contains(_search, StringComparison.OrdinalIgnoreCase)
-                    || r.Hardware.Contains(_search, StringComparison.OrdinalIgnoreCase));
-        };
     }
 
     // ---------------- Leituras compartilhadas ----------------

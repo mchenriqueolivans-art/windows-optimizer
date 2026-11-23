@@ -3,7 +3,7 @@ using LibreHardwareMonitor.Hardware;
 
 namespace ResetExplode;
 
-/// <summary>Linha do painel de sensores, com notificação de mudança para a UI.</summary>
+/// <summary>Leitura de um sensor (visão geral, saúde dos discos, energia e relatório exportado).</summary>
 public class SensorRow : INotifyPropertyChanged
 {
     public string Id { get; init; } = "";
@@ -16,13 +16,6 @@ public class SensorRow : INotifyPropertyChanged
     private float? _value, _min, _max;
     public float? RawValue => _value;
 
-    /// <summary>Ordem de exibição por tipo (clocks e temperaturas primeiro, como no GPU-Z).</summary>
-    public int Order => Type switch
-    {
-        SensorType.Clock => 0, SensorType.Temperature => 1, SensorType.Load => 2, SensorType.Fan => 3,
-        SensorType.Control => 4, SensorType.Power => 5, SensorType.Voltage => 6, SensorType.Current => 7,
-        SensorType.SmallData => 8, SensorType.Data => 9, SensorType.Throughput => 10, _ => 11
-    };
     public string Value => Format(_value);
     public string Min => Format(_min);
     public string Max => Format(_max);
