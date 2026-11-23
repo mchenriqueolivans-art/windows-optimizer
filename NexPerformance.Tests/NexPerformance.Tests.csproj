@@ -57,5 +57,6 @@
     <Compile Include="../Optimizer.cs" Link="Optimizer.cs" />
     <Compile Include="../PowerCommands.cs" Link="PowerCommands.cs" />
     <Compile Include="../RegistryReadRules.cs" Link="RegistryReadRules.cs" />
+    <Compile Include="../UpdateCacheCleanup.cs" Link="UpdateCacheCleanup.cs" />
   </ItemGroup>
 </Project>

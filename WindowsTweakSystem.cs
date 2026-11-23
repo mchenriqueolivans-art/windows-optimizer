@@ -241,7 +241,9 @@ public sealed class WindowsTweakSystem : ITweakSystem
             run.Actions.Count(action => action.Status == NexCleanActionStatus.Failed));
     }
 
-    public CleanupSummary DeleteUpdateDownloadCache()
+    public CleanupSummary DeleteUpdateDownloadCache() => UpdateCacheCleanup.Run(new WmiServiceControl(), DeleteDownloadFolder);
+
+    private static CleanupSummary DeleteDownloadFolder()
     {
         var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "SoftwareDistribution", "Download");
         if (!Directory.Exists(root) || (File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0) return new CleanupSummary(0, 0, 0);
@@ -323,18 +325,43 @@ public sealed class WindowsTweakSystem : ITweakSystem
 
     public string PrepareLogFolder(DateTimeOffset now)
     {
-        var app = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BlackHole");
-        var logs = Path.Combine(app, "Logs");
-        Directory.CreateDirectory(logs);
-        foreach (var level in new[] { app, logs })
-            if ((File.GetAttributes(level) & FileAttributes.ReparsePoint) != 0)
-                throw new IOException("A pasta das cópias é um redirecionamento; nada foi exportado.");
-        new WindowsFolderAclApplier().Apply(logs, RestoreFolderSecurity.Definition);
+        var logs = EnsureLogsFolder();
         var folder = Path.Combine(logs, now.ToLocalTime().ToString("yyyy-MM-dd"));
         // Nunca sobrescreve cópias de uma execução anterior no mesmo dia.
         if (Directory.Exists(folder)) folder += "-" + now.ToLocalTime().ToString("HHmmss");
         Directory.CreateDirectory(folder);
         return folder;
+    }
+
+    /// <summary>
+    /// A pasta só de administradores das cópias dos logs. Ponto único de troca: quando a restauração expuser a
+    /// criação protegida (ex.: <c>ProtectedFolders.EnsureLogsFolder()</c>), esta linha passa a chamá-la. Até lá,
+    /// recusa redirecionamentos antes e depois de criar, e antes de aplicar a ACL.
+    /// </summary>
+    private static string EnsureLogsFolder()
+    {
+        var app = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BlackHole");
+        var logs = Path.Combine(app, "Logs");
+        static bool IsReparse(string path) =>
+            (File.Exists(path) || Directory.Exists(path)) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0;
+        // Tudo dentro de Logs, em qualquer nível, sem entrar em redirecionamento (a guarda recusa o primeiro que achar).
+        static IEnumerable<string> Entries(string path)
+        {
+            if (!Directory.Exists(path)) yield break;
+            var pending = new Stack<string>();
+            pending.Push(path);
+            while (pending.Count > 0)
+                foreach (var entry in Directory.EnumerateFileSystemEntries(pending.Pop(), "*", SearchOption.TopDirectoryOnly).ToArray())
+                {
+                    yield return entry;
+                    if (Directory.Exists(entry) && !IsReparse(entry)) pending.Push(entry);
+                }
+        }
+        if (LogsFolderGuard.Problem(app, logs, IsReparse, Entries) is { } before) throw new IOException(before);
+        Directory.CreateDirectory(logs);
+        if (LogsFolderGuard.Problem(app, logs, IsReparse, Entries) is { } after) throw new IOException(after);
+        new WindowsFolderAclApplier().Apply(logs, RestoreFolderSecurity.Definition);
+        return logs;
     }
 
     public long? ExportEventLog(string log, string destination)
@@ -580,6 +607,53 @@ internal static class HardwareScheduling
             }
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or MarshalDirectiveException) { return false; }
+    }
+}
+
+/// <summary>Parar e iniciar wuauserv/BITS pelo WMI (Win32_Service), sem programa externo. Só os serviços da limpeza.</summary>
+public sealed class WmiServiceControl : IServiceControl
+{
+    private static ManagementObject? Service(string name)
+    {
+        if (!UpdateCacheCleanup.Services.Contains(name, StringComparer.OrdinalIgnoreCase)) throw new InvalidOperationException("Serviço fora da limpeza.");
+        using var searcher = new ManagementObjectSearcher(@"root\cimv2", $"SELECT Name, State FROM Win32_Service WHERE Name = '{name}'");
+        foreach (ManagementObject service in searcher.Get()) return service;
+        return null;
+    }
+
+    public bool? IsRunning(string service)
+    {
+        try
+        {
+            using var found = Service(service);
+            return found?["State"] is string state ? state.Equals("Running", StringComparison.OrdinalIgnoreCase)
+                ? true : state.Equals("Stopped", StringComparison.OrdinalIgnoreCase) ? false : null : null;
+        }
+        catch (Exception ex) when (ex is ManagementException or COMException or UnauthorizedAccessException) { return null; }
+    }
+
+    public bool Stop(string service) => Change(service, "StopService", running: false);
+
+    public bool Start(string service) => Change(service, "StartService", running: true);
+
+    private bool Change(string service, string method, bool running)
+    {
+        try
+        {
+            using (var found = Service(service))
+            {
+                if (found is null) return false;
+                found.InvokeMethod(method, null);
+            }
+            var deadline = DateTime.UtcNow.AddSeconds(30);
+            while (DateTime.UtcNow < deadline)
+            {
+                if (IsRunning(service) == running) return true;
+                Thread.Sleep(250);
+            }
+            return false;
+        }
+        catch (Exception ex) when (ex is ManagementException or COMException or UnauthorizedAccessException) { return false; }
     }
 }
 

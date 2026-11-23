@@ -14,6 +14,57 @@ static class FixTweakChecks
         Privacy(check, root);
         Hardware(check, root);
         Readers(check, root);
+        Cleanup(check);
+    }
+
+    private sealed class FakeServiceControl : IServiceControl
+    {
+        public Dictionary<string, bool> Running { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> RefuseStop { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public List<string> Log { get; } = new();
+        public bool? IsRunning(string service) => Running.TryGetValue(service, out var running) ? running : null;
+        public bool Stop(string service) { Log.Add("stop:" + service); if (RefuseStop.Contains(service)) return false; Running[service] = false; return true; }
+        public bool Start(string service) { Log.Add("start:" + service); Running[service] = true; return true; }
+    }
+
+    // --- cache do Windows Update com wuauserv e BITS parados; pasta Logs sem redirecionamento ----------------
+    private static void Cleanup(Action<bool, string> check)
+    {
+        var services = new FakeServiceControl { Running = { ["wuauserv"] = true, ["BITS"] = true } };
+        var deletedWhile = new List<string>();
+        var summary = UpdateCacheCleanup.Run(services, () =>
+        {
+            deletedWhile.Add($"wuauserv={services.Running["wuauserv"]},BITS={services.Running["BITS"]}");
+            return new CleanupSummary(3, 100, 0);
+        });
+        check(summary.Files == 3 && deletedWhile.SequenceEqual(new[] { "wuauserv=False,BITS=False" }) &&
+              services.Log.SequenceEqual(new[] { "stop:wuauserv", "stop:BITS", "start:BITS", "start:wuauserv" }),
+            "Fix WU cache: wuauserv and BITS are stopped before the download cache is cleared and started again afterwards");
+        var idle = new FakeServiceControl { Running = { ["wuauserv"] = false, ["BITS"] = true } };
+        UpdateCacheCleanup.Run(idle, () => new CleanupSummary(0, 0, 0));
+        check(idle.Log.SequenceEqual(new[] { "stop:BITS", "start:BITS" }), "Fix WU cache: a service that was already stopped is not started");
+        var stuck = new FakeServiceControl { Running = { ["wuauserv"] = true, ["BITS"] = true }, RefuseStop = { "BITS" } };
+        var called = false;
+        var refused = UpdateCacheCleanup.Run(stuck, () => { called = true; return new CleanupSummary(1, 1, 0); });
+        check(!called && refused.Files == 0 && refused.Failures == 1 && refused.Detail!.Contains("BITS") && stuck.Running["wuauserv"],
+            "Fix WU cache: if a service does not stop, nothing is deleted and the stopped one is started again");
+
+        var reparse = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var children = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            [@"C:\ProgramData\BlackHole\Logs"] = new[] { @"C:\ProgramData\BlackHole\Logs\2026-11-01", @"C:\ProgramData\BlackHole\Logs\x" },
+        };
+        string? Guard() => LogsFolderGuard.Problem(@"C:\ProgramData\BlackHole", @"C:\ProgramData\BlackHole\Logs", reparse.Contains,
+            path => children.GetValueOrDefault(path) ?? Array.Empty<string>());
+        var clean = Guard();
+        reparse.Add(@"C:\ProgramData\BlackHole\Logs\x");
+        var junctionInside = Guard();
+        reparse.Clear();
+        reparse.Add(@"C:\ProgramData\BlackHole");
+        var junctionApp = Guard();
+        check(clean is null && junctionInside is not null && junctionApp is not null &&
+              Source("WindowsTweakSystem.cs").Contains("EnsureLogsFolder()", StringComparison.Ordinal),
+            "Fix Logs folder: the protected folder is refused if it, its parent or anything inside is a junction/link (no ACL change through a redirect)");
     }
 
     private static bool Throws(Action action)
