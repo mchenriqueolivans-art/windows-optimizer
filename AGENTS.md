@@ -31,7 +31,8 @@ Construir um aplicativo Windows confiavel para diagnostico, otimizacao reversive
 - `Otimizar`: unica entrada do fluxo. Antes da conclusao mostra diagnostico e preparacao segura; depois de uma conclusao verificada muda o rotulo para `Modo de Jogo` e exibe a sessao temporaria na mesma pagina. Um botao por vez: Preparar, reinicio, Otimizar, reinicio, Modo de Jogo. O Modo de Jogo ativa uma vez por inicializacao.
 - `Anti-Cheat`: somente leitura e diagnostico de TPM, Secure Boot, integridade e servicos reconhecidos.
 - `Defender`: modulo reservado para a funcao exclusiva que sera definida pelo usuario.
-- `Diagnosticos`: benchmark, stress e estabilidade ficam avancados, nunca misturados ao botao principal.
+- Removidos do aplicativo (22/11/2026): Biblioteca, FPS estimado, Gargalo, Overlay, Benchmark, Stress test e Overclock. Nao ha mais paginas nem codigo dessas funcoes; nao recria-las sem pedido explicito.
+- Motor de jogos mantido sem tela, para o futuro Modo de Jogo: `GameLibrary.cs` e `Vdf.cs` (deteccao de jogos instalados), `GameLauncher.cs` (perfil, processo do jogo e ajustes temporarios) e `GamePreferenceRestoreService.cs` (diario e restauracao das preferencias por jogo, recuperadas na abertura do app).
 
 ## Criterios de qualidade
 

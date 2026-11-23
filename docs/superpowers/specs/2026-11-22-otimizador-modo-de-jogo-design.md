@@ -107,6 +107,8 @@ Menu alvo: Visão geral · Otimizar/Modo de Jogo · Anti-Cheat · Meu PC · Inic
 ## Parte 4 — Marca (pedido do dono, 22 Nov 2026)
 
 - Trocar a logo e o nome "RESET EXPLODE" do topo pela **logo da BLACK HOLE (versão branca) com o nome ao lado**.
+- Nome exibido: **BLACK HOLE** (decidido pelo dono), com o nome da tela ao lado, como o Reset já faz.
+- Arquivos da logo no projeto do site: `C:\Users\Henrique\Videos\Black-Hole-Cup\WinnersCup-Avancado\web\images\icone-blackhole-192.png` e `-64.png` (branca, fundo transparente) e `C:\Users\Henrique\Videos\Black-Hole-Cup\Backups\logo\logo-guilda-blackhole.png` (1254 px, branca sobre preto).
 - Depois, a mesma logo como ícone do app (janela, barra de tarefas, instalador).
 - A função "limpar portas COM" não entra no botão 2: sem ganho para jogos (avaliação minha, aceita pelo dono ao pedir a remoção do RESET MAKER).
 - O aviso de copyright do ResetExplode (licença MIT) continua no `LICENSE` e numa tela "Sobre".
