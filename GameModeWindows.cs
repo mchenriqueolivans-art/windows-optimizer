@@ -10,7 +10,8 @@ namespace ResetExplode;
 
 // Modo de Jogo — implementações reais das interfaces de GameModeModels.cs.
 //
-// AINDA NÃO VERIFICADO NUM WINDOWS DE VERDADE: nada no app chama estas classes por enquanto.
+// AINDA NÃO VERIFICADO NUM WINDOWS DE VERDADE (só em simulação, que lê e planeja sem fechar nada). O botão MODO DE
+// JOGO (MainWindow.GameMode.cs) usa estas classes fora do modo de teste.
 // Regras deste arquivo:
 //  - Programas auxiliares só são iniciados por caminho absoluto dentro de %SystemRoot%\System32 ou de uma pasta de
 //    instalação conferida (registro + arquivo existente + Arquivos de Programas).
