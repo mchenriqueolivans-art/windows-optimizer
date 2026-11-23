@@ -8,7 +8,7 @@ Data: 23 Nov 2026. Complementa `2026-11-22-otimizador-modo-de-jogo-design.md`. F
 2. **Só restaura o que ainda está como o app deixou.**
 3. **Seguro para anti-cheat.** Nunca desligar VBS, HVCI, isolamento de núcleo, hypervisor, Secure Boot, TPM; nunca `testsigning`/`nointegritychecks`/`nx`; nunca prioridade forçada (IFEO) em jogo da Riot ou em processo de anti-cheat.
 4. **Nunca:** desligar Defender, firewall, UAC ou SmartScreen; `FeatureSettingsOverride` (mitigações de CPU); remover apps do Windows; remover o pagefile; `netsh winsock reset` e `netsh int ip reset` (não têm volta); apagar arquivo fora de pasta temporária.
-5. **Respeitar o hardware.** Notebook (tem bateria) não recebe plano de energia forçado nem os ajustes marcados "só desktop". Ajuste de NVIDIA só com placa NVIDIA; de AMD só com AMD.
+5. **Respeitar o hardware.** Notebook (tem bateria) recebe Alto desempenho e o "pacote de desempenho" (limitação de energia, PCIe na tomada, placa de rede, tick dinâmico — pedido do dono, 23 Nov 2026, notebook gamer precisa de FPS mesmo esquentando). Ficam só no desktop os ajustes que não dão FPS e cuidam da bateria/segurança do note: hibernação, tela/suspensão "nunca" e ULPS. Ajuste de NVIDIA só com placa NVIDIA; de AMD só com AMD.
 6. **Falha de um item não derruba o resto**, e aparece no relatório. Nada é dado como aplicado sem conferência.
 7. **Sem texto na tela.** O painel mostra só o nome curto da etapa e o progresso.
 
@@ -48,10 +48,10 @@ O dono quer "nenhuma atualização automática até eu religar". Desligar o `wua
 | 2.2 | Prioridade | MMCSS Games (`GPU Priority=8`, `Priority=6`, `Scheduling Category=High`, `SFIO Priority=High`); `SystemResponsiveness=10`; `NetworkThrottlingIndex=0xFFFFFFFF`; `Win32PrioritySeparation=38` | J5–J7, R5 |
 | 2.3 | Jogos instalados | `IFEO\<exe>\PerfOptions\CpuPriorityClass=3` para os jogos encontrados | Exclui Riot, anti-cheat, `java.exe`/`javaw.exe` |
 | 2.4 | Vídeo | `TdrDelay=5`, `TdrDdiDelay=5` (padrão 2 s; 5 s dá folga a engasgos longos como compilação de shader, e uma GPU travada de verdade congela a tela no máximo 5 s, não 10); NVIDIA: `NvTelemetryContainer` para manual; AMD: ULPS off só em desktop com duas ou mais placas AMD | Por fabricante; ULPS em notebook impediria a GPU dedicada de dormir |
-| 2.5 | Energia fina | Suspensão seletiva de USB off (tomada); só desktop: `PowerThrottlingOff=1`, PCIe ASPM off, economia de energia da placa de rede off (`PnPCapabilities=24`), menos nas placas com Wake-on-LAN ligado (`*WakeOnMagicPacket`/`*WakeOnPattern`) | E3–E5, R4 |
+| 2.5 | Energia fina | Suspensão seletiva de USB off (tomada); desktop **e notebook** (pacote de desempenho): `PowerThrottlingOff=1`, PCIe ASPM off (só na tomada), economia de energia da placa de rede off (`PnPCapabilities=24`), menos nas placas com Wake-on-LAN ligado (`*WakeOnMagicPacket`/`*WakeOnPattern`) | E3–E5, R4; DC (bateria) nunca é tocado |
 | 2.6 | Rede | Por interface ativa: `TcpAckFrequency=1`; `DefaultTTL=64`; `TcpTimedWaitDelay=30`. Saíram `TCPNoDelay` e `TcpDelAckTicks` (não lidos desde o Vista) e `MaxUserPort` (trocado pelo `netsh int ipv4 set dynamicport`); continuam na lista permitida para diários antigos | Sem reset de Winsock |
 | 2.7 | Serviços | Para manual (nunca desativado): `MapsBroker`, `WMPNetworkSvc`, `Fax`, `RetailDemo`, `PhoneSvc`, `WalletService`, `XblAuthManager`, `XblGameSave`, `XboxNetApiSvc`, `XboxGipSvc` | Só os que existirem |
-| 2.8 | Boot | Remove `useplatformclock` se estiver forçado; só desktop: `disabledynamictick yes` | Valor anterior no diário; nada além disso no BCD. Aplicar **e restaurar** só com BitLocker confirmado desligado; ligado ou desconhecido, a restauração fica no diário para outra tentativa e aparece no relatório |
+| 2.8 | Boot | Remove `useplatformclock` se estiver forçado; desktop **e notebook** (pacote de desempenho): `disabledynamictick yes` | Valor anterior no diário; nada além disso no BCD. Aplicar **e restaurar** só com BitLocker confirmado desligado; ligado ou desconhecido, a restauração fica no diário para outra tentativa e aparece no relatório |
 | 2.9 | Logs de eventos | Exporta cada log para a pasta do app e só então limpa | Pula o log cuja cópia falhar; pula tudo se a cópia passar de 300 MB |
 | 2.10 | Conferência | Relê cada item, monta o relatório | |
 

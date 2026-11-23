@@ -179,15 +179,18 @@ static class TweakCatalogChecks
         var laptop = TweakTestData.Notebook();
         var portable = Arrange("tweaks-notebook", laptop);
         var laptopRun = RunAll(portable.Context, TweakCatalog.All(laptop));
-        // Notebook agora recebe Alto desempenho (pedido do dono); tela/suspensão "nunca" e o resto continuam só desktop (marca em OLED, bateria).
-        check(new[] { "hibernacao", "limitacao-energia", "pcie-aspm", "placa-de-rede", "disabledynamictick", "tela-nunca", "suspensao-nunca" }
+        // Notebook recebe Alto desempenho + o "pacote de desempenho" (limitação de energia, PCIe, placa de rede e tick
+        // dinâmico — pedido do dono, 23 Nov 2026, notebook gamer precisa de FPS mesmo esquentando). Só continuam só
+        // desktop os que não dão FPS e são a segurança/bateria do note: hibernação e tela/suspensão "nunca".
+        check(new[] { "hibernacao", "tela-nunca", "suspensao-nunca" }
                   .All(id => Item(laptopRun, id) is { Kind: ItemOutcomeKind.Skipped } skipped && skipped.Detail.Contains("Notebook")) &&
-              Item(laptopRun, "plano-desempenho").Kind == ItemOutcomeKind.Applied &&
+              new[] { "plano-desempenho", "usb-seletiva", "limitacao-energia", "pcie-aspm", "placa-de-rede", "disabledynamictick" }
+                  .All(id => Item(laptopRun, id).Kind == ItemOutcomeKind.Applied) &&
               portable.Machine.State[WindowsTweaks.ActivePowerSchemeTarget].Data == CatalogTargets.HighPerformanceScheme &&
-              Item(laptopRun, "usb-seletiva").Kind == ItemOutcomeKind.Applied &&
               Item(laptopRun, "usb-seletiva").AppliedValues.Single().Target.Location.StartsWith(CatalogTargets.HighPerformanceScheme, StringComparison.Ordinal) &&
+              Item(laptopRun, "pcie-aspm").AppliedValues.Single().Target.Location.StartsWith(CatalogTargets.HighPerformanceScheme, StringComparison.Ordinal) &&
               !portable.System.Calls.Any(call => call.StartsWith("create-scheme", StringComparison.Ordinal)),
-            "Notebook: the Alto desempenho plan applies, but hibernation, screen/sleep 'never' and other desktop-only items are skipped; AC changes land on the activated plan");
+            "Notebook: Alto desempenho + the performance pack (power throttling, PCIe, NIC, dynamic tick) apply; only hibernation and screen/sleep 'never' stay desktop-only; AC changes land on the activated plan");
         check(TweakCatalog.All(laptop).Concat(TweakCatalog.All(desktop)).SelectMany(step => step.PlannedChanges())
                   .Where(change => change.Target.Kind == ChangeKind.PowerSetting && change.Target.Location != CatalogTargets.HibernateLocation)
                   .All(change => change.Target.Name == "AC"),

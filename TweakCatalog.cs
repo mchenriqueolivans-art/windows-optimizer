@@ -626,15 +626,17 @@ public static class TweakCatalog
 
     private static IEnumerable<TweakItem> FinePower(MachineProfile profile)
     {
+        // "Pacote de desempenho" também no notebook (pedido do dono, 23 Nov 2026): notebook gamer precisa de FPS mesmo
+        // esquentando. Entram aqui limitação de energia, PCIe (só na tomada), placa de rede e tick dinâmico (2.8).
+        // Ficam só no desktop os que não dão FPS e são a segurança/bateria do note: hibernação, tela/suspensão e ULPS.
         yield return PowerAc(profile, "usb-seletiva", "Suspensão seletiva de USB (tomada)", "2.5.usb", "usb-seletiva", 0);
         yield return new TweakItem
         {
             Id = "limitacao-energia", Title = "Limitação de energia", ActionId = "2.5.limitacao",
             Targets = new[] { Dword(Hklm + @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 1).Target },
-            Precondition = DesktopOnly,
             Desired = _ => TweakDesired.Set(Dword(Hklm + @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 1)),
         };
-        yield return PowerAc(profile, "pcie-aspm", "Economia de energia PCIe", "2.5.pcie", "pcie-aspm", 0, DesktopOnly);
+        yield return PowerAc(profile, "pcie-aspm", "Economia de energia PCIe", "2.5.pcie", "pcie-aspm", 0);
         // 24 = o Windows não desliga a placa para economizar energia (os demais bits ficam como o driver espera).
         // Placa com Wake-on-LAN ligado fica como está: o valor 24 tira a permissão de acordar o PC pela rede.
         var nics = profile.PhysicalNetworkIndexes
@@ -644,9 +646,9 @@ public static class TweakCatalog
         {
             Id = "placa-de-rede", Title = "Economia de energia da placa de rede", ActionId = "2.5.placa-de-rede",
             Targets = nics.Select(value => value.Target).ToArray(),
-            Precondition = p => DesktopOnly(p) ?? (nics.Length > 0 ? null
+            Precondition = p => nics.Length > 0 ? null
                 : p.PhysicalNetworkIndexes.Count > 0 ? "A placa de rede usa Wake-on-LAN; a economia de energia dela fica como está."
-                : "Nenhuma placa de rede física encontrada."),
+                : "Nenhuma placa de rede física encontrada.",
             Desired = _ => TweakDesired.Set(nics),
         };
     }
@@ -702,7 +704,8 @@ public static class TweakCatalog
         yield return new TweakItem
         {
             Id = "disabledynamictick", Title = "Tick dinâmico desligado", ActionId = "2.8.boot", Targets = new[] { dynamicTick },
-            Precondition = p => DesktopOnly(p) ?? BitLocker(p),
+            // Também no notebook (pacote de desempenho, pedido do dono 23 Nov 2026); só o BitLocker ainda barra.
+            Precondition = BitLocker,
             Desired = _ => TweakDesired.Set(new AppliedValue(dynamicTick, ChangeValue.Of("Yes"))),
         };
     }
