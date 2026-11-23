@@ -37,12 +37,11 @@ public partial class MainWindow
     private static extern int SHQueryUserNotificationState(out int state);
 
     /// <summary>
-    /// True while a game launched here is running, or while Windows reports a full-screen
-    /// app, a presentation or "busy" (states 2, 3 and 4): the restart notice must not cover it.
+    /// True while Windows reports a full-screen app, a presentation or "busy"
+    /// (states 2, 3 and 4): the restart notice must not cover it.
     /// </summary>
     private bool GameOrFullScreenRunning()
     {
-        if (_launchCts != null) return true;
         try { return SHQueryUserNotificationState(out var state) == 0 && state is 2 or 3 or 4; }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return false; }
     }

@@ -143,7 +143,6 @@ public partial class MainWindow : Window
             _stress.Stop(); _burn.Stop(); _benchCts?.Cancel();
             _toast?.Close();
             ShutdownInteg();
-            _launchCts?.Cancel();
             if (!App.StartInOptimizationTestMode)
             {
                 var restoreFailures = _gamePreferenceRestore.RestoreAll();
@@ -283,7 +282,6 @@ public partial class MainWindow : Window
             case "PageDisks": RefreshDiskHealth(); break;
             case "PageEnergy": RefreshEnergy(); break;
             case "PageInteg": InitInteg(); break;
-            case "PageLauncher": InitLauncher(); break;
             case "PageDriver": InitDriver(); break;
             case "PageStartup": ScanStartup(); break;
             case "PageApps": InitApps(); break;
@@ -296,7 +294,7 @@ public partial class MainWindow : Window
     private FrameworkElement[] ContentPages => new FrameworkElement[]
     {
         PageDash, PageAntiCheat, PageDefender, PageSystem, PageSensors, PageGpu,
-        PageBench, PageOptimize, PageInteg, PageLauncher,
+        PageBench, PageOptimize, PageInteg,
         PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy,
         PageNet, PageStress
     };
