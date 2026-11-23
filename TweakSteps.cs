@@ -217,7 +217,7 @@ public static class TweakRunner
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { Converters = { new JsonStringEnumConverter() } };
 
-    private sealed record CapturedValue(ChangeTarget Target, ChangeValue? Value, string? Error);
+    private sealed record CapturedValue(ChangeTarget Target, ChangeValue? Value, string? Error, string ActionId = "desfazer", string Title = "Desfazer");
 
     public static IReadOnlyList<ItemOutcome> RunStep(TweakStep step, TweakContext context)
     {
@@ -355,8 +355,8 @@ public static class TweakRunner
         foreach (var target in item.Targets)
         {
             if (!seen.Add(target.Key)) continue;
-            try { captured.Add(new CapturedValue(target, context.Accessor.Read(target), null)); }
-            catch (Exception ex) { captured.Add(new CapturedValue(target, null, ex.Message)); }
+            try { captured.Add(new CapturedValue(target, context.Accessor.Read(target), null, item.ActionId, item.Title)); }
+            catch (Exception ex) { captured.Add(new CapturedValue(target, null, ex.Message, item.ActionId, item.Title)); }
         }
         return JsonSerializer.Serialize(captured, JsonOptions);
     }
@@ -370,7 +370,7 @@ public static class TweakRunner
             try
             {
                 if (context.Accessor.Read(value.Target).SameAs(value.Value)) continue;
-                context.Recorder.Run(new[] { new PlannedChange("desfazer", "Desfazer · " + value.Target.Describe(), value.Target, value.Value) },
+                context.Recorder.Run(new[] { new PlannedChange(value.ActionId, value.Title, value.Target, value.Value) },
                     () => context.Accessor.Write(value.Target, value.Value!), context.Accessor, restoring: true);
             }
             catch (Exception ex) { failures.Add(value.Target.Describe() + ": " + ex.Message); }

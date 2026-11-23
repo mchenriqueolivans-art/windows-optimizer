@@ -316,6 +316,11 @@ static class TweakCatalogChecks
               "VRROptimizeEnable=0;SwapEffectUpgradeEnable=1;" &&
               TweakCatalog.MergeDirectXSettings(null, "SwapEffectUpgradeEnable", "1") == "SwapEffectUpgradeEnable=1;",
             "Windowed-game optimisation keeps the user's other DirectX preferences");
+
+        var reportText = TweakReport.ToText("ETAPA 2 · OTIMIZAR", finish, first.Where(outcome => outcome.StepId.StartsWith("2.")).ToArray(), T0);
+        check(reportText.Contains("Data: 23 Nov 2026") && reportText.Contains("2.9 Logs de eventos") && reportText.Contains(": aplicado — ") &&
+              reportText.Contains(": pulado — ") && !reportText.Contains("1.1 "),
+            "The run report lists every item of the button with its result and a short date");
     }
 }
 

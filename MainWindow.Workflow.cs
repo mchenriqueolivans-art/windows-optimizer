@@ -220,6 +220,7 @@ public partial class MainWindow
             var boot = ReadWorkflowBoot();
             if (string.IsNullOrWhiteSpace(boot)) throw new InvalidOperationException("Identificação da inicialização indisponível.");
             BeginStage(StageAction.Prepare, TweakCatalog.PrepareNames);
+            ReportStageStep(0, TimeSpan.FromSeconds(20)); // leitura do PC e captura dos valores atuais
             var run = await CatalogRunAsync(recorder, (profile, settings) => TweakCatalog.Prepare(profile, settings));
             var snapshots = WorkflowSnapshotStore();
             var result = await Task.Run(() => OptimizationPreparationService.Execute(current, DateTimeOffset.UtcNow, boot,
@@ -302,6 +303,7 @@ public partial class MainWindow
             _workflowOperationRunning = true;
             RefreshWorkflow();
             BeginStage(StageAction.Finish, TweakCatalog.FinishNames);
+            ReportStageStep(0, TimeSpan.FromSeconds(20)); // leitura do PC e captura dos valores atuais
             var run = await CatalogRunAsync(recorder, (profile, _) => TweakCatalog.Finish(profile));
             var snapshotStore = WorkflowSnapshotStore();
             var transaction = await Task.Run(() => OptimizationTransaction.Execute(run.TransactionSteps, snapshotStore));
