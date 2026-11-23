@@ -15,6 +15,8 @@ public enum OptimizationStage
     GameMode,
     /// <summary>A phase is recorded but the current boot cannot be read, so nothing unlocks.</summary>
     RestartUnconfirmed,
+    /// <summary>The Windows clock is behind the recorded completion: restarting does not help, the date must be fixed.</summary>
+    ClockBehind,
 }
 
 /// <summary>How one of the three always-visible buttons is drawn. Only <see cref="Available"/> can be clicked.</summary>
@@ -66,6 +68,8 @@ public sealed record OptimizationPageState(string NavigationLabel, bool ShowGame
     public bool RestartPending { get; init; }
     /// <summary>Game Mode may be started now; it runs once per boot.</summary>
     public bool CanActivateGameMode { get; init; }
+    /// <summary>Items that failed in the last attempt of button 2 (shown on the button while it waits for a retry).</summary>
+    public int FinishFailedItems { get; init; }
     /// <summary>The three buttons while nothing is running.</summary>
     public StageButtons Buttons { get; init; } =
         new(StageButtonState.Available, StageButtonState.Locked, StageButtonState.Locked);
@@ -133,6 +137,7 @@ public sealed record OptimizationPageState(string NavigationLabel, bool ShowGame
             Stage = stage,
             RestartPending = stage is OptimizationStage.AwaitingFirstRestart or OptimizationStage.AwaitingSecondRestart,
             CanActivateGameMode = canActivateGameMode,
+            FinishFailedItems = !testModeEnabled && stage == OptimizationStage.Finish ? lifecycle?.FinishFailedItems ?? 0 : 0,
             Buttons = ButtonsFor(stage, canPrepare, canComplete, canActivateGameMode,
                 busy: preparationInProgress || workflowActionInProgress,
                 completed: !testModeEnabled && lifecycle?.CompletedAtUtc is not null),
@@ -154,6 +159,7 @@ public sealed record OptimizationPageState(string NavigationLabel, bool ShowGame
             // Usado nesta inicialização: travado até reiniciar. Ocupado com outra operação: só travado.
             OptimizationStage.GameMode => new(done, done,
                 canActivateGameMode ? StageButtonState.Available : busy ? locked : restart),
+            OptimizationStage.ClockBehind => new(done, done, locked),
             // Inicialização ilegível: nada libera; o reinício é o que destrava a etapa seguinte.
             _ => completed ? new(done, done, restart) : new(done, restart, locked),
         };
@@ -169,6 +175,8 @@ public sealed record OptimizationPageState(string NavigationLabel, bool ShowGame
             // An expired completion starts over; one still inside its window but without
             // valid access (clock set back, missing evidence) falls through and unlocks nothing.
             if (lifecycle.CanStartNewCycle(now)) return OptimizationStage.Prepare;
+            // Relógio do Windows antes da conclusão: reiniciar não resolve, é a data que precisa voltar.
+            if (lifecycle.CompletedAtUtc > now) return OptimizationStage.ClockBehind;
             if (!bootKnown) return OptimizationStage.RestartUnconfirmed;
             if (!lifecycle.HasGameAccess(now)) return OptimizationStage.RestartUnconfirmed;
             return lifecycle.AwaitsSecondRestart(currentBootId, now)

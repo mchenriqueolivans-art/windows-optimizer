@@ -54,5 +54,8 @@
     <Compile Include="../TweakSteps.cs" Link="TweakSteps.cs" />
     <Compile Include="../TweakCatalog.cs" Link="TweakCatalog.cs" />
     <Compile Include="../TweakSimulation.cs" Link="TweakSimulation.cs" />
+    <Compile Include="../FlowRules.cs" Link="FlowRules.cs" />
+    <Compile Include="../BootIdentity.cs" Link="BootIdentity.cs" />
+    <Compile Include="../CrashLog.cs" Link="CrashLog.cs" />
   </ItemGroup>
 </Project>

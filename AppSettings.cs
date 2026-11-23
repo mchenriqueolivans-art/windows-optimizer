@@ -52,6 +52,11 @@ public sealed class AppSettings
     [System.Text.Json.Serialization.JsonIgnore]
     public string? LoadFailure { get; private set; }
 
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? RecoveryNote { get; private set; }
+
+    public static string BackupPathFor(string path) => Path.GetFullPath(path) + ".copia";
+
     public OptimizationLifecycle OptimizationWorkflow { get; set; } = new();
 
     // RESET BENCH: últimos resultados (mais recente primeiro)
@@ -84,37 +89,106 @@ public sealed class AppSettings
         if (!File.Exists(fullPath)) return new AppSettings { _storagePath = fullPath };
         try
         {
-            var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(fullPath))
-                ?? throw new JsonException("O arquivo não contém configurações válidas.");
+            var settings = Parse(fullPath);
             settings._storagePath = fullPath;
+            settings._mainKnownGood = true;
             return settings;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return Recover(fullPath, ex);
+        }
+    }
+
+    private static AppSettings Parse(string path) =>
+        JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path))
+        ?? throw new JsonException("O arquivo não contém configurações válidas.");
+
+    /// <summary>
+    /// Arquivo corrompido: ele é guardado à parte (<c>.corrompido-data</c>), e as configurações voltam da cópia da última
+    /// gravação boa; sem cópia válida, recomeçam (ciclo no botão 1). Só fica travado se nem guardar à parte for possível.
+    /// </summary>
+    private static readonly object RecoverGate = new();
+
+    private static AppSettings Recover(string fullPath, Exception error)
+    {
+        // A janela e a leitura inicial (em segundo plano) podem abrir o arquivo ao mesmo tempo: só uma recupera.
+        lock (RecoverGate)
+        {
+            try
+            {
+                var again = Parse(fullPath);
+                again._storagePath = fullPath;
+                again._mainKnownGood = true;
+                return again;
+            }
+            catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException) { }
+            return RecoverLocked(fullPath, error);
+        }
+    }
+
+    private static AppSettings RecoverLocked(string fullPath, Exception error)
+    {
+        var aside = fullPath + ".corrompido-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss");
+        for (var suffix = 2; File.Exists(aside); suffix++) aside = fullPath + ".corrompido-" + DateTime.UtcNow.ToString("yyyyMMdd-HHmmss") + "-" + suffix;
+        try { if (File.Exists(fullPath)) File.Move(fullPath, aside); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return new AppSettings
             {
                 _storagePath = fullPath,
-                LoadFailure = "O arquivo de configurações não pôde ser lido; o original foi preservado. " + ex.Message,
+                LoadFailure = "O arquivo de configurações está danificado e não pôde ser guardado à parte; feche o que estiver usando " +
+                              "a pasta e abra o BLACK HOLE de novo. " + error.Message,
             };
         }
+
+        var backup = BackupPathFor(fullPath);
+        AppSettings settings;
+        try
+        {
+            settings = File.Exists(backup) ? Parse(backup) : throw new FileNotFoundException();
+            settings.RecoveryNote = "Configurações recuperadas da última cópia.";
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            settings = new AppSettings { RecoveryNote = "Configurações recomeçadas." };
+        }
+        settings._storagePath = fullPath;
+        try { settings.Save(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* grava na próxima vez */ }
+        return settings;
     }
+
+    /// <summary>Verdadeiro quando o arquivo principal tem uma gravação válida, que vira a cópia antes da próxima.</summary>
+    private bool _mainKnownGood;
 
     public void Save() => SaveTo(_storagePath ?? FilePath);
 
     public void SaveTo(string path)
     {
         if (LoadFailure is not null)
-            throw new InvalidOperationException("As configurações estão em estado de recuperação; restaure um backup antes de salvar.");
+            throw new InvalidOperationException("As configurações estão em estado de recuperação; nada é gravado por cima do arquivo original.");
 
         string fullPath = Path.GetFullPath(path);
         string? directory = Path.GetDirectoryName(fullPath);
         if (directory is null) throw new InvalidOperationException("O caminho das configurações é inválido.");
         Directory.CreateDirectory(directory);
+        // A gravação boa anterior vira a cópia de recuperação.
+        if (_mainKnownGood && File.Exists(fullPath))
+        {
+            try { File.Copy(fullPath, BackupPathFor(fullPath), overwrite: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* sem cópia nova; a anterior fica */ }
+        }
         string temporary = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            File.WriteAllText(temporary, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                JsonSerializer.Serialize(stream, this, new JsonSerializerOptions { WriteIndented = true });
+                stream.Flush(flushToDisk: true);
+            }
             File.Move(temporary, fullPath, overwrite: true);
+            _mainKnownGood = true;
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }

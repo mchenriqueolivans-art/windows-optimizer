@@ -12,6 +12,15 @@ public sealed record OptimizationLifecycle
     public string? CompletionBootId { get; init; }
     /// <summary>Boot in which Game Mode was last activated; it runs once per boot.</summary>
     public string? GameModeUsedBootId { get; init; }
+    /// <summary>Diário em que este ciclo foi feito (<see cref="JournalBinding"/>); outro diário = ciclo vencido.</summary>
+    public string? JournalIdentity { get; init; }
+    /// <summary>Itens que falharam na última tentativa da etapa 2 (0 = nenhuma tentativa com falha).</summary>
+    public int FinishFailedItems { get; init; }
+    public string? FinishAttemptReportId { get; init; }
+
+    /// <summary>Etapa 2 terminou com itens não aplicados: não conclui, o botão 2 fica para tentar de novo.</summary>
+    public OptimizationLifecycle RecordFinishAttempt(string reportId, int failedItems) =>
+        this with { FinishFailedItems = failedItems, FinishAttemptReportId = reportId };
 
     public bool CanFinish(string? currentBootId, DateTimeOffset now) =>
         PreparedAtUtc is { } prepared && prepared <= now &&
@@ -61,6 +70,10 @@ public sealed record OptimizationLifecycle
         if (!verified || !CanFinish(bootId, now))
             throw new InvalidOperationException("A conclusão exige reinicialização e verificação bem-sucedida.");
         ArgumentException.ThrowIfNullOrWhiteSpace(reportId);
-        return this with { CompletedAtUtc = now, VerificationReportId = reportId, CompletionBootId = bootId, GameModeUsedBootId = null };
+        return this with
+        {
+            CompletedAtUtc = now, VerificationReportId = reportId, CompletionBootId = bootId, GameModeUsedBootId = null,
+            FinishFailedItems = 0, FinishAttemptReportId = null,
+        };
     }
 }

@@ -35,9 +35,12 @@ Check(verifiedRestoreSettings.TweakBackup.Count == 0 && AppSettings.LoadFrom(ver
     "Verified restoration clears and persists its recovery journal");
 const string corruptSettingsJson = "{ definitely broken";
 var corruptSettingsPath = settingsDirectory.Write("corrupt-settings.json", corruptSettingsJson);
-var faultedSettings = AppSettings.LoadFrom(corruptSettingsPath);
+AppSettings faultedSettings;
+// Arquivo preso por outro programa: não dá para guardá-lo à parte, então nada grava por cima dele.
+using (new FileStream(corruptSettingsPath, FileMode.Open, FileAccess.Read, FileShare.Read))
+    faultedSettings = AppSettings.LoadFrom(corruptSettingsPath);
 Check(faultedSettings.LoadFailure is not null,
-    "Malformed settings enter a fail-closed persistence state");
+    "Malformed settings that cannot be set aside enter a fail-closed persistence state");
 Reject(() => faultedSettings.Save(),
     "Faulted settings cannot overwrite the recovery source");
 Check(File.ReadAllText(corruptSettingsPath) == corruptSettingsJson,
@@ -812,6 +815,7 @@ RestoreTaskTests.Run(Check, restoreRoot);
 WiringChecks.Run(Check);
 TweakAccessorChecks.Run(Check, restoreRoot);
 TweakCatalogChecks.Run(Check, restoreRoot);
+FixFlowChecks.Run(Check, Path.Combine(settingsDirectory.Root, "fix-flow"));
 Console.WriteLine($"{count} checks passed");
 
 sealed class FakeDnsBackend : INexDnsBackend

@@ -11,6 +11,9 @@ public sealed record RestartPrompt(DateTimeOffset? NextShowAtUtc = null, bool Di
 {
     public static readonly TimeSpan PostponeDelay = TimeSpan.FromMinutes(10);
 
+    /// <summary>What closing the notice without a button (X, Esc, Alt+F4) means.</summary>
+    public static RestartChoice ClosedWithoutChoice => RestartChoice.Postpone;
+
     public bool ShouldShow(DateTimeOffset now, bool restartPending, bool gameRunning, bool testMode) =>
         restartPending && !testMode && !gameRunning && !Dismissed &&
         (NextShowAtUtc is not { } next || now >= next);
