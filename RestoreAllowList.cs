@@ -42,18 +42,63 @@ public sealed class RestoreAllowList : IRestoreTargetPolicy
 
     private readonly HashSet<string> _exact;
     private readonly string? _quarantineRoot;
+    private readonly Func<string, bool> _writableByUsers;
 
     /// <param name="knownTargets">Alvos exatos permitidos (catálogo + ajustes).</param>
     /// <param name="quarantineRoot">Pasta de quarentena do aplicativo; nula recusa qualquer quarentena.</param>
-    public RestoreAllowList(IEnumerable<ChangeTarget> knownTargets, string? quarantineRoot)
+    /// <param name="writableByUsers">Pasta ou arquivo que usuários comuns gravam (R13); nulo usa a ACL real.</param>
+    public RestoreAllowList(IEnumerable<ChangeTarget> knownTargets, string? quarantineRoot, Func<string, bool>? writableByUsers = null)
     {
         _exact = knownTargets.Select(Normalize).ToHashSet(StringComparer.Ordinal);
         _quarantineRoot = quarantineRoot is null ? null : Path.TrimEndingDirectorySeparator(Path.GetFullPath(quarantineRoot));
+        _writableByUsers = writableByUsers ?? IsWritableByUsers;
     }
 
     /// <summary>A lista do aplicativo: catálogo fixo e ajustes com botão, mais os padrões dinâmicos.</summary>
-    public static RestoreAllowList ForApp(string quarantineRoot) =>
-        new(CatalogTargets.Fixed().Concat(WindowsTweaks.KnownTargets(new AppSettings())).Select(change => change.Target), quarantineRoot);
+    public static RestoreAllowList ForApp(string quarantineRoot, Func<string, bool>? writableByUsers = null) =>
+        new(CatalogTargets.Fixed().Concat(WindowsTweaks.KnownTargets(new AppSettings())).Select(change => change.Target), quarantineRoot, writableByUsers);
+
+    private static readonly string[] BroadSids =
+    {
+        "S-1-1-0",      // Todos
+        "S-1-5-11",     // Usuários autenticados
+        "S-1-5-32-545", // Usuários
+        "S-1-5-4",      // INTERATIVO
+        "S-1-5-32-546", // Convidados
+    };
+
+    /// <summary>
+    /// Verdadeiro quando a ACL de <paramref name="path"/> dá a Todos, Usuários autenticados, Usuários, Interativo ou
+    /// Convidados algum direito de gravar, criar, trocar permissão ou dono (auditoria R13: ex. a pasta da Steam).
+    /// Sem como ler a ACL, conta como gravável (recusa).
+    /// </summary>
+    public static bool IsWritableByUsers(string path)
+    {
+        const System.Security.AccessControl.FileSystemRights write =
+            System.Security.AccessControl.FileSystemRights.WriteData | System.Security.AccessControl.FileSystemRights.AppendData |
+            System.Security.AccessControl.FileSystemRights.WriteExtendedAttributes | System.Security.AccessControl.FileSystemRights.WriteAttributes |
+            System.Security.AccessControl.FileSystemRights.DeleteSubdirectoriesAndFiles | System.Security.AccessControl.FileSystemRights.Delete |
+            System.Security.AccessControl.FileSystemRights.ChangePermissions | System.Security.AccessControl.FileSystemRights.TakeOwnership;
+        try
+        {
+            System.Security.AccessControl.FileSystemSecurity security = Directory.Exists(path)
+                ? new DirectoryInfo(path).GetAccessControl(System.Security.AccessControl.AccessControlSections.Access)
+                : new FileInfo(path).GetAccessControl(System.Security.AccessControl.AccessControlSections.Access);
+            foreach (System.Security.AccessControl.FileSystemAccessRule rule in
+                     security.GetAccessRules(true, true, typeof(System.Security.Principal.SecurityIdentifier)))
+            {
+                if (rule.AccessControlType != System.Security.AccessControl.AccessControlType.Allow) continue;
+                // "Só para subpastas" de quem cria (CREATOR OWNER) não entra: só os grupos amplos.
+                if (rule.PropagationFlags.HasFlag(System.Security.AccessControl.PropagationFlags.InheritOnly)) continue;
+                if (BroadSids.Contains(rule.IdentityReference.Value) && (rule.FileSystemRights & write) != 0) return true;
+            }
+            return false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            return true;
+        }
+    }
 
     /// <summary>Nulo quando pode gravar; senão, o motivo da recusa em português.</summary>
     public string? Reject(ChangeTarget target, ChangeValue value)
@@ -101,7 +146,14 @@ public sealed class RestoreAllowList : IRestoreTargetPolicy
     {
         "cmd.exe", "powershell.exe", "pwsh.exe", "mshta.exe", "wscript.exe", "cscript.exe", "rundll32.exe", "regsvr32.exe",
         "msiexec.exe", "certutil.exe", "bitsadmin.exe", "conhost.exe", "forfiles.exe", "schtasks.exe", "reg.exe", "wmic.exe",
+        // Auditoria R13: executam código passado nos argumentos (LOLBins).
+        "msbuild.exe", "installutil.exe", "regasm.exe", "regsvcs.exe", "cmstp.exe", "mavinject.exe", "odbcconf.exe",
+        "msxsl.exe", "ieexec.exe", "presentationhost.exe", "control.exe", "explorer.exe", "hh.exe", "infdefaultinstall.exe",
     };
+
+    /// <summary>Arquivos que o Windows executa por associação (painel, HTA, scripts): nunca num comando de HKLM\Run (R13).</summary>
+    private static readonly Regex ScriptTarget = new(@"\.(cpl|hta|js|jse|vbs|vbe|wsf|wsh|sct|ps1|bat|cmd|scr|msc|inf)(?=$|[\s""',;])",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>
     /// Com o registro inteiro (auditoria M6): um comando em HKLM\Run (vale para TODOS os usuários) só volta se o próprio
@@ -120,7 +172,7 @@ public sealed class RestoreAllowList : IRestoreTargetPolicy
         return MachineRunCommandProblem(entry.Before.Data ?? "");
     }
 
-    private static string? MachineRunCommandProblem(string command)
+    private string? MachineRunCommandProblem(string command)
     {
         var expanded = Environment.ExpandEnvironmentVariables(command.Trim());
         string executable;
@@ -152,6 +204,20 @@ public sealed class RestoreAllowList : IRestoreTargetPolicy
         if (expanded.Contains(@"\Users\", StringComparison.OrdinalIgnoreCase) || expanded.Contains(@"\ProgramData\", StringComparison.OrdinalIgnoreCase) ||
             (!string.IsNullOrEmpty(users) && expanded.Contains(users, StringComparison.OrdinalIgnoreCase)))
             return "Comando de inicialização de todos os usuários com pasta gravável por usuários nos argumentos.";
+        if (ScriptTarget.IsMatch(expanded))
+            return "Comando de inicialização que abre um painel, HTA ou script (.cpl, .hta, .js, .vbs...); não volta para todos os usuários.";
+        // Auditoria R13: uma subpasta de Arquivos de Programas que usuários gravam (ex.: Steam) é como uma pasta de
+        // usuário — qualquer programa da conta trocaria o exe que passaria a abrir para TODOS. Confere a ACL do exe e de
+        // cada pasta até a raiz confiável (as que ainda não existem só um administrador cria).
+        var root = trusted.First(folder => SetupPaths.IsSameOrInside(executable, folder));
+        for (var current = executable; ; current = Path.GetDirectoryName(current)!)
+        {
+            if ((File.Exists(current) || Directory.Exists(current)) && _writableByUsers(current))
+                return "Comando de inicialização de todos os usuários num programa em pasta que usuários comuns gravam (" + current + ").";
+            if (string.Equals(Path.TrimEndingDirectorySeparator(current), Path.TrimEndingDirectorySeparator(root), StringComparison.OrdinalIgnoreCase) ||
+                Path.GetDirectoryName(current) is null)
+                break;
+        }
         return null;
     }
 

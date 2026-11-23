@@ -21,6 +21,7 @@ static class Fix2Checks
         ReligarMessageChecks(check);
         BootKeyChecks(check);
         ProtectedRootChecks(check, root);
+        MachineRunChecks(check, root);
     }
 
     // ---------------------------------------------------------------- utilidades
@@ -619,5 +620,43 @@ static class Fix2Checks
         RestoreStorage.Open(storageRoot, acl, _ => new FakeSecretStore(), ensureFolder: _ => { });
         check(acl.Applied.Count == 0 && !Source("WindowsTweakSystem.cs").Contains("RestoreStorage.Open(", StringComparison.Ordinal),
             "R11: after ProtectedFolders.Ensure no per-child ACL pass runs by path (no race with a handle opened earlier)");
+    }
+
+    // ---------------------------------------------------------------- R13: HKLM\Run pelo restaurador
+
+    private static void MachineRunChecks(Action<bool, string> check, string root)
+    {
+        var run = new ChangeTarget(ChangeKind.StartupItem, @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Run", "x");
+        ChangeEntry Entry(string command) =>
+            new("startup", "Inicialização", run, ChangeValue.Of(command, ChangeDataKinds.String), ChangeValue.Missing, T0, ChangeStatus.Applied);
+        var allow = RestoreAllowList.ForApp(Path.Combine(root, "quarentena"));
+        var windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        var framework = Path.Combine(windows, @"Microsoft.NET\Framework64\v4.0.30319");
+        var system = Environment.SystemDirectory;
+        var lolbins = new[]
+        {
+            Path.Combine(framework, "MSBuild.exe"), Path.Combine(framework, "InstallUtil.exe"), Path.Combine(framework, "RegAsm.exe"),
+            Path.Combine(framework, "RegSvcs.exe"), Path.Combine(system, "cmstp.exe"), Path.Combine(system, "mavinject.exe"),
+            Path.Combine(system, "msiexec.exe"), Path.Combine(system, @"wbem\WMIC.exe"), Path.Combine(system, "bitsadmin.exe"),
+            Path.Combine(system, "certutil.exe"), Path.Combine(system, "odbcconf.exe"),
+        };
+        var refused = lolbins.Where(exe => allow.Reject(Entry("\"" + exe + "\" /q")) is null).ToArray();
+        check(refused.Length == 0,
+            "R13: msbuild, installutil, regasm, regsvcs, cmstp, mavinject, msiexec, wmic, bitsadmin, certutil and odbcconf never go back to HKLM Run" +
+            (refused.Length == 0 ? "" : " (aceitou: " + string.Join(", ", refused) + ")"));
+
+        var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        var app = "\"" + Path.Combine(programFiles, @"Fabricante\app.exe") + "\"";
+        check(new[] { @" D:\x\a.js", @" D:\x\a.vbs", @" ""D:\x\b.hta""", @" D:\x\painel.cpl", @" D:\x\A.JS" }.All(argument => allow.Reject(Entry(app + argument)) is not null) &&
+              allow.Reject(Entry(app + " -minimized")) is null,
+            "R13: a Run command that points at a .cpl, .hta, .js or .vbs file is refused (a plain installed program still returns)");
+
+        var steam = "\"" + Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Steam\steam.exe") + "\" -silent";
+        var writable = RestoreAllowList.ForApp(Path.Combine(root, "quarentena"), path => path.Contains(@"\Steam", StringComparison.OrdinalIgnoreCase));
+        var notWritable = RestoreAllowList.ForApp(Path.Combine(root, "quarentena"), _ => false);
+        check(writable.Reject(Entry(steam)) is not null && notWritable.Reject(Entry(steam)) is null,
+            "R13: a Program Files subfolder that Users can write (e.g. Steam) is refused by its ACL");
+        check(!RestoreAllowList.IsWritableByUsers(system) && !RestoreAllowList.IsWritableByUsers(programFiles),
+            "R13 (Windows real, read-only): System32 and Program Files are not writable by Users/Everyone/Authenticated Users");
     }
 }
