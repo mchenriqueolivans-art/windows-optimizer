@@ -521,67 +521,6 @@ public static class SteamInfo
         return list;
     }
 
-    public static bool IsRunning => Process.GetProcessesByName("steam").Length > 0;
-
-    /// <summary>localconfig.vdf mais recente (a conta que usou a Steam por último).</summary>
-    private static string? LocalConfig()
-    {
-        string? steam = SteamPath();
-        if (steam == null) return null;
-        string ud = Path.Combine(steam, "userdata");
-        if (!Directory.Exists(ud)) return null;
-        return Directory.GetDirectories(ud).Select(d => Path.Combine(d, "config", "localconfig.vdf")).Where(File.Exists)
-            .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
-    }
-
-    private static VdfNode? AppsNode(VdfNode root, bool create)
-    {
-        VdfNode? n = root.Child("UserLocalConfigStore");
-        foreach (var key in new[] { "Software", "Valve", "Steam", "apps" })
-        {
-            if (n == null) return null;
-            n = create ? n.GetOrAddChild(key) : n.Child(key);
-        }
-        return n;
-    }
-
-    public static string? GetLaunchOptions(string appId)
-    {
-        try
-        {
-            string? f = LocalConfig();
-            if (f == null) return null;
-            return AppsNode(Vdf.Parse(File.ReadAllText(f)), false)?.Child(appId)?.Get("LaunchOptions");
-        }
-        catch { return null; }
-    }
-
-    /// <summary>Grava as opções de inicialização do jogo. A Steam precisa estar fechada (senão ela sobrescreve ao sair). Devolve null se deu certo, ou o erro.</summary>
-    public static string? SetLaunchOptions(string appId, string options)
-    {
-        if (IsRunning) return "A Steam está aberta. Feche-a para gravar as opções (ela sobrescreve o arquivo ao sair).";
-        string? f = LocalConfig();
-        if (f == null) return "Não achei o localconfig.vdf da Steam (entre na Steam ao menos uma vez neste PC).";
-        try
-        {
-            var root = Vdf.Parse(File.ReadAllText(f));
-            var apps = AppsNode(root, true)!;
-            var app = apps.GetOrAddChild(appId);
-            if (string.IsNullOrWhiteSpace(options)) app.Remove("LaunchOptions"); else app.Set("LaunchOptions", options.Trim());
-            File.Copy(f, f + ".resetexplode.bak", true); // cópia de segurança do arquivo original
-            File.WriteAllText(f, Vdf.Serialize(root), new System.Text.UTF8Encoding(false));
-            return null;
-        }
-        catch (Exception ex) { return "Não consegui gravar: " + ex.Message; }
-    }
-
-    /// <summary>Pede à Steam para fechar (steam.exe -shutdown) e espera até 25 s.</summary>
-    public static async Task<bool> ShutdownAsync()
-    {
-        string? steam = SteamPath();
-        if (steam == null) return false;
-        try { Process.Start(new ProcessStartInfo(Path.Combine(steam, "steam.exe"), "-shutdown") { UseShellExecute = true }); } catch { }
-        for (int i = 0; i < 50 && IsRunning; i++) await Task.Delay(500);
-        return !IsRunning;
-    }
+    // Removidos (auditoria SEGURANCA M8): gravar opções de inicialização no localconfig.vdf e pedir à Steam para sair pelo executável dela.
+    // Não tinham chamador, gravavam como administrador numa pasta em que qualquer usuário grava e abriam o steam.exe elevado.
 }

@@ -86,6 +86,8 @@ public sealed record LauncherFamily(string Id, string Label)
     public ProcList GameExecutables { get; init; } = new();
     /// <summary>Processo principal e argumento de saída limpa, quando o launcher tem um.</summary>
     public (string Process, string Args)? GracefulExit { get; init; }
+    /// <summary>Processo principal que só recebe o pedido na janela (WM_CLOSE) e nunca é forçado.</summary>
+    public string? WindowCloseOnly { get; init; }
     /// <summary>Com esta família no jogo escolhido, todo Java fica aberto (Minecraft).</summary>
     public bool KeepsJava { get; init; }
     /// <summary>Com esta família no jogo escolhido, nenhuma máquina virtual é desligada (emulador Android usa o hipervisor).</summary>
@@ -265,6 +267,10 @@ public static class GameModeCatalog
                 "softether*", "vpnclient*", "connectify*", "dnscrypt*", "adguard*", "pi-hole*", "simplednscrypt*", "nextdns*"),
             new[] { @"\exitlag\", @"\noping\", @"\wtfast\", @"\openvpn\", @"\wireguard\", @"\tailscale\", @"\cloudflare warp\", @"\killer" }),
 
+        new("voz", "Voz em grupo (TeamSpeak e Mumble)",
+            new ProcList("ts3client*", "teamspeak*", "mumble*"),
+            new[] { @"\teamspeak", @"\mumble\" }),
+
         new("instalacao", "Instalação, atualização de firmware e gravação em andamento",
             new ProcList(
                 "setup*", "install*", "unins*", "*installer*", "*setup", "dism", "dismhost", "wusa", "winget", "choco",
@@ -286,7 +292,8 @@ public static class GameModeCatalog
             Processes = new("steam", "steamwebhelper", "steamservice", "gameoverlayui", "gameoverlayui64", "steamerrorreporter", "steamerrorreporter64", "streaming_client"),
             Stores = new[] { "Steam" },
             GamePathHints = new[] { @"\steamapps\common\" },
-            GracefulExit = ("steam", "-shutdown"),
+            // Sem "steam.exe -shutdown": o app é elevado e a pasta da Steam é gravável por qualquer usuário (SEGURANCA I3).
+            WindowCloseOnly = "steam",
         },
         new("epic", "Epic Games (com Epic Online Services)")
         {
@@ -406,8 +413,8 @@ public static class GameModeCatalog
                 "opera_autoupdate", "operagxupdate*", "vivaldi_update*", "firefox*updater", @"maintenanceservice@\mozilla",
                 "onedrivestandaloneupdater", "onedrive.sync.service", "adobearm", "adobearmhelper", "adobegcclient", "adobeupdate*",
                 "adobe*updater*", "acrotray", "ccxprocess", "jusched", "jucheck", "jaureg", "dropboxupdate", "ituneshelper",
-                "software_reporter_tool", "zoomautoupdater", "teamsupdater", "msteamsupdate", "squirrel", "ccupdate", "ccleaner*monitor*",
-                "driverbooster*", "iobit*updater*", "spotifymigrator", "epicgamesupdatelauncher", "battle.net update agent")),
+                "software_reporter_tool", "zoomautoupdater", "teamsupdater", "msteamsupdate", "ccupdate", "ccleaner*monitor*",
+                "iobit*updater*", "spotifymigrator", "epicgamesupdatelauncher", "battle.net update agent")),
 
         new("dev", "Ferramenta de programação",
             new ProcList(
@@ -477,6 +484,19 @@ public static class GameModeCatalog
     public static readonly ProcList ObsMain = new("obs64", "obs32", "obs", "streamlabs obs", "streamlabs desktop");
     public static readonly ProcList ObsRecordingHelper = new("obs-ffmpeg-mux");
     public static readonly ProcList Java = new("java", "javaw", "javaws");
+
+    /// <summary>Comunicadores com chamada de voz (fora o Discord): ficam abertos em chamada ou com estado desconhecido.</summary>
+    public static readonly ProcList Communicators = new("teams", "ms-teams", "msteams", "zoom", "skype", "skypeapp", "whatsapp", "telegram",
+        "signal", "slack");
+
+    /// <summary>
+    /// Atualizadores que podem estar no meio de uma atualização (Discord/Slack/Teams pelo Squirrel, Driver Booster):
+    /// com janela só recebem o pedido de fechar; sem janela ficam abertos. Nunca são forçados.
+    /// </summary>
+    public static readonly ProcList NeverForcedUpdaters = new("squirrel", "update", "driverbooster*");
+
+    /// <summary>Janelas onde a pessoa acompanha um terminal (uma ferramenta de programação filha delas fica aberta).</summary>
+    public static readonly ProcList ConsoleHosts = new("conhost", "openconsole", "windowsterminal", "wt");
 
     /// <summary>Abaixo disto de memória livre, o grupo "segundo-plano" entra no plano.</summary>
     public const long LowMemoryFreeBytes = 4L * 1024 * 1024 * 1024;

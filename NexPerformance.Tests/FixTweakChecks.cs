@@ -15,6 +15,139 @@ static class FixTweakChecks
         Hardware(check, root);
         Readers(check, root);
         Cleanup(check);
+        GameMode(check);
+        Security(check);
+    }
+
+    private static ProcessSnapshot Proc(int pid, string name, string? path, int parent = 150, bool window = false, bool? listens = false) =>
+        new(pid, name, path, parent, window, 1, 100L << 20)
+        {
+            Owner = ProcessOwner.CurrentUser, StartTimeUtc = new DateTime(2026, 11, 23, 10, 0, 0, DateTimeKind.Utc).AddSeconds(pid), ListensOnTcp = listens,
+        };
+
+    private static GameModePlan PlanFor(IEnumerable<ProcessSnapshot> extra, DetectionState communicators = DetectionState.No, long freeGb = 20) =>
+        GameModePlanner.Plan(new GameModeInput
+        {
+            Processes = new[]
+            {
+                Proc(150, "explorer.exe", @"C:\Windows\explorer.exe", 0, window: true),
+                Proc(9000, "ResetExplode.exe", @"C:\Program Files\BLACK HOLE\ResetExplode.exe", 150, window: true),
+                Proc(411, "cs2.exe", @"D:\Steam\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe", 150, window: true),
+            }.Concat(extra).ToArray(),
+            Game = new GameIdentity("Counter-Strike 2", "Steam", @"D:\Steam\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe", null),
+            DefaultBrowserExe = @"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            DiscordInCall = DetectionState.No, ObsBusy = DetectionState.No, CommunicatorsInCall = communicators,
+            TotalMemoryBytes = 32L << 30, FreeMemoryBytes = freeGb << 30, SelfPid = 9000, CurrentSessionId = 1, WindowsDirectory = @"C:\Windows",
+        });
+
+    private static ProcessDecision Decision(GameModePlan plan, int pid) => plan.Decisions.Single(d => d.Process.Pid == pid);
+
+    // --- I9: Modo de Jogo não derruba servidor local, terminal aberto, chamada nem atualização em andamento --------
+    private static void GameMode(Action<bool, string> check)
+    {
+        var plan = PlanFor(new[]
+        {
+            Proc(801, "node.exe", @"C:\Program Files\nodejs\node.exe", listens: true),
+            Proc(802, "python.exe", @"C:\Python312\python.exe", listens: null),
+            Proc(803, "node.exe", @"C:\Program Files\nodejs\node.exe", listens: false),
+            Proc(810, "WindowsTerminal.exe", @"C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.21\WindowsTerminal.exe", window: true),
+            Proc(811, "pwsh.exe", @"C:\Program Files\PowerShell\7\pwsh.exe", 810),
+            Proc(812, "python.exe", @"C:\Python312\python.exe", 811, listens: false),
+            Proc(820, "java.exe", @"C:\Java\bin\java.exe", listens: false),
+            Proc(821, "conhost.exe", @"C:\Windows\System32\conhost.exe", 820, window: true),
+        });
+        check(Decision(plan, 801).Action == GameModeAction.Keep && Decision(plan, 802).Action == GameModeAction.Keep &&
+              Decision(plan, 803).Action == GameModeAction.CloseWindowless,
+            "Fix I9: a windowless dev runtime is still closed, but never while it holds a listening TCP port (or that is unknown)");
+        check(Decision(plan, 812).Action == GameModeAction.Keep && Decision(plan, 820).Action == GameModeAction.Keep,
+            "Fix I9: a dev runtime attached to a console the user has open (terminal window or visible console) stays open");
+
+        var callers = new[]
+        {
+            Proc(830, "ms-teams.exe", @"C:\Program Files\WindowsApps\MSTeams_1\ms-teams.exe"),
+            Proc(831, "Zoom.exe", @"C:\Users\u\AppData\Roaming\Zoom\bin\Zoom.exe"),
+            Proc(832, "WhatsApp.exe", @"C:\Program Files\WindowsApps\WhatsApp\WhatsApp.exe"),
+            Proc(833, "Telegram.exe", @"C:\Users\u\AppData\Roaming\Telegram Desktop\Telegram.exe"),
+            Proc(834, "Signal.exe", @"C:\Users\u\AppData\Local\Programs\signal-desktop\Signal.exe"),
+            Proc(835, "slack.exe", @"C:\Users\u\AppData\Local\slack\slack.exe"),
+            Proc(836, "Skype.exe", @"C:\Program Files\Microsoft\Skype\Skype.exe"),
+        };
+        var lowUnknown = PlanFor(callers, DetectionState.Unknown, freeGb: 2);
+        var lowCall = PlanFor(callers, DetectionState.Yes, freeGb: 2);
+        var lowIdle = PlanFor(callers, DetectionState.No, freeGb: 2);
+        check(callers.All(p => Decision(lowUnknown, p.Pid).Action == GameModeAction.Keep && Decision(lowCall, p.Pid).Action == GameModeAction.Keep) &&
+              callers.All(p => Decision(lowIdle, p.Pid).Action == GameModeAction.CloseWindowless),
+            "Fix I9: Teams, Zoom, WhatsApp, Telegram, Signal, Slack and Skype stay open in a call or when the call state is unknown");
+
+        var voice = PlanFor(new[]
+        {
+            Proc(840, "ts3client_win64.exe", @"C:\Program Files\TeamSpeak 3 Client\ts3client_win64.exe", window: true),
+            Proc(841, "TeamSpeak.exe", @"C:\Program Files\TeamSpeak\TeamSpeak.exe", window: true),
+            Proc(842, "mumble.exe", @"C:\Program Files\Mumble\client\mumble.exe", window: true),
+        });
+        check(new[] { 840, 841, 842 }.All(pid => Decision(voice, pid).Action == GameModeAction.Keep && Decision(voice, pid).Rule.StartsWith(GameModeRules.ProtectedPrefix)),
+            "Fix I9: TeamSpeak and Mumble are protected and never asked to close mid-match");
+
+        var updaters = PlanFor(new[]
+        {
+            Proc(850, "Squirrel.exe", @"C:\Users\u\AppData\Local\Discord\Squirrel.exe"),
+            Proc(851, "Update.exe", @"C:\Users\u\AppData\Local\Discord\Update.exe"),
+            Proc(852, "DriverBooster.exe", @"C:\Program Files (x86)\IObit\Driver Booster\DriverBooster.exe", window: true),
+            Proc(853, "Update.exe", @"C:\Users\u\AppData\Local\slack\Update.exe", window: true),
+        });
+        check(Decision(updaters, 850).Action == GameModeAction.Keep && Decision(updaters, 851).Action == GameModeAction.Keep &&
+              Decision(updaters, 852) is { Action: GameModeAction.AskToClose, AllowForce: false } &&
+              Decision(updaters, 853) is { Action: GameModeAction.AskToClose, AllowForce: false },
+            "Fix I9: updaters that may be mid-update (Squirrel, Update.exe, Driver Booster) are only asked to close, never killed");
+
+        check(GameModeDetectionRules.VoiceCall(true, true, null) == DetectionState.Yes && GameModeDetectionRules.VoiceCall(true, false, true) == DetectionState.Unknown &&
+              GameModeDetectionRules.VoiceCall(true, false, false) == DetectionState.No && GameModeDetectionRules.VoiceCall(false, null, null) == DetectionState.No,
+            "Fix I9: every communicator uses the same call rule as Discord (microphone capture = in call, unclear = unknown)");
+        var collected = GameModeInputCollector.Collect(null, new ListSource(), new NoBrowser(), new ThrowingVoice(), new NoStreaming(), 9000, 1, 1, 1, @"C:\Windows");
+        check(collected.CommunicatorsInCall == DetectionState.Unknown, "Fix I9: a failed call detection for communicators reads as unknown (they stay open)");
+    }
+
+    private sealed class ListSource : IProcessSource { public IReadOnlyList<ProcessSnapshot> Snapshot() => Array.Empty<ProcessSnapshot>(); }
+    private sealed class NoBrowser : IDefaultBrowser { public string? ExecutablePath() => null; }
+    private sealed class NoStreaming : IStreamingDetector { public DetectionState ObsLiveOrRecording(IReadOnlyList<ProcessSnapshot> processes) => DetectionState.No; }
+    private sealed class ThrowingVoice : IVoiceCallDetector
+    {
+        public DetectionState DiscordInCall(IReadOnlyList<ProcessSnapshot> processes) => DetectionState.No;
+        public DetectionState CommunicatorsInCall(IReadOnlyList<ProcessSnapshot> processes) => throw new InvalidOperationException("COM falhou");
+    }
+
+    // --- SEGURANCA I3 (steam.exe elevado), Get-VM elevado, M8 (código morto na pasta da Steam, powercfg sem caminho) ----
+    private static void Security(Action<bool, string> check)
+    {
+        var steamPlan = PlanFor(new[] { Proc(700, "steam.exe", @"C:\Program Files (x86)\Steam\steam.exe", window: true) });
+        var riotGame = GameModePlanner.Plan(new GameModeInput
+        {
+            Processes = new[]
+            {
+                Proc(150, "explorer.exe", @"C:\Windows\explorer.exe", 0, window: true),
+                Proc(9000, "ResetExplode.exe", @"C:\Program Files\BLACK HOLE\ResetExplode.exe", 150, window: true),
+                Proc(700, "steam.exe", @"C:\Program Files (x86)\Steam\steam.exe"),
+            },
+            Game = new GameIdentity("VALORANT", "Riot Games", @"C:\Riot Games\VALORANT\live\VALORANT.exe", @"C:\Riot Games\VALORANT\live"),
+            DefaultBrowserExe = @"C:\Chrome\chrome.exe", DiscordInCall = DetectionState.No, ObsBusy = DetectionState.No,
+            TotalMemoryBytes = 32L << 30, FreeMemoryBytes = 20L << 30, SelfPid = 9000, CurrentSessionId = 1, WindowsDirectory = @"C:\Windows",
+        });
+        check(Decision(steamPlan, 700).Action == GameModeAction.Keep &&
+              Decision(riotGame, 700) is { Action: GameModeAction.AskToClose, AllowForce: false, GracefulExitArgs: null },
+            "Fix SEGURANCA I3: another store's Steam only gets WM_CLOSE on its window (no 'steam.exe -shutdown', never forced)");
+        var windows = Source("GameModeWindows.cs");
+        check(!windows.Contains("\"-shutdown\"", StringComparison.Ordinal) && !windows.Contains("TrustedGracefulExit", StringComparison.Ordinal) &&
+              !windows.Contains("Get-VM", StringComparison.Ordinal) && !windows.Contains("powershell.exe", StringComparison.OrdinalIgnoreCase) &&
+              windows.Contains(@"root\virtualization\v2", StringComparison.Ordinal) && windows.Contains("Msvm_ComputerSystem", StringComparison.Ordinal),
+            "Fix SEGURANCA I3/I2: the elevated app never starts steam.exe or PowerShell; Hyper-V is saved through WMI");
+        check(GameModeVmText.HyperVAccepted(0) && GameModeVmText.HyperVAccepted(4096) && !GameModeVmText.HyperVAccepted(32775),
+            "Fix Hyper-V: a save request counts only when WMI accepted it (done or job started)");
+        var library = Source("GameLibrary.cs");
+        var launcher = Source("GameLauncher.cs");
+        check(!library.Contains("SetLaunchOptions", StringComparison.Ordinal) && !library.Contains("-shutdown", StringComparison.Ordinal) &&
+              !library.Contains("WriteAllText", StringComparison.Ordinal) && !library.Contains("File.Copy", StringComparison.Ordinal) &&
+              !launcher.Contains("new ProcessStartInfo(\"powercfg.exe\"", StringComparison.Ordinal) && launcher.Contains("SystemTools.PathOf(\"powercfg.exe\")", StringComparison.Ordinal),
+            "Fix SEGURANCA M8: no code writes into the Steam folder, and every powercfg runs by its System32 path");
     }
 
     private sealed class FakeServiceControl : IServiceControl

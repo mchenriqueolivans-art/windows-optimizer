@@ -97,6 +97,7 @@ public sealed class WindowsProcessSource : IProcessSource
         {
             var parents = ReadParents();
             var windows = Win32.VisibleTopLevelWindows();
+            var listening = TcpTable.ListeningPids(); // nulo = tabela ilegível: ninguém é tratado como "sem servidor"
             var me = WindowsIdentity.GetCurrent().User;
             var list = new List<ProcessSnapshot>();
             foreach (var p in Process.GetProcesses())
@@ -125,7 +126,7 @@ public sealed class WindowsProcessSource : IProcessSource
                         long memory = 0;
                         try { memory = p.WorkingSet64; } catch { }
                         list.Add(new ProcessSnapshot(pid, name, path, parents.GetValueOrDefault(pid), windows.ContainsKey(pid), session, memory)
-                        { Owner = owner, StartTimeUtc = start });
+                        { Owner = owner, StartTimeUtc = start, ListensOnTcp = listening?.Contains(pid) };
                     }
                     catch { }
                 }
@@ -192,19 +193,12 @@ public sealed class WindowsProcessCloser : IProcessCloser
         catch (InvalidOperationException) { return ProcessLiveState.Gone; }
     }
 
+    /// <summary>
+    /// Só WM_CLOSE nas janelas visíveis. <paramref name="gracefulExitArgs"/> é ignorado: este processo é elevado e
+    /// nunca inicia o executável de outro programa (o antigo "steam.exe -shutdown" saía com o token de administrador).
+    /// </summary>
     public bool RequestClose(ProcessSnapshot planned, string? gracefulExitArgs)
     {
-        if (gracefulExitArgs != null && TrustedGracefulExit(planned, gracefulExitArgs) is { } exe)
-        {
-            try
-            {
-                var psi = new ProcessStartInfo(exe) { UseShellExecute = false, CreateNoWindow = true };
-                psi.ArgumentList.Add(gracefulExitArgs);
-                using var helper = Process.Start(psi);
-                return helper != null;
-            }
-            catch { }
-        }
         try
         {
             if (!Win32.VisibleTopLevelWindows().TryGetValue(planned.Pid, out var windows) || windows.Count == 0) return false;
@@ -253,16 +247,6 @@ public sealed class WindowsProcessCloser : IProcessCloser
         }
         catch { return false; }
     }
-
-    /// <summary>Saída limpa só para launchers cujo executável conferimos por conta própria (registro + disco), nunca pelo caminho do processo.</summary>
-    private static string? TrustedGracefulExit(ProcessSnapshot planned, string args)
-    {
-        if (args != "-shutdown" || GameModeCatalog.Normalize(planned.Name) != "steam") return null;
-        string? steam = SteamInfo.SteamPath();
-        if (steam == null) return null;
-        string exe = Path.Combine(steam, "steam.exe");
-        return File.Exists(exe) && GameModeCatalog.SamePath(exe, planned.ExePath) ? exe : null;
-    }
 }
 
 /// <summary>Navegador padrão: ProgId de https em UserChoice → comando "open" do ProgId → executável existente.</summary>
@@ -296,6 +280,26 @@ public sealed class WindowsVoiceCallDetector : IVoiceCallDetector
         bool? capture = CoreAudio.AnyActiveSession(CoreAudio.EDataFlow.eCapture, discordPids);
         bool? render = CoreAudio.AnyActiveSession(CoreAudio.EDataFlow.eRender, discordPids);
         return GameModeDetectionRules.DiscordInCall(true, capture, render);
+    }
+
+    /// <summary>
+    /// Teams, Zoom, Skype, WhatsApp, Telegram, Signal e Slack: a mesma leitura, contando também os processos filhos
+    /// (o Teams novo e o WhatsApp tocam áudio por um WebView2 filho).
+    /// </summary>
+    public DetectionState CommunicatorsInCall(IReadOnlyList<ProcessSnapshot> processes)
+    {
+        var roots = processes.Where(p => GameModeCatalog.Communicators.Matches(GameModeCatalog.Normalize(p.Name), p.ExePath)).Select(p => p.Pid).ToHashSet();
+        if (roots.Count == 0) return DetectionState.No;
+        var pids = new HashSet<int>(roots);
+        for (bool grew = true; grew;)
+        {
+            grew = false;
+            foreach (var p in processes)
+                if (!pids.Contains(p.Pid) && pids.Contains(p.ParentPid)) grew |= pids.Add(p.Pid);
+        }
+        bool? capture = CoreAudio.AnyActiveSession(CoreAudio.EDataFlow.eCapture, pids);
+        bool? render = CoreAudio.AnyActiveSession(CoreAudio.EDataFlow.eRender, pids);
+        return GameModeDetectionRules.VoiceCall(true, capture, render);
     }
 }
 
@@ -430,6 +434,30 @@ internal static class TcpTable
         return ports;
     }
 
+    private const int TCP_TABLE_OWNER_PID_LISTENER = 3;
+
+    /// <summary>PIDs com porta TCP em escuta (IPv4 e IPv6); null se a tabela não pôde ser lida.</summary>
+    public static HashSet<int>? ListeningPids()
+    {
+        var pids = new HashSet<int>();
+        foreach (var (af, rowSize, pidOffset) in new[] { (AF_INET, 24, 20), (AF_INET6, 56, 52) })
+        {
+            int size = 0;
+            GetExtendedTcpTable(IntPtr.Zero, ref size, false, af, TCP_TABLE_OWNER_PID_LISTENER, 0);
+            if (size <= 0) return null;
+            IntPtr buffer = Marshal.AllocHGlobal(size);
+            try
+            {
+                if (GetExtendedTcpTable(buffer, ref size, false, af, TCP_TABLE_OWNER_PID_LISTENER, 0) != 0) return null;
+                int count = Marshal.ReadInt32(buffer);
+                for (int i = 0; i < count; i++) pids.Add(Marshal.ReadInt32(buffer + 4 + i * rowSize, pidOffset));
+            }
+            catch { return null; }
+            finally { Marshal.FreeHGlobal(buffer); }
+        }
+        return pids;
+    }
+
     private static bool Read(int af, int rowSize, int remotePortOffset, int pidOffset, HashSet<int> pids, HashSet<int> ports)
     {
         int size = 0;
@@ -457,7 +485,7 @@ internal static class TcpTable
 
 /// <summary>
 /// Desliga produtos de virtualização de forma limpa. Nunca encerra o processo da máquina virtual.
-/// WSL: wsl.exe --shutdown (System32). Hyper-V: salva o estado das VMs ligadas pelo PowerShell do System32.
+/// WSL: wsl.exe --shutdown (System32). Hyper-V: salva o estado das VMs ligadas pelo WMI (Msvm_ComputerSystem do Hyper-V).
 /// VirtualBox: VBoxManage controlvm &lt;uuid&gt; savestate. VMware: vmrun suspend &lt;.vmx&gt;. Docker Desktop: docker desktop stop.
 /// </summary>
 public sealed class WindowsVmController : IVmController
@@ -504,11 +532,19 @@ public sealed class WindowsVmController : IVmController
                 }
                 case VmProduct.HyperV:
                 {
-                    string ps = Path.Combine(System32, "WindowsPowerShell", "v1.0", "powershell.exe");
-                    var r = Run(ps, timeout, "-NoProfile", "-NonInteractive", "-Command",
-                        "$v = @(Get-VM | Where-Object { $_.State -eq 'Running' }); $v | Save-VM; $v.Count");
-                    int.TryParse(r.Output.Trim().Split('\n').LastOrDefault()?.Trim(), out int n);
-                    return new VmShutdownResult(r.ExitCode == 0, n, r.ExitCode == 0 ? "Estado das máquinas salvo." : "O Hyper-V não salvou o estado (pode exigir administrador).");
+                    // Pelo WMI do Hyper-V, dentro deste processo: nada de PowerShell elevado carregando módulos da pasta
+                    // do usuário (SEGURANCA I2). 6 = Offline = salvar o estado.
+                    int ok = 0, total = 0;
+                    foreach (var vm in RunningHyperVMachines())
+                        using (vm)
+                        {
+                            total++;
+                            using var parameters = vm.GetMethodParameters("RequestStateChange");
+                            parameters["RequestedState"] = (ushort)6;
+                            using var result = vm.InvokeMethod("RequestStateChange", parameters, null);
+                            if (GameModeVmText.HyperVAccepted(Convert.ToUInt32(result?["ReturnValue"] ?? 1u))) ok++;
+                        }
+                    return new VmShutdownResult(ok == total, ok, ok == total ? "Pedido de salvar o estado aceito." : $"{total - ok} máquina(s) do Hyper-V recusaram salvar o estado.");
                 }
                 case VmProduct.VirtualBox:
                 {
@@ -547,6 +583,25 @@ public sealed class WindowsVmController : IVmController
         }
         catch (Exception ex) { return new VmShutdownResult(false, 0, ex.Message); }
         return new VmShutdownResult(false, 0, "Produto desconhecido.");
+    }
+
+    /// <summary>
+    /// Máquinas do Hyper-V ligadas (EnabledState 2), lidas em <c>root\virtualization\v2</c>. O próprio host também é um
+    /// Msvm_ComputerSystem; as máquinas virtuais são as que têm um GUID como Name (a legenda é traduzida).
+    /// </summary>
+    private static List<System.Management.ManagementObject> RunningHyperVMachines()
+    {
+        var scope = new System.Management.ManagementScope(@"\\.\root\virtualization\v2");
+        scope.Connect();
+        using var searcher = new System.Management.ManagementObjectSearcher(scope,
+            new System.Management.ObjectQuery("SELECT * FROM Msvm_ComputerSystem WHERE EnabledState = 2"));
+        var machines = new List<System.Management.ManagementObject>();
+        foreach (System.Management.ManagementObject system in searcher.Get())
+        {
+            if (Guid.TryParse(system["Name"] as string, out _)) machines.Add(system);
+            else system.Dispose();
+        }
+        return machines;
     }
 
     private static bool AnyRunning(params string[] names)
