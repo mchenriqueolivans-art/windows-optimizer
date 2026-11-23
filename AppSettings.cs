@@ -58,7 +58,7 @@ public sealed class AppSettings
     public List<BenchRun> BenchRuns { get; set; } = new();
     public List<BenchRecord> BenchRecords { get; set; } = new();
 
-    // RESET OTIMIZA: valores originais dos ajustes do Windows antes da primeira alteração ("<ausente>" = não existia)
+    // OTIMIZAR: valores originais dos ajustes do Windows antes da primeira alteração ("<ausente>" = não existia)
     public Dictionary<string, string?> TweakBackup { get; set; } = new();
     /// <summary>ComDB original (reservas de números COM) guardado pelo antigo RESET MAKER. A tela foi removida; o valor continua aqui só para não se perder do settings.json de quem já tinha usado.</summary>
     public byte[]? ComDbBackup { get; set; }

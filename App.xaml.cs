@@ -25,7 +25,7 @@ public partial class App : Application
 
         if (!first)
         {
-            IntPtr h = FindWindow(null, "NEX PERFORMANCE · RESET BASE");
+            IntPtr h = FindWindow(null, "BLACK HOLE");
             if (h != IntPtr.Zero)
             {
                 if (IsIconic(h)) ShowWindow(h, 9); // SW_RESTORE

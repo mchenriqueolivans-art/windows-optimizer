@@ -26,7 +26,7 @@ public partial class MainWindow : Window
     private GamePreferenceRestoreService _gamePreferenceRestore = null!;
     private string _cpuName = "";
 
-    // RESET OTIMIZA
+    // OTIMIZAR
     private List<BackgroundApp> _apps = new();
     private readonly List<Tweak> _tweaks = WindowsTweaks.All(); // só as definições; o estado é lido ao abrir a página
     private bool _optInit;
@@ -43,9 +43,9 @@ public partial class MainWindow : Window
             : _gamePreferenceRestore.RestoreAll();
         if (pendingGamePreferenceFailures.Count > 0)
             MessageBox.Show(this,
-                "O RESET não conseguiu restaurar algumas preferências temporárias de jogos. Elas continuam salvas para nova tentativa:\n\n" +
+                "O app não conseguiu restaurar algumas preferências temporárias de jogos. Elas continuam salvas para nova tentativa:\n\n" +
                 string.Join("\n", pendingGamePreferenceFailures),
-                "RESET JOGOS · restauração pendente", MessageBoxButton.OK, MessageBoxImage.Warning);
+                "BLACK HOLE · restauração pendente", MessageBoxButton.OK, MessageBoxImage.Warning);
         ThemeManager.Apply(_settings.LightTheme);
         UpdateThemeButton();
         RefreshOptimizationPageState();
@@ -183,7 +183,7 @@ public partial class MainWindow : Window
         string why = SensorMonitor.Explain(p);
         if (p != SensorMonitor.CpuSensorProblem.PawnIOMissing)
         {
-            MessageBox.Show(why, "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(why, "BLACK HOLE", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -195,17 +195,17 @@ public partial class MainWindow : Window
             MessageBox.Show(why + "\n\nO instalador de pacotes do Windows (winget) não foi encontrado neste PC. " +
                             "Atualize o \"Instalador de Aplicativo\" pela Microsoft Store e use o botão de novo, " +
                             "ou instale o PawnIO (autor: namazso) manualmente.",
-                            "RESET EXPLODE", MessageBoxButton.OK, MessageBoxImage.Warning);
+                            "BLACK HOLE", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
 
         var r = MessageBox.Show(why + "\n\nInstalar o PawnIO agora? Vai abrir uma janela com o instalador do Windows (winget). " +
-                                "Quando terminar, feche o RESET EXPLODE e abra de novo.",
-                                "RESET EXPLODE", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                                "Quando terminar, feche o BLACK HOLE e abra de novo.",
+                                "BLACK HOLE", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe",
             "/k winget install --id namazso.PawnIO -e --accept-package-agreements --accept-source-agreements" +
-            " && echo. && echo Pronto! Feche esta janela e reabra o RESET EXPLODE.")
+            " && echo. && echo Pronto! Feche esta janela e reabra o BLACK HOLE.")
         { UseShellExecute = true });
     }
 
@@ -432,9 +432,9 @@ public partial class MainWindow : Window
         catch { }
     }
 
-    // ---------------- RESET OTIMIZA ----------------
+    // ---------------- OTIMIZAR ----------------
 
-    /// <summary>Carrega a página RESET OTIMIZA quando ela é aberta (os ajustes do Windows só na primeira vez).</summary>
+    /// <summary>Carrega a página OTIMIZAR quando ela é aberta (os ajustes do Windows só na primeira vez).</summary>
     private void InitOptimize()
     {
         RefreshWorkflow();
@@ -564,7 +564,7 @@ public partial class MainWindow : Window
     private bool RequireAdmin()
     {
         if (SensorMonitor.IsElevated) return true;
-        MessageBox.Show("Esta ação precisa do RESET EXPLODE aberto como administrador.", "RESET EXPLODE",
+        MessageBox.Show("Esta ação precisa do BLACK HOLE aberto como administrador.", "BLACK HOLE",
                         MessageBoxButton.OK, MessageBoxImage.Warning);
         return false;
     }
@@ -584,12 +584,12 @@ public partial class MainWindow : Window
 
         if (_settings.TweakBackup.Count == 0)
         {
-            MessageBox.Show("Nenhum ajuste foi alterado pelo RESET EXPLODE ainda.", "RESET OTIMIZA",
+            MessageBox.Show("Nenhum ajuste foi alterado pelo BLACK HOLE ainda.", "OTIMIZAR",
                             MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        var r = MessageBox.Show("Voltar todos os ajustes do Windows para como estavam antes do RESET EXPLODE alterá-los?",
-                                "RESET OTIMIZA", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        var r = MessageBox.Show("Voltar todos os ajustes do Windows para como estavam antes do BLACK HOLE alterá-los?",
+                                "OTIMIZAR", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
         bool restart = _tweaks.Any(t => t.NeedsRestart && _settings.TweakBackup.ContainsKey(t.Id));
         try { WindowsTweaks.RestoreAll(_tweaks, _settings); }
@@ -601,7 +601,7 @@ public partial class MainWindow : Window
         }
         RefreshWorkflow();
         foreach (var t in _tweaks) { t.Refresh(); t.Status = "Restaurado."; }
-        if (restart) MessageBox.Show("Alguns ajustes só voltam ao original depois de reiniciar o PC.", "RESET OTIMIZA");
+        if (restart) MessageBox.Show("Alguns ajustes só voltam ao original depois de reiniciar o PC.", "OTIMIZAR");
     }
 
     // ---------------- Mensagens da janela (dispositivos conectados) ----------------

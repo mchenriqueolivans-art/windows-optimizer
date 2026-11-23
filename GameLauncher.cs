@@ -259,7 +259,7 @@ public static class GameLauncher
             if (preferenceExe != null)
             {
                 var failures = preferenceRestore.RestoreAll();
-                if (failures.Count > 0) status("Não foi possível restaurar todas as preferências temporárias do jogo. O RESET tentará novamente ao abrir: " + string.Join("; ", failures));
+                if (failures.Count > 0) status("Não foi possível restaurar todas as preferências temporárias do jogo. O app tentará novamente ao abrir: " + string.Join("; ", failures));
             }
             if (oldPlan != null) { try { PowerCfg($"/setactive {oldPlan}"); } catch { } }
             foreach (var (proc, close) in helpers)

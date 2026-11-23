@@ -98,7 +98,7 @@ public partial class MainWindow
 
         OptimizePageTitle.Text = state.ShowGameMode
             ? IsOptimizationTestMode ? "MODO DE JOGO · TESTE" : "MODO DE JOGO"
-            : "RESET OTIMIZA";
+            : "OTIMIZAR";
         OptimizePageSubtitle.Text = IsOptimizationTestMode
             ? state.ShowGameMode
                 ? "Prévia segura: experimente os controles sem alterar o PC"
