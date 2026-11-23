@@ -1,0 +1,192 @@
+using System.IO;
+
+namespace ResetExplode;
+
+/// <summary>Onde o BLACK HOLE fica no PC. Por máquina: Arquivos de Programas, menu Iniciar e área de trabalho públicos.</summary>
+public sealed record SetupLayout(string InstallDirectory, string StartMenuDirectory, string DesktopDirectory)
+{
+    public string InstalledExecutable => Path.Combine(InstallDirectory, SetupPaths.ExecutableName);
+    public string StartMenuShortcut => Path.Combine(StartMenuDirectory, SetupPaths.ShortcutFileName);
+    public string DesktopShortcut => Path.Combine(DesktopDirectory, SetupPaths.ShortcutFileName);
+    public IReadOnlyList<string> Shortcuts => new[] { StartMenuShortcut, DesktopShortcut };
+
+    public static SetupLayout For(string programFiles, string commonStartMenuPrograms, string commonDesktop) => new(
+        Path.Combine(SetupPaths.RequireLocalAbsolute(programFiles, "Arquivos de Programas"), SetupPaths.InstallFolderName),
+        SetupPaths.RequireLocalAbsolute(commonStartMenuPrograms, "Menu Iniciar"),
+        SetupPaths.RequireLocalAbsolute(commonDesktop, "Área de trabalho"));
+}
+
+public sealed record PayloadFile(string Source, string DestinationName);
+
+public sealed record PayloadSelection(IReadOnlyList<PayloadFile> Files, IReadOnlyList<string> Missing)
+{
+    public bool IsComplete => Missing.Count == 0;
+}
+
+/// <summary>Valor da chave de desinstalação: texto (REG_SZ) ou número (REG_DWORD).</summary>
+public sealed record RegistryValueSpec(string Name, object Value)
+{
+    public bool IsDWord => Value is int;
+}
+
+public sealed record ShortcutSpec(string LinkPath, string TargetPath, string WorkingDirectory, string IconPath, string Description);
+
+public sealed record InstallPlan(
+    SetupLayout Layout,
+    bool IsUpgrade,
+    bool RunningFromInstallFolder,
+    IReadOnlyList<PayloadFile> Files,
+    IReadOnlyList<RegistryValueSpec> UninstallValues,
+    IReadOnlyList<ShortcutSpec> Shortcuts);
+
+/// <summary>
+/// O que é copiado: o exe em execução (com qualquer nome, ex. "BlackHole (1).exe" vindo do navegador) vira BlackHole.exe,
+/// mais as DLLs nativas que a publicação deixa ao lado dele, por nome exato. Nada mais da pasta de origem
+/// (normalmente Downloads) é copiado.
+/// </summary>
+public static class InstallPayload
+{
+    /// <summary>Saída de publish.ps1 além do exe: DLLs nativas do WPF e do Mono.Posix (LibreHardwareMonitor).</summary>
+    public static readonly IReadOnlyList<string> Companions = new[]
+    {
+        "D3DCompiler_47_cor3.dll",
+        "PenImc_cor3.dll",
+        "PresentationNative_cor3.dll",
+        "vcruntime140_cor3.dll",
+        "wpfgfx_cor3.dll",
+        "MonoPosixHelper.dll",
+        "libMonoPosixHelper.dll",
+    };
+
+    public static PayloadSelection Select(string runningExecutable, Func<string, bool> fileExists)
+    {
+        var exe = SetupPaths.RequireLocalAbsolute(runningExecutable, "Instalador");
+        var folder = Path.GetDirectoryName(exe)!;
+        var files = new List<PayloadFile> { new(exe, SetupPaths.ExecutableName) };
+        var missing = new List<string>();
+        foreach (var name in Companions)
+        {
+            var source = Path.Combine(folder, name);
+            if (fileExists(source)) files.Add(new PayloadFile(source, name));
+            else missing.Add(name);
+        }
+        if (!fileExists(exe)) missing.Insert(0, Path.GetFileName(exe));
+        return new PayloadSelection(files, missing);
+    }
+}
+
+/// <summary>Valores de "Adicionar ou remover programas".</summary>
+public static class UninstallEntry
+{
+    public const string UninstallFlag = "--uninstall";
+    public const string QuietFlag = "--quiet";
+
+    public static string FormatVersion(Version version) =>
+        $"{version.Major}.{Math.Max(version.Minor, 0)}.{Math.Max(version.Build, 0)}";
+
+    /// <summary>EstimatedSize é em KB, arredondado para cima.</summary>
+    public static int EstimatedSizeKb(long bytes) =>
+        bytes <= 0 ? 0 : (int)Math.Min(int.MaxValue, (bytes + 1023) / 1024);
+
+    public static IReadOnlyList<RegistryValueSpec> Values(SetupLayout layout, Version version, long payloadBytes, DateTime today)
+    {
+        var exe = layout.InstalledExecutable;
+        return new[]
+        {
+            new RegistryValueSpec("DisplayName", SetupPaths.ProductName),
+            new RegistryValueSpec("Publisher", SetupPaths.Publisher),
+            new RegistryValueSpec("DisplayVersion", FormatVersion(version)),
+            new RegistryValueSpec("DisplayIcon", exe + ",0"),
+            new RegistryValueSpec("InstallLocation", layout.InstallDirectory),
+            new RegistryValueSpec("InstallDate", today.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture)),
+            new RegistryValueSpec("EstimatedSize", EstimatedSizeKb(payloadBytes)),
+            new RegistryValueSpec("NoModify", 1),
+            new RegistryValueSpec("NoRepair", 1),
+            new RegistryValueSpec("UninstallString", SetupPaths.CommandLine(exe, UninstallFlag)),
+            new RegistryValueSpec("QuietUninstallString", SetupPaths.CommandLine(exe, UninstallFlag, QuietFlag)),
+        };
+    }
+}
+
+public static class InstallPlanner
+{
+    public static InstallPlan Plan(SetupLayout layout, string runningExecutable, IReadOnlyList<PayloadFile> files,
+        long payloadBytes, Version version, DateTime today, bool alreadyInstalled)
+    {
+        var running = SetupPaths.RequireLocalAbsolute(runningExecutable, "Instalador");
+        var fromInstallFolder = string.Equals(Path.GetDirectoryName(running), SetupPaths.TrimEnd(layout.InstallDirectory),
+            StringComparison.OrdinalIgnoreCase);
+        var shortcuts = layout.Shortcuts.Select(link => new ShortcutSpec(link, layout.InstalledExecutable,
+            layout.InstallDirectory, layout.InstalledExecutable, SetupPaths.ProductName)).ToArray();
+        return new InstallPlan(layout, alreadyInstalled, fromInstallFolder, files,
+            UninstallEntry.Values(layout, version, payloadBytes, today), shortcuts);
+    }
+}
+
+/// <summary>Executa um <see cref="InstallPlan"/>. Atualizar é instalar por cima: mesma pasta, sem apagar nada que não seja nosso.</summary>
+public static class InstallExecutor
+{
+    public static SetupResult Run(SetupEnvironment env)
+    {
+        PayloadSelection payload;
+        try { payload = InstallPayload.Select(env.CurrentExecutable, env.Files.FileExists); }
+        catch (ArgumentException ex) { return Fail("O instalador está num caminho que não pode ser usado.", ex.Message); }
+
+        var layout = env.Layout;
+        var runningFromInstall = string.Equals(Path.GetDirectoryName(SetupPaths.TrimEnd(env.CurrentExecutable)),
+            SetupPaths.TrimEnd(layout.InstallDirectory), StringComparison.OrdinalIgnoreCase);
+        if (!payload.IsComplete && !runningFromInstall)
+            return Fail("Faltam arquivos do instalador. Extraia a pasta inteira do BLACK HOLE e tente de novo.",
+                "Ausentes: " + string.Join(", ", payload.Missing));
+
+        bool alreadyInstalled;
+        long bytes;
+        try
+        {
+            alreadyInstalled = env.Registry.UninstallEntryExists(SetupPaths.UninstallKeyName) || env.Files.FileExists(layout.InstalledExecutable);
+            bytes = payload.Files.Where(file => env.Files.FileExists(file.Source)).Sum(file => env.Files.FileSize(file.Source));
+        }
+        catch (Exception ex) { return Fail("Não foi possível ler o estado da instalação.", ex.Message); }
+
+        var plan = InstallPlanner.Plan(layout, env.CurrentExecutable, payload.Files, bytes, env.Version, env.Now(), alreadyInstalled);
+        return Execute(plan, env);
+    }
+
+    public static SetupResult Execute(InstallPlan plan, SetupEnvironment env)
+    {
+        var layout = plan.Layout;
+        try
+        {
+            if (env.Processes.CloseInstances(layout.InstallDirectory, env.CurrentProcessId) > 0)
+                return Fail("O BLACK HOLE ainda está aberto. Feche o programa e tente de novo.", "Instância aberta não fechou.");
+
+            if (!plan.RunningFromInstallFolder)
+            {
+                env.Files.CreateDirectory(layout.InstallDirectory);
+                foreach (var file in plan.Files)
+                    env.Files.CopyFile(file.Source, Path.Combine(layout.InstallDirectory, file.DestinationName));
+            }
+
+            env.Registry.WriteUninstallEntry(SetupPaths.UninstallKeyName, plan.UninstallValues);
+
+            foreach (var shortcut in plan.Shortcuts)
+            {
+                env.Files.CreateDirectory(Path.GetDirectoryName(shortcut.LinkPath)!);
+                env.Shortcuts.Create(shortcut);
+            }
+        }
+        catch (Exception ex)
+        {
+            return Fail("A instalação não terminou. Nada do Windows foi alterado; rode o instalador de novo.", ex.Message);
+        }
+
+        var version = plan.UninstallValues.First(value => value.Name == "DisplayVersion").Value;
+        var message = plan.IsUpgrade
+            ? $"BLACK HOLE atualizado para a versão {version}. Suas configurações foram mantidas."
+            : "BLACK HOLE instalado. Os atalhos estão na área de trabalho e no menu Iniciar.";
+        return new SetupResult(SetupExitCodes.Ok, message, Array.Empty<string>());
+    }
+
+    private static SetupResult Fail(string message, string detail) =>
+        new(SetupExitCodes.Failed, message, new[] { detail });
+}
