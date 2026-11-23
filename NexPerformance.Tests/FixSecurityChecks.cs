@@ -88,6 +88,20 @@ static class FixSecurityChecks
         DnsChecks(check, root);
         SubscriptionChecks(check);
         PublishScriptChecks(check);
+        TaskChecks(check);
+    }
+
+    private static void TaskChecks(Action<bool, string> check)
+    {
+        var definition = RestoreTaskPlanner.Define(@"C:\ProgramData\BlackHole\Restauracao\restaurador\BlackHole.exe", UserSid);
+        var xml = System.Xml.Linq.XDocument.Parse(definition.ToXml());
+        System.Xml.Linq.XNamespace ns = "http://schemas.microsoft.com/windows/2004/02/mit/task";
+        var principal = xml.Root!.Element(ns + "Principals")!.Element(ns + "Principal")!;
+        var trigger = xml.Root.Element(ns + "Triggers")!.Element(ns + "LogonTrigger")!;
+        check(principal.Element(ns + "UserId")!.Value == RestoreFolderSecurity.SystemSid &&
+              principal.Element(ns + "LogonType")!.Value == "ServiceAccount" &&
+              trigger.Element(ns + "UserId")!.Value == UserSid,
+            "I1: the logon task runs the restorer as SYSTEM (no user environment, no DOTNET_STARTUP_HOOKS), still triggered by the user's logon");
     }
 
     private sealed class Release(Action release) : IDisposable
