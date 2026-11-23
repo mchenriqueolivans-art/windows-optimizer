@@ -25,8 +25,10 @@ static class HeadlessTests
               !RestoreTrigger.Decide(subscriptionValid, AppPresence.Present, armed: true).Restore &&
               !RestoreTrigger.Decide(subscriptionMissing, AppPresence.Present, armed: true).Restore &&
               !RestoreTrigger.Decide(subscriptionInvalid, AppPresence.Unknown, armed: true).Restore &&
-              !RestoreTrigger.Decide(subscriptionExpired, AppPresence.Removed, armed: false).Restore,
-            "Automatic restore runs only for a removed app or a proven expiry, and never while the key is the placeholder");
+              // BUGS 2: app apagado restaura mesmo com a chave provisória; a assinatura vencida não.
+              RestoreTrigger.Decide(subscriptionExpired, AppPresence.Removed, armed: false).Restore &&
+              !RestoreTrigger.Decide(subscriptionExpired, AppPresence.Present, armed: false).Restore,
+            "Automatic restore runs for a removed app (even with the placeholder key) or a proven expiry (only with the real key)");
 
         var restores = new List<string>();
         var after = 0;

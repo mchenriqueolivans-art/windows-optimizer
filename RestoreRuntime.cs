@@ -287,10 +287,25 @@ public static class RestoreRuntime
         catch (Exception ex) when (ex is UntrustedDataException or JsonException or IOException) { clock = null; }
 
         var decision = SubscriptionCheck.Evaluate(File.Exists(receiptPath) ? File.ReadAllText(receiptPath) : null,
-            SubscriptionKeys.ProductionPublicKey, DateTimeOffset.UtcNow, clock);
+            SubscriptionKeys.ProductionPublicKey, DateTimeOffset.UtcNow, clock, machineId: MachineId());
         if (decision.ClockState is { } state)
             DurableFile.WriteAllBytes(clockPath, storage.Envelope.Seal(ClockPurpose, JsonSerializer.Serialize(state)));
         return decision;
+    }
+
+    /// <summary>
+    /// Id do PC para o recibo (M3): MachineGuid do Windows (HKLM, igual para todas as contas e para o SYSTEM).
+    /// Sem ele, um id que nunca confere: recibo nenhum é aceito e nada é restaurado pela assinatura.
+    /// </summary>
+    private static string MachineId()
+    {
+        try
+        {
+            using var key = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64).OpenSubKey(@"SOFTWARE\Microsoft\Cryptography");
+            if (key?.GetValue("MachineGuid") is string guid && Guid.TryParse(guid, out var parsed)) return parsed.ToString("D");
+        }
+        catch (Exception) { }
+        return "maquina-desconhecida-" + Guid.NewGuid().ToString("N");
     }
 
     private static IDisposable? AcquireRestorerLock()

@@ -10,13 +10,14 @@ public sealed record AutomaticRestoreDecision(bool Restore, string Reason);
 public static class RestoreTrigger
 {
     /// <param name="armed">
-    /// Falso enquanto a chave pública do recibo for a PROVISÓRIA: nenhum gatilho automático dispara (só o
-    /// <c>--restore-all</c> explícito restaura).
+    /// Falso enquanto a chave pública do recibo for a PROVISÓRIA: a assinatura não decide nada. O app apagado restaura
+    /// mesmo assim (BUGS 2 / M4): esse gatilho é sobre o app ter sumido, não sobre a assinatura.
     /// </param>
-    public static AutomaticRestoreDecision Decide(SubscriptionDecision subscription, AppPresence presence, bool armed)
+    public static AutomaticRestoreDecision Decide(SubscriptionDecision? subscription, AppPresence presence, bool armed)
     {
-        if (!armed) return new(false, "Restauração automática desligada: o app ainda usa a chave pública provisória.");
         if (presence == AppPresence.Removed) return new(true, "O aplicativo foi removido deste PC.");
+        if (!armed) return new(false, "Assinatura não conferida: o app ainda usa a chave pública provisória (o app continua instalado).");
+        if (subscription is null) return new(false, "Assinatura não conferida; nada foi restaurado.");
         if (subscription.ShouldRestore) return new(true, subscription.Reason);
         return new(false, subscription.Verdict switch
         {
@@ -107,7 +108,9 @@ public static class HeadlessCommands
             else
             {
                 presence = environment.DetectAppPresence();
-                var decision = RestoreTrigger.Decide(environment.CheckSubscription(), presence, environment.Armed);
+                // App apagado: o recibo nem é lido (um recibo ilegível não pode impedir essa restauração).
+                var subscription = presence == AppPresence.Removed || !environment.Armed ? null : environment.CheckSubscription();
+                var decision = RestoreTrigger.Decide(subscription, presence, environment.Armed);
                 log(decision.Reason);
                 if (!decision.Restore) return HeadlessExitCodes.Ok;
                 reason = decision.Reason;

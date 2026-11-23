@@ -9,16 +9,32 @@ namespace ResetExplode;
 /// (SHA-256, formato IEEE P1363 de 64 bytes, em Base64) sobre <see cref="CanonicalPayload"/>. É conferido offline
 /// com a chave pública embutida no app: o recibo não é segredo, só não pode ser forjado nem alterado.
 /// </summary>
-public sealed record SubscriptionReceipt(string AccountId, DateTimeOffset IssuedAtUtc, DateTimeOffset ExpiresAtUtc, string Signature)
+/// <remarks>
+/// <see cref="MachineId"/> (v2) liga o recibo a um PC: o servidor assina conta + máquina, e o app recusa recibo de outro
+/// PC. Sem máquina (v1) o recibo só vale onde nenhuma máquina é exigida (testes antigos).
+/// </remarks>
+public sealed record SubscriptionReceipt(string AccountId, DateTimeOffset IssuedAtUtc, DateTimeOffset ExpiresAtUtc, string Signature, string? MachineId = null)
 {
     public const string PayloadPrefix = "BLACKHOLE-RECIBO-v1";
+    public const string BoundPayloadPrefix = "BLACKHOLE-RECIBO-v2";
 
     public static string CanonicalPayload(string accountId, DateTimeOffset issuedAtUtc, DateTimeOffset expiresAtUtc) =>
         PayloadPrefix + "\n" + accountId + "\n" +
         issuedAtUtc.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ") + "\n" +
         expiresAtUtc.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
 
-    public byte[] PayloadBytes() => Encoding.UTF8.GetBytes(CanonicalPayload(AccountId, IssuedAtUtc, ExpiresAtUtc));
+    /// <summary>Formato v2: conta e máquina assinadas juntas.</summary>
+    public static string CanonicalPayload(string accountId, string machineId, DateTimeOffset issuedAtUtc, DateTimeOffset expiresAtUtc) =>
+        BoundPayloadPrefix + "\n" + accountId + "\n" + machineId + "\n" +
+        issuedAtUtc.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ") + "\n" +
+        expiresAtUtc.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
+
+    public byte[] PayloadBytes() => Encoding.UTF8.GetBytes(MachineId is null
+        ? CanonicalPayload(AccountId, IssuedAtUtc, ExpiresAtUtc)
+        : CanonicalPayload(AccountId, MachineId, IssuedAtUtc, ExpiresAtUtc));
+
+    /// <summary>SHA-256 do conteúdo assinado: identifica o recibo sem depender dos bytes da assinatura (que têm duas formas válidas).</summary>
+    public string PayloadHash() => Convert.ToHexString(SHA256.HashData(PayloadBytes()));
 }
 
 public enum SubscriptionVerdict
@@ -33,8 +49,12 @@ public enum SubscriptionVerdict
     Expired,
 }
 
-/// <summary>Maior hora já vista para um recibo: atrasar o relógio do Windows não "desvence" a assinatura.</summary>
-public sealed record SubscriptionClockState(string ReceiptSignature, DateTimeOffset LastSeenUtc);
+/// <summary>
+/// Maior hora já vista para um recibo: atrasar o relógio do Windows não "desvence" a assinatura. Chaveado pelo
+/// SHA-256 do conteúdo assinado (<see cref="SubscriptionReceipt.PayloadHash"/>), nunca pelos bytes da assinatura: a
+/// segunda forma válida de uma assinatura ECDSA, (r, n−s), não zera a proteção.
+/// </summary>
+public sealed record SubscriptionClockState(string ReceiptHash, DateTimeOffset LastSeenUtc);
 
 public sealed record SubscriptionDecision(
     SubscriptionVerdict Verdict,
@@ -68,7 +88,10 @@ public static class SubscriptionCheck
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
     /// <param name="clock">Última hora vista para o recibo (guardada selada na pasta protegida).</param>
-    public static SubscriptionDecision Evaluate(string? receiptJson, string publicKeyBase64, DateTimeOffset now, SubscriptionClockState? clock = null)
+    /// <param name="machineId">Id deste PC; quando informado, o recibo precisa ser v2 e da mesma máquina.</param>
+    /// <param name="expectedAccountId">Conta deste PC; quando informada, o recibo precisa ser dela.</param>
+    public static SubscriptionDecision Evaluate(string? receiptJson, string publicKeyBase64, DateTimeOffset now, SubscriptionClockState? clock = null,
+        string? machineId = null, string? expectedAccountId = null)
     {
         if (SubscriptionKeys.IsPlaceholder(publicKeyBase64))
             return new(SubscriptionVerdict.Disabled, "Verificação da assinatura desligada: o app ainda usa a chave pública provisória.");
@@ -85,12 +108,17 @@ public static class SubscriptionCheck
 
         if (!VerifySignature(receipt, publicKeyBase64, out var failure))
             return new(SubscriptionVerdict.Invalid, failure + " Nada foi restaurado.", receipt);
+        if (machineId is not null && !string.Equals(receipt.MachineId, machineId, StringComparison.OrdinalIgnoreCase))
+            return new(SubscriptionVerdict.Invalid, "Recibo emitido para outro PC; nada foi restaurado.", receipt);
+        if (expectedAccountId is not null && !string.Equals(receipt.AccountId, expectedAccountId, StringComparison.Ordinal))
+            return new(SubscriptionVerdict.Invalid, "Recibo de outra conta; nada foi restaurado.", receipt);
 
         // O relógio vale o maior entre agora, a emissão do recibo e a última hora já vista para ele.
+        var hash = receipt.PayloadHash();
         var effective = now;
         if (receipt.IssuedAtUtc > effective) effective = receipt.IssuedAtUtc;
-        if (clock is not null && clock.ReceiptSignature == receipt.Signature && clock.LastSeenUtc > effective) effective = clock.LastSeenUtc;
-        var state = new SubscriptionClockState(receipt.Signature, effective);
+        if (clock is not null && string.Equals(clock.ReceiptHash, hash, StringComparison.Ordinal) && clock.LastSeenUtc > effective) effective = clock.LastSeenUtc;
+        var state = new SubscriptionClockState(hash, effective);
 
         if (effective <= receipt.ExpiresAtUtc)
             return new(SubscriptionVerdict.Valid, "Assinatura válida.", receipt, state);

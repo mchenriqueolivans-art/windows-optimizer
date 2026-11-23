@@ -86,6 +86,88 @@ static class FixSecurityChecks
         StorageChecks(check, root);
         RestoreContractChecks(check, root);
         DnsChecks(check, root);
+        SubscriptionChecks(check);
+        PublishScriptChecks(check);
+    }
+
+    private sealed class Release(Action release) : IDisposable
+    {
+        public void Dispose() => release();
+    }
+
+    private static string RepoFile(string name)
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
+            if (File.Exists(Path.Combine(directory.FullName, name)) && File.Exists(Path.Combine(directory.FullName, "ResetExplode.csproj")))
+                return Path.Combine(directory.FullName, name);
+        throw new FileNotFoundException(name);
+    }
+
+    private static void PublishScriptChecks(Action<bool, string> check)
+    {
+        var script = File.ReadAllText(RepoFile("publish.ps1"));
+        var guard = script.IndexOf("ProductionPublicKey", StringComparison.Ordinal);
+        var publish = script.IndexOf("& $dotnet publish", StringComparison.Ordinal);
+        check(script.Contains("[switch]$AllowPlaceholderKey", StringComparison.Ordinal) && guard >= 0 && guard < publish &&
+              script.Contains("PLACEHOLDER", StringComparison.Ordinal),
+            "M4: publish.ps1 refuses to publish with the placeholder public key unless -AllowPlaceholderKey is passed (checked before dotnet publish)");
+        var csproj = File.ReadAllText(RepoFile("ResetExplode.csproj"));
+        check(csproj.Contains("<StartupHookSupport>false</StartupHookSupport>", StringComparison.Ordinal),
+            "I1: startup hooks (DOTNET_STARTUP_HOOKS) are disabled in the elevated app");
+    }
+
+    private static string SignedReceipt(System.Security.Cryptography.ECDsa key, string account, string? machine, DateTimeOffset issued, DateTimeOffset expires)
+    {
+        var unsigned = new SubscriptionReceipt(account, issued, expires, "", machine);
+        var signature = key.SignData(unsigned.PayloadBytes(), System.Security.Cryptography.HashAlgorithmName.SHA256,
+            System.Security.Cryptography.DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+        return System.Text.Json.JsonSerializer.Serialize(unsigned with { Signature = Convert.ToBase64String(signature) });
+    }
+
+    private static void SubscriptionChecks(Action<bool, string> check)
+    {
+        using var key = System.Security.Cryptography.ECDsa.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        var publicKey = Convert.ToBase64String(key.ExportSubjectPublicKeyInfo());
+        var receipt = SignedReceipt(key, "conta-1", "maquina-A", T0.AddDays(-30), T0);
+
+        // A outra forma válida da mesma assinatura ECDSA: (r, n − s).
+        var parsed = System.Text.Json.JsonSerializer.Deserialize<SubscriptionReceipt>(receipt)!;
+        var raw = Convert.FromBase64String(parsed.Signature);
+        var n = System.Numerics.BigInteger.Parse("0FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551", System.Globalization.NumberStyles.HexNumber);
+        var s = new System.Numerics.BigInteger(raw.AsSpan(32, 32), isUnsigned: true, isBigEndian: true);
+        var flipped = (n - s).ToByteArray(isUnsigned: true, isBigEndian: true);
+        var malleated = raw[..32].Concat(new byte[32 - flipped.Length]).Concat(flipped).ToArray();
+        var twin = System.Text.Json.JsonSerializer.Serialize(parsed with { Signature = Convert.ToBase64String(malleated) });
+
+        var seen = SubscriptionCheck.Evaluate(receipt, publicKey, T0.AddDays(10), machineId: "maquina-A").ClockState!;
+        var setBack = SubscriptionCheck.Evaluate(twin, publicKey, T0.AddDays(-20), seen, machineId: "maquina-A");
+        check(setBack.Verdict == SubscriptionVerdict.Expired && setBack.ClockState!.LastSeenUtc == T0.AddDays(10),
+            "M3: the anti-rollback clock is keyed by the payload hash, so the twin (r, n−s) signature does not reset it");
+
+        check(SubscriptionCheck.Evaluate(receipt, publicKey, T0.AddDays(10), machineId: "maquina-B").Verdict == SubscriptionVerdict.Invalid &&
+              SubscriptionCheck.Evaluate(SignedReceipt(key, "conta-1", null, T0.AddDays(-30), T0), publicKey, T0.AddDays(10), machineId: "maquina-A").Verdict == SubscriptionVerdict.Invalid &&
+              SubscriptionCheck.Evaluate(receipt, publicKey, T0.AddDays(10), machineId: "maquina-A", expectedAccountId: "conta-2").Verdict == SubscriptionVerdict.Invalid &&
+              SubscriptionCheck.Evaluate(receipt, publicKey, T0.AddDays(10), machineId: "maquina-A", expectedAccountId: "conta-1").Verdict == SubscriptionVerdict.Expired,
+            "M3: a receipt is bound to the machine id and the account id; another PC's or account's receipt is invalid and never restores");
+
+        // BUGS 2 / M4: app apagado restaura mesmo com a chave provisória.
+        var restored = new List<string>();
+        var subscriptionAsked = 0;
+        var exit = HeadlessCommands.Run(HeadlessCommand.SubscriptionCheck, new HeadlessEnvironment
+        {
+            IsElevated = true,
+            TryAcquireSingleInstance = () => new Release(() => { }),
+            RunRestore = reason =>
+            {
+                restored.Add(reason);
+                return new RestoreResult(T0, reason, Array.Empty<RestoreItem>(), false, null, null);
+            },
+            CheckSubscription = () => { subscriptionAsked++; throw new IOException("recibo ilegível"); },
+            DetectAppPresence = () => AppPresence.Removed,
+            Armed = false,
+        });
+        check(exit == HeadlessExitCodes.Ok && restored.Count == 1 && restored[0].Contains("removido", StringComparison.Ordinal) && subscriptionAsked == 0,
+            "BUGS 2 / M4: with the app deleted the logon restorer restores even under the placeholder key, without depending on the receipt");
     }
 
     private static ChangeJournal FreshJournal(string root, string name)
