@@ -378,11 +378,14 @@ public static class Pulse
             bool run = element.IsVisible && window is { WindowState: not WindowState.Minimized };
             if (!run) { element.BeginAnimation(UIElement.OpacityProperty, null); return; }
             if (element.HasAnimatedProperties) return;
-            element.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.15, 0.6, TimeSpan.FromSeconds(2.6))
+            var breathe = new DoubleAnimation(0.15, 0.6, TimeSpan.FromSeconds(2.6))
             {
                 AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever,
                 EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
-            });
+            };
+            // Uma respiração lenta não precisa de 60 quadros: 12 por segundo custa uma fração da CPU.
+            Timeline.SetDesiredFrameRate(breathe, 12);
+            element.BeginAnimation(UIElement.OpacityProperty, breathe);
         }
         element.IsVisibleChanged += (_, _) => Sync();
         element.Loaded += (_, _) =>
