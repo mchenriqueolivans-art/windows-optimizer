@@ -15,7 +15,4 @@
     <Compile Include="../WindowsTweaks.cs" Link="WindowsTweaks.cs" />
     <Compile Include="../AppSettings.cs" Link="AppSettings.cs" />
   </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.2" />
-  </ItemGroup>
 </Project>

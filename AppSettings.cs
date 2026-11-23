@@ -1,6 +1,4 @@
 using System.IO;
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 
 namespace ResetExplode;
@@ -43,7 +41,7 @@ public sealed class CustomGame
     public string Args { get; set; } = "";
 }
 
-/// <summary>Configurações em %AppData%\ResetExplode. A chave da API é cifrada com DPAPI (só este usuário do Windows a lê).</summary>
+/// <summary>Configurações em %AppData%\NexPerformance.</summary>
 public sealed class AppSettings
 {
     public static string Folder { get; } =
@@ -54,7 +52,6 @@ public sealed class AppSettings
     [System.Text.Json.Serialization.JsonIgnore]
     public string? LoadFailure { get; private set; }
 
-    public string? HowManyFpsKeyProtected { get; set; }
     public OptimizationLifecycle OptimizationWorkflow { get; set; } = new();
 
     // RESET BENCH: últimos resultados (mais recente primeiro)
@@ -82,27 +79,6 @@ public sealed class AppSettings
     public double OverlayScale { get; set; } = 1.0;
     /// <summary>Itens escolhidos para o overlay (chaves de OverlayMetrics); null = padrão.</summary>
     public List<string>? OverlayItems { get; set; }
-
-    [System.Text.Json.Serialization.JsonIgnore] // nunca gravar a chave em texto puro
-    public string? HowManyFpsKey
-    {
-        get
-        {
-            if (string.IsNullOrEmpty(HowManyFpsKeyProtected)) return null;
-            try
-            {
-                var bytes = ProtectedData.Unprotect(Convert.FromBase64String(HowManyFpsKeyProtected), null, DataProtectionScope.CurrentUser);
-                return Encoding.UTF8.GetString(bytes);
-            }
-            catch { return null; }
-        }
-        set
-        {
-            HowManyFpsKeyProtected = string.IsNullOrWhiteSpace(value)
-                ? null
-                : Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(value.Trim()), null, DataProtectionScope.CurrentUser));
-        }
-    }
 
     public static AppSettings Load() => LoadFrom(FilePath);
 
