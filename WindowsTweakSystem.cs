@@ -144,8 +144,8 @@ public sealed class WindowsTweakSystem : ITweakSystem
 
     public int CaptureBaseline(IReadOnlyList<PlannedChange> targets)
     {
-        var acl = new WindowsFolderAclApplier();
-        var storage = RestoreStorage.Open(RestoreRuntime.Root, acl, root => new DpapiMachineSecretStore(root, acl));
+        // Auditoria R11: o mesmo armazenamento do app (pasta conferida pelo Ensure, sem passada de ACL pelos caminhos).
+        var storage = RestoreRuntime.OpenStorage();
         var capture = storage.Baseline().CaptureIfMissing(targets, _accessor, MachineSummary, DateTimeOffset.UtcNow, _userSid, storage.Journal().Load());
         return capture.AddedTargets;
     }

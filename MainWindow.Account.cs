@@ -70,7 +70,7 @@ public partial class MainWindow
     }
 
     /// <summary>Roda uma restauração fora da thread da tela, com os botões de etapa travados enquanto isso.</summary>
-    private async Task<RestoreResult?> RunAccountRestoreAsync(Func<RestoreResult?> restore)
+    private async Task<T?> RunAccountRestoreAsync<T>(Func<T?> restore) where T : class
     {
         _workflowOperationRunning = true;
         RefreshWorkflow();
@@ -116,9 +116,10 @@ public partial class MainWindow
 
         // Backups antigos do settings.json (antes do diário): voltam também, se ainda houver.
         string? legacyFailure = null;
+        IReadOnlyList<string> legacyNotes = Array.Empty<string>(); // R16: avisos de uma vez só
         if (_settings.TweakBackup.Count > 0)
         {
-            try { WindowsTweaks.RestoreAll(_tweaks, _settings); }
+            try { legacyNotes = WindowsTweaks.RestoreAll(_tweaks, _settings); }
             catch (Exception ex) { legacyFailure = ex.Message; }
             foreach (var tweak in _tweaks) tweak.Refresh();
         }
@@ -139,6 +140,7 @@ public partial class MainWindow
 
         var line = RestoreSummaryText.Line(result) + (RestoreSummaryText.NeedsRestart(result) ? " Reinicie o PC para concluir." : "");
         if (legacyFailure is not null) line += " " + legacyFailure;
+        if (legacyNotes.Count > 0) line += " " + string.Join(" ", legacyNotes);
         ShowAccountStatus(line);
         if (result.Items.Count > 0) OfferRestoreReport(result.Succeeded ? "Otimização desfeita" : "Restauração incompleta", line, result);
     }
@@ -154,19 +156,17 @@ public partial class MainWindow
         }
         if (!RequireAdmin()) return;
         if (!GlassDialog.Ask(this, "Religar o Windows Update",
-                "Os serviços e as políticas do Windows Update voltam ao original. O resto da otimização continua.", "RELIGAR")) return;
+                "O Windows Update volta aos padrões do Windows e fica assim (desinstalar ou desfazer não o desliga de novo). O resto da otimização continua.", "RELIGAR")) return;
 
-        RestoreResult? result;
+        ReligarResult? result;
         try { result = await RunAccountRestoreAsync(RestoreRuntime.RestoreWindowsUpdate); }
         catch (Exception ex)
         {
             ShowAccountStatus("O Windows Update não pôde ser religado: " + ex.Message);
             return;
         }
-        // RunAccountRestoreAsync já releu o estado (selo e botão).
-        ShowAccountStatus(result is null ? "Outra restauração já está em andamento. Tente de novo em instantes."
-            : result.Items.Count == 0 ? "O BLACK HOLE não tinha alterado o Windows Update; nada foi mudado."
-            : RestoreSummaryText.Line(result) + (RestoreSummaryText.NeedsRestart(result) ? " Reinicie o PC para concluir." : ""));
+        // RunAccountRestoreAsync já releu o estado (selo e botão). Auditoria R7: as duas metades numa mensagem só.
+        ShowAccountStatus(result is null ? "Outra restauração já está em andamento. Tente de novo em instantes." : ReligarSummary.Text(result));
     }
 
     /// <summary>

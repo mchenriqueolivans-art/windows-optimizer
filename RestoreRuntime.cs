@@ -18,8 +18,18 @@ public static class RestoreRuntime
     public const string ClockPurpose = "relogio-assinatura";
     private const string RestorerMutexName = @"Global\BlackHole.Restaurador";
 
-    public static string Root { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BlackHole", "Restauracao");
+    /// <summary>
+    /// <c>%ProgramData%\BlackHole\Restauracao</c>, ou a mesma pasta sob a raiz alternativa gravada em HKLM quando uma
+    /// BlackHole plantada não pôde ser renomeada (auditoria R10). O restaurador (SYSTEM) lê o mesmo valor.
+    /// </summary>
+    public static string Root
+    {
+        get
+        {
+            ProtectedFolders.RootStore ??= new HklmAlternateRootStore();
+            return Path.Combine(ProtectedFolders.AppRoot, ProtectedFolders.RestoreFolderName);
+        }
+    }
 
     public static string QuarantineRoot { get; } = Path.Combine(AppSettings.Folder, "quarantine", "clean");
 
@@ -93,7 +103,7 @@ public static class RestoreRuntime
         var registered = ReadTaskState()?.Command;
         var restorer = registered is not null && SetupPaths.IsLocalAbsolute(registered) && SetupPaths.IsSameOrInside(registered, restorerDirectory)
             ? registered
-            : Path.Combine(restorerDirectory, SetupPaths.ExecutableName);
+            : Path.Combine(restorerDirectory, SetupPaths.CoreExecutableName); // R5: o restaurador é uma cópia do núcleo
         return new RecoveryFootprint(dataRoot, restorer, new[] { RestoreTaskPlanner.TaskName });
     }
 
@@ -112,21 +122,32 @@ public static class RestoreRuntime
         return result;
     }
 
-    /// <summary>"Religar": só os serviços e as políticas do Windows Update. Nunca remove a tarefa de logon.</summary>
-    public static RestoreResult? RestoreWindowsUpdate()
+    /// <summary>
+    /// "Religar": só os serviços e as políticas do Windows Update. Nunca remove a tarefa de logon. Devolve as duas
+    /// metades juntas (auditoria R7) para a conta mostrar o que mudou, o que falhou e as políticas de outros programas.
+    /// </summary>
+    public static ReligarResult? RestoreWindowsUpdate()
     {
         using var instance = AcquireRestorerLock();
         if (instance is null) return null;
         var result = Engine().Run("Religar o Windows Update (pedido na conta).", WindowsUpdateRestoreScope.Matches);
-        // Depois de devolver o que o app mudou, volta aos padroes do Windows (servicos, pausas, politicas do app).
-        if (ChangeRecorder.Ambient is { } recorder)
+        // Depois de devolver o que o app mudou, volta aos padrões do Windows (serviços, pausas, políticas do app).
+        WindowsUpdateReenableResult? reenable = null;
+        string? problem = null;
+        if (ChangeRecorder.Ambient is not { IsEnabled: true } recorder)
+            problem = "o diário de alterações não está disponível (abra o BLACK HOLE como administrador).";
+        else
         {
-            try { WindowsUpdateReenable.Run(WindowsStateAccessors.Create(new WindowsNexDnsBackend()), recorder, WindowsRegistryListing.ValueNames); }
-            catch (Exception ex) { Log("Religar (padroes do Windows): " + ex.Message); }
+            try { reenable = WindowsUpdateReenable.Run(WindowsStateAccessors.Create(new WindowsNexDnsBackend()), recorder, WindowsRegistryListing.ValueNames); }
+            catch (Exception ex)
+            {
+                problem = ex.Message;
+                Log("Religar (padrões do Windows): " + ex.Message);
+            }
         }
         try { if (result.Items.Count > 0) Storage().WriteReport(result); }
         catch (Exception ex) { Log("Relatório do Religar não gravado: " + ex.Message); }
-        return result;
+        return new ReligarResult(result, reenable, problem);
     }
 
     /// <summary>Registros do diário para o relatório do PC. Diário ilegível ou sem acesso: lista vazia.</summary>
@@ -142,18 +163,25 @@ public static class RestoreRuntime
     private static RestoreEngine Engine() =>
         new(Storage().Journal(), WindowsStateAccessors.Create(new WindowsNexDnsBackend()), null, RestoreAllowList.ForApp(QuarantineRoot));
 
+    /// <summary>O armazenamento protegido do app (o mesmo para a leitura inicial e as alterações).</summary>
+    public static RestoreStorage OpenStorage() => Storage();
+
     private static RestoreStorage Storage()
     {
         lock (Gate)
         {
             if (_storage is not null) return _storage;
             var acl = new WindowsFolderAclApplier();
-            // A pasta (e a BlackHole acima dela) nasce protegida; uma plantada antes é renomeada para o lado.
-            return _storage = RestoreStorage.Open(Root, acl, root => new DpapiMachineSecretStore(root, acl),
+            // A pasta (e a BlackHole acima dela) nasce protegida; uma plantada antes é renomeada para o lado ou, se
+            // estiver presa, dá lugar a uma raiz alternativa (R10). Depois do Ensure não há segunda passada de ACL
+            // pelos caminhos dos filhos (R11): o Ensure já conferiu dono e redirecionamentos de tudo o que está dentro.
+            ProtectedFolders.RootStore ??= new HklmAlternateRootStore();
+            var ensured = Path.GetFullPath(ProtectedFolders.EnsureRestoreRoot());
+            return _storage = RestoreStorage.Open(ensured, acl, root => new DpapiMachineSecretStore(root, acl),
                 ensureFolder: root =>
                 {
-                    var ensured = ProtectedFolders.EnsureRestoreRoot();
-                    if (!string.Equals(Path.GetFullPath(ensured), root, StringComparison.OrdinalIgnoreCase))
+                    if (!string.Equals(root, ensured, StringComparison.OrdinalIgnoreCase) ||
+                        !string.Equals(root, Path.GetFullPath(Root), StringComparison.OrdinalIgnoreCase))
                         throw new IOException("A pasta de restauração não é a esperada; nada foi gravado.");
                 });
         }
@@ -240,7 +268,7 @@ public static class RestoreRuntime
             var restorer = RestorerDeployment.IsRunningFromRestorer(appDirectory, Root)
                 ? Path.Combine(storage.RestorerDirectory, executable)
                 : RestorerDeployment.Deploy(new LocalRestorerFileSystem(), appDirectory, executable, Root, DateTimeOffset.UtcNow,
-                    PublishedCompanionHashes()).RestorerExecutable;
+                    PublishedCompanionHashes(), StartupReferences()).RestorerExecutable;
             var definition = RestoreTaskPlanner.Define(restorer, userSid);
             if (RestoreTaskPlanner.AfterChange(restorable, ReadTaskState()?.Fingerprint, definition) == RestoreTaskAction.Register)
             {
@@ -265,6 +293,19 @@ public static class RestoreRuntime
         return hashes.Count > 0 ? hashes : null;
     }
 
+    /// <summary>
+    /// Auditoria R4: hashes do exe e das DLLs tirados na abertura, por handles que travam os arquivos até o app sair
+    /// (<see cref="RestorerReferences"/>). Publicação de arquivo único sem eles não copia nada. Build de
+    /// desenvolvimento (várias DLLs): nulo, a pasta inteira é copiada com o hash lido na hora.
+    /// </summary>
+    private static IReadOnlyDictionary<string, string>? StartupReferences()
+    {
+        var singleFile = string.IsNullOrEmpty(typeof(RestoreRuntime).Assembly.Location);
+        if (!singleFile) return null;
+        return RestorerReferences.Current?.Hashes
+               ?? throw new InvalidOperationException("Os arquivos do app não foram conferidos na abertura; o restaurador não foi copiado.");
+    }
+
     private static void AfterRestore(RestoreResult result)
     {
         var storage = Storage();
@@ -286,6 +327,16 @@ public static class RestoreRuntime
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { return null; }
     }
 
+    /// <summary>
+    /// Para o login da conta (quando houver servidor): registra, selada na pasta protegida, a conta deste PC. Só o
+    /// app elevado grava; a tarefa de logon compara o recibo com ela (R14).
+    /// </summary>
+    public static void BindSubscriptionAccount(string accountId)
+    {
+        var storage = Storage();
+        DurableFile.WriteAllBytes(Path.Combine(Root, SubscriptionAccountBinding.FileName), SubscriptionAccountBinding.Seal(storage.Envelope, accountId));
+    }
+
     private static SubscriptionDecision CheckSubscription()
     {
         var storage = Storage();
@@ -299,8 +350,14 @@ public static class RestoreRuntime
         }
         catch (Exception ex) when (ex is UntrustedDataException or JsonException or IOException) { clock = null; }
 
+        // Auditoria R14: o recibo precisa ser da conta registrada neste PC (selada na pasta protegida).
+        string? boundAccount = null;
+        var accountPath = Path.Combine(Root, SubscriptionAccountBinding.FileName);
+        try { if (File.Exists(accountPath)) boundAccount = SubscriptionAccountBinding.Open(storage.Envelope, File.ReadAllBytes(accountPath)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { boundAccount = null; }
         var decision = SubscriptionCheck.Evaluate(File.Exists(receiptPath) ? File.ReadAllText(receiptPath) : null,
-            SubscriptionKeys.ProductionPublicKey, DateTimeOffset.UtcNow, clock, machineId: MachineId());
+            SubscriptionKeys.ProductionPublicKey, DateTimeOffset.UtcNow, clock, machineId: MachineId(),
+            expectedAccountId: SubscriptionAccountBinding.ExpectedAccount(boundAccount));
         if (decision.ClockState is { } state)
             DurableFile.WriteAllBytes(clockPath, storage.Envelope.Seal(ClockPurpose, JsonSerializer.Serialize(state)));
         return decision;

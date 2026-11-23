@@ -43,14 +43,24 @@ public static class SafeFileDelete
             throw new IOException("O Windows não apagou o arquivo: " + new Win32Exception(Marshal.GetLastWin32Error()).Message);
     }
 
+    /// <summary>
+    /// Caminho real da pasta permitida. Auditoria R1: ele precisa ser IGUAL ao nome longo do caminho pedido — uma
+    /// junção em qualquer nível ACIMA da pasta (ex.: <c>perfil\j\ProgramData</c> com <c>j</c> → <c>C:\</c>) faz o
+    /// caminho real ser outro e a exclusão é recusada. Um 8.3 (<c>NOMELO~1</c>) vale o mesmo que o nome longo (R12).
+    /// </summary>
     private static string FinalPathOfDirectory(string directory)
     {
-        using var handle = CreateFileW(Path.GetFullPath(directory), FileReadAttributes, ShareAll, IntPtr.Zero, OpenExisting,
+        var full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
+        using var handle = CreateFileW(full, FileReadAttributes, ShareAll, IntPtr.Zero, OpenExisting,
             FlagBackupSemantics | FlagOpenReparsePoint, IntPtr.Zero);
         if (handle.IsInvalid) throw new IOException("A pasta permitida não pôde ser aberta.");
         if (!GetFileInformationByHandle(handle, out var info) || (info.FileAttributes & AttributeReparsePoint) != 0 || (info.FileAttributes & AttributeDirectory) == 0)
             throw new IOException("A pasta permitida é um redirecionamento; nada foi apagado.");
-        return Path.TrimEndingDirectorySeparator(FinalPath(handle));
+        var real = Path.TrimEndingDirectorySeparator(FinalPath(handle));
+        var expected = Path.TrimEndingDirectorySeparator(NoFollowDirectory.LongPath(full));
+        if (!string.Equals(real, expected, StringComparison.OrdinalIgnoreCase))
+            throw new IOException("A pasta permitida passa por um redirecionamento (o caminho real é " + real + "); nada foi apagado.");
+        return real;
     }
 
     private static string FinalPath(SafeFileHandle handle)

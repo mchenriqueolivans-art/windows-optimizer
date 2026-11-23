@@ -5,7 +5,10 @@ namespace ResetExplode;
 /// <summary>Onde o BLACK HOLE fica no PC. Por máquina: Arquivos de Programas, menu Iniciar e área de trabalho públicos.</summary>
 public sealed record SetupLayout(string InstallDirectory, string StartMenuDirectory, string DesktopDirectory)
 {
+    /// <summary>O lançador instalado (atalhos, desinstalação).</summary>
     public string InstalledExecutable => Path.Combine(InstallDirectory, SetupPaths.ExecutableName);
+    /// <summary>O núcleo .NET instalado ao lado do lançador.</summary>
+    public string InstalledCore => Path.Combine(InstallDirectory, SetupPaths.CoreExecutableName);
     public string StartMenuShortcut => Path.Combine(StartMenuDirectory, SetupPaths.ShortcutFileName);
     public string DesktopShortcut => Path.Combine(DesktopDirectory, SetupPaths.ShortcutFileName);
     public IReadOnlyList<string> Shortcuts => new[] { StartMenuShortcut, DesktopShortcut };
@@ -40,7 +43,7 @@ public sealed record InstallPlan(
     IReadOnlyList<ShortcutSpec> Shortcuts);
 
 /// <summary>
-/// O que é copiado: o exe em execução (com qualquer nome, ex. "BlackHole (1).exe" vindo do navegador) vira BlackHole.exe,
+/// O que é copiado: o exe em execução (o núcleo .NET, com qualquer nome) vira BlackHole.Core.exe, o lançador nativo ao lado vira BlackHole.exe,
 /// mais as DLLs nativas que a publicação deixa ao lado dele, por nome exato. Nada mais da pasta de origem
 /// (normalmente Downloads) é copiado.
 /// </summary>
@@ -62,8 +65,14 @@ public static class InstallPayload
     {
         var exe = SetupPaths.RequireLocalAbsolute(runningExecutable, "Instalador");
         var folder = Path.GetDirectoryName(exe)!;
-        var files = new List<PayloadFile> { new(exe, SetupPaths.ExecutableName) };
+        // Auditoria R5: o exe em execução é o núcleo .NET (vira BlackHole.Core.exe); o lançador nativo da mesma pasta
+        // vira BlackHole.exe (o que os atalhos e a desinstalação abrem). Ele confere o núcleo e as DLLs a cada abertura.
+        var files = new List<PayloadFile> { new(exe, SetupPaths.CoreExecutableName) };
         var missing = new List<string>();
+        var launcher = Path.Combine(folder, SetupPaths.ExecutableName);
+        if (!string.Equals(launcher, exe, StringComparison.OrdinalIgnoreCase) && fileExists(launcher))
+            files.Add(new PayloadFile(launcher, SetupPaths.ExecutableName));
+        else missing.Add(SetupPaths.ExecutableName);
         foreach (var name in Companions)
         {
             var source = Path.Combine(folder, name);
@@ -157,8 +166,9 @@ public static class InstallExecutor
         var layout = plan.Layout;
         try
         {
+            // Auditoria R15: o mesmo código do desinstalador (nada foi alterado: desiste antes de qualquer cópia).
             if (env.Processes.CloseInstances(layout.InstallDirectory, env.CurrentProcessId) > 0)
-                return Fail("O BLACK HOLE ainda está aberto. Feche o programa e tente de novo.", "Instância aberta não fechou.");
+                return new SetupResult(SetupBusy.ExitCode, SetupBusy.Message, new[] { "Instância aberta não fechou." });
 
             if (!plan.RunningFromInstallFolder)
             {

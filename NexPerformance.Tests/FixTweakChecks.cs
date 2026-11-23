@@ -187,22 +187,11 @@ static class FixTweakChecks
         check(!called && refused.Files == 0 && refused.Failures == 1 && refused.Detail!.Contains("BITS") && stuck.Running["wuauserv"],
             "Fix WU cache: if a service does not stop, nothing is deleted and the stopped one is started again");
 
-        var reparse = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var children = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
-        {
-            [@"C:\ProgramData\BlackHole\Logs"] = new[] { @"C:\ProgramData\BlackHole\Logs\2026-11-01", @"C:\ProgramData\BlackHole\Logs\x" },
-        };
-        string? Guard() => LogsFolderGuard.Problem(@"C:\ProgramData\BlackHole", @"C:\ProgramData\BlackHole\Logs", reparse.Contains,
-            path => children.GetValueOrDefault(path) ?? Array.Empty<string>());
-        var clean = Guard();
-        reparse.Add(@"C:\ProgramData\BlackHole\Logs\x");
-        var junctionInside = Guard();
-        reparse.Clear();
-        reparse.Add(@"C:\ProgramData\BlackHole");
-        var junctionApp = Guard();
-        check(clean is null && junctionInside is not null && junctionApp is not null &&
-              Source("WindowsTweakSystem.cs").Contains("EnsureLogsFolder()", StringComparison.Ordinal),
-            "Fix Logs folder: the protected folder is refused if it, its parent or anything inside is a junction/link (no ACL change through a redirect)");
+        // A pasta dos logs é a da API protegida (ProtectedFolders.Ensure, conferida em FixSecurityChecks C2); a guarda
+        // provisória que só os testes usavam foi removida (REVISAO-FINAL: testava código morto).
+        check(Source("WindowsTweakSystem.cs").Contains("ProtectedFolders.EnsureLogsFolder()", StringComparison.Ordinal) &&
+              !Source("UpdateCacheCleanup.cs").Contains("LogsFolderGuard", StringComparison.Ordinal),
+            "Fix Logs folder: the event-log copies use the protected folder API (junction-checked Ensure), not a test-only guard");
     }
 
     private static bool Throws(Action action)
@@ -486,11 +475,37 @@ static class FixTweakChecks
         check(reenabled.ForeignPolicies.SequenceEqual(new[] { WuPolicies + @"\ExcludeWUDriversInQualityUpdate" }),
             "Fix I3: Religar reports, and leaves alone, an update policy the app did not set");
         var religarEntries = religarJournal.Load().Entries;
-        check(religarEntries.Count == 6 && religarEntries.All(e => e.ActionId == WindowsUpdateReenable.ActionId && e.Status == ChangeStatus.Applied),
-            "Fix I3: every change Religar makes is journaled before it is written");
-        var undo = new RestoreEngine(religarJournal, machine, () => T0, allow).Run("teste");
-        check(undo.Succeeded && undo.Rejected.Count == 0 && configs.Configs["UsoSvc"].Start == 4 && values[pause].Data == "2036-01-01T00:00:00Z" && values[noAuto].Exists,
-            "Fix I3: Religar is reversible through the journal (uninstall returns the PC exactly as it was)");
+        check(religarEntries.Count == 1 && religarEntries[0].Target.Kind == ChangeKind.NonRestorable &&
+              religarEntries[0].ActionId.StartsWith(WindowsUpdateReenable.ActionId, StringComparison.Ordinal) &&
+              religarEntries[0].Applied!.Data!.Contains("escolha da pessoa", StringComparison.Ordinal),
+            "R8: Religar records its defaults in the journal BEFORE writing, as the person's own choice (not restorable)");
+        var undo = new RestoreEngine(religarJournal, machine, () => T0, allow).Run("Desinstalar");
+        check(undo.Succeeded && undo.NotRestorable.Count == 1 && undo.ArchivePath is not null &&
+              configs.Configs["UsoSvc"] is { Start: 2 } && configs.Configs["wuauserv"] is { Start: 3 } && !values[pause].Exists && !values[noAuto].Exists,
+            "R8: uninstall/expiry/Desfazer after Religar leave Windows Update enabled (the Religar entry is archived, never undone)");
+
+        // Ciclo completo: o app bloqueia (1.11), a pessoa religa, depois desinstala — o Windows Update continua ligado.
+        var (pc, pcValues, pcServices) = WuMachine();
+        pcServices.Configs["wuauserv"] = new ServiceStartConfig(4, false); // outro otimizador já tinha travado
+        pcValues[pause] = ChangeValue.Of("2036-01-01T00:00:00Z", ChangeDataKinds.String);
+        var cycleJournal = new ChangeJournal(Path.Combine(root, "fix-wu-cycle"));
+        var cycleRecorder = new ChangeRecorder(cycleJournal, pc, () => T0, UserSid);
+        TweakRunner.RunStep(step, new TweakContext(pc, cycleRecorder, desktop, new FakeTweakSystem(), () => T0));
+        var cycleEngine = new RestoreEngine(cycleJournal, pc, () => T0, allow);
+        cycleEngine.Run("Religar", WindowsUpdateRestoreScope.Matches);
+        WindowsUpdateReenable.Run(pc, cycleRecorder, _ => Array.Empty<string>());
+        var uninstall = cycleEngine.Run("Desinstalar");
+        check(uninstall.Succeeded && pcServices.Configs["wuauserv"].Start == 3 && !pcValues[pause].Exists &&
+              !pcValues[new ChangeTarget(ChangeKind.PolicyValue, WuPolicies + @"\AU", "NoAutoUpdate")].Exists,
+            "R8: block → Religar → uninstall leaves Windows Update on the Windows defaults (the foreign block is not brought back)");
+
+        var blocked = WuMachine();
+        blocked.Services.Configs["wuauserv"] = new ServiceStartConfig(4, false);
+        var refusedByJournal = false;
+        try { WindowsUpdateReenable.Run(blocked.Accessor, ChangeRecorder.Blocked("Diário bloqueado."), _ => Array.Empty<string>()); }
+        catch (InvalidOperationException) { refusedByJournal = true; }
+        check(refusedByJournal && blocked.Services.Configs["wuauserv"].Start == 4,
+            "R7/R8: with the journal blocked, Religar writes nothing (the caller reports it, never silently)");
 
         var (refusing, _, refusedServices) = WuMachine();
         refusedServices.Configs["wuauserv"] = new ServiceStartConfig(4, false);

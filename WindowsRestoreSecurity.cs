@@ -166,8 +166,35 @@ public static partial class ProtectedFolders
     /// <summary>Cópias dos atalhos removidos da pasta Inicializar de todos os usuários.</summary>
     public static string EnsureStartupBackupFolder() => EnsureUnderAppRoot(StartupBackupFolderName);
 
-    private static string EnsureUnderAppRoot(string leaf) =>
-        Ensure(new WindowsProtectedFolderSystem(), ProgramData, new[] { AppFolderName, leaf }).Path;
+    private static string EnsureUnderAppRoot(string leaf)
+    {
+        // Auditoria R10: uma BlackHole plantada e presa vira uma raiz alternativa, guardada em HKLM.
+        var result = Ensure(new WindowsProtectedFolderSystem(), ProgramData, new[] { AppFolderFor(RootStore), leaf }, allowAlternateTop: true);
+        if (result.AlternateTop is { } alternate) RootStore?.Write(alternate);
+        return result.Path;
+    }
+}
+
+/// <summary>Nome da raiz alternativa em <c>HKLM\SOFTWARE\BlackHole</c> (valor "PastaProtegida"); só administrador grava.</summary>
+public sealed class HklmAlternateRootStore : IAlternateRootStore
+{
+    private const string KeyPath = @"SOFTWARE\BlackHole";
+    private const string ValueName = "PastaProtegida";
+
+    public string? Read()
+    {
+        using var machine = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64);
+        using var key = machine.OpenSubKey(KeyPath);
+        return key?.GetValue(ValueName) as string;
+    }
+
+    public void Write(string folderName)
+    {
+        if (!ProtectedFolders.IsAppFolderName(folderName)) throw new ArgumentException("Nome de pasta inválido.", nameof(folderName));
+        using var machine = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryView.Registry64);
+        using var key = machine.CreateSubKey(KeyPath, writable: true);
+        key.SetValue(ValueName, folderName, Microsoft.Win32.RegistryValueKind.String);
+    }
 }
 
 

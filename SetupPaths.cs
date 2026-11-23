@@ -11,7 +11,10 @@ public static class SetupPaths
 {
     public const string ProductName = "BLACK HOLE";
     public const string Publisher = "BLACK HOLE";
+    /// <summary>O lançador nativo (auditoria R5): pede administrador, limpa o ambiente e abre o núcleo. Atalhos e "Adicionar ou remover programas" apontam para ele.</summary>
     public const string ExecutableName = "BlackHole.exe";
+    /// <summary>O app .NET publicado (asInvoker), aberto pelo lançador; o restaurador da tarefa de logon é uma cópia dele.</summary>
+    public const string CoreExecutableName = "BlackHole.Core.exe";
     public const string InstallFolderName = "BLACK HOLE";
     public const string UninstallKeyName = "BlackHole";
     public const string ShortcutFileName = "BLACK HOLE.lnk";
@@ -120,6 +123,8 @@ public static class SetupPaths
             var relative = target[(root.EndsWith('\\') ? root.Length : root.Length + 1)..];
             var first = relative.Split('\\')[0];
             if (OwnedFolderNames.Any(name => string.Equals(name, first, StringComparison.OrdinalIgnoreCase))) return true;
+            // Raiz alternativa da pasta protegida (auditoria R10): BlackHole-<32 hex>, nada mais.
+            if (ProtectedFolders.IsAppFolderName(first)) return true;
         }
         return false;
     }

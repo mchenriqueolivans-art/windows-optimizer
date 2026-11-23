@@ -80,6 +80,12 @@ public static class SubscriptionKeys
         string.IsNullOrWhiteSpace(publicKey) || publicKey.StartsWith("PLACEHOLDER", StringComparison.Ordinal);
 }
 
+/// <remarks>
+/// O servidor de licenças precisa emitir recibos v2 (com <c>MachineId</c> = MachineGuid do PC, assinado no payload
+/// canônico de 4 campos) ANTES de a chave pública de produção entrar no app: com a máquina exigida, um recibo v1 é
+/// sempre <see cref="SubscriptionVerdict.Invalid"/> (nunca restaura). O recibo também precisa ser da conta registrada
+/// neste PC (<see cref="SubscriptionAccountBinding"/>, auditoria R14).
+/// </remarks>
 public static class SubscriptionCheck
 {
     /// <summary>Tolerância depois do vencimento antes de restaurar.</summary>
@@ -156,4 +162,35 @@ public static class SubscriptionCheck
             return false;
         }
     }
+}
+
+/// <summary>
+/// A conta deste PC para o recibo (auditoria R14), guardada SELADA na pasta protegida (conta-assinatura.bhse). Quem
+/// grava é o login da conta (ainda sem servidor: <see cref="DisconnectedAccount"/>); a tarefa de logon só lê. Sem conta
+/// registrada, o id esperado nunca confere: nenhum recibo restaura nada.
+/// </summary>
+public static class SubscriptionAccountBinding
+{
+    public const string FileName = "conta-assinatura.bhse";
+    public const string Purpose = "conta-assinatura";
+    public const string NoAccount = "conta-nao-registrada-neste-pc";
+
+    public static byte[] Seal(SecureEnvelope envelope, string accountId)
+    {
+        ArgumentNullException.ThrowIfNull(envelope);
+        if (string.IsNullOrWhiteSpace(accountId) || accountId.Length > 128 || accountId.Any(char.IsControl))
+            throw new ArgumentException("Id de conta inválido.", nameof(accountId));
+        return envelope.Seal(Purpose, accountId);
+    }
+
+    /// <summary>A conta guardada, ou nulo quando o arquivo não é um selo válido desta máquina.</summary>
+    public static string? Open(SecureEnvelope envelope, byte[]? sealedData)
+    {
+        if (sealedData is null || sealedData.Length == 0) return null;
+        try { return envelope.Open(Purpose, sealedData) is { Length: > 0 and <= 128 } account && !account.Any(char.IsControl) ? account : null; }
+        catch (Exception ex) when (ex is UntrustedDataException or System.Security.Cryptography.CryptographicException or ArgumentException or FormatException) { return null; }
+    }
+
+    /// <summary>O id a exigir do recibo: a conta guardada, ou um valor que nunca confere.</summary>
+    public static string ExpectedAccount(string? boundAccount) => string.IsNullOrWhiteSpace(boundAccount) ? NoAccount : boundAccount;
 }

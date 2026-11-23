@@ -18,7 +18,8 @@ public partial class MainWindow
     private string? ReadWorkflowBoot()
     {
         if (_workflowBootId != null) return _workflowBootId;
-        try { _workflowBootId = BootIdentity.Current(_settings.OptimizationWorkflow, DateTimeOffset.UtcNow, Environment.TickCount64); }
+        // Auditoria R9: pela chave volátil do HKCU (mudar o relógio não é reinício).
+        try { _workflowBootId = BootIdentity.Current(_settings.OptimizationWorkflow, DateTimeOffset.UtcNow, Environment.TickCount64, VolatileBootKey.Instance); }
         catch (Exception ex) when (ex is ArgumentException or OverflowException) { _workflowBootId = null; }
         return _workflowBootId;
     }
@@ -322,8 +323,23 @@ public partial class MainWindow
             var run = await CatalogRunAsync(recorder, (profile, _) => TweakCatalog.Finish(profile));
             var snapshotStore = WorkflowSnapshotStore();
             var transaction = await Task.Run(() => OptimizationTransaction.Execute(run.TransactionSteps, snapshotStore));
+            // Auditoria R6: os mesmos itens falhando de novo (serviço protegido, valor recusado...) liberam
+            // "Concluir assim mesmo", com a lista; a escolha fica registrada no relatório.
+            var failedIds = transaction.Succeeded ? StageVerdict.FailedItemIds(run.Context.Outcomes) : Array.Empty<string>();
+            string? acceptedNote = null;
+            if (failedIds.Count > 0 && state.RecordFinishAttempt("", failedIds) is { CanFinishAnyway: true } repeated)
+            {
+                var titles = StageVerdict.FailedItemTitles(run.Context.Outcomes);
+                var list = string.Join("\n", titles.Take(10).Select(title => "• " + title)) + (titles.Count > 10 ? $"\n• e mais {titles.Count - 10}" : "");
+                if (GlassDialog.Ask(this, "Concluir assim mesmo?",
+                        $"Estes itens falharam de novo ({repeated.FinishRepeatedAttempts} tentativas):\n{list}\n\n" +
+                        "O resto foi aplicado e tudo continua reversível. Concluir libera o Modo de Jogo depois do reinício.",
+                        "CONCLUIR ASSIM MESMO", "TENTAR DEPOIS"))
+                    acceptedNote = "Concluído assim mesmo pela pessoa depois de " + repeated.FinishRepeatedAttempts +
+                                   " tentativas, sem: " + string.Join("; ", titles) + ".";
+            }
             // O relatório é consequência: se não gravar, o resultado da etapa vale do mesmo jeito.
-            var report = WriteCatalogReport("ETAPA 2 · OTIMIZAR", boot, run, transaction, transaction.Failure, out var reportFailure);
+            var report = WriteCatalogReport("ETAPA 2 · OTIMIZAR", boot, run, transaction, transaction.Failure, out var reportFailure, acceptedNote);
             if (!transaction.Succeeded)
             {
                 var rollback = transaction.RollbackCompleted
@@ -335,18 +351,25 @@ public partial class MainWindow
             // Com falhas, o ciclo fica no botão 2 para tentar de novo e a janela de 7 dias não começa.
             var failed = finishFailed = StageVerdict.FailedItems(run.Context.Outcomes);
             OptimizationLifecycle previous = _settings.OptimizationWorkflow ?? new OptimizationLifecycle();
-            _settings.OptimizationWorkflow = failed > 0
-                ? state.RecordFinishAttempt(report, failed)
-                : state.Complete(DateTimeOffset.UtcNow, boot!, report, verified: true);
+            var attempt = failed > 0 ? state.RecordFinishAttempt(report, failedIds) : null;
+            _settings.OptimizationWorkflow = attempt is null
+                ? state.Complete(DateTimeOffset.UtcNow, boot!, report, verified: true)
+                : acceptedNote is not null
+                    ? attempt.CompleteAnyway(DateTimeOffset.UtcNow, boot!, report, attempt.FinishFailedItemIds!)
+                    : attempt;
+            if (acceptedNote is not null) failed = finishFailed = 0; // concluído com as falhas aceitas
             try { _settings.Save(); } catch { _settings.OptimizationWorkflow = previous; throw; }
             foreach (var tweak in _tweaks) tweak.Refresh();
             RefreshWorkflow();
             resultStatus = null; // o botão 2 vira CONCLUÍDO (ou mostra as falhas) e a linha diz o próximo passo
             if (failed > 0)
-                note = "Tente de novo no botão 2." + (reportFailure is null ? "" : " Relatório não salvo.");
+                note = "Tente de novo no botão 2; se os mesmos itens falharem, dá para concluir assim mesmo." +
+                       (reportFailure is null ? "" : " Relatório não salvo.");
+            else if (acceptedNote is not null)
+                note = "Concluído com itens não aplicados (no relatório). Reinicie o PC.";
             else if (reportFailure is not null)
                 note = "Relatório não salvo. Reinicie o PC.";
-            if (failed > 0 && reportFailure is null) noteTip = "Relatório: " + ReportTextPath(report);
+            if ((failed > 0 || acceptedNote is not null) && reportFailure is null) noteTip = "Relatório: " + ReportTextPath(report);
         }
         catch (Exception ex)
         {
@@ -423,16 +446,16 @@ public partial class MainWindow
     /// sempre; se a gravação falhar, o motivo sai em <paramref name="writeFailure"/> e a etapa não muda de resultado.
     /// </summary>
     private static string WriteCatalogReport(string title, string? boot, CatalogRun run, OptimizationTransactionResult transaction,
-        string? failure, out string? writeFailure)
+        string? failure, out string? writeFailure, string? acceptedNote = null)
     {
         var report = Guid.NewGuid().ToString("N");
         writeFailure = null;
         try
         {
             var folder = ReportsFolder;
-            Directory.CreateDirectory(folder);
+            // Pasta do usuário, app elevado: grava pelo handle da pasta (auditoria R2).
             var outcomes = run.Context.Outcomes.ToArray();
-            File.WriteAllText(Path.Combine(folder, report + ".json"), JsonSerializer.Serialize(new
+            SafeUserFiles.WriteAllText(Path.Combine(folder, report + ".json"), JsonSerializer.Serialize(new
             {
                 Date = DateTimeOffset.UtcNow,
                 Title = title,
@@ -446,9 +469,11 @@ public partial class MainWindow
                 transaction.RollbackFailures,
                 transaction.FailedActionId,
                 transaction.Failure,
+                AcceptedFailures = acceptedNote,
                 SnapshotStatus = transaction.Snapshot?.Status
             }, new JsonSerializerOptions { WriteIndented = true }));
-            File.WriteAllText(ReportTextPath(report), TweakReport.ToText(title, run.Steps, outcomes, DateTimeOffset.UtcNow, failure));
+            SafeUserFiles.WriteAllText(ReportTextPath(report), TweakReport.ToText(title, run.Steps, outcomes, DateTimeOffset.UtcNow, failure) +
+                (acceptedNote is null ? "" : Environment.NewLine + acceptedNote + Environment.NewLine));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {

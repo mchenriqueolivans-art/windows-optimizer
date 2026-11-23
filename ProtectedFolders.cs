@@ -25,7 +25,15 @@ public interface IProtectedFolderSystem
     void DeleteLink(string path);
 }
 
-public sealed record ProtectedFolderResult(string Path, bool Created, IReadOnlyList<string> MovedAside, IReadOnlyList<string> LinksRemoved);
+public sealed record ProtectedFolderResult(string Path, bool Created, IReadOnlyList<string> MovedAside, IReadOnlyList<string> LinksRemoved,
+    string? AlternateTop = null);
+
+/// <summary>Onde fica o nome da raiz alternativa (auditoria R10): no app, um valor em HKLM (só administrador grava).</summary>
+public interface IAlternateRootStore
+{
+    string? Read();
+    void Write(string folderName);
+}
 
 /// <summary>
 /// <c>%ProgramData%\BlackHole</c> e as pastas de dentro (Restauracao, Logs) — só Administradores e SYSTEM.
@@ -44,7 +52,25 @@ public static partial class ProtectedFolders
     public const string SuspectSuffix = ".suspeita-";
 
     public static string ProgramData => Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
-    public static string AppRoot => Path.Combine(ProgramData, AppFolderName);
+
+    /// <summary>Raiz alternativa guardada (HKLM no app; nula nos testes): ver <see cref="AppFolderFor"/>.</summary>
+    public static IAlternateRootStore? RootStore { get; set; }
+
+    /// <summary><c>%ProgramData%\BlackHole</c>, ou a raiz alternativa <c>BlackHole-&lt;id&gt;</c> gravada em HKLM (R10).</summary>
+    public static string AppRoot => Path.Combine(ProgramData, AppFolderFor(RootStore));
+
+    private static readonly System.Text.RegularExpressions.Regex AppFolderPattern =
+        new("^BlackHole(-[0-9a-f]{32})?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>"BlackHole" ou "BlackHole-" + 32 hexadecimais (a raiz alternativa); nada mais.</summary>
+    public static bool IsAppFolderName(string? name) => name is not null && AppFolderPattern.IsMatch(name);
+
+    /// <summary>O nome da pasta do app: o alternativo guardado, se for válido; senão "BlackHole".</summary>
+    public static string AppFolderFor(IAlternateRootStore? store)
+    {
+        try { return store?.Read() is { } name && IsAppFolderName(name) ? name : AppFolderName; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { return AppFolderName; }
+    }
 
     public static bool IsTrustedOwner(string? sid) =>
         sid is RestoreFolderSecurity.AdministratorsSid or RestoreFolderSecurity.SystemSid;
@@ -53,7 +79,9 @@ public static partial class ProtectedFolders
     /// Garante a cadeia <paramref name="segments"/> abaixo de <paramref name="baseDirectory"/> (que já é do sistema,
     /// como C:\ProgramData). Devolve o caminho da última pasta.
     /// </summary>
-    public static ProtectedFolderResult Ensure(IProtectedFolderSystem fs, string baseDirectory, IReadOnlyList<string> segments, Func<string>? newId = null)
+    /// <param name="allowAlternateTop">R10: o primeiro nível plantado que não se renomeia vira uma raiz alternativa nova (<see cref="ProtectedFolderResult.AlternateTop"/>).</param>
+    public static ProtectedFolderResult Ensure(IProtectedFolderSystem fs, string baseDirectory, IReadOnlyList<string> segments, Func<string>? newId = null,
+        bool allowAlternateTop = false)
     {
         ArgumentNullException.ThrowIfNull(fs);
         if (segments is null || segments.Count == 0) throw new ArgumentException("Nenhuma pasta pedida.", nameof(segments));
@@ -63,6 +91,7 @@ public static partial class ProtectedFolders
         var linksRemoved = new List<string>();
         var current = Path.TrimEndingDirectorySeparator(Path.GetFullPath(baseDirectory));
         var created = false;
+        string? alternateTop = null;
 
         for (var index = 0; index < segments.Count; index++)
         {
@@ -75,8 +104,21 @@ public static partial class ProtectedFolders
             if (fs.Exists(path) && !Acceptable(fs, path, deep: isLeaf))
             {
                 var aside = path + SuspectSuffix + newId();
-                fs.Rename(path, aside);
-                movedAside.Add(aside);
+                try
+                {
+                    fs.Rename(path, aside);
+                    movedAside.Add(aside);
+                }
+                catch (Exception ex) when (index == 0 && allowAlternateTop && ex is IOException or UnauthorizedAccessException)
+                {
+                    // Auditoria R10: pasta plantada e presa (arquivo aberto dentro) não se renomeia. Em vez de travar o
+                    // diário enquanto a pessoa estiver conectada, usa uma raiz NOVA de nome imprevisível; quem chamou
+                    // grava o nome em HKLM para as próximas aberturas e para o restaurador.
+                    segment = AppFolderName + "-" + newId();
+                    path = Path.Combine(current, segment);
+                    if (fs.Exists(path)) throw new IOException($"A pasta alternativa {path} já existe; nada foi gravado.", ex);
+                    alternateTop = segment;
+                }
             }
 
             if (!fs.Exists(path))
@@ -94,7 +136,7 @@ public static partial class ProtectedFolders
             }
             current = path;
         }
-        return new ProtectedFolderResult(current, created, movedAside, linksRemoved);
+        return new ProtectedFolderResult(current, created, movedAside, linksRemoved, alternateTop);
     }
 
     /// <summary>Pasta de verdade, sem redirecionamento, com dono confiável (e, na folha, todo o conteúdo também).</summary>

@@ -17,10 +17,47 @@ public sealed record OptimizationLifecycle
     /// <summary>Itens que falharam na última tentativa da etapa 2 (0 = nenhuma tentativa com falha).</summary>
     public int FinishFailedItems { get; init; }
     public string? FinishAttemptReportId { get; init; }
+    /// <summary>Quais itens falharam na última tentativa ("etapa/item"), em ordem.</summary>
+    public IReadOnlyList<string>? FinishFailedItemIds { get; init; }
+    /// <summary>Tentativas seguidas em que exatamente os mesmos itens falharam (auditoria R6).</summary>
+    public int FinishRepeatedAttempts { get; init; }
+    /// <summary>Itens que a pessoa aceitou deixar sem aplicar ao "Concluir assim mesmo" (ficam no relatório).</summary>
+    public IReadOnlyList<string>? AcceptedFailedItemIds { get; init; }
+
+    /// <summary>Tentativas iguais que liberam "Concluir assim mesmo" (R6).</summary>
+    public const int AttemptsBeforeFinishAnyway = 2;
 
     /// <summary>Etapa 2 terminou com itens não aplicados: não conclui, o botão 2 fica para tentar de novo.</summary>
     public OptimizationLifecycle RecordFinishAttempt(string reportId, int failedItems) =>
-        this with { FinishFailedItems = failedItems, FinishAttemptReportId = reportId };
+        this with { FinishFailedItems = failedItems, FinishAttemptReportId = reportId, FinishFailedItemIds = null, FinishRepeatedAttempts = 0 };
+
+    /// <summary>
+    /// Como <see cref="RecordFinishAttempt(string,int)"/>, guardando QUAIS itens falharam: se forem os mesmos da tentativa
+    /// anterior, a contagem sobe; com <see cref="AttemptsBeforeFinishAnyway"/> iguais, "Concluir assim mesmo" aparece (R6).
+    /// </summary>
+    public OptimizationLifecycle RecordFinishAttempt(string reportId, IEnumerable<string> failedItemIds)
+    {
+        var ids = failedItemIds.Distinct(StringComparer.Ordinal).OrderBy(id => id, StringComparer.Ordinal).ToArray();
+        var same = FinishFailedItemIds is { } previous && previous.SequenceEqual(ids, StringComparer.Ordinal);
+        return this with
+        {
+            FinishFailedItems = ids.Length, FinishAttemptReportId = reportId, FinishFailedItemIds = ids,
+            FinishRepeatedAttempts = same ? FinishRepeatedAttempts + 1 : 1,
+        };
+    }
+
+    /// <summary>Os mesmos itens falharam nas últimas tentativas: a pessoa pode concluir mesmo assim.</summary>
+    public bool CanFinishAnyway =>
+        CompletedAtUtc is null && FinishFailedItems > 0 && FinishFailedItemIds is { Count: > 0 } &&
+        FinishRepeatedAttempts >= AttemptsBeforeFinishAnyway;
+
+    /// <summary>"Concluir assim mesmo" (R6): conclui o ciclo com os itens que falharam aceitos e registrados.</summary>
+    public OptimizationLifecycle CompleteAnyway(DateTimeOffset now, string bootId, string reportId, IReadOnlyList<string> acceptedFailedItemIds)
+    {
+        if (!CanFinishAnyway || !acceptedFailedItemIds.SequenceEqual(FinishFailedItemIds!, StringComparer.Ordinal))
+            throw new InvalidOperationException("Concluir assim mesmo só vale depois de tentativas seguidas com os mesmos itens falhando.");
+        return Complete(now, bootId, reportId, verified: true) with { AcceptedFailedItemIds = acceptedFailedItemIds.ToArray() };
+    }
 
     public bool CanFinish(string? currentBootId, DateTimeOffset now) =>
         PreparedAtUtc is { } prepared && prepared <= now &&
@@ -73,7 +110,7 @@ public sealed record OptimizationLifecycle
         return this with
         {
             CompletedAtUtc = now, VerificationReportId = reportId, CompletionBootId = bootId, GameModeUsedBootId = null,
-            FinishFailedItems = 0, FinishAttemptReportId = null,
+            FinishFailedItems = 0, FinishAttemptReportId = null, FinishFailedItemIds = null, FinishRepeatedAttempts = 0, AcceptedFailedItemIds = null,
         };
     }
 }

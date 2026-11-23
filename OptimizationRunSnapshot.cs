@@ -101,20 +101,14 @@ public sealed class OptimizationRunSnapshotStore
             .FirstOrDefault();
     }
 
+    /// <summary>A pasta é do usuário (%AppData%) e o app roda como administrador: grava pelo handle da pasta (auditoria R2).</summary>
     private void Write(OptimizationRunSnapshot snapshot, bool overwrite)
     {
-        Directory.CreateDirectory(_directory);
-        var path = Path.Combine(_directory, snapshot.Id + ".json");
-        if (!overwrite && File.Exists(path)) throw new IOException("O identificador de snapshot já existe.");
-        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            File.WriteAllText(temporary, JsonSerializer.Serialize(snapshot, JsonOptions));
-            File.Move(temporary, path, overwrite);
-        }
-        finally
-        {
-            if (File.Exists(temporary)) File.Delete(temporary);
-        }
+        using var folder = SafeUserFiles.OpenFolder(_directory, create: true);
+        var name = snapshot.Id + ".json";
+        var bytes = System.Text.Encoding.UTF8.GetBytes(JsonSerializer.Serialize(snapshot, JsonOptions));
+        if (overwrite) folder.WriteAtomic(name, bytes);
+        else if (folder.Exists(name)) throw new IOException("O identificador de snapshot já existe.");
+        else folder.CreateNew(name, bytes);
     }
 }

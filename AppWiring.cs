@@ -81,7 +81,7 @@ public sealed record WindowsUpdateReenableResult(IReadOnlyList<string> Changed, 
 /// do Windows, mesmo num PC que outro otimizador já tinha travado antes da leitura inicial: <c>wuauserv</c> Manual,
 /// <c>UsoSvc</c> automático com atraso, <c>WaaSMedicSvc</c> Manual, a pausa de <c>UX\Settings</c> apagada e as políticas
 /// que o app sabe gravar removidas. Políticas que o app não grava (WSUS, drivers, versão alvo...) ficam como estão e são
-/// só relatadas. Cada mudança passa pelo diário antes de ser gravada, então a desinstalação a desfaz como qualquer ajuste.
+/// só relatadas. O que ele grava vai para o diário antes, como escolha da pessoa: a desinstalação NÃO desfaz (R8).
 /// Puro: o leitor, o diário e a lista de valores do Registro vêm de fora.
 /// <para>No aplicativo: <c>WindowsUpdateReenable.Run(accessor, ChangeRecorder.Ambient, WindowsRegistryListing.ValueNames)</c>
 /// logo depois de <c>Engine().Run(..., WindowsUpdateRestoreScope.Matches)</c> em <c>RestoreRuntime.RestoreWindowsUpdate</c>.</para>
@@ -114,6 +114,11 @@ public static class WindowsUpdateReenable
     private static string PolicyLocation(string name) => name is "NoAutoUpdate" or "AUOptions" ? Policies + @"\AU" : Policies;
 
     /// <param name="valueNames">Nomes dos valores de uma chave do Registro (vazio se a chave não existe).</param>
+    /// <remarks>
+    /// Auditoria R8 (decisão do dono): o "Religar" é escolha da pessoa e NÃO é desfeito ao desinstalar, ao vencer nem
+    /// no "Desfazer". Por isso o que ele grava entra no diário ANTES da gravação como um único registro não
+    /// restaurável (o restaurador só o relata e arquiva). Com o diário bloqueado, lança e nada é gravado.
+    /// </remarks>
     public static WindowsUpdateReenableResult Run(ISystemStateAccessor accessor, ChangeRecorder recorder, Func<string, IReadOnlyList<string>> valueNames)
     {
         ArgumentNullException.ThrowIfNull(accessor);
@@ -121,17 +126,33 @@ public static class WindowsUpdateReenable
         ArgumentNullException.ThrowIfNull(valueNames);
         var changed = new List<string>();
         var failed = new List<string>();
+        var plan = new List<AppliedValue>();
         foreach (var value in Defaults())
+        {
+            try
+            {
+                var current = accessor.Read(value.Target);
+                // Serviço que não existe neste Windows não é criado; valor já no padrão não é regravado.
+                if (value.Target.Kind == ChangeKind.ServiceStartType && !current.Exists) continue;
+                if (!current.SameAs(value.Value)) plan.Add(value);
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                failed.Add(value.Target.Describe() + ": " + ex.Message);
+            }
+        }
+
+        if (plan.Count > 0)
+            recorder.RecordNonRestorable(ActionId + "-" + Guid.NewGuid().ToString("N")[..12], "Religar o Windows Update",
+                $"Padrões do Windows Update gravados por escolha da pessoa ({string.Join(", ", plan.Select(value => value.Target.Describe()))}); " +
+                "não são desfeitos ao desinstalar, ao vencer nem no Desfazer.");
+
+        foreach (var value in plan)
         {
             var target = value.Target;
             try
             {
-                var current = accessor.Read(target);
-                // Serviço que não existe neste Windows não é criado; valor já no padrão não é regravado.
-                if (target.Kind == ChangeKind.ServiceStartType && !current.Exists) continue;
-                if (current.SameAs(value.Value)) continue;
-                recorder.Run(new[] { new PlannedChange(ActionId, "Religar o Windows Update", target) },
-                    () => accessor.Write(target, value.Value), accessor);
+                accessor.Write(target, value.Value);
                 if (!accessor.Read(target).SameAs(value.Value)) failed.Add(target.Describe() + ": o Windows não confirmou.");
                 else changed.Add(target.Describe());
             }
@@ -256,6 +277,43 @@ public static class RestoreSummaryText
     public static bool NeedsRestart(RestoreResult result) =>
         result.Items.Any(item => item.Outcome == RestoreOutcome.Restored && RestartKinds.Contains(item.Entry.Target.Kind));
 }
+
+/// <summary>As duas metades do "Religar": o que o diário devolveu e os padrões do Windows (ou por que não foram gravados).</summary>
+public sealed record ReligarResult(RestoreResult Restore, WindowsUpdateReenableResult? Reenable, string? ReenableProblem);
+
+/// <summary>
+/// Uma mensagem curta para a conta (auditoria R7): o que mudou, o que falhou e as políticas de outros programas.
+/// Nunca fica em silêncio: diário indisponível, tudo falhando ou nada a fazer têm cada um a sua frase.
+/// </summary>
+public static class ReligarSummary
+{
+    public static string Text(ReligarResult result)
+    {
+        var parts = new List<string>();
+        if (result.Restore.Items.Count > 0 || result.Restore.JournalFailure is not null) parts.Add(RestoreSummaryText.Line(result.Restore));
+        var restart = RestoreSummaryText.NeedsRestart(result.Restore);
+        if (result.Reenable is { } reenable)
+        {
+            if (reenable.Changed.Count > 0)
+                parts.Add(reenable.Changed.Count == 1 ? "1 ajuste do Windows Update voltou ao padrão do Windows."
+                    : $"{reenable.Changed.Count} ajustes do Windows Update voltaram ao padrão do Windows.");
+            if (reenable.Failed.Count > 0)
+                parts.Add((reenable.Failed.Count == 1 ? "1 não voltou: " : $"{reenable.Failed.Count} não voltaram: ") + reenable.Failed[0] +
+                          (reenable.Failed.Count > 1 ? " (e outros no relatório)." : "."));
+            if (WindowsUpdateReenable.ForeignPolicyNote(reenable) is { } note) parts.Add(note);
+            // Tipo de início de serviço só vale por inteiro depois de reiniciar.
+            restart |= reenable.Changed.Any(item => WindowsUpdateRestoreScope.Services.Any(service => item.Contains(service, StringComparison.OrdinalIgnoreCase)));
+            if (parts.Count == 0) return "O Windows Update já estava nos padrões do Windows; nada foi mudado.";
+        }
+        else
+        {
+            parts.Add("Os padrões do Windows não foram gravados: " + (result.ReenableProblem ?? "motivo desconhecido."));
+        }
+        var text = string.Join(" ", parts.Select(part => part.TrimEnd()).Select(part => part.EndsWith('.') ? part : part + "."));
+        return restart ? text + " Reinicie o PC para concluir." : text;
+    }
+}
+
 
 /// <summary>Restaurador da tarefa de logon: quando ele termina sozinho com o app já apagado, faz a limpeza final.</summary>
 public static class AppGoneCleanup
