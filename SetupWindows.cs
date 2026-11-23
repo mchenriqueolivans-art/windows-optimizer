@@ -35,7 +35,7 @@ public static class SetupRuntime
             Processes = new WindowsProcessControl(),
             Tasks = new SchtasksScheduledTasks(system),
             Deferred = new WindowsDeferredDeleter(system),
-            Prompt = new MessageBoxSetupPrompt(),
+            Prompt = new GlassSetupPrompt(),
             Restore = restore,
             CurrentExecutable = Environment.ProcessPath ?? throw new InvalidOperationException("Caminho do executável desconhecido."),
             CurrentProcessId = Environment.ProcessId,
@@ -45,43 +45,22 @@ public static class SetupRuntime
         };
     }
 
-    /// <summary>Ponto de entrada usado pelo App. Sem <paramref name="restore"/>, a desinstalação não remove nada (ver <see cref="UnwiredRestoreAll"/>).</summary>
-    public static int Run(SetupCommand command, IRestoreAll? restore = null)
+    /// <summary>Ponto de entrada usado pelo App: <c>--install</c>, <c>--uninstall</c> e a limpeza final do restaurador.</summary>
+    public static int Run(SetupCommand command, IRestoreAll restore)
     {
         try
         {
-            return SetupCommands.Run(command, CreateEnvironment(restore ?? new UnwiredRestoreAll()));
+            return SetupCommands.Run(command, CreateEnvironment(restore));
         }
         catch (Exception ex)
         {
             if (!command.Quiet)
             {
-                try { MessageBox.Show("O instalador parou com erro:\n\n" + ex.Message, SetupPaths.ProductName, MessageBoxButton.OK, MessageBoxImage.Error); }
+                try { new GlassSetupPrompt().Inform("O instalador parou com erro:\n\n" + ex.Message, true); }
                 catch { }
             }
             return SetupExitCodes.Failed;
         }
-    }
-}
-
-/// <summary>
-/// Usado até a camada de restauração ser ligada no merge. Responde "não restaurado" e sem restaurador pronto,
-/// então a desinstalação mantém tudo (KeptForRetry) em vez de tirar o programa deixando alterações para trás.
-/// </summary>
-public sealed class UnwiredRestoreAll : IRestoreAll
-{
-    public RecoveryFootprint Footprint { get; } = DefaultFootprint();
-
-    public UninstallRestoreOutcome RunRestoreAll() =>
-        new(false, "A restauração automática ainda não foi ligada nesta versão; nada foi desfeito.", -1);
-
-    /// <summary>Caminhos do plano 2026-11-23-diario-e-restauracao.md; no merge vêm da própria camada de restauração.</summary>
-    public static RecoveryFootprint DefaultFootprint()
-    {
-        var dataRoot = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BlackHole");
-        return new RecoveryFootprint(dataRoot,
-            Path.Combine(dataRoot, "Restauracao", "restaurador", SetupPaths.ExecutableName),
-            new[] { @"\BLACK HOLE\Restaurar" });
     }
 }
 
@@ -444,12 +423,37 @@ public sealed class WindowsDeferredDeleter : IDeferredDeleter
     }
 }
 
-public sealed class MessageBoxSetupPrompt : ISetupPrompt
+/// <summary>
+/// Perguntas e avisos do instalador no vidro do app (<see cref="GlassDialog"/>). Sem aplicativo WPF rodando
+/// (nÃ£o deveria acontecer: o App chama o instalador jÃ¡ com os recursos carregados), cai na caixa do Windows.
+/// </summary>
+public sealed class GlassSetupPrompt : ISetupPrompt
 {
-    public bool Confirm(string message) =>
-        MessageBox.Show(message, SetupPaths.ProductName, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No)
-        == MessageBoxResult.Yes;
+    public bool Confirm(string message)
+    {
+        if (Application.Current is null)
+            return MessageBox.Show(message, SetupPaths.ProductName, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+        var (title, text) = Split(message);
+        return GlassDialog.Ask(null, title, text, "CONTINUAR", "CANCELAR");
+    }
 
-    public void Inform(string message, bool isError) =>
-        MessageBox.Show(message, SetupPaths.ProductName, MessageBoxButton.OK, isError ? MessageBoxImage.Warning : MessageBoxImage.Information);
+    public void Inform(string message, bool isError)
+    {
+        if (Application.Current is null)
+        {
+            MessageBox.Show(message, SetupPaths.ProductName, MessageBoxButton.OK, isError ? MessageBoxImage.Warning : MessageBoxImage.Information);
+            return;
+        }
+        var (title, text) = Split(message);
+        GlassDialog.Tell(null, isError ? "AtenÃ§Ã£o" : SetupPaths.ProductName, title + (text.Length > 0 ? "\n\n" + text : ""));
+    }
+
+    /// <summary>A primeira linha vira o tÃ­tulo quando Ã© uma pergunta curta ("Desinstalar o BLACK HOLE?").</summary>
+    private static (string Title, string Text) Split(string message)
+    {
+        var text = (message ?? "").Trim();
+        var cut = text.IndexOf("\n\n", StringComparison.Ordinal);
+        if (cut > 0 && cut <= 60) return (text[..cut].Trim(), text[(cut + 2)..].Trim());
+        return (text.Length <= 60 ? text : SetupPaths.ProductName, text.Length <= 60 ? "" : text);
+    }
 }

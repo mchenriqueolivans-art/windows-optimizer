@@ -22,7 +22,6 @@ public partial class MainWindow : Window
     private string _cpuName = "";
 
     // OTIMIZAR
-    private List<BackgroundApp> _apps = new();
     private readonly List<Tweak> _tweaks = WindowsTweaks.All(); // definições usadas por "Desfazer otimização"
 
     private Brush Fg => (Brush)FindResource("Fg");
@@ -49,6 +48,7 @@ public partial class MainWindow : Window
         _timer.Tick += (_, _) => { if (_gpu != null) ShowGpuExtras(_gpu); };
         PageMyPc.IsVisibleChanged += (_, _) => SyncLiveTimer();
 
+        BtnOptimize.IsEnabledChanged += (_, _) => SyncSwapGameButton();
         RefreshOptimizationPageState();
         ShowPage("PageDash");
         SystemSub.Text = "Lendo…";
@@ -396,93 +396,6 @@ public partial class MainWindow : Window
     private void InitOptimize() => RefreshWorkflow();
 
     /// <summary>
-    /// Programas que o Modo de Jogo fecha. Sem lista na tela: vale a sugestão do próprio motor
-    /// (<see cref="BackgroundApp.Selected"/> nasce marcado só nos programas sugeridos).
-    /// </summary>
-    private void RefreshApps() => _apps = Optimizer.ListApps();
-
-    private async void BtnOptimize_Click(object sender, RoutedEventArgs e)
-    {
-        if (AnySystemOperationInProgress) return;
-        if (IsOptimizationTestMode)
-        {
-            // Simulação: só a animação de carregamento; nada é fechado nem limpo.
-            _gameModeRunning = true;
-            BeginStage(StageAction.GameMode);
-            try
-            {
-                foreach (var step in new[] { "Fechando programas", "Liberando memória", "Pronto para jogar" })
-                {
-                    ReportStageText(step);
-                    await Task.Delay(700);
-                }
-                _optimizationTestSession = _optimizationTestSession.UseGameMode();
-            }
-            catch (InvalidOperationException ex) { SetWorkflowStatus(ex.Message); }
-            finally
-            {
-                await EndStageAsync(true);
-                _gameModeRunning = false;
-                RefreshWorkflow();
-            }
-            return;
-        }
-
-        RefreshApps();
-        var toClose = _apps.Where(a => a.Selected).ToList();
-        string list = toClose.Count == 0 ? "Nenhum programa para fechar."
-                                         : "Fecha: " + string.Join(", ", toClose.Select(a => a.Title)) + ".";
-        if (!GlassDialog.Ask(this, "Modo de Jogo", list + " Salve o que estiver aberto.", "ATIVAR")) return;
-
-        // O Modo de Jogo roda uma vez por inicialização: o uso é gravado antes de agir,
-        // e nada é executado se a gravação falhar.
-        var previousWorkflow = _settings.OptimizationWorkflow;
-        try
-        {
-            var lifecycle = previousWorkflow ?? new OptimizationLifecycle();
-            var boot = ReadWorkflowBoot();
-            if (string.IsNullOrWhiteSpace(boot))
-                throw new InvalidOperationException("Não foi possível confirmar a inicialização atual do Windows.");
-            _settings.OptimizationWorkflow = lifecycle.UseGameMode(boot, DateTimeOffset.UtcNow);
-            _settings.Save();
-        }
-        catch (Exception ex)
-        {
-            // Nada foi executado: o uso não pode ficar marcado em memória nem ser salvo depois.
-            _settings.OptimizationWorkflow = previousWorkflow;
-            SetWorkflowStatus("Modo de Jogo não iniciado: " + ex.Message);
-            RefreshWorkflow();
-            return;
-        }
-
-        _gameModeRunning = true;
-        BeginStage(StageAction.GameMode);
-        CloseResult closeResult;
-        CleanupResult mem;
-        try
-        {
-            ReportStageText("Fechando programas");
-            closeResult = await Task.Run(() => Optimizer.CloseApps(toClose));
-            ReportStageText("Liberando memória");
-            mem = await Task.Run(Optimizer.CleanMemory); // depois de fechar, para contar a memória liberada por eles também
-        }
-        finally
-        {
-            await EndStageAsync(true);
-            _gameModeRunning = false;
-            RefreshWorkflow(); // mantém o botão bloqueado até o próximo reinício
-        }
-
-        // Uma linha curta: memória liberada e, se houver, quem não fechou.
-        var line = $"{mem.FreedBytes / 1048576.0:N0} MB liberados";
-        if (closeResult.Closed.Count > 0) line += $" · {closeResult.Closed.Count} fechados";
-        if (closeResult.NotClosed.Count > 0) line += $" · não fecharam: {string.Join(", ", closeResult.NotClosed)}";
-        SetWorkflowStatus(line + ".");
-        WorkflowStatus.ToolTip = mem.StandbyPurged ? null : "Memória em espera não limpa: " + mem.StandbyError;
-        RefreshApps();
-    }
-
-    /// <summary>
     /// Ajuste individual. A lista de interruptores saiu da página Otimizar (META, 22 Nov 2026), então nada chama
     /// este método hoje; ele fica intacto para não mexer no caminho que aplica e grava.
     /// </summary>
@@ -522,37 +435,6 @@ public partial class MainWindow : Window
         if (SensorMonitor.IsElevated) return true;
         GlassDialog.Tell(this, "Precisa de administrador", "Abra o BLACK HOLE como administrador para esta ação.");
         return false;
-    }
-
-    private void BtnRestoreTweaks_Click(object sender, RoutedEventArgs e)
-    {
-        if (AnySystemOperationInProgress) return;
-        if (IsOptimizationTestMode)
-        {
-            // Simulação: o ciclo simulado volta ao botão 1; nenhum valor real é tocado.
-            _optimizationTestSession = _optimizationTestSession.Disable().Enable();
-            RefreshWorkflow();
-            ShowAccountStatus("Simulação: ciclo voltou à etapa 1.");
-            return;
-        }
-
-        if (_settings.TweakBackup.Count == 0)
-        {
-            ShowAccountStatus("Nada para desfazer.");
-            return;
-        }
-        if (!GlassDialog.Ask(this, "Desfazer otimização", "Os ajustes do Windows voltam ao original.", "DESFAZER")) return;
-        bool restart = _tweaks.Any(t => t.NeedsRestart && _settings.TweakBackup.ContainsKey(t.Id));
-        try { WindowsTweaks.RestoreAll(_tweaks, _settings); }
-        catch (Exception ex)
-        {
-            GlassDialog.Tell(this, "Restauração incompleta", "Os backups continuam salvos para tentar de novo. " + ex.Message);
-            foreach (var t in _tweaks) t.Refresh();
-            return;
-        }
-        RefreshWorkflow();
-        foreach (var t in _tweaks) { t.Refresh(); t.Status = "Restaurado."; }
-        ShowAccountStatus(restart ? "Desfeito. Reinicie o PC para concluir." : "Desfeito.");
     }
 
     // ---------------- Mensagens da janela (dispositivos conectados) ----------------

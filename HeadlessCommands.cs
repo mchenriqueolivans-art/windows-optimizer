@@ -49,6 +49,11 @@ public sealed class HeadlessEnvironment
     /// <summary>Depois de cada restauração: grava o relatório e remove a tarefa se tudo voltou.</summary>
     public Action<RestoreResult>? AfterRestore { get; init; }
     public Action<string>? Log { get; init; }
+    /// <summary>
+    /// <c>--uninstall --quiet</c> no próprio restaurador, quando ele terminou de restaurar com o app já apagado
+    /// (<see cref="AppGoneCleanup.ShouldUninstall"/>). Roda depois de soltar a trava; devolve o código do desinstalador.
+    /// </summary>
+    public Func<int>? FinishUninstall { get; init; }
 }
 
 /// <summary><c>--restore-all</c> e <c>--subscription-check</c>: sem janela, rápidos, uma instância por vez.</summary>
@@ -83,6 +88,8 @@ public static class HeadlessCommands
             return HeadlessExitCodes.NotElevated;
         }
 
+        bool finishUninstall;
+        int exitCode;
         try
         {
             using var instance = environment.TryAcquireSingleInstance();
@@ -93,10 +100,12 @@ public static class HeadlessCommands
             }
 
             string reason;
+            var presence = AppPresence.Unknown;
             if (command == HeadlessCommand.RestoreAll) reason = "Pedido explícito (--restore-all).";
             else
             {
-                var decision = RestoreTrigger.Decide(environment.CheckSubscription(), environment.DetectAppPresence(), environment.Armed);
+                presence = environment.DetectAppPresence();
+                var decision = RestoreTrigger.Decide(environment.CheckSubscription(), presence, environment.Armed);
                 log(decision.Reason);
                 if (!decision.Restore) return HeadlessExitCodes.Ok;
                 reason = decision.Reason;
@@ -105,12 +114,28 @@ public static class HeadlessCommands
             var result = environment.RunRestore(reason);
             environment.AfterRestore?.Invoke(result);
             log(result.Succeeded ? "Restauração completa." : "Restauração incompleta; será tentada de novo no próximo logon.");
-            return result.Succeeded ? HeadlessExitCodes.Ok : HeadlessExitCodes.RestoreIncomplete;
+            exitCode = result.Succeeded ? HeadlessExitCodes.Ok : HeadlessExitCodes.RestoreIncomplete;
+            finishUninstall = AppGoneCleanup.ShouldUninstall(presence, result);
         }
         catch (Exception ex)
         {
             log("A restauração não pôde rodar: " + ex.Message);
             return HeadlessExitCodes.Failed;
         }
+
+        // Fora da trava: o desinstalador roda a própria restauração (que encontra o diário vazio) e pega a trava de novo.
+        if (finishUninstall && environment.FinishUninstall is { } uninstall)
+        {
+            try
+            {
+                var code = uninstall();
+                log($"Limpeza final do app removido (--uninstall --quiet): código {code}.");
+            }
+            catch (Exception ex)
+            {
+                log("A limpeza final do app removido não pôde rodar: " + ex.Message);
+            }
+        }
+        return exitCode;
     }
 }

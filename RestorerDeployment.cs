@@ -66,7 +66,7 @@ public static class RestorerDeployment
             throw new InvalidOperationException("Executável do aplicativo não encontrado.");
 
         int copied = 0, unchanged = 0;
-        foreach (var source in files.ListFiles(app))
+        foreach (var source in FilesToCopy(files, app, appExecutableName))
         {
             var relative = Path.GetRelativePath(app, source);
             if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative)) continue;
@@ -83,6 +83,21 @@ public static class RestorerDeployment
         files.WriteText(Path.Combine(root, MarkerFileName),
             JsonSerializer.Serialize(new InstallationMarker(Path.Combine(app, appExecutableName), now)));
         return new RestorerDeploymentResult(Path.Combine(target, appExecutableName), copied, unchanged);
+    }
+
+    /// <summary>
+    /// O que vai para o restaurador. Publicação de arquivo único (BlackHole.exe): o exe e as DLLs nativas que ficam
+    /// ao lado dele (<see cref="InstallPayload.Companions"/>), por nome exato — sem elas o WPF não abre, e nada mais da
+    /// pasta (que pode ser Downloads) é copiado. Build com várias DLLs (tem &lt;nome&gt;.dll ao lado do exe): a pasta inteira.
+    /// </summary>
+    public static IReadOnlyList<string> FilesToCopy(IRestorerFileSystem files, string appDirectory, string appExecutableName)
+    {
+        var app = Path.TrimEndingDirectorySeparator(Path.GetFullPath(appDirectory));
+        var managedDll = Path.Combine(app, Path.GetFileNameWithoutExtension(appExecutableName) + ".dll");
+        if (files.FileExists(managedDll)) return files.ListFiles(app).ToArray();
+        var selected = new List<string> { Path.Combine(app, appExecutableName) };
+        selected.AddRange(InstallPayload.Companions.Select(name => Path.Combine(app, name)).Where(files.FileExists));
+        return selected;
     }
 
     /// <summary>

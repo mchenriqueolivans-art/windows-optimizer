@@ -71,6 +71,10 @@ public static class GlassDialog
     public static bool Ask(Window? owner, string title, string text, string yes = "CONTINUAR", string no = "CANCELAR") =>
         Show(owner, title, text, yes, no, danger: false);
 
+    /// <summary>Same as <see cref="Ask"/>, with the primary button in red (irreversible actions such as uninstalling).</summary>
+    public static bool AskDanger(Window? owner, string title, string text, string yes, string no = "CANCELAR") =>
+        Show(owner, title, text, yes, no, danger: true);
+
     /// <summary>Shows a notice with a single OK button.</summary>
     public static void Tell(Window? owner, string title, string text) => Show(owner, title, text, "OK", null, danger: false);
 

@@ -70,6 +70,8 @@ public sealed class AppSettings
     /// <summary>Valores anteriores de preferências temporárias do launcher, restaurados no fim da sessão ou na próxima abertura.</summary>
     public Dictionary<string, GamePreferenceBackup> GamePreferenceBackups { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public List<CustomGame> CustomGames { get; set; } = new();
+    /// <summary>Jogo do Modo de Jogo: chave da biblioteca ("Loja:id") ou "exe:caminho" de um jogo aberto fora dela.</summary>
+    public string? GameModeGameKey { get; set; }
 
     // Aparência
     public bool LightTheme { get; set; }

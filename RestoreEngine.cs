@@ -126,7 +126,14 @@ public sealed class RestoreEngine
         _policy = policy ?? throw new ArgumentNullException(nameof(policy));
     }
 
-    public RestoreResult Run(string reason)
+    public RestoreResult Run(string reason) => Run(reason, scope: null);
+
+    /// <param name="scope">
+    /// Nulo = tudo (e o diário é arquivado quando tudo voltou). Com filtro, só os registros cujo alvo passa nele
+    /// (ex.: <see cref="WindowsUpdateRestoreScope.Matches"/> para "Religar"): os que voltaram saem do diário, os
+    /// que falharam ou foram mantidos ficam, e os de fora do filtro não são tocados. O diário nunca é arquivado.
+    /// </param>
+    public RestoreResult Run(string reason, Func<ChangeTarget, bool>? scope)
     {
         var now = _clock();
         ChangeJournalSnapshot snapshot;
@@ -138,7 +145,7 @@ public sealed class RestoreEngine
 
         // Os estados só são gravados no fim: se o processo morrer no meio, o diário continua íntegro
         // e a próxima execução decide de novo pelo valor real de cada alvo.
-        var items = snapshot.NewestFirst.Select(RestoreOne).ToArray();
+        var items = snapshot.NewestFirst.Where(entry => scope is null || scope(entry.Target)).Select(RestoreOne).ToArray();
         if (items.Length == 0)
             return new RestoreResult(now, reason, items, snapshot.RecoveredFromBackup, null, null, snapshot.RecoveryNote);
 
@@ -152,10 +159,14 @@ public sealed class RestoreEngine
             {
                 // Um registro refeito por outro processo durante a restauração fica como está.
                 if (processed.TryGetValue(entry.Target.Key, out var updated) && updated.Sequence == entry.Sequence) return updated;
-                allSettled = false;
+                if (scope is null || scope(entry.Target)) allSettled = false;
                 return entry;
-            }).ToArray());
-            if (allSettled && items.All(item => item.Outcome is not (RestoreOutcome.Failed or RestoreOutcome.Rejected)))
+            })
+            // Restauração parcial: o que voltou ao original deixa de ser alteração do app.
+            .Where(entry => scope is null || !(entry.Status == ChangeStatus.Restored &&
+                                               processed.TryGetValue(entry.Target.Key, out var mine) && ReferenceEquals(entry, mine)))
+            .ToArray());
+            if (scope is null && allSettled && items.All(item => item.Outcome is not (RestoreOutcome.Failed or RestoreOutcome.Rejected)))
                 archivePath = _journal.Archive(now);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)

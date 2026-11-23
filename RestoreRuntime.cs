@@ -65,16 +65,65 @@ public static class RestoreRuntime
         {
             IsElevated = elevated,
             TryAcquireSingleInstance = AcquireRestorerLock,
-            RunRestore = reason => new RestoreEngine(Storage().Journal(), WindowsStateAccessors.Create(new WindowsNexDnsBackend()), null,
-                RestoreAllowList.ForApp(QuarantineRoot)).Run(reason),
+            RunRestore = reason => Engine().Run(reason),
             CheckSubscription = CheckSubscription,
             DetectAppPresence = () => RestorerDeployment.DetectAppPresence(new LocalRestorerFileSystem(), Root),
             Armed = !SubscriptionKeys.IsPlaceholder(SubscriptionKeys.ProductionPublicKey),
             AfterRestore = AfterRestore,
+            // App apagado e tudo restaurado: o restaurador tira a tarefa, a entrada de desinstalação e a própria pasta.
+            FinishUninstall = () => SetupRuntime.Run(AppGoneCleanup.Command, new RestoreAllAdapter()),
             Log = Log,
         };
         return HeadlessCommands.Run(command, environment);
     }
+
+    /// <summary>Onde a restauração vive, para o desinstalador: pasta de dados, cópia do restaurador e tarefa de logon.</summary>
+    public static RecoveryFootprint Footprint()
+    {
+        var dataRoot = Path.GetDirectoryName(Root) ?? Root;
+        var restorerDirectory = Path.Combine(Root, RestoreStorage.RestorerFolderName);
+        var registered = ReadTaskState()?.Command;
+        var restorer = registered is not null && SetupPaths.IsLocalAbsolute(registered) && SetupPaths.IsSameOrInside(registered, restorerDirectory)
+            ? registered
+            : Path.Combine(restorerDirectory, SetupPaths.ExecutableName);
+        return new RecoveryFootprint(dataRoot, restorer, new[] { RestoreTaskPlanner.TaskName });
+    }
+
+    /// <summary>
+    /// Restauração pedida pelo app ("Desfazer otimização" e o desinstalador): mesma trava, mesmo motor e mesmo
+    /// relatório do restaurador da tarefa de logon. Nulo quando outra restauração já está rodando.
+    /// </summary>
+    public static RestoreResult? RestoreAll(string reason)
+    {
+        using var instance = AcquireRestorerLock();
+        if (instance is null) return null;
+        var result = Engine().Run(reason);
+        AfterRestore(result);
+        return result;
+    }
+
+    /// <summary>"Religar": só os serviços e as políticas do Windows Update. Nunca remove a tarefa de logon.</summary>
+    public static RestoreResult? RestoreWindowsUpdate()
+    {
+        using var instance = AcquireRestorerLock();
+        if (instance is null) return null;
+        var result = Engine().Run("Religar o Windows Update (pedido na conta).", WindowsUpdateRestoreScope.Matches);
+        if (result.Items.Count > 0) Storage().WriteReport(result);
+        return result;
+    }
+
+    /// <summary>Registros do diário para o relatório do PC. Diário ilegível ou sem acesso: lista vazia.</summary>
+    public static IReadOnlyList<ChangeEntry> JournalEntries()
+    {
+        try { return Storage().Journal().Load().Entries; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Security.Cryptography.CryptographicException)
+        {
+            return Array.Empty<ChangeEntry>();
+        }
+    }
+
+    private static RestoreEngine Engine() =>
+        new(Storage().Journal(), WindowsStateAccessors.Create(new WindowsNexDnsBackend()), null, RestoreAllowList.ForApp(QuarantineRoot));
 
     private static RestoreStorage Storage()
     {
@@ -185,6 +234,8 @@ public static class RestoreRuntime
         if (RestoreTaskPlanner.AfterRestore(result, ReadTaskState()?.Fingerprint) != RestoreTaskAction.Remove) return;
         new SchtasksRestoreTaskScheduler(Root).Remove(RestoreTaskPlanner.TaskName);
         File.Delete(Path.Combine(Root, TaskStateFileName));
+        // "Desfazer otimização" com o app aberto: a próxima alteração volta a registrar a tarefa.
+        lock (Gate) _armedThisSession = false;
     }
 
     private static TaskState? ReadTaskState()
@@ -194,7 +245,7 @@ public static class RestoreRuntime
             var path = Path.Combine(Root, TaskStateFileName);
             return File.Exists(path) ? JsonSerializer.Deserialize<TaskState>(File.ReadAllText(path)) : null;
         }
-        catch (Exception ex) when (ex is IOException or JsonException) { return null; }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { return null; }
     }
 
     private static SubscriptionDecision CheckSubscription()

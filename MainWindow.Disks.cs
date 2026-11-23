@@ -77,7 +77,11 @@ public partial class MainWindow
                 System = _systemInfo.Select(ReportBuilder.ToNode).Where(n => n != null).Cast<ReportNode>().ToList(),
                 Gpus = _gpus.Select(g => new ReportGpu(g.Name, g.Subtitle,
                          g.Sections.Select(ReportBuilder.ToNode).Where(n => n != null).Cast<ReportNode>().ToList())).ToList(),
-                // "OTIMIZAÇÃO APLICADA": o diário de mudanças vai preencher Optimizations; por enquanto sai "nada aplicado ainda".
+                // "OTIMIZAÇÃO APLICADA": o que o diário de alterações tem aplicado (antes, depois, quando). O diário fica
+                // na pasta só de administradores: no modo de teste ou sem administrador, sai "nada aplicado ainda".
+                Optimizations = IsOptimizationTestMode || !SensorMonitor.IsElevated
+                    ? new()
+                    : JournalReportMapper.From(await Task.Run(RestoreRuntime.JournalEntries)),
             };
             var disks = await Task.Run(() => DiskHealth.Read(sensorsSnapshot));
             data.Disks.AddRange(disks.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));

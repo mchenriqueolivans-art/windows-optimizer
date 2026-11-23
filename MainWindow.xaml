@@ -417,6 +417,29 @@
                                     <TextBlock Text="MODO DE JOGO" Style="{StaticResource StageTitle}" VerticalAlignment="Bottom" Margin="0,0,0,38"/>
                                 </Grid>
                             </Button>
+                            <!-- Trocar o jogo do Modo de Jogo: só o ícone, no canto do botão, quando ele está liberado -->
+                            <Button x:Name="BtnSwapGame" Grid.Column="4" Click="SwapGame_Click" Visibility="Collapsed"
+                                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,16" Width="34" Height="34"
+                                    Cursor="Hand" ToolTip="Trocar jogo" AutomationProperties.Name="Trocar jogo"
+                                    FocusVisualStyle="{StaticResource FocusRing}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="b" CornerRadius="17" Background="#12FFFFFF" BorderBrush="#33FFFFFF" BorderThickness="1">
+                                            <TextBlock Text="&#xE8AB;" FontFamily="{StaticResource Icons}" FontSize="13" Foreground="{StaticResource Muted}"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="#29FFFFFF"/>
+                                                <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource VioletEdge}"/>
+                                            </Trigger>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter TargetName="b" Property="Opacity" Value="0.4"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
                         </Grid>
                     </Grid>
 
@@ -513,7 +536,7 @@
                                                 </Border>
                                             </StackPanel>
                                             <Button x:Name="BtnWindowsUpdateOn" Style="{StaticResource OutlineButton}" Content="RELIGAR" Padding="18,8"
-                                                    HorizontalAlignment="Right" IsEnabled="False" AutomationProperties.Name="Religar Windows Update"/>
+                                                    HorizontalAlignment="Right" IsEnabled="False" Click="BtnWindowsUpdateOn_Click" AutomationProperties.Name="Religar Windows Update"/>
                                         </Grid>
                                     </Border>
                                     <Border Style="{StaticResource FieldRow}" Padding="0,10">
@@ -530,7 +553,7 @@
                             <Border Margin="0,14,0,0" CornerRadius="18" Padding="22,14" BorderThickness="1" BorderBrush="#40FF6B6B" Background="#0FFF6B6B">
                                 <Grid>
                                     <TextBlock Text="Desinstalar o BLACK HOLE" FontSize="13.5" VerticalAlignment="Center"/>
-                                    <Button x:Name="BtnUninstall" Style="{StaticResource DangerButton}" Content="DESINSTALAR" Padding="24,10"
+                                    <Button x:Name="BtnUninstall" Style="{StaticResource DangerButton}" Content="DESINSTALAR" Padding="24,10" Click="BtnUninstall_Click" AutomationProperties.Name="Desinstalar"
                                             HorizontalAlignment="Right" IsEnabled="False"/>
                                 </Grid>
                             </Border>
