@@ -51,8 +51,12 @@ sealed class FakeProtectedFolders : IProtectedFolderSystem
         Nodes[path].Owner = definition.OwnerSid;
     }
 
+    /// <summary>Simula um arquivo aberto dentro da pasta: renomear falha (auditoria R10).</summary>
+    public HashSet<string> LockedForRename { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     public void Rename(string path, string newPath)
     {
+        if (LockedForRename.Contains(path)) throw new IOException("arquivo aberto");
         Log.Add("rename " + path);
         foreach (var key in Nodes.Keys.Where(key => key.Equals(path, StringComparison.OrdinalIgnoreCase) ||
                                                     key.StartsWith(path + "\\", StringComparison.OrdinalIgnoreCase)).ToArray())

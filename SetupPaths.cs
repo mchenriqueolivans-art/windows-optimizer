@@ -120,6 +120,8 @@ public static class SetupPaths
             var relative = target[(root.EndsWith('\\') ? root.Length : root.Length + 1)..];
             var first = relative.Split('\\')[0];
             if (OwnedFolderNames.Any(name => string.Equals(name, first, StringComparison.OrdinalIgnoreCase))) return true;
+            // Raiz alternativa da pasta protegida (auditoria R10): BlackHole-<32 hex>, nada mais.
+            if (ProtectedFolders.IsAppFolderName(first)) return true;
         }
         return false;
     }

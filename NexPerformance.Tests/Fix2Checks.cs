@@ -20,6 +20,7 @@ static class Fix2Checks
         RepeatedFailureChecks(check);
         ReligarMessageChecks(check);
         BootKeyChecks(check);
+        ProtectedRootChecks(check, root);
     }
 
     // ---------------------------------------------------------------- utilidades
@@ -572,5 +573,51 @@ static class Fix2Checks
         check(Source("MainWindow.Workflow.cs").Contains("BootIdentity.Current(_settings.OptimizationWorkflow, DateTimeOffset.UtcNow, Environment.TickCount64, VolatileBootKey.Instance)", StringComparison.Ordinal) &&
               Source("BootIdentity.cs").Contains("RegistryOptions.Volatile", StringComparison.Ordinal),
             "R9: the app reads the boot identity through the HKCU volatile key (REG_OPTION_VOLATILE)");
+    }
+
+    // ---------------------------------------------------------------- R10 / R11: pasta protegida
+
+    private sealed class FakeRootStore : IAlternateRootStore
+    {
+        public string? Value { get; set; }
+        public string? Read() => Value;
+        public void Write(string folderName) => Value = folderName;
+    }
+
+    private static void ProtectedRootChecks(Action<bool, string> check, string root)
+    {
+        const string programData = @"C:\ProgramData";
+        const string id = "0123456789abcdef0123456789abcdef";
+        var app = Path.Combine(programData, "BlackHole");
+        var locked = new FakeProtectedFolders().Add(programData).Add(app, owner: "S-1-5-21-1-2-3-1002")
+            .Add(Path.Combine(app, "aberto.txt"), directory: false, owner: "S-1-5-21-1-2-3-1002");
+        locked.LockedForRename.Add(app);
+        var refused = Throws<IOException>(() => ProtectedFolders.Ensure(locked, programData, new[] { "BlackHole", "Restauracao" }, () => id));
+        var alternate = ProtectedFolders.Ensure(locked, programData, new[] { "BlackHole", "Restauracao" }, () => id, allowAlternateTop: true);
+        check(refused && alternate.AlternateTop == "BlackHole-" + id &&
+              alternate.Path == Path.Combine(programData, "BlackHole-" + id, "Restauracao") &&
+              locked.Nodes[Path.Combine(programData, "BlackHole-" + id)].Protected && locked.Nodes[app].Owner == "S-1-5-21-1-2-3-1002",
+            "R10: a planted BlackHole that cannot be renamed (a file open inside) gives way to a new protected alternate root");
+
+        var store = new FakeRootStore();
+        check(ProtectedFolders.AppFolderFor(store) == "BlackHole" &&
+              ProtectedFolders.AppFolderFor(new FakeRootStore { Value = "BlackHole-" + id }) == "BlackHole-" + id &&
+              ProtectedFolders.AppFolderFor(new FakeRootStore { Value = @"..\Windows" }) == "BlackHole" &&
+              ProtectedFolders.AppFolderFor(new FakeRootStore { Value = "BlackHole-xyz" }) == "BlackHole",
+            "R10: the alternate root name comes from HKLM and must be BlackHole-<32 hex>; anything else falls back to BlackHole");
+        var roots = new[] { @"C:\Program Files", programData };
+        check(SetupPaths.IsSafeRemovalTarget(Path.Combine(programData, "BlackHole-" + id), roots) &&
+              !SetupPaths.IsSafeRemovalTarget(Path.Combine(programData, "BlackHole-qualquer"), roots),
+            "R10: the uninstaller can remove the alternate root, and nothing else that merely starts with BlackHole");
+        check(Source("WindowsRestoreSecurity.cs").Contains("class HklmAlternateRootStore", StringComparison.Ordinal) &&
+              Source("WindowsRestoreSecurity.cs").Contains("allowAlternateTop: true", StringComparison.Ordinal),
+            "R10: the app ensures its folders with the alternate root allowed and records it in HKLM");
+
+        var storageRoot = Path.Combine(root, "fix2-storage");
+        Directory.CreateDirectory(storageRoot);
+        var acl = new FakeAclApplier();
+        RestoreStorage.Open(storageRoot, acl, _ => new FakeSecretStore(), ensureFolder: _ => { });
+        check(acl.Applied.Count == 0 && !Source("WindowsTweakSystem.cs").Contains("RestoreStorage.Open(", StringComparison.Ordinal),
+            "R11: after ProtectedFolders.Ensure no per-child ACL pass runs by path (no race with a handle opened earlier)");
     }
 }

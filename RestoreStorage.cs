@@ -94,7 +94,9 @@ public sealed class RestoreStorage
         var key = Path.Combine(fullRoot, KeyFileName);
         if (File.Exists(key) && !acl.HasTrustedOwner(key))
             throw new UntrustedDataException("o arquivo da chave da máquina não pertence a Administradores/SYSTEM; nada foi usado");
-        acl.Apply(fullRoot, RestoreFolderSecurity.Definition);
+        // Auditoria R11: com ensureFolder (o app: ProtectedFolders.Ensure já criou com ACL ou conferiu dono e links de
+        // tudo), não há segunda passada aplicando ACL pelo caminho de cada filho, que daria corrida com um handle antigo.
+        if (ensureFolder is null) acl.Apply(fullRoot, RestoreFolderSecurity.Definition);
         return new RestoreStorage(fullRoot, new SecureEnvelope(secretStore(fullRoot)));
     }
 

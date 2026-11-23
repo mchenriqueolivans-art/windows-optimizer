@@ -18,8 +18,18 @@ public static class RestoreRuntime
     public const string ClockPurpose = "relogio-assinatura";
     private const string RestorerMutexName = @"Global\BlackHole.Restaurador";
 
-    public static string Root { get; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BlackHole", "Restauracao");
+    /// <summary>
+    /// <c>%ProgramData%\BlackHole\Restauracao</c>, ou a mesma pasta sob a raiz alternativa gravada em HKLM quando uma
+    /// BlackHole plantada não pôde ser renomeada (auditoria R10). O restaurador (SYSTEM) lê o mesmo valor.
+    /// </summary>
+    public static string Root
+    {
+        get
+        {
+            ProtectedFolders.RootStore ??= new HklmAlternateRootStore();
+            return Path.Combine(ProtectedFolders.AppRoot, ProtectedFolders.RestoreFolderName);
+        }
+    }
 
     public static string QuarantineRoot { get; } = Path.Combine(AppSettings.Folder, "quarantine", "clean");
 
@@ -153,18 +163,25 @@ public static class RestoreRuntime
     private static RestoreEngine Engine() =>
         new(Storage().Journal(), WindowsStateAccessors.Create(new WindowsNexDnsBackend()), null, RestoreAllowList.ForApp(QuarantineRoot));
 
+    /// <summary>O armazenamento protegido do app (o mesmo para a leitura inicial e as alterações).</summary>
+    public static RestoreStorage OpenStorage() => Storage();
+
     private static RestoreStorage Storage()
     {
         lock (Gate)
         {
             if (_storage is not null) return _storage;
             var acl = new WindowsFolderAclApplier();
-            // A pasta (e a BlackHole acima dela) nasce protegida; uma plantada antes é renomeada para o lado.
-            return _storage = RestoreStorage.Open(Root, acl, root => new DpapiMachineSecretStore(root, acl),
+            // A pasta (e a BlackHole acima dela) nasce protegida; uma plantada antes é renomeada para o lado ou, se
+            // estiver presa, dá lugar a uma raiz alternativa (R10). Depois do Ensure não há segunda passada de ACL
+            // pelos caminhos dos filhos (R11): o Ensure já conferiu dono e redirecionamentos de tudo o que está dentro.
+            ProtectedFolders.RootStore ??= new HklmAlternateRootStore();
+            var ensured = Path.GetFullPath(ProtectedFolders.EnsureRestoreRoot());
+            return _storage = RestoreStorage.Open(ensured, acl, root => new DpapiMachineSecretStore(root, acl),
                 ensureFolder: root =>
                 {
-                    var ensured = ProtectedFolders.EnsureRestoreRoot();
-                    if (!string.Equals(Path.GetFullPath(ensured), root, StringComparison.OrdinalIgnoreCase))
+                    if (!string.Equals(root, ensured, StringComparison.OrdinalIgnoreCase) ||
+                        !string.Equals(root, Path.GetFullPath(Root), StringComparison.OrdinalIgnoreCase))
                         throw new IOException("A pasta de restauração não é a esperada; nada foi gravado.");
                 });
         }
