@@ -327,6 +327,16 @@ public static class RestoreRuntime
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { return null; }
     }
 
+    /// <summary>
+    /// Para o login da conta (quando houver servidor): registra, selada na pasta protegida, a conta deste PC. Só o
+    /// app elevado grava; a tarefa de logon compara o recibo com ela (R14).
+    /// </summary>
+    public static void BindSubscriptionAccount(string accountId)
+    {
+        var storage = Storage();
+        DurableFile.WriteAllBytes(Path.Combine(Root, SubscriptionAccountBinding.FileName), SubscriptionAccountBinding.Seal(storage.Envelope, accountId));
+    }
+
     private static SubscriptionDecision CheckSubscription()
     {
         var storage = Storage();
@@ -340,8 +350,14 @@ public static class RestoreRuntime
         }
         catch (Exception ex) when (ex is UntrustedDataException or JsonException or IOException) { clock = null; }
 
+        // Auditoria R14: o recibo precisa ser da conta registrada neste PC (selada na pasta protegida).
+        string? boundAccount = null;
+        var accountPath = Path.Combine(Root, SubscriptionAccountBinding.FileName);
+        try { if (File.Exists(accountPath)) boundAccount = SubscriptionAccountBinding.Open(storage.Envelope, File.ReadAllBytes(accountPath)); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { boundAccount = null; }
         var decision = SubscriptionCheck.Evaluate(File.Exists(receiptPath) ? File.ReadAllText(receiptPath) : null,
-            SubscriptionKeys.ProductionPublicKey, DateTimeOffset.UtcNow, clock, machineId: MachineId());
+            SubscriptionKeys.ProductionPublicKey, DateTimeOffset.UtcNow, clock, machineId: MachineId(),
+            expectedAccountId: SubscriptionAccountBinding.ExpectedAccount(boundAccount));
         if (decision.ClockState is { } state)
             DurableFile.WriteAllBytes(clockPath, storage.Envelope.Seal(ClockPurpose, JsonSerializer.Serialize(state)));
         return decision;

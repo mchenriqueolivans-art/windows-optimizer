@@ -22,6 +22,7 @@ static class Fix2Checks
         BootKeyChecks(check);
         ProtectedRootChecks(check, root);
         MachineRunChecks(check, root);
+        ReceiptAccountChecks(check);
     }
 
     // ---------------------------------------------------------------- utilidades
@@ -658,5 +659,24 @@ static class Fix2Checks
             "R13: a Program Files subfolder that Users can write (e.g. Steam) is refused by its ACL");
         check(!RestoreAllowList.IsWritableByUsers(system) && !RestoreAllowList.IsWritableByUsers(programFiles),
             "R13 (Windows real, read-only): System32 and Program Files are not writable by Users/Everyone/Authenticated Users");
+    }
+
+    // ---------------------------------------------------------------- R14: recibo preso à conta deste PC
+
+    private static void ReceiptAccountChecks(Action<bool, string> check)
+    {
+        var envelope = new SecureEnvelope(new FakeSecretStore());
+        var sealedAccount = SubscriptionAccountBinding.Seal(envelope, "conta-1");
+        check(SubscriptionAccountBinding.Open(envelope, sealedAccount) == "conta-1" &&
+              SubscriptionAccountBinding.Open(envelope, Encoding.UTF8.GetBytes("conta-2")) is null &&
+              SubscriptionAccountBinding.Open(new SecureEnvelope(new FakeSecretStore()), sealedAccount) is null,
+            "R14: the account bound to this PC is sealed in the protected folder; a plain or foreign file is never accepted");
+        check(SubscriptionAccountBinding.ExpectedAccount(null) == SubscriptionAccountBinding.NoAccount &&
+              SubscriptionAccountBinding.ExpectedAccount("conta-1") == "conta-1",
+            "R14: without a bound account the expected id never matches (no receipt restores anything)");
+        var runtime = Source("RestoreRuntime.cs");
+        check(runtime.Contains("expectedAccountId: SubscriptionAccountBinding.ExpectedAccount(", StringComparison.Ordinal) &&
+              Source("SubscriptionReceipt.cs").Contains("O servidor de licenças precisa emitir recibos v2", StringComparison.Ordinal),
+            "R14: the logon check passes expectedAccountId and the code documents that the server must issue v2 receipts");
     }
 }
