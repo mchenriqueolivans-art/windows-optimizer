@@ -319,8 +319,8 @@ static class FixTweakChecks
             "Fix TDR: a GPU hang freezes the screen at most 5 s before Windows recovers it");
         var names = AllTargets(desktop).Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         check(!names.Contains("TCPNoDelay") && !names.Contains("TcpDelAckTicks") && !names.Contains("MaxUserPort") && names.Contains("TcpAckFrequency") &&
-              !names.Contains("UseNexusForGameBarEnabled"),
-            "Fix TCP/Game Bar: values ignored since Vista are gone, and the Xbox button still opens the Game Bar");
+              names.Contains("UseNexusForGameBarEnabled"),
+            "Fix TCP/Game Bar: values ignored since Vista are gone, and the Game Bar is fully off (the Xbox button and Win+G no longer open it)");
 
         var wol = desktop with { PhysicalNetworkIndexes = new[] { "0001", "0002" }, WakeOnLanNetworkIndexes = new[] { "0002" } };
         var nicTargets = TweakCatalog.Finish(wol).Single(s => s.Id == "2.5").Items.Single(i => i.Id == "placa-de-rede").Targets;

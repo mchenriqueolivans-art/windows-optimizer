@@ -302,9 +302,9 @@ public sealed class WindowsTweakSystem : ITweakSystem
 
     public bool FlushDnsCache() => new WindowsNexDnsCacheBackend().Flush();
 
-    public bool CreateHighPerformanceScheme() =>
+    public bool CreatePowerScheme(string schemeGuid) =>
         WindowsProcessRunner.Run(SystemTools.StartInfo("powercfg.exe",
-            new[] { "-duplicatescheme", CatalogTargets.HighPerformanceScheme, CatalogTargets.HighPerformanceScheme }), TimeSpan.FromSeconds(30)).ExitCode == 0;
+            new[] { "-duplicatescheme", schemeGuid, schemeGuid }), TimeSpan.FromSeconds(30)).ExitCode == 0;
 
     public ProcessResult RunIntegrityScan()
     {
@@ -380,6 +380,11 @@ public static class MachineProfileProbe
             HighPerformanceSchemeExists = Try(() =>
             {
                 using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\" + CatalogTargets.HighPerformanceScheme);
+                return key is not null;
+            }),
+            UltimatePerformanceSchemeExists = Try(() =>
+            {
+                using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\" + CatalogTargets.UltimatePerformanceScheme);
                 return key is not null;
             }),
             ActiveInterfaceGuids = interfaces,

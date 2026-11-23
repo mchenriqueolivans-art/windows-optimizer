@@ -132,7 +132,7 @@ sealed class FakeTweakSystem : ITweakSystem
     public CleanupSummary DeleteUpdateDownloadCache() { Log("wu-cache"); return new(3, 1_000_000, 0); }
     public IReadOnlyDictionary<string, double?> MeasureDnsLatency(IReadOnlyCollection<string> providerIds) { Log("dns-measure"); return Latency; }
     public bool FlushDnsCache() { Log("dns-flush"); return true; }
-    public bool CreateHighPerformanceScheme() { Log("create-high-performance"); return true; }
+    public bool CreatePowerScheme(string schemeGuid) { Log("create-scheme:" + schemeGuid); return true; }
     public ProcessResult RunIntegrityScan() { Log("sfc"); return new(IntegrityExitCode, ""); }
     public long? EventLogBytes(string log) => LogSizes.GetValueOrDefault(log);
     public string PrepareLogFolder(DateTimeOffset now) { Log("log-folder"); return @"C:\ProgramData\BlackHole\Logs\" + now.ToString("yyyy-MM-dd"); }
@@ -159,6 +159,7 @@ static class TweakTestData
         SystemPagefileAllocatedBytes = 4L * 1024 * 1024 * 1024,
         ActivePowerScheme = Balanced,
         HighPerformanceSchemeExists = true,
+        UltimatePerformanceSchemeExists = true,
         ActiveInterfaceGuids = new[] { "{11111111-2222-3333-4444-555555555555}" },
         DnsAdapters = new[] { "Ethernet" },
         AmdDisplayIndexes = vendors.Contains("AMD") ? new[] { "0000" } : Array.Empty<string>(),
@@ -174,7 +175,7 @@ static class TweakTestData
         var machine = new FakeMachine();
         machine.State[WindowsTweaks.ActivePowerSchemeTarget] = ChangeValue.Of(profile.ActivePowerScheme ?? Balanced, ChangeDataKinds.PowerScheme);
         machine.State[new ChangeTarget(ChangeKind.PowerSetting, CatalogTargets.HibernateLocation)] = ChangeValue.Of("on");
-        foreach (var scheme in new[] { profile.ActivePowerScheme ?? Balanced, CatalogTargets.HighPerformanceScheme })
+        foreach (var scheme in new[] { profile.ActivePowerScheme ?? Balanced, CatalogTargets.HighPerformanceScheme, CatalogTargets.UltimatePerformanceScheme })
         foreach (var (subgroup, setting) in CatalogTargets.PowerSettings.Values)
             machine.State[new ChangeTarget(ChangeKind.PowerSetting, CatalogTargets.PowerSettingLocation(scheme, subgroup, setting), "AC")] = ChangeValue.Of("600");
         foreach (var adapter in profile.DnsAdapters) machine.State[DnsStateAccessor.TargetFor(adapter)] = DnsStateAccessor.ValueOf(Array.Empty<string>());

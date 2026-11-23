@@ -22,6 +22,7 @@ public static class TweakSimulation
         SystemDriveFreeBytes = 200L * 1024 * 1024 * 1024,
         ActivePowerScheme = Balanced,
         HighPerformanceSchemeExists = true,
+        UltimatePerformanceSchemeExists = true,
         ActiveInterfaceGuids = new[] { "{00000000-0000-0000-0000-000000000001}" },
         DnsAdapters = new[] { "Ethernet" },
         PhysicalNetworkIndexes = new[] { "0001" },
@@ -79,7 +80,7 @@ public sealed class SimulatedTweakSystem : ITweakSystem
     public IReadOnlyDictionary<string, double?> MeasureDnsLatency(IReadOnlyCollection<string> providerIds) =>
         providerIds.ToDictionary(id => id, id => (double?)(id == "cloudflare" ? 10 : 20));
     public bool FlushDnsCache() => true;
-    public bool CreateHighPerformanceScheme() => true;
+    public bool CreatePowerScheme(string schemeGuid) => true;
     public ProcessResult RunIntegrityScan() => new(0, "");
     public long? EventLogBytes(string log) => 1024;
     public string PrepareLogFolder(DateTimeOffset now) => "simulacao";

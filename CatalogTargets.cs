@@ -10,6 +10,8 @@ namespace ResetExplode;
 public static class CatalogTargets
 {
     public const string HighPerformanceScheme = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
+    /// <summary>Plano "Desempenho máximo" (oculto; destravado com -duplicatescheme). Aplicado só em PC de mesa.</summary>
+    public const string UltimatePerformanceScheme = "e9a42b02-d5df-448d-aa00-03f14749eb61";
     public const string HibernateLocation = "hibernate";
     public const string PagefileLocation = "sistema";
     public const string BootEntry = "{current}";
@@ -75,7 +77,7 @@ public static class CatalogTargets
 
     /// <summary>
     /// Alvos fixos do catálogo. <paramref name="activeScheme"/> é o plano ativo na leitura inicial: as configurações
-    /// de energia valem para ele e para o Alto desempenho (o plano que o app pode ativar).
+    /// de energia valem para ele e para os planos que o app pode ativar (Alto desempenho e Desempenho máximo).
     /// </summary>
     public static IReadOnlyList<PlannedChange> Fixed(string? activeScheme = null)
     {
@@ -121,7 +123,7 @@ public static class CatalogTargets
 
         // 1.8 e 2.5 Energia.
         list.Add(new PlannedChange("energia", "Hibernação", new ChangeTarget(ChangeKind.PowerSetting, HibernateLocation)));
-        var schemes = new[] { activeScheme, HighPerformanceScheme }
+        var schemes = new[] { activeScheme, HighPerformanceScheme, UltimatePerformanceScheme }
             .Where(scheme => !string.IsNullOrWhiteSpace(scheme)).Select(scheme => scheme!.ToLowerInvariant()).Distinct();
         foreach (var scheme in schemes)
         foreach (var (subgroup, setting) in PowerSettings.Values)

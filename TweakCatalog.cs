@@ -332,8 +332,12 @@ public static class TweakCatalog
         Precondition = profile => precondition(profile) ?? item.Precondition(profile),
     };
 
+    /// <summary>GUID do plano que o app ativa neste PC: Desempenho máximo em desktop, Alto desempenho em notebook.</summary>
+    private static string TargetPowerScheme(MachineProfile profile) =>
+        profile.IsDesktop ? CatalogTargets.UltimatePerformanceScheme : CatalogTargets.HighPerformanceScheme;
+
     private static IReadOnlyList<string> PowerSchemes(MachineProfile profile) =>
-        new[] { profile.ActivePowerScheme, profile.IsDesktop ? CatalogTargets.HighPerformanceScheme : null }
+        new[] { profile.ActivePowerScheme, TargetPowerScheme(profile) }
             .Where(scheme => !string.IsNullOrWhiteSpace(scheme)).Select(scheme => scheme!.ToLowerInvariant()).Distinct().ToArray();
 
     /// <summary>Configuração AC (na tomada) do plano ativo no momento da execução. A bateria (DC) nunca é tocada.</summary>
@@ -369,21 +373,24 @@ public static class TweakCatalog
             Desired = _ => TweakDesired.Set(new AppliedValue(hibernate, ChangeValue.Of("off"))),
         };
         var plan = WindowsTweaks.ActivePowerSchemeTarget;
-        var highPerformance = ChangeValue.Of(CatalogTargets.HighPerformanceScheme, ChangeDataKinds.PowerScheme);
+        var targetGuid = TargetPowerScheme(profile);
+        var targetExists = profile.IsDesktop ? profile.UltimatePerformanceSchemeExists : profile.HighPerformanceSchemeExists;
+        var title = profile.IsDesktop ? "Plano Desempenho máximo" : "Plano Alto desempenho";
+        var targetValue = ChangeValue.Of(targetGuid, ChangeDataKinds.PowerScheme);
         yield return new TweakItem
         {
-            Id = "plano-alto-desempenho", Title = "Plano Alto desempenho", ActionId = "1.8.plano", Targets = new[] { plan },
-            Precondition = DesktopOnly,
+            // Desktop recebe Desempenho máximo; notebook recebe Alto desempenho (pedido do dono, 23 Nov 2026).
+            Id = "plano-desempenho", Title = title, ActionId = "1.8.plano", Targets = new[] { plan },
             Desired = context =>
             {
-                if (context.Accessor.Read(plan).SameAs(highPerformance) || profile.HighPerformanceSchemeExists)
-                    return TweakDesired.Set(new AppliedValue(plan, highPerformance));
-                // Alguns PCs vêm sem o plano listado: duplicar o modelo padrão o recria com o mesmo GUID (fica no PC).
-                if (!context.System.CreateHighPerformanceScheme())
-                    return TweakDesired.Skip("O Windows não criou o plano Alto desempenho; o plano atual foi mantido.");
-                context.RecordNonRestorable("plano-alto-desempenho-criado", "Plano Alto desempenho",
+                if (context.Accessor.Read(plan).SameAs(targetValue) || targetExists)
+                    return TweakDesired.Set(new AppliedValue(plan, targetValue));
+                // Plano oculto ou ausente: duplicar o modelo padrão o recria com o mesmo GUID (fica no PC).
+                if (!context.System.CreatePowerScheme(targetGuid))
+                    return TweakDesired.Skip("O Windows não criou o plano de energia; o plano atual foi mantido.");
+                context.RecordNonRestorable("plano-desempenho-criado", title,
                     "Plano recriado a partir do modelo do Windows; ao restaurar, o plano anterior volta a ser o ativo e este continua na lista.");
-                return TweakDesired.Set(new AppliedValue(plan, highPerformance));
+                return TweakDesired.Set(new AppliedValue(plan, targetValue));
             },
         };
         yield return PowerAc(profile, "tela-nunca", "Tela na tomada: nunca desligar", "1.8.tela", "tela", 0, DesktopOnly);
@@ -497,6 +504,10 @@ public static class TweakCatalog
             Dword(GameDvr, "HistoricalCaptureEnabled", 0),
             Policy(Hklm + @"SOFTWARE\Policies\Microsoft\Windows\GameDVR", "AllowGameDVR", 0),
             Dword(GameBar, "ShowStartupPanel", 0));
+        // Barra de jogo desligada de vez (pedido do dono): o botão Xbox do controle e o Win+G não abrem mais o overlay.
+        // Não mexe no driver do controle (XboxGipSvc) nem no Game Pass; o controle segue funcionando como gamepad.
+        yield return TweakItem.Set("barra-de-jogo", "Barra de jogo desligada", "2.1.barra-de-jogo",
+            Dword(GameBar, "UseNexusForGameBarEnabled", 0));
         yield return TweakItem.Set("tela-cheia", "Otimizações de tela cheia", "2.1.tela-cheia",
             Dword(GameConfigStore, "GameDVR_FSEBehaviorMode", 2), Dword(GameConfigStore, "GameDVR_HonorUserFSEBehaviorMode", 1));
         var hags = Dword(GraphicsDrivers, "HwSchMode", 2);

@@ -7,7 +7,7 @@ namespace ResetExplode;
 /// <summary>O que o app sabe do PC antes de rodar os botões 1 e 2 (lido sem alterar nada).</summary>
 public sealed record MachineProfile
 {
-    /// <summary>Notebook: tem bateria. Não recebe plano de energia forçado nem os itens "só desktop".</summary>
+    /// <summary>Notebook: tem bateria. Recebe o plano Alto desempenho (desktop recebe Desempenho máximo), mas não os itens "só desktop".</summary>
     public bool HasBattery { get; init; }
     /// <summary>"NVIDIA", "AMD", "Intel".</summary>
     public IReadOnlyList<string> GpuVendors { get; init; } = Array.Empty<string>();
@@ -25,6 +25,8 @@ public sealed record MachineProfile
     public long SystemPagefileAllocatedBytes { get; init; }
     public string? ActivePowerScheme { get; init; }
     public bool HighPerformanceSchemeExists { get; init; }
+    /// <summary>Plano "Desempenho máximo" já destravado (desktop o ativa; se faltar, é criado).</summary>
+    public bool UltimatePerformanceSchemeExists { get; init; }
     /// <summary>Interfaces de rede ativas (GUID com chaves), para os valores TCP por interface.</summary>
     public IReadOnlyList<string> ActiveInterfaceGuids { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> DnsAdapters { get; init; } = Array.Empty<string>();
@@ -125,7 +127,8 @@ public interface ITweakSystem
     CleanupSummary DeleteUpdateDownloadCache();
     IReadOnlyDictionary<string, double?> MeasureDnsLatency(IReadOnlyCollection<string> providerIds);
     bool FlushDnsCache();
-    bool CreateHighPerformanceScheme();
+    /// <summary>Destrava/cria um plano de energia pelo GUID (powercfg -duplicatescheme), mantendo o mesmo GUID.</summary>
+    bool CreatePowerScheme(string schemeGuid);
     ProcessResult RunIntegrityScan();
     long? EventLogBytes(string log);
     /// <summary>Cria (se preciso) a pasta só de administradores para as cópias dos logs e devolve o caminho.</summary>

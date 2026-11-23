@@ -121,13 +121,13 @@ static class TweakCatalogChecks
         check(full.System.BaselineRequest is { } request && TweakCatalog.All(desktop).SelectMany(step => step.PlannedChanges()).Select(change => change.Target)
                   .All(target => request.Any(change => change.Target.Key == target.Key)),
             "Step 1.1 hands the full target list to the baseline");
-        check(full.Machine.State[WindowsTweaks.ActivePowerSchemeTarget].Data == CatalogTargets.HighPerformanceScheme &&
+        check(full.Machine.State[WindowsTweaks.ActivePowerSchemeTarget].Data == CatalogTargets.UltimatePerformanceScheme &&
               full.Machine.Pagefile.Value.Serialize() == @"manual|C:\pagefile.sys=16384-49152" &&
               !full.Machine.Tools.Bcd.ContainsKey("useplatformclock") && full.Machine.Tools.Bcd["disabledynamictick"] == "Sim" &&
               full.Machine.Tools.Services["wuauserv"] == 3 && full.Machine.Tools.Services["WaaSMedicSvc"] == 3 && full.Machine.Tools.Services["XblGameSave"] == 3 &&
               full.Machine.Tools.Features["DirectPlay"] == "Enable Pending" && full.Machine.Tools.Tasks.Values.All(enabled => !enabled) &&
               full.Machine.State[DnsStateAccessor.TargetFor("Ethernet")].Data == "1.1.1.1,1.0.0.1",
-            "Desktop run: High Performance plan, fixed pagefile, BCD values, services, features, tasks and the fastest DNS");
+            "Desktop run: Ultimate Performance plan, fixed pagefile, BCD values, services, features, tasks and the fastest DNS");
         var journal = full.Journal.Load().Entries;
         check(journal.Where(entry => entry.ActionId == TweakCatalog.WindowsUpdateActionId).Select(entry => entry.Target.Kind).OrderBy(kind => kind)
                   .SequenceEqual(new[] { ChangeKind.ServiceStartType, ChangeKind.PolicyValue, ChangeKind.PolicyValue }.OrderBy(kind => kind)),
@@ -179,19 +179,20 @@ static class TweakCatalogChecks
         var laptop = TweakTestData.Notebook();
         var portable = Arrange("tweaks-notebook", laptop);
         var laptopRun = RunAll(portable.Context, TweakCatalog.All(laptop));
-        // Antes a tela/suspensão "nunca" valia também para notebook na tomada; agora é só desktop (marca em OLED).
-        check(new[] { "hibernacao", "plano-alto-desempenho", "limitacao-energia", "pcie-aspm", "placa-de-rede", "disabledynamictick", "tela-nunca", "suspensao-nunca" }
+        // Notebook agora recebe Alto desempenho (pedido do dono); tela/suspensão "nunca" e o resto continuam só desktop (marca em OLED, bateria).
+        check(new[] { "hibernacao", "limitacao-energia", "pcie-aspm", "placa-de-rede", "disabledynamictick", "tela-nunca", "suspensao-nunca" }
                   .All(id => Item(laptopRun, id) is { Kind: ItemOutcomeKind.Skipped } skipped && skipped.Detail.Contains("Notebook")) &&
+              Item(laptopRun, "plano-desempenho").Kind == ItemOutcomeKind.Applied &&
+              portable.Machine.State[WindowsTweaks.ActivePowerSchemeTarget].Data == CatalogTargets.HighPerformanceScheme &&
               Item(laptopRun, "usb-seletiva").Kind == ItemOutcomeKind.Applied &&
-              Item(laptopRun, "usb-seletiva").AppliedValues.Single().Target.Location.StartsWith(TweakTestData.Balanced, StringComparison.Ordinal) &&
-              portable.Machine.State[WindowsTweaks.ActivePowerSchemeTarget].Data == TweakTestData.Balanced &&
-              !portable.System.Calls.Contains("create-high-performance"),
-            "Notebook: no forced power plan, hibernation, screen/sleep 'never' or desktop-only items; AC changes only on the current plan");
+              Item(laptopRun, "usb-seletiva").AppliedValues.Single().Target.Location.StartsWith(CatalogTargets.HighPerformanceScheme, StringComparison.Ordinal) &&
+              !portable.System.Calls.Any(call => call.StartsWith("create-scheme", StringComparison.Ordinal)),
+            "Notebook: the Alto desempenho plan applies, but hibernation, screen/sleep 'never' and other desktop-only items are skipped; AC changes land on the activated plan");
         check(TweakCatalog.All(laptop).Concat(TweakCatalog.All(desktop)).SelectMany(step => step.PlannedChanges())
                   .Where(change => change.Target.Kind == ChangeKind.PowerSetting && change.Target.Location != CatalogTargets.HibernateLocation)
                   .All(change => change.Target.Name == "AC"),
             "Battery (DC) power settings are never targeted");
-        check(new[] { "hibernacao", "plano-alto-desempenho", "limitacao-energia", "pcie-aspm", "placa-de-rede", "disabledynamictick" }
+        check(new[] { "hibernacao", "plano-desempenho", "limitacao-energia", "pcie-aspm", "placa-de-rede", "disabledynamictick" }
                   .All(id => Item(first, id).Kind == ItemOutcomeKind.Applied),
             "Desktop: the desktop-only items run");
         // ULPS só com duas ou mais placas AMD (auditoria I7).
