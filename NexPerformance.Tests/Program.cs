@@ -795,6 +795,8 @@ Check(WindowsUpdateStatus.From(4, null) == WindowsUpdateState.Blocked && Windows
 Check(ShortDate.Day(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 23, 0, 0, 0, TimeSpan.Zero)) == "10 Dez"
     && ShortDate.Day(new DateTimeOffset(2027, 1, 5, 12, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 23, 0, 0, 0, TimeSpan.Zero)) == "5 Jan 2027",
     "Short dates: '10 Dez', and the year only when it differs");
+GameModeChecks.Run(Check);
+ReportTextChecks.Run(Check);
 Console.WriteLine($"{count} checks passed");
 
 sealed class FakeDnsBackend : INexDnsBackend

@@ -143,7 +143,12 @@ public static class GameLauncher
 
     // ---------------- Iniciar ----------------
 
-    private static Process? FindGameProcess(string dir, string? exe)
+    /// <summary>
+    /// Primeiro processo em execução que é o <paramref name="exe"/> do jogo ou fica dentro da pasta <paramref name="dir"/>.
+    /// A regra de caminho é a de <see cref="GameProcessFinder.Matches"/>; para uma fotografia sem objetos <see cref="Process"/>,
+    /// use <see cref="GameProcessFinder.Find"/>. Quem recebe o processo é responsável por descartá-lo.
+    /// </summary>
+    public static Process? FindGameProcess(string dir, string? exe)
     {
         Process? found = null;
         foreach (var pr in Process.GetProcesses())
@@ -152,8 +157,7 @@ public static class GameLauncher
             try
             {
                 string? path = pr.MainModule?.FileName;
-                if (found == null && path != null &&
-                    ((exe != null && path.Equals(exe, StringComparison.OrdinalIgnoreCase)) || path.StartsWith(dir.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)))
+                if (found == null && GameProcessFinder.Matches(path, dir, exe, requireSpecificDir: false))
                 { found = pr; keep = true; }
             }
             catch { }

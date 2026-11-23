@@ -50,13 +50,17 @@ public partial class MainWindow
         var dlg = new Microsoft.Win32.SaveFileDialog
         {
             Title = "Exportar relatório",
-            Filter = "Relatório HTML (*.html)|*.html|Dados JSON (*.json)|*.json",
-            DefaultExt = ".html",
+            Filter = "Texto simples (*.txt)|*.txt|Relatório HTML (*.html)|*.html|Dados JSON (*.json)|*.json",
+            FilterIndex = 1,
+            DefaultExt = ".txt",
+            AddExtension = true,
             FileName = $"BLACK-HOLE-relatorio-{DateTime.Now:yyyyMMdd-HHmm}",
         };
         if (dlg.ShowDialog(this) != true) return;
         string path = dlg.FileName;
-        bool json = string.Equals(Path.GetExtension(path), ".json", StringComparison.OrdinalIgnoreCase);
+        string ext = Path.GetExtension(path).ToLowerInvariant();
+        bool json = ext == ".json";
+        bool html = ext is ".html" or ".htm";
 
         BtnReport.IsEnabled = false;
         BtnReport.Content = "GERANDO…";
@@ -73,8 +77,7 @@ public partial class MainWindow
                 System = _systemInfo.Select(ReportBuilder.ToNode).Where(n => n != null).Cast<ReportNode>().ToList(),
                 Gpus = _gpus.Select(g => new ReportGpu(g.Name, g.Subtitle,
                          g.Sections.Select(ReportBuilder.ToNode).Where(n => n != null).Cast<ReportNode>().ToList())).ToList(),
-                Sensors = sensorsSnapshot.Select(s => new ReportSensor(s.Hardware, s.Category, s.Name, s.Value, s.Min, s.Max)).ToList(),
-                Benchmarks = BuildBenchList(),
+                // "OTIMIZAÇÃO APLICADA": o diário de mudanças vai preencher Optimizations; por enquanto sai "nada aplicado ainda".
             };
             var disks = await Task.Run(() => DiskHealth.Read(sensorsSnapshot));
             data.Disks.AddRange(disks.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
@@ -83,7 +86,7 @@ public partial class MainWindow
             if (_lastNet != null)
                 data.Network.AddRange(_lastNet.Select(d => new ReportDisk(d.Title, d.Meta, d.VerdictText, d.Reasons, d.Metrics)));
 
-            string text = json ? ReportBuilder.Json(data) : ReportBuilder.Html(data);
+            string text = json ? ReportBuilder.Json(data) : html ? ReportBuilder.Html(data) : ReportBuilder.Text(data);
             await File.WriteAllTextAsync(path, text, new UTF8Encoding(true));
 
             SystemSub.Text = $"Relatório salvo em {path}";
@@ -98,25 +101,6 @@ public partial class MainWindow
             BtnReport.Content = "EXPORTAR RELATÓRIO";
             BtnReport.IsEnabled = true;
         }
-    }
-
-    private List<ReportBench> BuildBenchList()
-    {
-        string TestName(string t) => t switch
-        {
-            "gpu" => "Cena de jogo (GPU)", "sim" => "Simulação de jogo (CPU)", "mem" => "Memória e carregamento",
-            "disk" => "Disco", "oc" => "RESET OC (estabilidade)", _ => t
-        };
-        var list = _settings.BenchRecords.Select(r => new ReportBench(r.Date, TestName(r.Test), r.Summary)).ToList();
-        foreach (var r in _settings.BenchRuns)
-        {
-            var parts = new List<string>();
-            if (r.Multi is double mt) parts.Add($"multi-core {mt:N0} pts");
-            if (r.Single is double st) parts.Add($"single-core {st:N0} pts");
-            if (r.Sustained) parts.Add("sustentado");
-            list.Add(new ReportBench(r.Date, "Render (CPU)", string.Join(" · ", parts) + (string.IsNullOrEmpty(r.Cpu) ? "" : $" · {r.Cpu}")));
-        }
-        return list.OrderByDescending(b => b.Date).ToList();
     }
 
     private static string? LoadLogoBase64()

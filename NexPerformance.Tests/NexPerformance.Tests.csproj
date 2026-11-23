@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0-windows</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
   <ItemGroup>
     <Compile Include="../OptimizationLifecycle.cs" Link="OptimizationLifecycle.cs" />
@@ -15,5 +15,15 @@
     <Compile Include="../WindowsTweaks.cs" Link="WindowsTweaks.cs" />
     <Compile Include="../AppSettings.cs" Link="AppSettings.cs" />
     <Compile Include="../AccountInfo.cs" Link="AccountInfo.cs" />
+    <Compile Include="../GameModeCatalog.cs" Link="GameModeCatalog.cs" />
+    <Compile Include="../GameModeModels.cs" Link="GameModeModels.cs" />
+    <Compile Include="../GameModePlanner.cs" Link="GameModePlanner.cs" />
+    <Compile Include="../GameModeExecutor.cs" Link="GameModeExecutor.cs" />
+    <Compile Include="../GameProcessFinder.cs" Link="GameProcessFinder.cs" />
+    <Compile Include="../KnownGames.cs" Link="KnownGames.cs" />
+    <Compile Include="../GameLibrary.cs" Link="GameLibrary.cs" />
+    <Compile Include="../Vdf.cs" Link="Vdf.cs" />
+    <Compile Include="../ReportBuilder.cs" Link="ReportBuilder.cs" />
+    <Compile Include="../InfoNode.cs" Link="InfoNode.cs" />
   </ItemGroup>
 </Project>
