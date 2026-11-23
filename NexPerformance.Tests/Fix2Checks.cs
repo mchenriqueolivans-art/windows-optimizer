@@ -18,6 +18,7 @@ static class Fix2Checks
         StartupMoveChecks(check);
         RestorerCopyChecks(check);
         RepeatedFailureChecks(check);
+        ReligarMessageChecks(check);
     }
 
     // ---------------------------------------------------------------- utilidades
@@ -480,5 +481,45 @@ static class Fix2Checks
         check(source.Contains("CONCLUIR ASSIM MESMO", StringComparison.Ordinal) && source.Contains("CompleteAnyway(", StringComparison.Ordinal) &&
               source.Contains("acceptedNote", StringComparison.Ordinal),
             "R6: the window offers the glass confirmation with the failed items and records the choice in the report");
+    }
+
+    // ---------------------------------------------------------------- R7: mensagem do "Religar"
+
+    private static void ReligarMessageChecks(Action<bool, string> check)
+    {
+        var empty = new RestoreResult(T0, "Religar", Array.Empty<RestoreItem>(), false, null, null);
+        var wu = new ChangeTarget(ChangeKind.ServiceStartType, "wuauserv");
+        var restored = empty with
+        {
+            Items = new[] { new RestoreItem(new ChangeEntry("1.11", "Windows Update", wu, ChangeValue.Of("demand"), ChangeValue.Of("disabled"), T0, ChangeStatus.Restored),
+                RestoreOutcome.Restored, "ok") },
+        };
+        var foreign = new WindowsUpdateReenableResult(new[] { "Serviço UsoSvc" }, Array.Empty<string>(),
+            new[] { @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\ExcludeWUDriversInQualityUpdate" });
+
+        // O caso do I3: diário vazio (outro otimizador travou), mas os padrões foram gravados.
+        var text = ReligarSummary.Text(new ReligarResult(empty, foreign, null));
+        check(text.Contains("1 ajuste do Windows Update voltou ao padrão", StringComparison.Ordinal) &&
+              text.Contains("ExcludeWUDriversInQualityUpdate", StringComparison.Ordinal) && !text.Contains("nada foi mudado", StringComparison.Ordinal) &&
+              text.Contains("Reinicie", StringComparison.Ordinal),
+            "R7: with an empty journal, Religar still says what it changed and which foreign policies stayed (ForeignPolicyNote)");
+
+        var failing = new WindowsUpdateReenableResult(Array.Empty<string>(), new[] { "Serviço WaaSMedicSvc: Acesso negado" }, Array.Empty<string>());
+        var failText = ReligarSummary.Text(new ReligarResult(empty, failing, null));
+        check(failText.Contains("não voltou", StringComparison.Ordinal) && failText.Contains("WaaSMedicSvc", StringComparison.Ordinal),
+            "R7: when every default fails, Religar says so instead of 'nada foi mudado'");
+
+        var unavailable = ReligarSummary.Text(new ReligarResult(restored, null, "O diário de alterações não está disponível."));
+        check(unavailable.Contains("1 ajuste voltou ao original", StringComparison.Ordinal) &&
+              unavailable.Contains("padrões do Windows não foram gravados", StringComparison.Ordinal) &&
+              unavailable.Contains("diário de alterações não está disponível", StringComparison.Ordinal),
+            "R7: a missing or blocked journal is reported explicitly (restore part + 'padrões não gravados')");
+
+        var nothing = ReligarSummary.Text(new ReligarResult(empty, new WindowsUpdateReenableResult(Array.Empty<string>(), Array.Empty<string>(), Array.Empty<string>()), null));
+        check(nothing.Contains("já estava", StringComparison.Ordinal) && nothing.Length < 120,
+            "R7: nothing to do is one short sentence");
+        check(Source("MainWindow.Account.cs").Contains("ReligarSummary.Text(", StringComparison.Ordinal) &&
+              !Source("RestoreRuntime.cs").Contains("catch (Exception ex) { Log(\"Religar (padroes do Windows): \" + ex.Message); }", StringComparison.Ordinal),
+            "R7: the account screen shows the merged Religar result (nothing is discarded into the log only)");
     }
 }

@@ -112,21 +112,32 @@ public static class RestoreRuntime
         return result;
     }
 
-    /// <summary>"Religar": só os serviços e as políticas do Windows Update. Nunca remove a tarefa de logon.</summary>
-    public static RestoreResult? RestoreWindowsUpdate()
+    /// <summary>
+    /// "Religar": só os serviços e as políticas do Windows Update. Nunca remove a tarefa de logon. Devolve as duas
+    /// metades juntas (auditoria R7) para a conta mostrar o que mudou, o que falhou e as políticas de outros programas.
+    /// </summary>
+    public static ReligarResult? RestoreWindowsUpdate()
     {
         using var instance = AcquireRestorerLock();
         if (instance is null) return null;
         var result = Engine().Run("Religar o Windows Update (pedido na conta).", WindowsUpdateRestoreScope.Matches);
-        // Depois de devolver o que o app mudou, volta aos padroes do Windows (servicos, pausas, politicas do app).
-        if (ChangeRecorder.Ambient is { } recorder)
+        // Depois de devolver o que o app mudou, volta aos padrões do Windows (serviços, pausas, políticas do app).
+        WindowsUpdateReenableResult? reenable = null;
+        string? problem = null;
+        if (ChangeRecorder.Ambient is not { IsEnabled: true } recorder)
+            problem = "o diário de alterações não está disponível (abra o BLACK HOLE como administrador).";
+        else
         {
-            try { WindowsUpdateReenable.Run(WindowsStateAccessors.Create(new WindowsNexDnsBackend()), recorder, WindowsRegistryListing.ValueNames); }
-            catch (Exception ex) { Log("Religar (padroes do Windows): " + ex.Message); }
+            try { reenable = WindowsUpdateReenable.Run(WindowsStateAccessors.Create(new WindowsNexDnsBackend()), recorder, WindowsRegistryListing.ValueNames); }
+            catch (Exception ex)
+            {
+                problem = ex.Message;
+                Log("Religar (padrões do Windows): " + ex.Message);
+            }
         }
         try { if (result.Items.Count > 0) Storage().WriteReport(result); }
         catch (Exception ex) { Log("Relatório do Religar não gravado: " + ex.Message); }
-        return result;
+        return new ReligarResult(result, reenable, problem);
     }
 
     /// <summary>Registros do diário para o relatório do PC. Diário ilegível ou sem acesso: lista vazia.</summary>
