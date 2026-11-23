@@ -12,7 +12,7 @@
     <Product>RESET EXPLODE</Product>
     <Version>0.16.0</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);NexPerformance.Core\**;NexPerformance.Tests\**</DefaultItemExcludes>
-    <!-- Sempre otimizado: o RESET BENCH e os stress tests precisam do JIT otimizado também em Debug -->
+    <!-- Sempre otimizado, também em Debug -->
     <Optimize>true</Optimize>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
@@ -38,10 +38,6 @@
   <ItemGroup>
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
     <PackageReference Include="System.Management" Version="10.0.2" />
-    <PackageReference Include="Vortice.D3DCompiler" Version="3.8.3" />
-    <PackageReference Include="Vortice.Direct3D11" Version="3.8.3" />
-    <PackageReference Include="Vortice.Direct3D12" Version="3.8.3" />
-    <PackageReference Include="Vortice.Dxc" Version="3.8.3" />
   </ItemGroup>
 
 </Project>

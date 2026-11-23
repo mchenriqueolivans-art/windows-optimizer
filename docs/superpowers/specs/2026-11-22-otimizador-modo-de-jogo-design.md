@@ -104,6 +104,13 @@ Decisões seguintes do dono, no mesmo dia:
 
 Menu alvo: Visão geral · Otimizar/Modo de Jogo · Anti-Cheat · Meu PC · Inicialização.
 
+## Parte 4 — Marca (pedido do dono, 22 Nov 2026)
+
+- Trocar a logo e o nome "RESET EXPLODE" do topo pela **logo da BLACK HOLE (versão branca) com o nome ao lado**.
+- Depois, a mesma logo como ícone do app (janela, barra de tarefas, instalador).
+- A função "limpar portas COM" não entra no botão 2: sem ganho para jogos (avaliação minha, aceita pelo dono ao pedir a remoção do RESET MAKER).
+- O aviso de copyright do ResetExplode (licença MIT) continua no `LICENSE` e numa tela "Sobre".
+
 ## Riscos
 
 - **Nada aqui rodou num Windows real ainda.** Antes de entregar, cada ação precisa de teste em máquina virtual ou Windows Sandbox.
