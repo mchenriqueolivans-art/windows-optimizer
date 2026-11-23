@@ -60,7 +60,7 @@ static class AllowListTests
             ChangeKind.PowerSetting => target.Location == CatalogTargets.HibernateLocation ? ChangeValue.Of("on") : ChangeValue.Of("600"),
             ChangeKind.Dns => ChangeValue.Of("192.0.2.53", ChangeDataKinds.DnsIpv4),
             ChangeKind.BootSetting => ChangeValue.Missing,
-            ChangeKind.PagefileSetting => ChangeValue.Of("automatico"),
+            ChangeKind.PagefileSetting => ChangeValue.Of("auto"),
             ChangeKind.WindowsFeature => ChangeValue.Of("Disabled"),
             ChangeKind.ScheduledTaskState => ChangeValue.Of("Ready"),
             _ => target.Name is "DirectXUserGlobalSettings" or "MinAnimate" or "MouseSpeed" or "MouseThreshold1" or "MouseThreshold2" or "DragFullWindows" or "FontSmoothing"

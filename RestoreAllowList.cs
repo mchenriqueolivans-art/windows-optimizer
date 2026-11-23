@@ -76,7 +76,8 @@ public sealed class RestoreAllowList : IRestoreTargetPolicy
                                       CatalogTargets.BootValues.Contains(target.Name ?? "", StringComparer.OrdinalIgnoreCase) &&
                                       (!value.Exists || value.Data is "Yes" or "No")
                 ? null : "Valor de inicialização (BCD) que o aplicativo não altera.",
-            ChangeKind.PagefileSetting => target.Location == CatalogTargets.PagefileLocation && value.Exists && (value.Data?.Length ?? 0) <= 512
+            ChangeKind.PagefileSetting => target.Location == CatalogTargets.PagefileLocation && target.Name is null && value.Exists &&
+                                          PagefileValue.TryParse(value.Data, out var pagefile) && (pagefile.Automatic || pagefile.Entries.Count > 0)
                 ? null : "Configuração de paginação fora do formato do aplicativo.",
             ChangeKind.WindowsFeature => CatalogTargets.WindowsFeatures.Contains(target.Location, StringComparer.OrdinalIgnoreCase) &&
                                          value.Exists && value.Data is "Enabled" or "Disabled"
@@ -118,7 +119,8 @@ public sealed class RestoreAllowList : IRestoreTargetPolicy
         var location = NormalizedLocation(target.Location);
         const string suffix = @"\PerfOptions";
         if (Child(location.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) ? location[..^suffix.Length] : "", CatalogTargets.IfeoRoot) is not { } exe ||
-            !SafeExe.IsMatch(exe) || ExcludedFromPriority.Any(term => exe.Contains(term, StringComparison.OrdinalIgnoreCase)))
+            !SafeExe.IsMatch(exe) || ExcludedFromPriority.Any(term => exe.Contains(term, StringComparison.OrdinalIgnoreCase)) ||
+            TweakSafety.ExcludedFromPriority(exe))
             return "Executável fora da regra de prioridade do aplicativo.";
         if (!string.Equals(target.Name, "CpuPriorityClass", StringComparison.OrdinalIgnoreCase)) return "Valor IFEO que o aplicativo não altera.";
         return !value.Exists || IsDword(value) && int.Parse(value.Data!) is >= 1 and <= 6 ? null : "Prioridade fora do intervalo permitido.";

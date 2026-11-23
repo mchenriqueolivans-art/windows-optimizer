@@ -51,7 +51,8 @@ public static class CatalogTargets
         @"\Microsoft\Windows\Customer Experience Improvement Program\UsbCeip",
     };
 
-    public static readonly IReadOnlyList<string> WindowsFeatures = new[] { "NetFx3", "DirectPlay" };
+    /// <summary>LegacyComponents é o pai do DirectPlay: ligado antes dele, para cada um voltar sozinho.</summary>
+    public static readonly IReadOnlyList<string> WindowsFeatures = new[] { "NetFx3", "LegacyComponents", "DirectPlay" };
 
     public static readonly IReadOnlyList<string> BootValues = new[] { "useplatformclock", "disabledynamictick" };
 
@@ -166,6 +167,10 @@ public static class CatalogTargets
                 new ChangeTarget(ChangeKind.RegistryValue, NetworkClass + @"\" + index, "PnPCapabilities")));
         return list;
     }
+
+    /// <summary>Prioridade de CPU dos jogos encontrados (2.3); quem chama já filtrou Riot, anti-cheat e Java.</summary>
+    public static IReadOnlyList<PlannedChange> ForGames(IEnumerable<string> executableNames) =>
+        executableNames.Select(exe => new PlannedChange("2.3.prioridade", "Prioridade alta · " + exe, IfeoCpuPriority(exe))).ToArray();
 
     /// <summary>Alvo IFEO de prioridade de CPU de um executável de jogo (2.3).</summary>
     public static ChangeTarget IfeoCpuPriority(string executableName) =>

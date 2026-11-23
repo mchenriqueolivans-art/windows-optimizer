@@ -809,6 +809,8 @@ SecurityTests.Run(Check, restoreRoot);
 SubscriptionTests.Run(Check);
 HeadlessTests.Run(Check);
 RestoreTaskTests.Run(Check, restoreRoot);
+TweakAccessorChecks.Run(Check, restoreRoot);
+TweakCatalogChecks.Run(Check, restoreRoot);
 Console.WriteLine($"{count} checks passed");
 
 sealed class FakeDnsBackend : INexDnsBackend
