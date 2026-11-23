@@ -720,6 +720,7 @@ finally
     Environment.SetEnvironmentVariable("TMP", originalTmp);
     if (Directory.Exists(cleanSandbox)) Directory.Delete(cleanSandbox, recursive: true);
 }
+GameModeChecks.Run(Check);
 Console.WriteLine($"{count} checks passed");
 
 sealed class FakeDnsBackend : INexDnsBackend
