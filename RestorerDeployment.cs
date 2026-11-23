@@ -14,6 +14,8 @@ public interface IRestorerFileSystem
     DateTime LastWriteTimeUtc(string path);
     string? ReadText(string path);
     void WriteText(string path, string contents);
+    /// <summary>SHA-256 do conteúdo, em hexadecimal maiúsculo.</summary>
+    string Sha256(string path);
 }
 
 /// <summary>Sistema de arquivos local (System.IO). Usado pelo app e, com pastas temporárias, pelos testes.</summary>
@@ -36,6 +38,12 @@ public sealed class LocalRestorerFileSystem : IRestorerFileSystem
     public DateTime LastWriteTimeUtc(string path) => File.GetLastWriteTimeUtc(path);
     public string? ReadText(string path) => File.Exists(path) ? File.ReadAllText(path) : null;
     public void WriteText(string path, string contents) => DurableFile.WriteAllText(path, contents);
+
+    public string Sha256(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(stream));
+    }
 }
 
 /// <summary>Onde o app está instalado, gravado na pasta protegida para o restaurador saber se ele foi removido.</summary>
@@ -71,8 +79,9 @@ public static class RestorerDeployment
             var relative = Path.GetRelativePath(app, source);
             if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative)) continue;
             var destination = Path.Combine(target, relative);
+            // Conteúdo, não tamanho e data (ambos são fáceis de imitar): SHA-256 dos dois lados.
             if (files.FileExists(destination) && files.Length(destination) == files.Length(source) &&
-                files.LastWriteTimeUtc(destination) == files.LastWriteTimeUtc(source))
+                string.Equals(files.Sha256(destination), files.Sha256(source), StringComparison.Ordinal))
             {
                 unchanged++;
                 continue;

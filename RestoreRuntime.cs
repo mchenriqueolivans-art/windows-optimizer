@@ -135,7 +135,14 @@ public static class RestoreRuntime
         {
             if (_storage is not null) return _storage;
             var acl = new WindowsFolderAclApplier();
-            return _storage = RestoreStorage.Open(Root, acl, root => new DpapiMachineSecretStore(root, acl));
+            // A pasta (e a BlackHole acima dela) nasce protegida; uma plantada antes é renomeada para o lado.
+            return _storage = RestoreStorage.Open(Root, acl, root => new DpapiMachineSecretStore(root, acl),
+                ensureFolder: root =>
+                {
+                    var ensured = ProtectedFolders.EnsureRestoreRoot();
+                    if (!string.Equals(Path.GetFullPath(ensured), root, StringComparison.OrdinalIgnoreCase))
+                        throw new IOException("A pasta de restauração não é a esperada; nada foi gravado.");
+                });
         }
     }
 

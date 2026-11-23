@@ -78,16 +78,28 @@ public sealed class RestoreStorage
     public ChangeJournal Journal() => new(Root, Envelope);
     public MachineBaselineStore Baseline() => new(Root, Envelope);
 
-    /// <summary>Cria a pasta se preciso e aplica a ACL antes de ler a chave ou qualquer arquivo.</summary>
-    public static RestoreStorage Open(string root, IFolderAclApplier acl, Func<string, IMachineSecretStore> secretStore)
+    /// <summary>
+    /// Garante a pasta (<paramref name="ensureFolder"/>: no app, <see cref="ProtectedFolders"/> cria já protegida e
+    /// renomeia para o lado uma pasta plantada), confere o dono da chave ANTES de qualquer ACL (aplicar a ACL trocaria o
+    /// dono de um arquivo plantado por Administradores) e só então aplica a ACL e lê a chave.
+    /// </summary>
+    public static RestoreStorage Open(string root, IFolderAclApplier acl, Func<string, IMachineSecretStore> secretStore,
+        Action<string>? ensureFolder = null)
     {
         ArgumentNullException.ThrowIfNull(acl);
         ArgumentNullException.ThrowIfNull(secretStore);
         var fullRoot = Path.GetFullPath(root);
-        Directory.CreateDirectory(fullRoot);
+        if (ensureFolder is not null) ensureFolder(fullRoot);
+        else Directory.CreateDirectory(fullRoot);
+        var key = Path.Combine(fullRoot, KeyFileName);
+        if (File.Exists(key) && !acl.HasTrustedOwner(key))
+            throw new UntrustedDataException("o arquivo da chave da máquina não pertence a Administradores/SYSTEM; nada foi usado");
         acl.Apply(fullRoot, RestoreFolderSecurity.Definition);
         return new RestoreStorage(fullRoot, new SecureEnvelope(secretStore(fullRoot)));
     }
+
+    /// <summary>Mesmo nome de <c>DpapiMachineSecretStore.FileName</c> (a chave selada da máquina).</summary>
+    public const string KeyFileName = "chave-maquina.bin";
 
     /// <summary>Grava o relatório em texto (para pessoas; não é relido pelo restaurador).</summary>
     public string WriteReport(RestoreResult result)

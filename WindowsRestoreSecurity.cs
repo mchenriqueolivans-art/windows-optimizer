@@ -8,12 +8,65 @@ namespace ResetExplode;
 
 // Só no aplicativo: ACL real, DPAPI real e Agendador de Tarefas real. Nunca executados pelos testes.
 
-/// <summary>Aplica <see cref="FolderAclDefinition"/> com as APIs de segurança do Windows.</summary>
+/// <summary>
+/// Aplica <see cref="FolderAclDefinition"/> com as APIs de segurança do Windows, sem nunca seguir um redirecionamento:
+/// junções e links de dentro são apagados (só o link) antes da ACL, e arquivos com mais de um nome (link físico para
+/// um arquivo de outro lugar) não têm a ACL trocada.
+/// </summary>
 public sealed class WindowsFolderAclApplier : IFolderAclApplier
 {
     public void Apply(string directory, FolderAclDefinition definition)
     {
+        var folders = new WindowsProtectedFolderSystem();
         var info = new DirectoryInfo(directory);
+        if (folders.IsReparsePoint(info.FullName))
+            throw new IOException("A pasta protegida é um redirecionamento; nenhuma permissão foi alterada.");
+        ProtectedFolders.RemoveLinksBelow(folders, info.FullName);
+        info.SetAccessControl(WindowsProtectedFolderSystem.DirectorySecurityFor(definition));
+
+        // O que já estava dentro passa a herdar só desta pasta. Nada é seguido: um redirecionamento que apareça
+        // agora é apagado e pulado.
+        var owner = new SecurityIdentifier(definition.OwnerSid);
+        var pending = new Stack<DirectoryInfo>();
+        pending.Push(info);
+        while (pending.Count > 0)
+        {
+            foreach (var entry in pending.Pop().EnumerateFileSystemInfos())
+            {
+                if ((entry.Attributes & FileAttributes.ReparsePoint) != 0)
+                {
+                    folders.DeleteLink(entry.FullName);
+                    continue;
+                }
+                if (entry is FileInfo file)
+                {
+                    if (WindowsProtectedFolderSystem.LinkCount(file.FullName) != 1) continue;
+                    var fileSecurity = new FileSecurity();
+                    fileSecurity.SetOwner(owner);
+                    fileSecurity.SetAccessRuleProtection(isProtected: false, preserveInheritance: false);
+                    file.SetAccessControl(fileSecurity);
+                }
+                else if (entry is DirectoryInfo child)
+                {
+                    var childSecurity = new DirectorySecurity();
+                    childSecurity.SetOwner(owner);
+                    childSecurity.SetAccessRuleProtection(isProtected: false, preserveInheritance: false);
+                    child.SetAccessControl(childSecurity);
+                    pending.Push(child);
+                }
+            }
+        }
+    }
+
+    public bool HasTrustedOwner(string path) =>
+        ProtectedFolders.IsTrustedOwner(new WindowsProtectedFolderSystem().OwnerSid(path));
+}
+
+/// <summary>As operações reais de <see cref="IProtectedFolderSystem"/> (atributos do próprio item, nunca do destino).</summary>
+public sealed class WindowsProtectedFolderSystem : IProtectedFolderSystem
+{
+    public static DirectorySecurity DirectorySecurityFor(FolderAclDefinition definition)
+    {
         var security = new DirectorySecurity();
         security.SetOwner(new SecurityIdentifier(definition.OwnerSid));
         security.SetAccessRuleProtection(isProtected: definition.InheritanceDisabled, preserveInheritance: false);
@@ -26,35 +79,97 @@ public sealed class WindowsFolderAclApplier : IFolderAclApplier
                 PropagationFlags.None,
                 AccessControlType.Allow));
         }
-        // Definir o descritor inteiro substitui qualquer regra colocada antes (RemoveExistingRules).
-        info.SetAccessControl(security);
-
-        // O que já estava dentro (por exemplo, criado por alguém antes do app) passa a herdar só desta pasta.
-        foreach (var entry in info.EnumerateFileSystemInfos("*", SearchOption.AllDirectories))
-        {
-            if (entry is FileInfo file)
-            {
-                var fileSecurity = new FileSecurity();
-                fileSecurity.SetOwner(new SecurityIdentifier(definition.OwnerSid));
-                fileSecurity.SetAccessRuleProtection(isProtected: false, preserveInheritance: false);
-                file.SetAccessControl(fileSecurity);
-            }
-            else if (entry is DirectoryInfo child)
-            {
-                var childSecurity = new DirectorySecurity();
-                childSecurity.SetOwner(new SecurityIdentifier(definition.OwnerSid));
-                childSecurity.SetAccessRuleProtection(isProtected: false, preserveInheritance: false);
-                child.SetAccessControl(childSecurity);
-            }
-        }
+        return security;
     }
 
-    public bool HasTrustedOwner(string path)
+    private static FileAttributes? Attributes(string path)
     {
-        var owner = new FileInfo(path).GetAccessControl().GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
-        return owner is not null && (owner.Value is RestoreFolderSecurity.AdministratorsSid or RestoreFolderSecurity.SystemSid);
+        try { return File.GetAttributes(path); }
+        catch (Exception ex) when (ex is FileNotFoundException or DirectoryNotFoundException) { return null; }
     }
+
+    public bool Exists(string path) => Attributes(path) is not null;
+    public bool IsDirectory(string path) => Attributes(path) is { } attributes && (attributes & FileAttributes.Directory) != 0;
+    public bool IsReparsePoint(string path) => Attributes(path) is { } attributes && (attributes & FileAttributes.ReparsePoint) != 0;
+
+    public string? OwnerSid(string path)
+    {
+        try
+        {
+            FileSystemSecurity security = IsDirectory(path)
+                ? new DirectoryInfo(path).GetAccessControl(AccessControlSections.Owner)
+                : new FileInfo(path).GetAccessControl(AccessControlSections.Owner);
+            return (security.GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier)?.Value;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException) { return null; }
+    }
+
+    public IEnumerable<string> Children(string directory) => Directory.EnumerateFileSystemEntries(directory).ToArray();
+
+    public void CreateProtectedDirectory(string path, FolderAclDefinition definition) =>
+        new DirectoryInfo(path).Create(DirectorySecurityFor(definition));
+
+    public void SetProtectedAcl(string path, FolderAclDefinition definition)
+    {
+        if (IsReparsePoint(path)) throw new IOException("A pasta protegida é um redirecionamento; nenhuma permissão foi alterada.");
+        new DirectoryInfo(path).SetAccessControl(DirectorySecurityFor(definition));
+    }
+
+    public void Rename(string path, string newPath)
+    {
+        if (IsDirectory(path)) Directory.Move(path, newPath);
+        else File.Move(path, newPath);
+    }
+
+    public void DeleteLink(string path)
+    {
+        if (!IsReparsePoint(path)) throw new InvalidOperationException("Só redirecionamentos são apagados aqui.");
+        // RemoveDirectory/DeleteFile num redirecionamento apagam o link, nunca o destino.
+        if (IsDirectory(path)) Directory.Delete(path, recursive: false);
+        else File.Delete(path);
+    }
+
+    /// <summary>Quantos nomes (links físicos) o arquivo tem; <see cref="uint.MaxValue"/> quando não dá para saber.</summary>
+    public static uint LinkCount(string path)
+    {
+        try
+        {
+            using var handle = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return GetFileInformationByHandle(handle, out var info) ? info.NumberOfLinks : uint.MaxValue;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return uint.MaxValue; }
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct ByHandleFileInformation
+    {
+        public uint FileAttributes;
+        public System.Runtime.InteropServices.ComTypes.FILETIME CreationTime, LastAccessTime, LastWriteTime;
+        public uint VolumeSerialNumber, FileSizeHigh, FileSizeLow, NumberOfLinks, FileIndexHigh, FileIndexLow;
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool GetFileInformationByHandle(Microsoft.Win32.SafeHandles.SafeFileHandle file, out ByHandleFileInformation information);
 }
+
+public static partial class ProtectedFolders
+{
+    /// <summary>
+    /// Pasta das cópias dos logs de eventos (<c>%ProgramData%\BlackHole\Logs</c>), criada já protegida e conferida
+    /// como a de restauração. Quem exporta logs usa este caminho em vez de criar a pasta e aplicar ACL por conta própria.
+    /// </summary>
+    public static string EnsureLogsFolder() => EnsureUnderAppRoot(LogsFolderName);
+
+    /// <summary><c>%ProgramData%\BlackHole\Restauracao</c> (diário, chave, restaurador).</summary>
+    public static string EnsureRestoreRoot() => EnsureUnderAppRoot(RestoreFolderName);
+
+    /// <summary>Cópias dos atalhos removidos da pasta Inicializar de todos os usuários.</summary>
+    public static string EnsureStartupBackupFolder() => EnsureUnderAppRoot(StartupBackupFolderName);
+
+    private static string EnsureUnderAppRoot(string leaf) =>
+        Ensure(new WindowsProtectedFolderSystem(), ProgramData, new[] { AppFolderName, leaf }).Path;
+}
+
 
 /// <summary>
 /// Segredo da máquina protegido pelo DPAPI no escopo da máquina, com entropia adicional, guardado em
@@ -64,7 +179,7 @@ public sealed class WindowsFolderAclApplier : IFolderAclApplier
 /// </summary>
 public sealed class DpapiMachineSecretStore : IMachineSecretStore
 {
-    public const string FileName = "chave-maquina.bin";
+    public const string FileName = RestoreStorage.KeyFileName;
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("BLACKHOLE/Restauracao/chave-da-maquina/v1");
     private readonly string _path;
     private readonly IFolderAclApplier _acl;
