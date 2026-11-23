@@ -87,6 +87,15 @@ Regras:
 - Aviso de reinício com adiar.
 - Tema preto e roxo sobre o visual do Reset.
 
+## Parte 3 — Menu enxuto (pedido do dono, 22 Nov 2026)
+
+- **Uma página "Meu PC"** no lugar de Sistema, Sensores, Placa de vídeo, Discos, Energia e Rede: cartões com o essencial, detalhes ao clicar.
+- **Sensores deixam de ser ao vivo.** Viram uma análise que roda e para, uma vez por dia (ou algo do gênero), com botão para refazer.
+- **Sair do menu:** FPS estimado, Gargalo, Overlay, Benchmark, Stress test e Overclock.
+- **Biblioteca:** o dono também pediu para remover do menu. A leitura dos jogos instalados continua no código, porque o Modo de Jogo precisa dela para a pessoa escolher o jogo.
+
+Proposta minha: primeiro esconder do menu (reversível); apagar o código só depois que o app novo estiver validado.
+
 ## Riscos
 
 - **Nada aqui rodou num Windows real ainda.** Antes de entregar, cada ação precisa de teste em máquina virtual ou Windows Sandbox.

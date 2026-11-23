@@ -214,6 +214,18 @@ Check(stageUnknownBootCompleted.Stage == OptimizationStage.RestartUnconfirmed &&
 var stageExpiredWhileWaiting = OptimizationPageState.From(completed, completedAt.AddDays(7), currentBootId: "boot-2");
 Check(stageExpiredWhileWaiting.Stage == OptimizationStage.Prepare && stageExpiredWhileWaiting.CanPrepare,
     "Expiry during the second wait returns to Prepare");
+var stageClockBack = OptimizationPageState.From(prepared, now.AddHours(-1), currentBootId: "boot-2");
+Check(stageClockBack.Stage == OptimizationStage.Prepare && stageClockBack.ShowPrepareButton && stageClockBack.CanPrepare,
+    "A preparation dated in the future offers Prepare again instead of a dead end");
+var stageFinishNoPersistence = OptimizationPageState.From(prepared, now, canFinish: true, workflowPersistenceAvailable: false, currentBootId: "boot-2");
+Check(stageFinishNoPersistence.Stage == OptimizationStage.Finish && !stageFinishNoPersistence.CanFinish && !stageFinishNoPersistence.CanPrepare,
+    "Unreadable persistence keeps Optimize locked and Prepare unavailable in the second stage");
+var stageGameBusy = OptimizationPageState.From(completed, completedAt, workflowActionInProgress: true, currentBootId: "boot-3");
+Check(stageGameBusy.Stage == OptimizationStage.GameMode && !stageGameBusy.CanActivateGameMode,
+    "Game Mode cannot start while another operation runs");
+var stageLegacy = OptimizationPageState.From(legacyCompleted, completedAt, currentBootId: "boot-2");
+Check(stageLegacy.Stage == OptimizationStage.GameMode && stageLegacy.CanActivateGameMode,
+    "Completion saved by an older version opens Game Mode on the page");
 var stageTestDone = OptimizationPageState.From(initial, now, testModeEnabled: true, testModeCompleted: true);
 Check(stageTestDone.Stage == OptimizationStage.GameMode && stageTestDone.CanActivateGameMode,
     "Test mode reaches Game Mode without a boot id");

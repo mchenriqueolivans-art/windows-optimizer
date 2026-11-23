@@ -95,7 +95,10 @@ public sealed record OptimizationPageState(string NavigationLabel, bool ShowGame
                 : OptimizationStage.GameMode;
         }
 
-        if (lifecycle.PreparedAtUtc is null || string.IsNullOrWhiteSpace(lifecycle.PreparationBootId))
+        // A preparation dated in the future (Windows clock set back) can never be finished,
+        // so it counts as not prepared and button 1 is offered again instead of a dead end.
+        if (lifecycle.PreparedAtUtc is not { } preparedAt || preparedAt > now ||
+            string.IsNullOrWhiteSpace(lifecycle.PreparationBootId))
             return OptimizationStage.Prepare;
         if (!bootKnown) return OptimizationStage.RestartUnconfirmed;
         return currentBootId == lifecycle.PreparationBootId

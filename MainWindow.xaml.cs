@@ -921,17 +921,20 @@ public partial class MainWindow : Window
 
         // O Modo de Jogo roda uma vez por inicialização: o uso é gravado antes de agir,
         // e nada é executado se a gravação falhar.
+        var previousWorkflow = _settings.OptimizationWorkflow;
         try
         {
-            var lifecycle = _settings.OptimizationWorkflow ?? new OptimizationLifecycle();
+            var lifecycle = previousWorkflow ?? new OptimizationLifecycle();
             var boot = ReadWorkflowBoot();
             if (string.IsNullOrWhiteSpace(boot))
                 throw new InvalidOperationException("Não foi possível confirmar a inicialização atual do Windows.");
             _settings.OptimizationWorkflow = lifecycle.UseGameMode(boot, DateTimeOffset.UtcNow);
             _settings.Save();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or System.IO.IOException or UnauthorizedAccessException)
+        catch (Exception ex)
         {
+            // Nada foi executado: o uso não pode ficar marcado em memória nem ser salvo depois.
+            _settings.OptimizationWorkflow = previousWorkflow;
             OptResult.Text = "Modo de Jogo não iniciado: " + ex.Message;
             RefreshWorkflow();
             return;

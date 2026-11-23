@@ -13,11 +13,38 @@ public partial class MainWindow
     private string? ReadWorkflowBoot()
     {
         if (_workflowBootId != null) return _workflowBootId;
-        using var query = new ManagementObjectSearcher("SELECT LastBootUpTime FROM Win32_OperatingSystem");
-        using var results = query.Get();
-        foreach (ManagementObject item in results)
-            using (item) { _workflowBootId = item["LastBootUpTime"]?.ToString(); break; }
+        // Chamado a cada atualização da tela: uma falha do WMI não pode derrubar o app
+        // nem ser repetida a cada segundo. Sem leitura, nada é liberado.
+        if (DateTimeOffset.UtcNow - _workflowBootFailedAt < TimeSpan.FromSeconds(15)) return null;
+        try
+        {
+            using var query = new ManagementObjectSearcher("SELECT LastBootUpTime FROM Win32_OperatingSystem");
+            using var results = query.Get();
+            foreach (ManagementObject item in results)
+                using (item) { _workflowBootId = item["LastBootUpTime"]?.ToString(); break; }
+        }
+        catch (Exception ex) when (ex is ManagementException or System.Runtime.InteropServices.COMException or UnauthorizedAccessException)
+        {
+            _workflowBootId = null;
+        }
+        if (_workflowBootId == null) _workflowBootFailedAt = DateTimeOffset.UtcNow;
         return _workflowBootId;
+    }
+
+    private DateTimeOffset _workflowBootFailedAt = DateTimeOffset.MinValue;
+
+    [System.Runtime.InteropServices.DllImport("shell32.dll")]
+    private static extern int SHQueryUserNotificationState(out int state);
+
+    /// <summary>
+    /// True while a game launched here is running, or while Windows reports a full-screen
+    /// app, a presentation or "busy" (states 2, 3 and 4): the restart notice must not cover it.
+    /// </summary>
+    private bool GameOrFullScreenRunning()
+    {
+        if (_launchCts != null) return true;
+        try { return SHQueryUserNotificationState(out var state) == 0 && state is 2 or 3 or 4; }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return false; }
     }
 
     private RestartPrompt _restartPrompt = new();
@@ -41,7 +68,9 @@ public partial class MainWindow
     {
         _restartPromptTimer ??= CreateRestartPromptTimer();
         if (_restartPromptOpen || !IsLoaded) return;
-        var gameRunning = _launchCts != null;
+        // Nunca por cima de uma operação em andamento nem de outro diálogo aberto.
+        if (AnySystemOperationInProgress || OwnedWindows.Count > 0) return;
+        var gameRunning = GameOrFullScreenRunning();
         if (!_restartPrompt.ShouldShow(DateTimeOffset.UtcNow, page.RestartPending, gameRunning, IsOptimizationTestMode)) return;
 
         _restartPromptOpen = true;
@@ -68,7 +97,20 @@ public partial class MainWindow
     private System.Windows.Threading.DispatcherTimer CreateRestartPromptTimer()
     {
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
-        timer.Tick += (_, _) => { if (!IsOptimizationTestMode && !AnySystemOperationInProgress) RefreshWorkflow(); };
+        // Só reavalia o aviso: não redesenha a página, para não apagar a mensagem do último resultado.
+        timer.Tick += (_, _) =>
+        {
+            if (IsOptimizationTestMode || AnySystemOperationInProgress) return;
+            try
+            {
+                EvaluateRestartPrompt(OptimizationPageState.From(StageLifecycle(), DateTimeOffset.UtcNow,
+                    workflowPersistenceAvailable: _settings.LoadFailure is null, currentBootId: ReadWorkflowBoot()));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
+            {
+                // Estado ilegível agora: o aviso fica para a próxima verificação.
+            }
+        };
         timer.Start();
         return timer;
     }
@@ -291,7 +333,7 @@ public partial class MainWindow
             try { _settings.Save(); } catch { _settings.OptimizationWorkflow = previous; throw; }
             foreach (var tweak in _tweaks) tweak.Refresh();
             RefreshWorkflow();
-            resultStatus = "Otimização concluída e verificada. O Modo de Jogo está liberado por sete dias. Relatório: " + report + ".";
+            resultStatus = "Otimização concluída e verificada. Reinicie o PC para liberar o Modo de Jogo. Relatório: " + report + ".";
         }
         catch (Exception ex)
         {
