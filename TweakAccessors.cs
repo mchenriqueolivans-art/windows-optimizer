@@ -28,8 +28,9 @@ public static class SystemTools
         Path.Combine(windowsDirectory, is64BitOs && !is64BitProcess ? "Sysnative" : "System32");
 
     public static string SystemDirectory() =>
-        SystemDirectory(Environment.GetFolderPath(Environment.SpecialFolder.Windows),
-            Environment.Is64BitOperatingSystem, Environment.Is64BitProcess);
+        Environment.Is64BitOperatingSystem && !Environment.Is64BitProcess
+            ? SystemDirectory(Environment.GetFolderPath(Environment.SpecialFolder.Windows), true, false)
+            : Environment.GetFolderPath(Environment.SpecialFolder.System);
 
     /// <summary>Caminho absoluto de um dos programas permitidos; qualquer outro nome é recusado.</summary>
     public static string PathOf(string executable, string? systemDirectory = null)

@@ -520,7 +520,7 @@ public static class WindowsTweaks
 
     private static string PowerCfg(string args)
     {
-        var psi = new ProcessStartInfo("powercfg.exe", args)
+        var psi = new ProcessStartInfo(SystemTools.PathOf("powercfg.exe"), args)
         {
             RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true
         };

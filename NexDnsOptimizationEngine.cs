@@ -78,7 +78,7 @@ public sealed class WindowsNexDnsCacheBackend : INexDnsCacheBackend
 
     public bool Flush()
     {
-        var executable = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "ipconfig.exe");
+        var executable = SystemTools.PathOf("ipconfig.exe");
         var startInfo = new ProcessStartInfo
         {
             FileName = executable,
@@ -339,7 +339,7 @@ if (@($request.serverAddresses).Count -eq 0) {{
         var encodedScript = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
         using var process = Process.Start(new ProcessStartInfo
         {
-            FileName = "powershell.exe",
+            FileName = Path.Combine(SystemTools.SystemDirectory(), "WindowsPowerShell", "v1.0", "powershell.exe"),
             Arguments = $"-NoLogo -NoProfile -NonInteractive -EncodedCommand {encodedScript}",
             UseShellExecute = false,
             RedirectStandardOutput = true,
