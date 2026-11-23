@@ -17,7 +17,9 @@ Construir um aplicativo Windows confiavel para diagnostico, otimizacao reversive
 - Nao copiar credenciais, bancos, `.env`, tokens ou configuracoes privadas dos projetos de origem.
 - Toda informacao exibida como real deve vir do Windows ou de uma medicao local. Nunca inventar FPS, temperatura, pontuacao, compatibilidade ou ganho de desempenho.
 - Alteracoes no Windows devem ser documentadas, reversiveis e guardar o valor original antes da primeira mudanca.
-- Nao desativar Defender, UAC, Windows Update, Secure Boot, Integridade de Memoria ou protecoes de Anti-Cheat em nome de desempenho.
+- Nao desativar Defender, UAC, Secure Boot, Integridade de Memoria ou protecoes de Anti-Cheat em nome de desempenho.
+- Windows Update pode ser bloqueado pelo fluxo de otimizacao (decisao do dono em 22/11/2026), sempre com o estado anterior salvo, botao "Religar" visivel e lembrete de que esta desligado.
+- O aplicativo so reinicia o Windows depois de um clique em "Reiniciar agora"; o aviso oferece "Adiar 10 minutos" e nunca aparece por cima de um jogo aberto.
 - Funcoes experimentais, de overclock ou dependentes de hardware devem ficar fora do fluxo principal e mostrar compatibilidade antes de habilitar controles.
 - Se sensores estiverem indisponiveis, mostrar `Indisponivel`; nunca usar zero, traco ou valor padrao como se fosse uma leitura valida.
 - Antes de declarar uma tarefa concluida, compilar e executar os testes relevantes. Para mudancas visuais, abrir o aplicativo e verificar a tela.
@@ -26,7 +28,7 @@ Construir um aplicativo Windows confiavel para diagnostico, otimizacao reversive
 ## Arquitetura de produto
 
 - `Visao geral`: hardware e indicadores reais, recomendacoes explicaveis e acesso ao proximo passo.
-- `Otimizar`: unica entrada do fluxo. Antes da conclusao mostra diagnostico e preparacao segura; depois de uma conclusao verificada muda o rotulo para `Modo de Jogo` e exibe a sessao temporaria na mesma pagina.
+- `Otimizar`: unica entrada do fluxo. Antes da conclusao mostra diagnostico e preparacao segura; depois de uma conclusao verificada muda o rotulo para `Modo de Jogo` e exibe a sessao temporaria na mesma pagina. Um botao por vez: Preparar, reinicio, Otimizar, reinicio, Modo de Jogo. O Modo de Jogo ativa uma vez por inicializacao.
 - `Anti-Cheat`: somente leitura e diagnostico de TPM, Secure Boot, integridade e servicos reconhecidos.
 - `Defender`: modulo reservado para a funcao exclusiva que sera definida pelo usuario.
 - `Diagnosticos`: benchmark, stress e estabilidade ficam avancados, nunca misturados ao botao principal.

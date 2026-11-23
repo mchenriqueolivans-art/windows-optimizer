@@ -4,6 +4,7 @@
     <Compile Include="../OptimizationLifecycle.cs" Link="OptimizationLifecycle.cs" />
     <Compile Include="../OptimizationPageState.cs" Link="OptimizationPageState.cs" />
     <Compile Include="../OptimizationTestSession.cs" Link="OptimizationTestSession.cs" />
+    <Compile Include="../RestartPrompt.cs" Link="RestartPrompt.cs" />
     <Compile Include="../NexOptimizationCatalog.cs" Link="NexOptimizationCatalog.cs" />
     <Compile Include="../OptimizationTransaction.cs" Link="OptimizationTransaction.cs" />
     <Compile Include="../OptimizationRunSnapshot.cs" Link="OptimizationRunSnapshot.cs" />

@@ -227,6 +227,21 @@ Check(OptimizationPageState.AnyOperationInProgress(dnsActionInProgress: true) &&
 var lockedCyclePage = OptimizationPageState.From(completed, completedAt.AddDays(1));
 Check(typeof(OptimizationPageState).GetProperty("CanPrepare")?.GetValue(lockedCyclePage) is false,
     "Completed optimization disables the real prepare action during the seven-day lock");
+var restartPrompt = new RestartPrompt();
+Check(restartPrompt.ShouldShow(now, restartPending: true, gameRunning: false, testMode: false), "Pending restart shows the prompt");
+Check(!restartPrompt.ShouldShow(now, restartPending: false, gameRunning: false, testMode: false), "No pending restart, no prompt");
+Check(!restartPrompt.ShouldShow(now, restartPending: true, gameRunning: true, testMode: false), "Prompt never covers a running game");
+Check(!restartPrompt.ShouldShow(now, restartPending: true, gameRunning: false, testMode: true), "Test mode never asks for a restart");
+var postponedPrompt = restartPrompt.Apply(RestartChoice.Postpone, now);
+Check(postponedPrompt.NextShowAtUtc == now.AddMinutes(10), "Postpone waits exactly ten minutes");
+Check(!postponedPrompt.ShouldShow(now.AddMinutes(10).AddTicks(-1), true, false, false), "Postponed prompt stays hidden before ten minutes");
+Check(postponedPrompt.ShouldShow(now.AddMinutes(10), true, false, false), "Postponed prompt returns at ten minutes");
+Check(!postponedPrompt.ShouldShow(now.AddMinutes(10), true, true, false) && postponedPrompt.ShouldShow(now.AddMinutes(25), true, false, false),
+    "Postponed prompt waits for the game to close");
+var dismissedPrompt = restartPrompt.Apply(RestartChoice.Later, now);
+Check(!dismissedPrompt.ShouldShow(now.AddHours(3), true, false, false), "Later silences the prompt for this run");
+Check(dismissedPrompt.Apply(RestartChoice.Postpone, now).ShouldShow(now.AddMinutes(10), true, false, false), "Postpone re-arms a dismissed prompt");
+Check(restartPrompt.Apply(RestartChoice.RestartNow, now) == restartPrompt, "Restart now leaves the prompt state untouched");
 var pageStateFactory = typeof(OptimizationPageState).GetMethod(nameof(OptimizationPageState.From));
 var preparationInProgressParameter = pageStateFactory?.GetParameters()
     .SingleOrDefault(parameter => parameter.Name == "preparationInProgress");

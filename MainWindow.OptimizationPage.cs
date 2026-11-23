@@ -45,7 +45,7 @@ public partial class MainWindow
     {
         var lifecycle = _settings.OptimizationWorkflow ?? new OptimizationLifecycle();
         var state = OptimizationPageState.From(
-            lifecycle,
+            IsOptimizationTestMode ? lifecycle : StageLifecycle(),
             DateTimeOffset.UtcNow,
             testModeEnabled: IsOptimizationTestMode,
             testModeCompleted: _optimizationTestSession.IsCompleted,

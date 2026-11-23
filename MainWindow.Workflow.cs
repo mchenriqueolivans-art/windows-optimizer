@@ -20,6 +20,59 @@ public partial class MainWindow
         return _workflowBootId;
     }
 
+    private RestartPrompt _restartPrompt = new();
+    private bool _restartPromptOpen;
+    private System.Windows.Threading.DispatcherTimer? _restartPromptTimer;
+
+    /// <summary>
+    /// The lifecycle the buttons are drawn from. A preparation whose snapshot is missing or
+    /// invalid cannot be finished, so it counts as not prepared and button 1 is offered again.
+    /// </summary>
+    private OptimizationLifecycle StageLifecycle()
+    {
+        var state = _settings.OptimizationWorkflow ?? new OptimizationLifecycle();
+        return state.PreparedAtUtc != null && state.CompletedAtUtc == null && !HasVerifiedPreparationSnapshot(state)
+            ? new OptimizationLifecycle()
+            : state;
+    }
+
+    /// <summary>Shows "Reinício necessário" when a phase waits for a restart. Never restarts without a click.</summary>
+    private void EvaluateRestartPrompt(OptimizationPageState page)
+    {
+        _restartPromptTimer ??= CreateRestartPromptTimer();
+        if (_restartPromptOpen || !IsLoaded) return;
+        var gameRunning = _launchCts != null;
+        if (!_restartPrompt.ShouldShow(DateTimeOffset.UtcNow, page.RestartPending, gameRunning, IsOptimizationTestMode)) return;
+
+        _restartPromptOpen = true;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            try
+            {
+                var message = page.Stage == OptimizationStage.AwaitingSecondRestart
+                    ? "Otimização concluída. Reinicie o PC para liberar o Modo de Jogo."
+                    : "Etapa 1 concluída. Reinicie o PC para liberar a etapa 2.";
+                var window = new RestartPromptWindow(message) { Owner = this };
+                window.ShowDialog();
+                _restartPrompt = _restartPrompt.Apply(window.Choice, DateTimeOffset.UtcNow);
+                if (window.Choice == RestartChoice.RestartNow) SystemRestart.Request();
+            }
+            catch (Exception ex)
+            {
+                WorkflowStatus.Text = "Não foi possível reiniciar pelo aplicativo: " + ex.Message + " Reinicie pelo menu Iniciar.";
+            }
+            finally { _restartPromptOpen = false; }
+        }));
+    }
+
+    private System.Windows.Threading.DispatcherTimer CreateRestartPromptTimer()
+    {
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        timer.Tick += (_, _) => { if (!IsOptimizationTestMode && !AnySystemOperationInProgress) RefreshWorkflow(); };
+        timer.Start();
+        return timer;
+    }
+
     private void RefreshWorkflow()
     {
         if (IsOptimizationTestMode)
@@ -45,7 +98,7 @@ public partial class MainWindow
             var state = _settings.OptimizationWorkflow ?? new();
             var now = DateTimeOffset.UtcNow;
             bool preparationSnapshotVerified = HasVerifiedPreparationSnapshot(state);
-            var page = OptimizationPageState.From(state, now,
+            var page = OptimizationPageState.From(StageLifecycle(), now,
                 canFinish: _settings.LoadFailure is null && preparationSnapshotVerified && state.CompletedAtUtc == null && state.CanFinish(ReadWorkflowBoot(), now),
                 workflowActionInProgress: AnySystemOperationInProgress,
                 workflowPersistenceAvailable: _settings.LoadFailure is null,
@@ -63,8 +116,9 @@ public partial class MainWindow
                 state.CompletedAtUtc != null ? "Validade encerrada. Inicie uma nova preparação." :
                 BtnWorkflowFinish.IsEnabled ? "Reinicialização confirmada. A segunda etapa está disponível." :
                 state.PreparedAtUtc != null ? "Preparação salva. Reinicie o Windows e volte a esta página." :
-                "Comece pela preparação. O aplicativo não reinicia o computador automaticamente.";
+                "Comece pela preparação. O aplicativo só reinicia o computador quando você confirmar.";
             RefreshOptimizationPageState();
+            EvaluateRestartPrompt(page);
         }
         catch (Exception ex)
         {
