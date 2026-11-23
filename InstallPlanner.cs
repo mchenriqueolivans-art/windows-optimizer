@@ -157,8 +157,9 @@ public static class InstallExecutor
         var layout = plan.Layout;
         try
         {
+            // Auditoria R15: o mesmo código do desinstalador (nada foi alterado: desiste antes de qualquer cópia).
             if (env.Processes.CloseInstances(layout.InstallDirectory, env.CurrentProcessId) > 0)
-                return Fail("O BLACK HOLE ainda está aberto. Feche o programa e tente de novo.", "Instância aberta não fechou.");
+                return new SetupResult(SetupBusy.ExitCode, SetupBusy.Message, new[] { "Instância aberta não fechou." });
 
             if (!plan.RunningFromInstallFolder)
             {

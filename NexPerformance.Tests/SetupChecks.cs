@@ -142,9 +142,9 @@ static class SetupChecks
         stuck.AddPayload(Downloads, "BlackHole (1).exe", exeSize: 10);
         stuck.Processes.Running = 1;
         stuck.Processes.Unclosable = true;
-        check(SetupCommands.Run(new SetupCommand(SetupAction.Install, true), stuck.Env) == SetupExitCodes.Failed &&
+        check(SetupCommands.Run(new SetupCommand(SetupAction.Install, true), stuck.Env) == SetupBusy.ExitCode &&
               !stuck.Log.Any(e => e.StartsWith("copy:") || e == "arp:write"),
-            "Install: if the running copy will not close, nothing is copied or registered");
+            "R15: if the running copy will not close, install returns SetupBusy.ExitCode and nothing is copied or registered");
 
         var incomplete = new Rig(download);
         incomplete.AddPayload(Downloads, "BlackHole (1).exe", exeSize: 10);
