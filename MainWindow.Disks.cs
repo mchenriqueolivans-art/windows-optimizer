@@ -100,7 +100,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, "Não foi possível gerar o relatório:\n" + ex.Message, "BLACK HOLE", MessageBoxButton.OK, MessageBoxImage.Warning);
+            GlassDialog.Tell(this, "Relatório não gerado", ex.Message);
         }
         finally
         {

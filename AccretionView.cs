@@ -369,6 +369,16 @@ public static class Pulse
     public static bool GetEnabled(DependencyObject element) => (bool)element.GetValue(EnabledProperty);
     public static void SetEnabled(DependencyObject element, bool value) => element.SetValue(EnabledProperty, value);
 
+    /// <summary>Lowest and highest opacity of the breath (defaults: 0.15 and 0.6, the glow of the available button).</summary>
+    public static readonly DependencyProperty FromProperty = DependencyProperty.RegisterAttached(
+        "From", typeof(double), typeof(Pulse), new PropertyMetadata(0.15));
+    public static readonly DependencyProperty ToProperty = DependencyProperty.RegisterAttached(
+        "To", typeof(double), typeof(Pulse), new PropertyMetadata(0.6));
+    public static double GetFrom(DependencyObject element) => (double)element.GetValue(FromProperty);
+    public static void SetFrom(DependencyObject element, double value) => element.SetValue(FromProperty, value);
+    public static double GetTo(DependencyObject element) => (double)element.GetValue(ToProperty);
+    public static void SetTo(DependencyObject element, double value) => element.SetValue(ToProperty, value);
+
     private static void OnEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is not FrameworkElement element || e.NewValue is not true) return;
@@ -378,7 +388,7 @@ public static class Pulse
             bool run = element.IsVisible && window is { WindowState: not WindowState.Minimized };
             if (!run) { element.BeginAnimation(UIElement.OpacityProperty, null); return; }
             if (element.HasAnimatedProperties) return;
-            var breathe = new DoubleAnimation(0.15, 0.6, TimeSpan.FromSeconds(2.6))
+            var breathe = new DoubleAnimation(GetFrom(element), GetTo(element), TimeSpan.FromSeconds(2.6))
             {
                 AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever,
                 EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
@@ -395,5 +405,64 @@ public static class Pulse
             if (window != null) window.StateChanged += (_, _) => Sync();
             Sync();
         };
+    }
+}
+
+/// <summary>
+/// Soft fade at the top and bottom edge of a scrolling page, only where there is more content to scroll to.
+/// The mask changes only when the page crosses an edge or is resized: at rest nothing is redrawn.
+/// </summary>
+public static class EdgeFade
+{
+    private const double FadeHeight = 18;
+
+    public static readonly DependencyProperty EnabledProperty = DependencyProperty.RegisterAttached(
+        "Enabled", typeof(bool), typeof(EdgeFade), new PropertyMetadata(false, OnEnabledChanged));
+
+    public static bool GetEnabled(DependencyObject element) => (bool)element.GetValue(EnabledProperty);
+    public static void SetEnabled(DependencyObject element, bool value) => element.SetValue(EnabledProperty, value);
+
+    private static void OnEnabledChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not ScrollViewer viewer || e.NewValue is not true) return;
+        (bool top, bool bottom, double height) shown = (false, false, 0);
+        void Update()
+        {
+            bool top = viewer.VerticalOffset > 0.5;
+            bool bottom = viewer.VerticalOffset < viewer.ScrollableHeight - 0.5;
+            double height = viewer.ActualHeight;
+            if ((top, bottom, height) == shown) return;
+            shown = (top, bottom, height);
+            if ((!top && !bottom) || height < FadeHeight * 3) { viewer.OpacityMask = null; return; }
+            double edge = FadeHeight / height;
+            var mask = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0, 1) };
+            mask.GradientStops.Add(new GradientStop(top ? Colors.Transparent : Colors.Black, 0));
+            mask.GradientStops.Add(new GradientStop(Colors.Black, edge));
+            mask.GradientStops.Add(new GradientStop(Colors.Black, 1 - edge));
+            mask.GradientStops.Add(new GradientStop(bottom ? Colors.Transparent : Colors.Black, 1));
+            mask.Freeze();
+            viewer.OpacityMask = mask;
+        }
+        viewer.ScrollChanged += (_, _) => Update();
+        viewer.SizeChanged += (_, _) => Update();
+    }
+}
+
+/// <summary>
+/// Short entrance for a page or dialog: fades in and settles 8 px upward (180 ms). It runs once per call and leaves
+/// no clock behind; with Windows animations turned off it does nothing.
+/// </summary>
+public static class Entrance
+{
+    public static void Play(FrameworkElement element, double rise = 8, double milliseconds = 180)
+    {
+        if (!SystemParameters.ClientAreaAnimation) return;
+        var duration = TimeSpan.FromMilliseconds(milliseconds);
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        if (element.RenderTransform is not TranslateTransform move || move.IsFrozen)
+            element.RenderTransform = move = new TranslateTransform();
+        // FillBehavior.Stop: ao terminar, volta ao valor de base (opacidade 1, sem deslocamento) e o relógio é solto.
+        element.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
+        move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(rise, 0, duration) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
     }
 }

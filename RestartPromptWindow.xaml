@@ -6,8 +6,8 @@
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
         SizeToContent="WidthAndHeight" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
     <!-- Vidro sobre preto: base quase opaca (a janela pode ficar sobre qualquer coisa), degradê roxo e borda de luz -->
-    <Grid Margin="28">
-        <Border Margin="-22" CornerRadius="48" Background="{StaticResource VioletGlow}" Opacity="0.45" IsHitTestVisible="False"/>
+    <Grid x:Name="Body" Margin="28">
+        <Border Margin="-22" CornerRadius="48" Background="{StaticResource VioletGlow}" Opacity="0.4" IsHitTestVisible="False"/>
         <Border CornerRadius="22" Background="#F7090612" Width="460"/>
         <Border CornerRadius="22" Background="{StaticResource GlassRaised}" BorderBrush="{StaticResource GlassRaisedEdge}"
                 BorderThickness="1" Padding="28,26,28,22" Width="460">

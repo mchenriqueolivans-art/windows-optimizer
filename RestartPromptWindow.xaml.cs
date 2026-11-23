@@ -29,6 +29,7 @@ public partial class RestartPromptWindow : Window
             PromptApps.Text = apps.Count > MaxListedApps ? $"{listed} e mais {apps.Count - MaxListedApps}" : listed;
         }
         MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
+        Loaded += (_, _) => Entrance.Play(Body, 10, 200);
     }
 
     /// <summary>Names of the other programs that currently have a visible main window.</summary>
@@ -146,6 +147,7 @@ public static class GlassDialog
         });
         window.Content = root;
         window.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) window.DragMove(); };
+        window.Loaded += (_, _) => Entrance.Play(root, 10, 200);
         window.ShowDialog();
         return result;
     }

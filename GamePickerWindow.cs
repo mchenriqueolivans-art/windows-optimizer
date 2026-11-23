@@ -116,6 +116,7 @@ public static class GamePickerWindow
         });
         window.Content = root;
         window.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) window.DragMove(); };
+        window.Loaded += (_, _) => Entrance.Play(root, 10, 200);
         window.ShowDialog();
         return chosen;
     }

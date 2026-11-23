@@ -82,9 +82,9 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="mark" Text="{Binding Number}" FontFamily="{StaticResource Mono}" FontSize="10"
-                           Foreground="{StaticResource Faint}" VerticalAlignment="Center" Opacity="0.7"/>
+                           Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
                 <TextBlock x:Name="name" Grid.Column="1" Text="{Binding Name}" FontSize="12" Foreground="{StaticResource Faint}"
-                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Opacity="0.7"/>
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
             </Grid>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding State}" Value="Current">
@@ -195,8 +195,7 @@
 
                 <!-- ===== Barra de título ===== -->
                 <StackPanel Grid.ColumnSpan="2" Orientation="Horizontal" Margin="28,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center">
-                    <Image x:Name="TitleLogo" Source="Assets/logo.png" Width="26" Height="26" Margin="0,0,11,0" VerticalAlignment="Center"
-                           RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <Image x:Name="TitleLogo" Source="{StaticResource LogoMark}" Width="26" Height="26" Margin="0,0,11,0" VerticalAlignment="Center"/>
                     <TextBlock Text="BLACK" FontFamily="{StaticResource Display}" FontWeight="Bold" FontSize="15" VerticalAlignment="Center"/>
                     <TextBlock Text=" HOLE" FontFamily="{StaticResource Display}" FontWeight="Light" FontSize="15" VerticalAlignment="Center"/>
                     <Border Width="1" Height="14" Background="#33FFFFFF" Margin="14,1,14,0" VerticalAlignment="Center"/>
@@ -216,9 +215,47 @@
                 <!-- ===== Menu lateral ===== -->
                 <Border x:Name="Sidebar" Grid.Row="1" Margin="14,0,0,14" Background="{StaticResource Panel}"
                         BorderBrush="{StaticResource GlassEdge}" BorderThickness="1" CornerRadius="20">
-                    <DockPanel>
-                        <!-- Rodapé: conta -->
-                        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel Margin="0,12,0,0">
+                            <RadioButton x:Name="NavDash" Style="{StaticResource NavItem}" Tag="PageDash" Checked="Nav_Checked" AutomationProperties.Name="Visão geral" IsChecked="True">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE80F;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Visão geral" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavOptimizeMain" Style="{StaticResource NavItem}" Tag="PageOptimize" Checked="Nav_Checked" AutomationProperties.Name="Otimizar">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Otimizar" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavAntiCheat" Style="{StaticResource NavItem}" Tag="PageAntiCheat" Checked="Nav_Checked" AutomationProperties.Name="Anti-Cheat">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE83D;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Anti-Cheat" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <!-- "Defender" fica fora do menu enquanto a página não tem função (a página continua no código). -->
+                            <RadioButton x:Name="NavMyPc" Style="{StaticResource NavItem}" Tag="PageMyPc" Checked="Nav_Checked" AutomationProperties.Name="Meu PC">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE7F8;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Meu PC" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                            <RadioButton x:Name="NavStartup" Style="{StaticResource NavItem}" Tag="PageStartup" Checked="Nav_Checked" AutomationProperties.Name="Inicialização">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE823;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Inicialização" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
+                        </StackPanel>
+
+                        <!-- Rodapé: conta (depois do menu na ordem do Tab) -->
+                        <StackPanel Grid.Row="1" Margin="0,8,0,14">
                             <RadioButton x:Name="NavAccount" Style="{StaticResource AccountNavItem}" Tag="PageAccount" Checked="Nav_Checked"
                                          AutomationProperties.Name="Configurar conta">
                                 <Grid>
@@ -241,43 +278,9 @@
                                                Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
                                 </Grid>
                             </RadioButton>
-                            <TextBlock x:Name="SideVersion" Text="v0.16" Foreground="{StaticResource Faint}" FontSize="10.5" Margin="26,10,0,0" Opacity="0.8"/>
+                            <TextBlock x:Name="SideVersion" Text="v0.16" Foreground="{StaticResource Faint}" FontSize="10.5" Margin="26,10,0,0"/>
                         </StackPanel>
-
-                        <StackPanel Margin="0,12,0,0">
-                            <RadioButton x:Name="NavDash" Style="{StaticResource NavItem}" Tag="PageDash" Checked="Nav_Checked" IsChecked="True">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE80F;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Visão geral" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="NavOptimizeMain" Style="{StaticResource NavItem}" Tag="PageOptimize" Checked="Nav_Checked">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE945;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Otimizar" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="NavAntiCheat" Style="{StaticResource NavItem}" Tag="PageAntiCheat" Checked="Nav_Checked">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE83D;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Anti-Cheat" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </RadioButton>
-                            <!-- "Defender" fica fora do menu enquanto a página não tem função (a página continua no código). -->
-                            <RadioButton x:Name="NavMyPc" Style="{StaticResource NavItem}" Tag="PageMyPc" Checked="Nav_Checked">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE7F8;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Meu PC" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton x:Name="NavStartup" Style="{StaticResource NavItem}" Tag="PageStartup" Checked="Nav_Checked">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE823;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Inicialização" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </RadioButton>
-                        </StackPanel>
-                    </DockPanel>
+                    </Grid>
                 </Border>
 
                 <!-- ===== Conteúdo ===== -->
@@ -293,9 +296,10 @@
 
                         <Border Style="{StaticResource CardRaised}" Padding="0">
                             <Grid>
+                                <!-- Texto 3/5, buraco negro 2/5: na janela mínima os três selos cabem numa linha -->
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="3*"/>
+                                    <ColumnDefinition Width="2*"/>
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="40,32,16,32" VerticalAlignment="Center">
                                     <TextBlock Text="OTIMIZAÇÃO" Style="{StaticResource Label}" Margin="0,0,0,10"/>
@@ -326,7 +330,7 @@
                                             AutomationProperties.Name="Ir para a etapa"/>
                                 </StackPanel>
                                 <!-- O buraco negro parado: imagem da marca, sem animação nesta página -->
-                                <local:AccretionView Grid.Column="1" MaxWidth="400" MaxHeight="400" MinWidth="200" Margin="8,24,40,24" VerticalAlignment="Center"/>
+                                <local:AccretionView Grid.Column="1" MaxWidth="400" MaxHeight="400" Margin="8,24,40,24" VerticalAlignment="Center"/>
                             </Grid>
                         </Border>
 
@@ -358,28 +362,33 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <Grid>
+                        <!-- Três colunas proporcionais: o buraco negro fica sempre no centro (sobre o botão do meio) e as
+                             laterais crescem com a janela, então o nome da etapa cabe numa linha até na janela mínima -->
+                        <Grid x:Name="StageStage" SizeChanged="StageStage_SizeChanged">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="1.3*"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
 
                             <!-- Esquerda: etapa atual (só enquanto roda) -->
-                            <StackPanel x:Name="StageInfoPanel" Visibility="Hidden" VerticalAlignment="Center" HorizontalAlignment="Right" MaxWidth="300" Margin="0,0,8,0">
+                            <StackPanel x:Name="StageInfoPanel" Visibility="Hidden" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,8,0">
                                 <TextBlock x:Name="WorkflowAnimationEyebrow" Style="{StaticResource Label}" HorizontalAlignment="Right" Margin="0,0,0,8"/>
-                                <TextBlock x:Name="WorkflowAnimationTitle" FontFamily="{StaticResource Display}" FontSize="26" FontWeight="SemiBold"
-                                           TextWrapping="Wrap" TextAlignment="Right" HorizontalAlignment="Right"/>
+                                <!-- Nunca quebra em duas linhas: se faltar espaço, encolhe um pouco -->
+                                <Viewbox StretchDirection="DownOnly" Stretch="Uniform" HorizontalAlignment="Right">
+                                    <TextBlock x:Name="WorkflowAnimationTitle" FontFamily="{StaticResource Display}" FontSize="24" FontWeight="SemiBold"
+                                               TextAlignment="Right" TextOptions.TextFormattingMode="Ideal"/>
+                                </Viewbox>
                                 <TextBlock x:Name="WorkflowAnimationDetail" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,6,0,0"
                                            TextWrapping="Wrap" TextAlignment="Right" HorizontalAlignment="Right"/>
                             </StackPanel>
 
-                            <local:AccretionView x:Name="StageHole" Grid.Column="1" MaxWidth="340" MaxHeight="340" MinHeight="180" Margin="26,8,26,0"
-                                                 VerticalAlignment="Center"/>
+                            <local:AccretionView x:Name="StageHole" Grid.Column="1" MaxWidth="340" MaxHeight="340" MinHeight="180" Margin="12,8,12,0"
+                                                 HorizontalAlignment="Center" VerticalAlignment="Center"/>
 
                             <!-- Direita: lista viva das etapas (só enquanto os botões 1 e 2 rodam) -->
                             <ItemsControl x:Name="StageLog" Grid.Column="2" Visibility="Hidden" ItemTemplate="{StaticResource StageLogRow}"
-                                          VerticalAlignment="Center" HorizontalAlignment="Left" Width="230" Margin="8,0,0,0" Focusable="False"/>
+                                          VerticalAlignment="Center" HorizontalAlignment="Left" MaxWidth="240" Margin="8,0,0,0" Focusable="False"/>
                         </Grid>
 
                         <!-- Uma única linha curta de estado -->
@@ -447,7 +456,7 @@
                     </Grid>
 
                     <!-- ===== CONTA ===== -->
-                    <ScrollViewer x:Name="PageAccount" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer x:Name="PageAccount" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" local:EdgeFade.Enabled="True">
                         <StackPanel Margin="24,6,24,24">
                             <Grid Margin="0,0,0,18">
                                 <TextBlock Text="Conta" Style="{StaticResource H1}"/>
@@ -476,7 +485,7 @@
                                             <Grid><TextBlock Text="Discord" Style="{StaticResource FieldLabel}"/><TextBlock x:Name="AccountDiscord" Style="{StaticResource FieldValue}" Margin="110,0,0,0"/></Grid>
                                         </Border>
                                         <Button x:Name="BtnAccountSignIn" Style="{StaticResource OutlineButton}" Content="ENTRAR COM DISCORD" Padding="18,10"
-                                                HorizontalAlignment="Left" Margin="0,10,0,0" IsEnabled="False"/>
+                                                HorizontalAlignment="Left" Margin="0,10,0,0" IsEnabled="False" AutomationProperties.Name="Entrar com Discord"/>
                                     </StackPanel>
                                 </Border>
 
@@ -493,7 +502,7 @@
                                             <Grid><TextBlock Text="Pagamento" Style="{StaticResource FieldLabel}"/><TextBlock x:Name="AccountPaymentMethod" Style="{StaticResource FieldValue}" Margin="110,0,0,0"/></Grid>
                                         </Border>
                                         <Button x:Name="BtnAccountPayment" Style="{StaticResource OutlineButton}" Content="GERENCIAR PAGAMENTO" Padding="18,10"
-                                                HorizontalAlignment="Left" Margin="0,10,0,0" IsEnabled="False"/>
+                                                HorizontalAlignment="Left" Margin="0,10,0,0" IsEnabled="False" AutomationProperties.Name="Gerenciar pagamento"/>
                                     </StackPanel>
                                 </Border>
                             </Grid>
@@ -564,7 +573,7 @@
                     </ScrollViewer>
 
                     <!-- ===== ANTI-CHEAT ===== -->
-                    <ScrollViewer x:Name="PageAntiCheat" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer x:Name="PageAntiCheat" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" local:EdgeFade.Enabled="True">
                         <StackPanel Margin="24,6,24,24">
                             <TextBlock Text="Anti-Cheat" Style="{StaticResource H1}" Margin="0,0,0,18"/>
                             <UniformGrid Columns="2" Margin="-7,-7">
@@ -609,7 +618,7 @@
                     </ScrollViewer>
 
                     <!-- ===== DEFENDER (fora do menu; página reservada) ===== -->
-                    <ScrollViewer x:Name="PageDefender" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer x:Name="PageDefender" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" local:EdgeFade.Enabled="True">
                         <StackPanel Margin="24,6,24,24">
                             <Grid Margin="0,0,0,18">
                                 <TextBlock Text="Defender" Style="{StaticResource H1}"/>
@@ -619,7 +628,7 @@
                     </ScrollViewer>
 
                     <!-- ===== MEU PC (sistema, placa de vídeo, discos, energia e rede em uma página só) ===== -->
-                    <ScrollViewer x:Name="PageMyPc" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer x:Name="PageMyPc" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" local:EdgeFade.Enabled="True">
                         <StackPanel Margin="24,6,24,24">
                             <TextBlock Text="Meu PC" Style="{StaticResource H1}"/>
 
@@ -632,10 +641,59 @@
                                     </StackPanel>
                                     <Button x:Name="BtnReport" Style="{StaticResource OutlineButton}" Content="EXPORTAR RELATÓRIO" Padding="16,9"
                                             HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnReport_Click"
-                                            ToolTip="Números de série ficam de fora."/>
+                                            ToolTip="Números de série ficam de fora." AutomationProperties.Name="Exportar relatório"/>
                                 </Grid>
 
                                 <ItemsControl x:Name="SystemCards" ItemTemplate="{StaticResource SystemCard}"/>
+
+                                <!-- Enquanto o Windows é lido: o formato do cartão, respirando devagar (para quando some ou minimiza) -->
+                                <Border x:Name="SystemSkeleton" Margin="0,0,0,14" Padding="22,20,22,12" IsHitTestVisible="False">
+                                    <Border.Style>
+                                        <Style TargetType="Border" BasedOn="{StaticResource CardBorder}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=SystemSub}" Value="Lendo&#x2026;">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel local:Pulse.From="0.35" local:Pulse.To="0.85" local:Pulse.Enabled="True">
+                                        <StackPanel.Resources>
+                                            <Style x:Key="Bone" TargetType="Border">
+                                                <Setter Property="Height" Value="10"/>
+                                                <Setter Property="CornerRadius" Value="5"/>
+                                                <Setter Property="Background" Value="#1FFFFFFF"/>
+                                                <Setter Property="HorizontalAlignment" Value="Left"/>
+                                            </Style>
+                                            <Style x:Key="BoneRow" TargetType="Grid">
+                                                <Setter Property="Margin" Value="0,0,0,0"/>
+                                                <Setter Property="Height" Value="40"/>
+                                            </Style>
+                                        </StackPanel.Resources>
+                                        <Border Style="{StaticResource Bone}" Width="150" Background="#40A78BFA" Margin="0,0,0,18"/>
+                                        <Grid Style="{StaticResource BoneRow}">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="240"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <Border Style="{StaticResource Bone}" Width="90"/>
+                                            <Border Grid.Column="1" Style="{StaticResource Bone}" Width="280"/>
+                                        </Grid>
+                                        <Grid Style="{StaticResource BoneRow}">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="240"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <Border Style="{StaticResource Bone}" Width="64"/>
+                                            <Border Grid.Column="1" Style="{StaticResource Bone}" Width="120"/>
+                                        </Grid>
+                                        <Grid Style="{StaticResource BoneRow}">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="240"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <Border Style="{StaticResource Bone}" Width="110"/>
+                                            <Border Grid.Column="1" Style="{StaticResource Bone}" Width="200"/>
+                                        </Grid>
+                                        <Grid Style="{StaticResource BoneRow}">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="240"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <Border Style="{StaticResource Bone}" Width="76"/>
+                                            <Border Grid.Column="1" Style="{StaticResource Bone}" Width="150"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
 
                                 <!-- Armazenamento: unidades (anel de cheio/vazio por letra) e, abaixo, os discos físicos -->
                                 <Border x:Name="StorageCard" Style="{StaticResource CardBorder}" Margin="0,0,0,14" Padding="22,18,22,10" Visibility="Collapsed">
@@ -690,6 +748,25 @@
 
                                 <Border Style="{StaticResource CardRaised}" Margin="0,0,0,14" Padding="24,20">
                                     <Grid>
+                                        <!-- Enquanto a placa é lida: duas linhas respirando no lugar do nome -->
+                                        <StackPanel VerticalAlignment="Center" IsHitTestVisible="False" local:Pulse.From="0.35" local:Pulse.To="0.85" local:Pulse.Enabled="True">
+                                            <StackPanel.Style>
+                                                <Style TargetType="StackPanel">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                    <Style.Triggers>
+                                                        <MultiDataTrigger>
+                                                            <MultiDataTrigger.Conditions>
+                                                                <Condition Binding="{Binding Text, ElementName=GpuName}" Value=""/>
+                                                                <Condition Binding="{Binding Text, ElementName=SystemSub}" Value="Lendo&#x2026;"/>
+                                                            </MultiDataTrigger.Conditions>
+                                                            <Setter Property="Visibility" Value="Visible"/>
+                                                        </MultiDataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </StackPanel.Style>
+                                            <Border Width="260" Height="16" CornerRadius="8" Background="#26FFFFFF" HorizontalAlignment="Left"/>
+                                            <Border Width="170" Height="10" CornerRadius="5" Background="#1AFFFFFF" HorizontalAlignment="Left" Margin="0,12,0,0"/>
+                                        </StackPanel>
                                         <StackPanel Margin="0,0,140,0">
                                             <TextBlock x:Name="GpuName" FontFamily="{StaticResource Display}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap"/>
                                             <TextBlock x:Name="GpuSubtitle" Foreground="{StaticResource Muted}" Margin="0,6,0,0" TextWrapping="Wrap"/>
@@ -774,7 +851,7 @@
                     </ScrollViewer>
 
                     <!-- ===== INICIALIZAÇÃO (programas que abrem com o Windows) ===== -->
-                    <ScrollViewer x:Name="PageStartup" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <ScrollViewer x:Name="PageStartup" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" local:EdgeFade.Enabled="True">
                         <StackPanel Margin="24,6,24,24">
                             <Grid Margin="0,0,0,18">
                                 <StackPanel Margin="0,0,340,0">
@@ -783,7 +860,7 @@
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,0,0">
                                     <Button x:Name="BtnStartupRestore" Style="{StaticResource OutlineButton}" Content="RESTAURAR REMOVIDOS" Padding="16,9"
-                                            Margin="0,0,10,0" Click="BtnStartupRestore_Click"/>
+                                            Margin="0,0,10,0" Click="BtnStartupRestore_Click" AutomationProperties.Name="Restaurar removidos"/>
                                     <Button Style="{StaticResource PrimaryButton}" Content="ATUALIZAR" Padding="20,9" Click="BtnStartupScan_Click"
                                             AutomationProperties.Name="Atualizar inicialização"/>
                                 </StackPanel>
@@ -802,7 +879,8 @@
                                                             <ColumnDefinition Width="Auto"/>
                                                         </Grid.ColumnDefinitions>
                                                         <CheckBox IsChecked="{Binding Enabled, Mode=OneWay}" Tag="{Binding}" Click="StartupToggle_Click"
-                                                                  VerticalAlignment="Center" Margin="0,0,14,0" ToolTip="Ativar ou desativar"/>
+                                                                  VerticalAlignment="Center" Margin="0,0,14,0" ToolTip="Ativar ou desativar"
+                                                                  AutomationProperties.Name="{Binding Name, StringFormat=Abrir com o Windows: {0}}"/>
                                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="380"/>
@@ -814,9 +892,16 @@
                                                                        ToolTip="{Binding Command}" Margin="0,2,0,0"/>
                                                         </StackPanel>
                                                         <Button Grid.Column="2" Style="{StaticResource OutlineButton}" Content="REMOVER" Padding="12,6" FontSize="11"
-                                                                Tag="{Binding}" Click="StartupRemove_Click" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                                                                Tag="{Binding}" Click="StartupRemove_Click" VerticalAlignment="Center" Margin="14,0,0,0"
+                                                                AutomationProperties.Name="{Binding Name, StringFormat=Remover {0}}"/>
                                                     </Grid>
                                                 </Border>
+                                                <DataTemplate.Triggers>
+                                                    <!-- A primeira linha não repete a borda de cima do cartão -->
+                                                    <DataTrigger Binding="{Binding RelativeSource={RelativeSource PreviousData}}" Value="{x:Null}">
+                                                        <Setter TargetName="row" Property="BorderThickness" Value="0"/>
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>

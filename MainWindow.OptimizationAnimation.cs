@@ -40,6 +40,16 @@ public partial class MainWindow
     private List<StageLogRow> _stageRows = new();
     private int _stageStep = -1;
 
+    /// <summary>
+    /// Só desenho: o nome da etapa ao lado do buraco negro usa 24 px quando a coluna lateral comporta e 20 px na
+    /// janela pequena, para caber numa linha (a Viewbox ainda encolhe um pouco o nome mais longo, se preciso).
+    /// </summary>
+    private void StageStage_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        double side = e.NewSize.Width / 3.3 - 8; // colunas 1 : 1,3 : 1, menos a margem do painel
+        WorkflowAnimationTitle.FontSize = side >= 320 ? 24 : 20;
+    }
+
     /// <summary>Liga a animação do botão indicado. Sem etapas (Modo de Jogo), só o carregamento simples.</summary>
     private void BeginStage(StageAction action, IReadOnlyList<string>? steps = null)
     {

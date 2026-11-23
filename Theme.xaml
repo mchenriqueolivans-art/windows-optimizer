@@ -107,6 +107,49 @@
         <GradientStop Color="#007C3AED" Offset="1"/>
     </RadialGradientBrush>
 
+    <!-- Luz de vidro na metade de cima dos botões e cartões em destaque (dá volume sem sombra borrada) -->
+    <LinearGradientBrush x:Key="ButtonSheen" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#2EFFFFFF" Offset="0"/>
+        <GradientStop Color="#0AFFFFFF" Offset="0.45"/>
+        <GradientStop Color="#00FFFFFF" Offset="0.55"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="CardSheen" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#1FFFFFFF" Offset="0"/>
+        <GradientStop Color="#05FFFFFF" Offset="0.4"/>
+        <GradientStop Color="#00FFFFFF" Offset="0.6"/>
+        <GradientStop Color="#1F000000" Offset="1"/>
+    </LinearGradientBrush>
+    <!-- Fio de luz na borda de cima (vidro iluminado de cima) -->
+    <LinearGradientBrush x:Key="TopEdgeLight" StartPoint="0,0.5" EndPoint="1,0.5">
+        <GradientStop Color="#00FFFFFF" Offset="0"/>
+        <GradientStop Color="#B3FFFFFF" Offset="0.35"/>
+        <GradientStop Color="#80D8CCFF" Offset="0.7"/>
+        <GradientStop Color="#00D8CCFF" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- Marca em vetor (mesmo desenho de Assets/logo.png): nítida em 100, 125, 150 e 200 % -->
+    <DrawingImage x:Key="LogoMark">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="Transparent" Geometry="M0,0 H128 V128 H0 Z"/>
+                <GeometryDrawing Brush="#FFFFFF" Geometry="M4,64 Q64,56.5 124,64 Q64,71.5 4,64 Z"/>
+                <GeometryDrawing>
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#FFFFFF" Thickness="9.5"/>
+                    </GeometryDrawing.Pen>
+                    <GeometryDrawing.Geometry>
+                        <EllipseGeometry Center="64,64" RadiusX="25.5" RadiusY="25.5"/>
+                    </GeometryDrawing.Geometry>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M25,49.8 A41.5,41.5 0 0 1 95.3,36.8 M103,78.2 A41.5,41.5 0 0 1 32.7,91.2">
+                    <GeometryDrawing.Pen>
+                        <Pen Brush="#FFFFFF" Thickness="6" StartLineCap="Round" EndLineCap="Round"/>
+                    </GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
+
     <FontFamily x:Key="Display">Segoe UI Variable Display, Segoe UI</FontFamily>
     <FontFamily x:Key="Mono">Cascadia Mono, Consolas</FontFamily>
     <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
@@ -236,31 +279,74 @@
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Template">
             <Setter.Value>
+                <!-- Movimento: só nos eventos (passar o mouse, apertar), 80 a 180 ms, nada contínuo -->
                 <ControlTemplate TargetType="Button">
                     <Grid x:Name="root" RenderTransformOrigin="0.5,0.5">
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="press" ScaleX="1" ScaleY="1"/>
+                        </Grid.RenderTransform>
+                        <Border x:Name="face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12"/>
-                        <Border x:Name="wash" Background="Transparent" CornerRadius="12"/>
+                        <Border x:Name="sheen" Margin="1" CornerRadius="11" Background="{StaticResource ButtonSheen}" IsHitTestVisible="False"/>
+                        <Border x:Name="focusWash" Background="#14FFFFFF" CornerRadius="12" Visibility="Collapsed"/>
+                        <Border x:Name="wash" Background="#FFFFFF" CornerRadius="12" Opacity="0"/>
                         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                           RecognizesAccessKey="False"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="wash" Property="Background" Value="#24FFFFFF"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="wash" Storyboard.TargetProperty="Opacity" To="0.11" Duration="0:0:0.14">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="wash" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="wash" Property="Background" Value="#33000000"/>
-                            <Setter TargetName="root" Property="RenderTransform">
-                                <Setter.Value>
-                                    <ScaleTransform ScaleX="0.97" ScaleY="0.97"/>
-                                </Setter.Value>
-                            </Setter>
+                            <Setter TargetName="focusWash" Property="Background" Value="#26000000"/>
+                            <Setter TargetName="focusWash" Property="Visibility" Value="Visible"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="0.97" Duration="0:0:0.08"/>
+                                        <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="0.97" Duration="0:0:0.08"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.16">
+                                            <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.4"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="press" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.16">
+                                            <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.4"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="wash" Property="Background" Value="#1AFFFFFF"/>
+                            <Setter TargetName="focusWash" Property="Visibility" Value="Visible"/>
                         </Trigger>
+                        <!-- Desligado: vidro apagado com texto legível (não some no fundo) -->
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="root" Property="Opacity" Value="0.34"/>
+                            <Setter TargetName="face" Property="Background" Value="#0DFFFFFF"/>
+                            <Setter TargetName="face" Property="BorderBrush" Value="#21FFFFFF"/>
+                            <Setter TargetName="sheen" Property="Visibility" Value="Collapsed"/>
+                            <Setter Property="Foreground" Value="{StaticResource Faint}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -336,6 +422,25 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
+                    <ControlTemplate.Resources>
+                        <!-- Troca de estado: o selo "salta" de leve e um clarão curto passa pelo vidro (só no evento, ~0,4 s) -->
+                        <Storyboard x:Key="StatePop">
+                            <DoubleAnimation Storyboard.TargetName="badgeScale" Storyboard.TargetProperty="ScaleX" From="0.6" To="1" Duration="0:0:0.32">
+                                <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                            </DoubleAnimation>
+                            <DoubleAnimation Storyboard.TargetName="badgeScale" Storyboard.TargetProperty="ScaleY" From="0.6" To="1" Duration="0:0:0.32">
+                                <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                            </DoubleAnimation>
+                            <DoubleAnimation Storyboard.TargetName="pill" Storyboard.TargetProperty="Opacity" From="0" To="1" Duration="0:0:0.22"/>
+                            <DoubleAnimationUsingKeyFrames Storyboard.TargetName="flash" Storyboard.TargetProperty="Opacity">
+                                <LinearDoubleKeyFrame KeyTime="0:0:0" Value="0"/>
+                                <EasingDoubleKeyFrame KeyTime="0:0:0.12" Value="1"/>
+                                <EasingDoubleKeyFrame KeyTime="0:0:0.5" Value="0">
+                                    <EasingDoubleKeyFrame.EasingFunction><CubicEase EasingMode="EaseOut"/></EasingDoubleKeyFrame.EasingFunction>
+                                </EasingDoubleKeyFrame>
+                            </DoubleAnimationUsingKeyFrames>
+                        </Storyboard>
+                    </ControlTemplate.Resources>
                     <Grid>
                         <!-- Luz roxa atrás do vidro: só no botão liberado ou em andamento -->
                         <Border x:Name="glow" Margin="-26,-22" CornerRadius="60" Background="{StaticResource VioletGlow}" Opacity="0"
@@ -348,19 +453,30 @@
                             <Border.RenderTransform>
                                 <TranslateTransform x:Name="lift" Y="0"/>
                             </Border.RenderTransform>
-                            <Grid Margin="22,18,18,18">
-                                <ContentPresenter x:Name="content" Opacity="0.42"/>
-                                <!-- Ícone do estado -->
-                                <Border x:Name="badge" Width="36" Height="36" CornerRadius="18" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                        Background="#0FFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1">
-                                    <TextBlock x:Name="badgeIcon" Text="&#xE72E;" FontFamily="{StaticResource Icons}" FontSize="14"
-                                               Foreground="{StaticResource Faint}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                                <!-- Selo do estado -->
-                                <Border x:Name="pill" HorizontalAlignment="Left" VerticalAlignment="Bottom" CornerRadius="12" Padding="12,5,12,6"
-                                        Background="#0FFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1">
-                                    <TextBlock x:Name="pillText" Text="BLOQUEADO" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource Faint}"/>
-                                </Border>
+                            <Grid>
+                                <!-- Volume do vidro: luz em cima, sombra leve embaixo; fio de luz na borda de cima -->
+                                <Border x:Name="sheen" CornerRadius="21" Background="{StaticResource CardSheen}" Opacity="0.45" IsHitTestVisible="False"/>
+                                <Border x:Name="edge" Height="1" VerticalAlignment="Top" Margin="28,0" Background="{StaticResource TopEdgeLight}"
+                                        Opacity="0" IsHitTestVisible="False"/>
+                                <!-- Clarão curto quando o estado muda (liberado, concluído) -->
+                                <Border x:Name="flash" CornerRadius="21" Background="{StaticResource VioletWash}" Opacity="0" IsHitTestVisible="False"/>
+                                <Grid Margin="22,18,18,18">
+                                    <ContentPresenter x:Name="content" Opacity="0.5"/>
+                                    <!-- Ícone do estado -->
+                                    <Border x:Name="badge" Width="36" Height="36" CornerRadius="18" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                            Background="#0FFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+                                        <Border.RenderTransform>
+                                            <ScaleTransform x:Name="badgeScale" ScaleX="1" ScaleY="1"/>
+                                        </Border.RenderTransform>
+                                        <TextBlock x:Name="badgeIcon" Text="&#xE72E;" FontFamily="{StaticResource Icons}" FontSize="15"
+                                                   Foreground="{StaticResource Faint}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <!-- Selo do estado -->
+                                    <Border x:Name="pill" HorizontalAlignment="Left" VerticalAlignment="Bottom" CornerRadius="12" Padding="12,5,12,6"
+                                            Background="#0FFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1">
+                                        <TextBlock x:Name="pillText" Text="BLOQUEADO" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource Faint}"/>
+                                    </Border>
+                                </Grid>
                             </Grid>
                         </Border>
                     </Grid>
@@ -380,8 +496,15 @@
                             <Setter TargetName="pill" Property="BorderBrush" Value="{StaticResource VioletEdge}"/>
                             <Setter TargetName="pillText" Property="Text" Value="INICIAR"/>
                             <Setter TargetName="pillText" Property="Foreground" Value="{StaticResource Fg}"/>
+                            <Setter TargetName="sheen" Property="Opacity" Value="1"/>
+                            <Setter TargetName="edge" Property="Opacity" Value="1"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard Storyboard="{StaticResource StatePop}"/>
+                            </Trigger.EnterActions>
                         </Trigger>
                         <Trigger Property="Tag" Value="Running">
+                            <Setter TargetName="sheen" Property="Opacity" Value="1"/>
+                            <Setter TargetName="edge" Property="Opacity" Value="0.7"/>
                             <Setter TargetName="glow" Property="Opacity" Value="0.8"/>
                             <Setter TargetName="card" Property="Background" Value="{StaticResource GlassRaised}"/>
                             <Setter TargetName="card" Property="BorderBrush" Value="{StaticResource GlassRaisedEdge}"/>
@@ -393,6 +516,9 @@
                             <Setter TargetName="pill" Property="BorderBrush" Value="{StaticResource LineStrong}"/>
                             <Setter TargetName="pillText" Property="Text" Value="EM ANDAMENTO"/>
                             <Setter TargetName="pillText" Property="Foreground" Value="{StaticResource VioletSoft}"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard Storyboard="{StaticResource StatePop}"/>
+                            </Trigger.EnterActions>
                         </Trigger>
                         <Trigger Property="Tag" Value="Done">
                             <Setter TargetName="content" Property="Opacity" Value="0.62"/>
@@ -402,6 +528,11 @@
                             <Setter TargetName="badgeIcon" Property="Foreground" Value="{StaticResource Ok}"/>
                             <Setter TargetName="pillText" Property="Text" Value="CONCLUÍDO"/>
                             <Setter TargetName="pillText" Property="Foreground" Value="{StaticResource Ok}"/>
+                            <Setter TargetName="pill" Property="BorderBrush" Value="#336FD6A0"/>
+                            <Setter TargetName="sheen" Property="Opacity" Value="0.7"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard Storyboard="{StaticResource StatePop}"/>
+                            </Trigger.EnterActions>
                         </Trigger>
                         <Trigger Property="Tag" Value="WaitingRestart">
                             <Setter TargetName="content" Property="Opacity" Value="0.62"/>
@@ -411,6 +542,10 @@
                             <Setter TargetName="pillText" Property="Text" Value="REINICIE O PC"/>
                             <Setter TargetName="pillText" Property="Foreground" Value="{StaticResource Warn}"/>
                             <Setter TargetName="pill" Property="BorderBrush" Value="#4DFFC46B"/>
+                            <Setter TargetName="sheen" Property="Opacity" Value="0.7"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard Storyboard="{StaticResource StatePop}"/>
+                            </Trigger.EnterActions>
                         </Trigger>
                         <!-- Só o botão liberado reage ao mouse: sobe 3 px e a luz atrás cresce (animação curta, só no evento) -->
                         <MultiTrigger>
@@ -472,24 +607,62 @@
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Template">
             <Setter.Value>
+                <!-- Item ativo: fundo de vidro e barra roxa entram com animação curta; passar o mouse acende um véu -->
                 <ControlTemplate TargetType="RadioButton">
-                    <Grid Height="42">
-                        <Border x:Name="bg" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="12"/>
-                        <Border x:Name="bar" Width="3" Height="18" CornerRadius="1.5" HorizontalAlignment="Left"
-                                Background="{StaticResource VioletBright}" Visibility="Collapsed"/>
+                    <Grid Height="42" Background="Transparent">
+                        <Border x:Name="hover" Background="#0FFFFFFF" CornerRadius="12" Opacity="0"/>
+                        <Border x:Name="bg" Background="{StaticResource NavActive}" BorderBrush="#3DA78BFA" BorderThickness="1" CornerRadius="12" Opacity="0">
+                            <Border Height="1" VerticalAlignment="Top" Margin="18,0" Background="{StaticResource TopEdgeLight}" Opacity="0.5"/>
+                        </Border>
+                        <Border x:Name="bar" Width="3" Height="18" CornerRadius="1.5" HorizontalAlignment="Left" Margin="0,0,0,0"
+                                Background="{StaticResource VioletBright}" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform x:Name="barScale" ScaleY="0.3"/>
+                            </Border.RenderTransform>
+                        </Border>
                         <ContentPresenter Margin="16,0,10,0" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="#0FFFFFFF"/>
                             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="{StaticResource NavActive}"/>
-                            <Setter TargetName="bg" Property="BorderBrush" Value="#3DA78BFA"/>
-                            <Setter TargetName="bar" Property="Visibility" Value="Visible"/>
                             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="bg" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16"/>
+                                        <DoubleAnimation Storyboard.TargetName="bar" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                                        <DoubleAnimation Storyboard.TargetName="barScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.24">
+                                            <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.6"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="bg" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.16"/>
+                                        <DoubleAnimation Storyboard.TargetName="bar" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
+                                        <DoubleAnimation Storyboard.TargetName="barScale" Storyboard.TargetProperty="ScaleY" To="0.3" Duration="0:0:0.14"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -503,18 +676,45 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="bg" Background="{StaticResource GlassWell}" BorderBrush="#24FFFFFF" BorderThickness="1"
-                            CornerRadius="14" Padding="12,10">
-                        <ContentPresenter VerticalAlignment="Center"/>
-                    </Border>
+                    <Grid>
+                        <Border Background="{StaticResource GlassWell}" BorderBrush="#24FFFFFF" BorderThickness="1" CornerRadius="14"/>
+                        <Border x:Name="active" Background="{StaticResource NavActive}" BorderBrush="#80A78BFA" BorderThickness="1" CornerRadius="14" Opacity="0"/>
+                        <Border x:Name="hover" Background="#0FFFFFFF" BorderBrush="#66A78BFA" BorderThickness="1" CornerRadius="14" Opacity="0"/>
+                        <Border Height="1" VerticalAlignment="Top" Margin="22,0" Background="{StaticResource TopEdgeLight}" Opacity="0.35"/>
+                        <ContentPresenter Margin="12,10" VerticalAlignment="Center"/>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="bg" Property="BorderBrush" Value="#80A78BFA"/>
-                            <Setter TargetName="bg" Property="Background" Value="#14FFFFFF"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="bg" Property="Background" Value="{StaticResource NavActive}"/>
-                            <Setter TargetName="bg" Property="BorderBrush" Value="#80A78BFA"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="active" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="active" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.16"/>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -567,8 +767,13 @@
                     <StackPanel x:Name="root" Orientation="Horizontal" Background="Transparent">
                         <Border x:Name="track" Width="38" Height="22" CornerRadius="11" BorderThickness="1"
                                 BorderBrush="#40FFFFFF" Background="#0FFFFFFF" VerticalAlignment="Center">
+                            <!-- A bolinha desliza (140 ms) em vez de pular de lado -->
                             <Ellipse x:Name="knob" Width="14" Height="14" Margin="3,0" HorizontalAlignment="Left"
-                                     Fill="{StaticResource Faint}"/>
+                                     Fill="{StaticResource Faint}">
+                                <Ellipse.RenderTransform>
+                                    <TranslateTransform x:Name="knobMove" X="0"/>
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
                         </Border>
                         <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
@@ -580,7 +785,24 @@
                             <Setter TargetName="track" Property="Background" Value="{StaticResource VioletFill}"/>
                             <Setter TargetName="track" Property="BorderBrush" Value="{StaticResource VioletEdge}"/>
                             <Setter TargetName="knob" Property="Fill" Value="{StaticResource Fg}"/>
-                            <Setter TargetName="knob" Property="HorizontalAlignment" Value="Right"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="knobMove" Storyboard.TargetProperty="X" To="16" Duration="0:0:0.14">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                            <Trigger.ExitActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="knobMove" Storyboard.TargetProperty="X" To="0" Duration="0:0:0.14">
+                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                        </DoubleAnimation>
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter TargetName="root" Property="Opacity" Value="0.4"/>
@@ -611,6 +833,16 @@
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+
+    <!-- Páginas roláveis e listas não são paradas do Tab (sem retângulo pontilhado em volta da página) -->
+    <Style TargetType="ScrollViewer">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="IsTabStop" Value="False"/>
+    </Style>
+    <Style TargetType="ItemsControl">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
     </Style>
 
     <!-- ===== Barras de rolagem finas ===== -->

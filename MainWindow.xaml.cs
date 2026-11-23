@@ -38,10 +38,9 @@ public partial class MainWindow : Window
             ? Array.Empty<string>()
             : _gamePreferenceRestore.RestoreAll();
         if (pendingGamePreferenceFailures.Count > 0)
-            MessageBox.Show(this,
-                "O app não conseguiu restaurar algumas preferências temporárias de jogos. Elas continuam salvas para nova tentativa:\n\n" +
-                string.Join("\n", pendingGamePreferenceFailures),
-                "BLACK HOLE · restauração pendente", MessageBoxButton.OK, MessageBoxImage.Warning);
+            GlassDialog.Tell(this, "Restauração pendente",
+                "Algumas preferências de jogos não voltaram e continuam salvas para nova tentativa:\n" +
+                string.Join("\n", pendingGamePreferenceFailures));
         // Sensores: abertos uma vez (LoadHardwareAsync) e lidos só quando alguém pede — ao abrir Meu PC,
         // em ATUALIZAR e no relatório. Não há mais leitura a cada segundo.
         _monitor = new SensorMonitor();
@@ -220,7 +219,13 @@ public partial class MainWindow : Window
     private void ShowPage(string name)
     {
         foreach (var p in ContentPages)
-            p.Visibility = p.Name == name ? Visibility.Visible : Visibility.Collapsed;
+        {
+            bool show = p.Name == name;
+            bool appearing = show && p.Visibility != Visibility.Visible;
+            p.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+            // Troca de página: entra com um fade curto subindo 8 px (só no evento; nada fica rodando).
+            if (appearing && IsLoaded) Entrance.Play(p);
+        }
     }
 
     // ---------------- Meu PC (Sistema, Placa de vídeo, Discos, Energia e Rede em uma página) ----------------
