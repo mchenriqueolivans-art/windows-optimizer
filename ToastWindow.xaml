@@ -3,24 +3,28 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="BLACK HOLE aviso" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         Topmost="True" ShowInTaskbar="False" ShowActivated="False" ResizeMode="NoResize" Focusable="False"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
         SizeToContent="WidthAndHeight" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display" Opacity="0">
-    <Border Background="#F2080808" BorderBrush="#40FFFFFF" BorderThickness="1" CornerRadius="4" Padding="16,12" Width="340">
-        <Grid>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <Border Width="34" Height="34" Background="#F5F5F5" CornerRadius="3" VerticalAlignment="Top" Margin="0,2,14,0">
-                <TextBlock x:Name="TIcon" Text="&#xE88E;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="17"
-                           Foreground="#000000" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
-            <StackPanel Grid.Column="1">
-                <TextBlock x:Name="TTitle" Foreground="#F5F5F5" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13.5"
-                           FontWeight="SemiBold" TextWrapping="Wrap"/>
-                <TextBlock x:Name="TText" Foreground="#9A9A9A" FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="12"
-                           TextWrapping="Wrap" Margin="0,3,0,0"/>
-                <TextBlock Text="BLACK HOLE" Foreground="#4A4A4A" FontSize="9.5" FontWeight="Bold" Margin="0,6,0,0"/>
-            </StackPanel>
-        </Grid>
-    </Border>
+    <!-- Vidro escuro com borda de luz; base quase opaca porque fica sobre a área de trabalho -->
+    <Grid Width="344">
+        <Border CornerRadius="18" Background="#F5090612"/>
+        <Border CornerRadius="18" Background="{StaticResource GlassRaised}" BorderBrush="{StaticResource GlassRaisedEdge}"
+                BorderThickness="1" Padding="16,14,18,14">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="38" Height="38" CornerRadius="19" Background="{StaticResource VioletFill}" BorderBrush="{StaticResource VioletEdge}"
+                        BorderThickness="1" VerticalAlignment="Top" Margin="0,0,14,0">
+                    <TextBlock x:Name="TIcon" Text="&#xE88E;" FontFamily="{StaticResource Icons}" FontSize="16"
+                               Foreground="{StaticResource Fg}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock x:Name="TTitle" Foreground="{StaticResource Fg}" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock x:Name="TText" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
 </Window>

@@ -174,13 +174,16 @@ public partial class MainWindow
         {
             _workflowOperationRunning = true;
             RefreshWorkflow();
+            bool simulated = false;
             try
             {
                 await RunWorkflowAnimationAsync(applying: false);
                 _optimizationTestSession = _optimizationTestSession.Prepare();
+                simulated = true;
             }
             finally
             {
+                await EndStageAsync(simulated);
                 _workflowOperationRunning = false;
                 RefreshWorkflow();
             }
@@ -240,6 +243,7 @@ public partial class MainWindow
         }
         finally
         {
+            await EndStageAsync(resultStatus == null);
             _workflowOperationRunning = false;
             RefreshWorkflow();
             if (resultStatus != null) SetWorkflowStatus(resultStatus);
@@ -265,6 +269,7 @@ public partial class MainWindow
             }
             finally
             {
+                await EndStageAsync(simulationStatus == null);
                 _workflowOperationRunning = false;
                 RefreshWorkflow();
                 if (simulationStatus != null) SetWorkflowStatus(simulationStatus);
@@ -338,6 +343,7 @@ public partial class MainWindow
         }
         finally
         {
+            await EndStageAsync(resultStatus == null);
             _workflowOperationRunning = false;
             RefreshWorkflow();
             if (resultStatus != null) SetWorkflowStatus(resultStatus);

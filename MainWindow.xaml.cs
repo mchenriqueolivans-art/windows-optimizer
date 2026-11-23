@@ -69,7 +69,11 @@ public partial class MainWindow : Window
         }
 
         // A janela aparece já; as coletas pesadas (WMI, sensores, GPU) rodam em paralelo fora da thread da janela.
-        Loaded += async (_, _) => await LoadHardwareAsync();
+        Loaded += async (_, _) =>
+        {
+            ShowPreviewDialogs();
+            await LoadHardwareAsync();
+        };
 
         StateChanged += (_, _) =>
         {
@@ -164,8 +168,8 @@ public partial class MainWindow : Window
         ShowPage(page);
 
         // O nome do item do menu aparece na barra de título, ao lado da marca.
-        TitlePage.Text = item is ContentControl { Content: Panel panel }
-            ? panel.Children.OfType<TextBlock>().LastOrDefault()?.Text ?? "" : "";
+        TitlePage.Text = ReferenceEquals(item, NavAccount) ? "Conta"
+            : item is ContentControl { Content: Panel panel } ? panel.Children.OfType<TextBlock>().LastOrDefault()?.Text ?? "" : "";
 
         // Algumas páginas carregam dados só quando abertas.
         switch (page)
@@ -174,12 +178,13 @@ public partial class MainWindow : Window
             case "PageMyPc": RefreshMyPc(); break;
             case "PageStartup": ScanStartup(); break;
             case "PageOptimize": InitOptimize(); break;
+            case "PageAccount": RefreshAccount(); break;
         }
     }
 
     private FrameworkElement[] ContentPages => new FrameworkElement[]
     {
-        PageDash, PageAntiCheat, PageDefender, PageMyPc,
+        PageDash, PageAntiCheat, PageDefender, PageMyPc, PageAccount,
         PageOptimize,
         PageStartup
     };
@@ -419,7 +424,6 @@ public partial class MainWindow : Window
                 await EndStageAsync(true);
                 _gameModeRunning = false;
                 RefreshWorkflow();
-                SetWorkflowStatus("Simulação: nada foi fechado.");
             }
             return;
         }

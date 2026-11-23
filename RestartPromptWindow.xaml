@@ -3,21 +3,54 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Reinício necessário" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ShowInTaskbar="False" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
         SizeToContent="WidthAndHeight" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
-    <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="16" Padding="28,24" Width="520">
-        <StackPanel>
-            <TextBlock Text="REINÍCIO NECESSÁRIO" Style="{DynamicResource Label}"/>
-            <TextBlock x:Name="PromptTitle" Text="Reinicie o PC para continuar" FontSize="22" FontWeight="SemiBold"
-                       Foreground="{DynamicResource Fg}" TextWrapping="Wrap" Margin="0,6,0,6"/>
-            <TextBlock x:Name="PromptText" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"/>
-            <TextBlock x:Name="PromptAppsLabel" Text="Programas abertos agora. Salve o que precisar antes de reiniciar:"
-                       Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,16,0,4"/>
-            <TextBlock x:Name="PromptApps" Foreground="{DynamicResource Fg}" TextWrapping="Wrap"/>
-            <WrapPanel Margin="0,22,0,0">
-                <Button x:Name="BtnRestartNow" Content="REINICIAR AGORA" Style="{DynamicResource PrimaryButton}" Click="RestartNow_Click" Margin="0,0,10,8"/>
-                <Button x:Name="BtnPostpone" Content="ADIAR 10 MINUTOS" Style="{DynamicResource OutlineButton}" Click="Postpone_Click" Margin="0,0,10,8" IsDefault="True"/>
-                <Button x:Name="BtnLater" Content="DEPOIS" Style="{DynamicResource OutlineButton}" Click="Later_Click" Margin="0,0,0,8" IsCancel="True"/>
-            </WrapPanel>
-        </StackPanel>
-    </Border>
+    <!-- Vidro sobre preto: base quase opaca (a janela pode ficar sobre qualquer coisa), degradê roxo e borda de luz -->
+    <Grid Margin="28">
+        <Border Margin="-22" CornerRadius="48" Background="{StaticResource VioletGlow}" Opacity="0.45" IsHitTestVisible="False"/>
+        <Border CornerRadius="22" Background="#F7090612" Width="460"/>
+        <Border CornerRadius="22" Background="{StaticResource GlassRaised}" BorderBrush="{StaticResource GlassRaisedEdge}"
+                BorderThickness="1" Padding="28,26,28,22" Width="460">
+            <StackPanel>
+                <Grid Margin="0,0,0,18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="44" Height="44" CornerRadius="22" Background="{StaticResource VioletFill}"
+                            BorderBrush="{StaticResource VioletEdge}" BorderThickness="1" VerticalAlignment="Top">
+                        <TextBlock Text="&#xE777;" FontFamily="{StaticResource Icons}" FontSize="18" Foreground="{StaticResource Fg}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="PromptTitle" Text="Reinicie o PC" FontFamily="{StaticResource Display}" FontSize="21"
+                                   FontWeight="SemiBold" Foreground="{StaticResource Fg}" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="PromptText" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </Grid>
+
+                <Border x:Name="PromptAppsBox" Style="{StaticResource Well}" Padding="14,10,14,11" Margin="0,0,0,20">
+                    <StackPanel>
+                        <TextBlock x:Name="PromptAppsLabel" Text="SALVE ANTES · ABERTOS AGORA" Style="{StaticResource Label}" Margin="0,0,0,4"/>
+                        <TextBlock x:Name="PromptApps" Foreground="{StaticResource Fg}" FontSize="12.5" TextWrapping="Wrap"/>
+                    </StackPanel>
+                </Border>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Button x:Name="BtnRestartNow" Content="REINICIAR AGORA" Style="{StaticResource PrimaryButton}" Click="RestartNow_Click"
+                            HorizontalAlignment="Stretch" Margin="0,0,10,0" AutomationProperties.Name="Reiniciar agora"/>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button x:Name="BtnPostpone" Content="ADIAR 10 MIN" Style="{StaticResource OutlineButton}" Click="Postpone_Click"
+                                Margin="0,0,10,0" Padding="16,11" IsDefault="True" AutomationProperties.Name="Adiar 10 minutos"/>
+                        <Button x:Name="BtnLater" Content="DEPOIS" Style="{StaticResource OutlineButton}" Click="Later_Click"
+                                Padding="16,11" IsCancel="True" AutomationProperties.Name="Depois"/>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
 </Window>

@@ -105,6 +105,24 @@ public partial class MainWindow
         var state = CurrentPageState();
         return StageStatusLine(state, state.ButtonsWhile(_runningStage));
     }
+
+    /// <summary>
+    /// Só com <c>--test-mode</c>: <c>--preview-dialog=restart|toast</c> abre o aviso de reinício ou o aviso do canto
+    /// para conferência visual. A escolha no aviso de reinício é ignorada (nunca reinicia).
+    /// </summary>
+    private void ShowPreviewDialogs()
+    {
+        switch (StagePreview.Dialog(IsOptimizationTestMode))
+        {
+            case "restart":
+                Dispatcher.BeginInvoke(new Action(() =>
+                    new RestartPromptWindow("Etapa 1 concluída. Reinicie para liberar a etapa 2.") { Owner = this }.ShowDialog()));
+                break;
+            case "toast":
+                Toast("Pendrive conectado", "SANDISK (E:) · 28,4 GB livres de 29,8 GB", "");
+                break;
+        }
+    }
 }
 
 /// <summary>
@@ -119,6 +137,14 @@ internal static class StagePreview
         .Where(parts => parts.Length == 2 && parts[0].Equals("--preview-stage", StringComparison.OrdinalIgnoreCase))
         .Select(parts => parts[1].ToLowerInvariant())
         .FirstOrDefault();
+
+    private static readonly string? DialogName = Environment.GetCommandLineArgs()
+        .Select(argument => argument.Split('=', 2))
+        .Where(parts => parts.Length == 2 && parts[0].Equals("--preview-dialog", StringComparison.OrdinalIgnoreCase))
+        .Select(parts => parts[1].ToLowerInvariant())
+        .FirstOrDefault();
+
+    public static string? Dialog(bool testMode) => testMode ? DialogName : null;
 
     public static OptimizationPageState? Requested(bool testMode)
     {

@@ -21,8 +21,7 @@ public partial class RestartPromptWindow : Window
         var apps = OpenWindowNames();
         if (apps.Count == 0)
         {
-            PromptAppsLabel.Visibility = Visibility.Collapsed;
-            PromptApps.Visibility = Visibility.Collapsed;
+            PromptAppsBox.Visibility = Visibility.Collapsed;
         }
         else
         {
