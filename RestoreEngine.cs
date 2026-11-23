@@ -31,7 +31,8 @@ public sealed record RestoreResult(
     IReadOnlyList<RestoreItem> Items,
     bool JournalRecoveredFromBackup,
     string? JournalFailure,
-    string? ArchivePath)
+    string? ArchivePath,
+    string? JournalNote = null)
 {
     private static readonly string[] Months = { "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez" };
 
@@ -54,7 +55,7 @@ public sealed record RestoreResult(
         text.AppendLine("Motivo: " + Reason);
         text.AppendLine("Resultado: " + Verdict());
         if (JournalRecoveredFromBackup)
-            text.AppendLine("Atenção: o diário principal estava ilegível; foi usada a cópia de recuperação.");
+            text.AppendLine("Atenção: o diário principal estava ilegível; foi usada a cópia de recuperação." + (JournalNote is null ? "" : " " + JournalNote));
         if (JournalFailure is not null) text.AppendLine("Diário: " + JournalFailure);
         if (ArchivePath is not null) text.AppendLine("Diário arquivado em: " + ArchivePath);
 
@@ -139,7 +140,7 @@ public sealed class RestoreEngine
         // e a próxima execução decide de novo pelo valor real de cada alvo.
         var items = snapshot.NewestFirst.Select(RestoreOne).ToArray();
         if (items.Length == 0)
-            return new RestoreResult(now, reason, items, snapshot.RecoveredFromBackup, null, null);
+            return new RestoreResult(now, reason, items, snapshot.RecoveredFromBackup, null, null, snapshot.RecoveryNote);
 
         string? journalFailure = null;
         string? archivePath = null;
@@ -162,7 +163,7 @@ public sealed class RestoreEngine
             journalFailure = "Os valores foram tratados, mas o diário não pôde ser atualizado: " + ex.Message;
         }
 
-        return new RestoreResult(now, reason, items, snapshot.RecoveredFromBackup, journalFailure, archivePath);
+        return new RestoreResult(now, reason, items, snapshot.RecoveredFromBackup, journalFailure, archivePath, snapshot.RecoveryNote);
     }
 
     private RestoreItem RestoreOne(ChangeEntry entry)

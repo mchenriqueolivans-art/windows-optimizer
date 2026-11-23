@@ -23,5 +23,7 @@
     <Compile Include="../StateAccessors.cs" Link="StateAccessors.cs" />
     <Compile Include="../CatalogTargets.cs" Link="CatalogTargets.cs" />
     <Compile Include="../RestoreAllowList.cs" Link="RestoreAllowList.cs" />
+    <Compile Include="../SecureEnvelope.cs" Link="SecureEnvelope.cs" />
+    <Compile Include="../RestoreStorage.cs" Link="RestoreStorage.cs" />
   </ItemGroup>
 </Project>

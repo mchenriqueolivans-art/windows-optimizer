@@ -37,10 +37,20 @@ public sealed class MachineBaselineStore
 
     private readonly string _directory;
 
-    public MachineBaselineStore(string directory) => _directory = Path.GetFullPath(directory);
+    private readonly SecureEnvelope? _envelope;
 
-    public string MainPath => Path.Combine(_directory, FileName);
-    public string BackupPath => Path.Combine(_directory, BackupFileName);
+    /// <param name="envelope">Proteção do aplicativo (mesma do diário); sem ela, JSON simples (testes).</param>
+    public MachineBaselineStore(string directory, SecureEnvelope? envelope = null)
+    {
+        _directory = Path.GetFullPath(directory);
+        _envelope = envelope;
+    }
+
+    public const string SealPurpose = "leitura-inicial";
+    public bool IsProtected => _envelope is not null;
+
+    public string MainPath => Path.Combine(_directory, IsProtected ? "leitura-inicial.bhse" : FileName);
+    public string BackupPath => Path.Combine(_directory, IsProtected ? "leitura-inicial.copia.bhse" : BackupFileName);
 
     /// <summary>Nulo quando ainda não existe. Lança <see cref="InvalidDataException"/> quando existe e não pode ser lida.</summary>
     public MachineBaseline? Load()
@@ -96,8 +106,8 @@ public sealed class MachineBaselineStore
             ? new MachineBaseline(SchemaVersion, now, new Dictionary<string, string>(machineSummary()), entries)
             : existing with { Entries = entries };
         var json = JsonSerializer.Serialize(baseline, JsonOptions);
-        DurableFile.WriteAllText(MainPath, json);
-        DurableFile.WriteAllText(BackupPath, json);
+        DurableFile.WriteAllBytes(MainPath, Encode(json));
+        DurableFile.WriteAllBytes(BackupPath, Encode(json));
         return new MachineBaselineCapture(baseline, existing is null, added);
     }
 
@@ -123,17 +133,23 @@ public sealed class MachineBaselineStore
         }
     }
 
-    private static MachineBaseline? TryRead(string path)
+    private byte[] Encode(string json) => _envelope is null ? System.Text.Encoding.UTF8.GetBytes(json) : _envelope.Seal(SealPurpose, json);
+
+    private MachineBaseline? TryRead(string path)
     {
         try
         {
-            var baseline = JsonSerializer.Deserialize<MachineBaseline>(File.ReadAllText(path), JsonOptions);
+            var bytes = File.ReadAllBytes(path);
+            // Com proteção, só arquivo selado; sem proteção, só JSON. Qualquer mistura é recusada.
+            if ((_envelope is null) == SecureEnvelope.LooksSealed(bytes)) return null;
+            var text = _envelope is null ? System.Text.Encoding.UTF8.GetString(bytes) : _envelope.Open(SealPurpose, bytes);
+            var baseline = JsonSerializer.Deserialize<MachineBaseline>(text, JsonOptions);
             return baseline is { SchemaVersion: SchemaVersion, Entries: not null, Machine: not null } &&
                    baseline.Entries.All(entry => entry?.Target is not null)
                 ? baseline
                 : null;
         }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException or UntrustedDataException)
         {
             return null;
         }
