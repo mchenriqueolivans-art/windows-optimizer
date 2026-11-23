@@ -31,7 +31,9 @@ Construir um aplicativo Windows confiavel para diagnostico, otimizacao reversive
 - `Otimizar`: unica entrada do fluxo. Antes da conclusao mostra diagnostico e preparacao segura; depois de uma conclusao verificada muda o rotulo para `Modo de Jogo` e exibe a sessao temporaria na mesma pagina. Um botao por vez: Preparar, reinicio, Otimizar, reinicio, Modo de Jogo. O Modo de Jogo ativa uma vez por inicializacao.
 - `Anti-Cheat`: somente leitura e diagnostico de TPM, Secure Boot, integridade e servicos reconhecidos.
 - `Defender`: modulo reservado para a funcao exclusiva que sera definida pelo usuario.
-- Removidos do aplicativo (22/11/2026): Biblioteca, FPS estimado, Gargalo, Overlay, Benchmark, Stress test e Overclock. Nao ha mais paginas nem codigo dessas funcoes; nao recria-las sem pedido explicito.
+- Removidos do aplicativo (22/11/2026): Biblioteca, FPS estimado, Gargalo, Overlay, Benchmark, Stress test, Overclock, Instalar apps, Drivers, Integracao (iluminacao RGB) e o grupo RESET MAKER inteiro (Portas COM e Drivers seriais, com a pasta `Drivers\` de pacotes de driver de terceiros). Nao ha mais paginas nem codigo dessas funcoes; nao recria-las sem pedido explicito.
+- Menu atual: Visao geral, Otimizar, Anti-Cheat, Defender; grupo `RESET EXPLODE` (Sistema, Sensores, Placa de video, Discos, Energia, Rede); grupo `RESET FERRAMENTAS` so com Inicializacao.
+- `UsbCleaner.cs` ficou somente com a listagem de dispositivos (`UsbDevice` + `List`), usada pelos avisos de dispositivo USB conectado/desconectado; nao limpa nem altera nada. `AppSettings.ComDbBackup` e mantido sem tela para nao apagar do `settings.json` um backup de numeros COM ja gravado pelo antigo RESET MAKER.
 - Motor de jogos mantido sem tela, para o futuro Modo de Jogo: `GameLibrary.cs` e `Vdf.cs` (deteccao de jogos instalados), `GameLauncher.cs` (perfil, processo do jogo e ajustes temporarios) e `GamePreferenceRestoreService.cs` (diario e restauracao das preferencias por jogo, recuperadas na abertura do app).
 
 ## Criterios de qualidade
