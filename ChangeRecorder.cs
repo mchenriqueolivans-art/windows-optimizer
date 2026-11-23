@@ -75,6 +75,9 @@ public sealed class ChangeRecorder
             {
                 var resolved = change.Target.ForUser(_currentUserSid);
                 if (tracked.Any(item => item.Draft.Target.Key == resolved.Key)) continue;
+                // Quem devolve um estado anterior só atualiza o que o diário já conhece: sem original
+                // conhecido, o valor atual (o do app) nunca pode virar o "antes".
+                if (restoring && !existing.ContainsKey(resolved.Key) && change.KnownBefore is null) continue;
                 var before = existing.TryGetValue(resolved.Key, out var known)
                     ? known.Before
                     : change.KnownBefore ?? reader.Read(change.Target);

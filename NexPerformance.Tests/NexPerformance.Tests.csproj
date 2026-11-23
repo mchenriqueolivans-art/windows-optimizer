@@ -20,5 +20,6 @@
     <Compile Include="../MachineBaseline.cs" Link="MachineBaseline.cs" />
     <Compile Include="../RestoreEngine.cs" Link="RestoreEngine.cs" />
     <Compile Include="../ChangeRecorder.cs" Link="ChangeRecorder.cs" />
+    <Compile Include="../StateAccessors.cs" Link="StateAccessors.cs" />
   </ItemGroup>
 </Project>

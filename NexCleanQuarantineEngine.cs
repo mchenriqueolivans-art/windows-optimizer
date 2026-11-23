@@ -56,13 +56,74 @@ public sealed class NexCleanQuarantineEngine
     private static readonly TimeSpan MinimumFileAge = TimeSpan.FromMinutes(10);
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private readonly string _quarantineRoot;
+    private readonly ChangeRecorder? _recorder;
+
+    /// <summary>Estado de uma execução de quarentena no diário: arquivos no lugar original (nada a desfazer).</summary>
+    public const string StateInPlace = "arquivos-no-lugar";
+    /// <summary>Arquivos guardados na quarentena e os caminhos originais livres para recebê-los de volta.</summary>
+    public const string StateQuarantined = "em-quarentena";
+    /// <summary>Arquivos na quarentena, mas algum caminho original foi ocupado depois; nada é sobrescrito.</summary>
+    public const string StateBlocked = "local-ocupado";
 
     private sealed record CleanRoot(string Id, string Path);
     private sealed record ManifestEntry(string CandidateId, string LocationId, string Name, string OriginalPath, string QuarantinePath, long Bytes, string Status, string? Error = null);
     private sealed record Manifest(int SchemaVersion, string Id, DateTimeOffset CreatedAtUtc, IReadOnlyList<ManifestEntry> Entries);
 
-    public NexCleanQuarantineEngine(string quarantineDirectory) =>
+    public NexCleanQuarantineEngine(string quarantineDirectory) : this(quarantineDirectory, recorder: null) { }
+
+    /// <param name="recorder">Diário de alterações; nulo usa o do aplicativo (<see cref="ChangeRecorder.Ambient"/>).</param>
+    public NexCleanQuarantineEngine(string quarantineDirectory, ChangeRecorder? recorder)
+    {
         _quarantineRoot = Path.GetFullPath(quarantineDirectory);
+        _recorder = recorder;
+    }
+
+    public string QuarantineRoot => _quarantineRoot;
+
+    /// <summary>
+    /// Estado atual de uma execução, para o diário: <see cref="StateInPlace"/>, <see cref="StateQuarantined"/> ou
+    /// <see cref="StateBlocked"/>. Lança quando o snapshot não existe ou não pode ser lido.
+    /// </summary>
+    public string SnapshotState(string snapshotId)
+    {
+        var manifest = LoadManifest(snapshotId, out var runDirectory)
+            ?? throw new InvalidOperationException("Snapshot de quarentena não encontrado ou inválido.");
+        var held = manifest.Entries.Where(entry =>
+            (entry.Status == "Quarantined" || entry.Status == "Pending") &&
+            IsWithin(Path.Combine(runDirectory, "files"), entry.QuarantinePath) && File.Exists(entry.QuarantinePath)).ToArray();
+        if (held.Length == 0) return StateInPlace;
+        return held.Any(entry => File.Exists(entry.OriginalPath) || Directory.Exists(entry.OriginalPath)) ? StateBlocked : StateQuarantined;
+    }
+
+    private Manifest? LoadManifest(string snapshotId, out string runDirectory)
+    {
+        runDirectory = Path.Combine(_quarantineRoot, snapshotId ?? "");
+        if (!Guid.TryParseExact(snapshotId, "N", out _)) return null;
+        var manifestPath = Path.Combine(runDirectory, "manifest.json");
+        if (!IsWithin(_quarantineRoot, manifestPath) || !File.Exists(manifestPath) ||
+            HasReparseAncestor(_quarantineRoot, manifestPath) || IsReparsePoint(File.GetAttributes(manifestPath))) return null;
+        try
+        {
+            var manifest = JsonSerializer.Deserialize<Manifest>(File.ReadAllText(manifestPath), JsonOptions);
+            return manifest is { SchemaVersion: 1, Entries: not null } && manifest.Id == snapshotId ? manifest : null;
+        }
+        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>Uma execução de quarentena vira um único registro no diário (não um por arquivo).</summary>
+    private void Journaled(string snapshotId, bool restoring, Action action)
+    {
+        var recorder = _recorder ?? ChangeRecorder.Ambient;
+        if (recorder is null)
+        {
+            action();
+            return;
+        }
+        var change = new PlannedChange("clean", "Limpeza · arquivos em quarentena",
+            new ChangeTarget(ChangeKind.FileQuarantine, _quarantineRoot, snapshotId),
+            ChangeValue.Of(StateInPlace, ChangeDataKinds.Quarantine));
+        recorder.Run(new[] { change }, action, new QuarantineStateAccessor(), restoring);
+    }
 
     public NexCleanScan Scan(DateTimeOffset now)
     {
@@ -209,6 +270,17 @@ public sealed class NexCleanQuarantineEngine
 
         var results = new List<NexCleanActionResult>();
         var updatedEntries = entries.ToArray();
+        try { Journaled(id, restoring: false, MoveAll); }
+        catch (InvalidOperationException ex) when (results.Count == 0)
+        {
+            // O diário recusou o registro do estado anterior: nenhum arquivo foi movido.
+            return new NexCleanRun(id, false, planned.Select(entry => new NexCleanActionResult(
+                entry.CandidateId, entry.Name, NexCleanActionStatus.Failed, ex.Message)).ToArray(), Array.Empty<string>());
+        }
+        return new NexCleanRun(id, false, results, Array.Empty<string>());
+
+        void MoveAll()
+        {
         for (int index = 0; index < updatedEntries.Length; index++)
         {
             var entry = updatedEntries[index];
@@ -236,8 +308,7 @@ public sealed class NexCleanQuarantineEngine
                 results.Add(new NexCleanActionResult(entry.CandidateId, entry.Name, NexCleanActionStatus.Failed, ex.Message));
             }
         }
-
-        return new NexCleanRun(id, false, results, Array.Empty<string>());
+        }
     }
 
     public NexCleanRun Restore(string snapshotId, bool confirmed, DateTimeOffset now)
@@ -267,6 +338,11 @@ public sealed class NexCleanQuarantineEngine
         var roots = ResolveRoots(new List<string>()).ToDictionary(root => root.Id, root => TrimEndingSeparator(Path.GetFullPath(root.Path)), StringComparer.Ordinal);
         var updatedEntries = manifest.Entries.ToArray();
         var results = new List<NexCleanActionResult>();
+        Journaled(snapshotId, restoring: true, ReturnAll);
+        return new NexCleanRun(snapshotId, false, results, Array.Empty<string>());
+
+        void ReturnAll()
+        {
         for (int index = 0; index < updatedEntries.Length; index++)
         {
             var entry = updatedEntries[index];
@@ -303,8 +379,7 @@ public sealed class NexCleanQuarantineEngine
                 results.Add(new NexCleanActionResult(entry.CandidateId, entry.Name, NexCleanActionStatus.Failed, ex.Message));
             }
         }
-
-        return new NexCleanRun(snapshotId, false, results, Array.Empty<string>());
+        }
     }
 
     private bool IsCurrentEligible(ManifestEntry entry, DateTimeOffset now)
