@@ -168,5 +168,39 @@ static class FixSecurityChecks
         check(new FileInfo(copy).Length == new FileInfo(Path.Combine(app, "ResetExplode.exe")).Length &&
               again.CopiedFiles == 1 && File.ReadAllText(copy) == "exe verdadeiro",
             "C1: a deployed restorer with the same size and date but other content is replaced (SHA-256, not size/date)");
+
+        CompanionChecks(check, root);
+    }
+
+    private static string Sha(string text) =>
+        Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+
+    private static void CompanionChecks(Action<bool, string> check, string root)
+    {
+        var files = new LocalRestorerFileSystem();
+        var downloads = Path.Combine(root, "fix-companions", "Downloads");
+        var protectedRoot = Path.Combine(root, "fix-companions", "ProgramData", "BlackHole", "Restauracao");
+        Directory.CreateDirectory(downloads);
+        File.WriteAllText(Path.Combine(downloads, "BlackHole.exe"), "exe");
+        foreach (var companion in InstallPayload.Companions) File.WriteAllText(Path.Combine(downloads, companion), "original " + companion);
+        var expected = InstallPayload.Companions.ToDictionary(name => name, name => Sha("original " + name), StringComparer.OrdinalIgnoreCase);
+
+        // Uma DLL trocada em Downloads e uma BlackHole.dll plantada para virar "build com várias DLLs".
+        var swapped = InstallPayload.Companions[0];
+        File.WriteAllText(Path.Combine(downloads, swapped), "DLL DO MALWARE");
+        File.WriteAllText(Path.Combine(downloads, "BlackHole.dll"), "plantada");
+        File.WriteAllText(Path.Combine(downloads, "version.dll"), "plantada");
+        var refused = false;
+        try { RestorerDeployment.Deploy(files, downloads, "BlackHole.exe", protectedRoot, T0, expected); }
+        catch (InvalidOperationException) { refused = true; }
+        var restorer = Path.Combine(protectedRoot, RestoreStorage.RestorerFolderName);
+        check(refused && !File.Exists(Path.Combine(restorer, swapped)),
+            "M7: a companion DLL whose SHA-256 differs from the published one is never copied to the restorer");
+
+        File.WriteAllText(Path.Combine(downloads, swapped), "original " + swapped);
+        var deployed = RestorerDeployment.Deploy(files, downloads, "BlackHole.exe", protectedRoot, T0, expected);
+        check(deployed.CopiedFiles == 1 + InstallPayload.Companions.Count &&
+              !File.Exists(Path.Combine(restorer, "BlackHole.dll")) && !File.Exists(Path.Combine(restorer, "version.dll")),
+            "M7: with published hashes the restorer copies only the exe and verified companions (a planted BlackHole.dll does not switch to folder copy)");
     }
 }

@@ -61,8 +61,13 @@ public static class RestorerDeployment
 {
     public const string MarkerFileName = "instalacao.json";
 
+    /// <param name="companionHashes">
+    /// SHA-256 publicados das DLLs que acompanham o exe (<see cref="CompanionManifest.Embedded"/>). Com eles, só o exe
+    /// e as DLLs conferidas são copiados, e uma DLL diferente interrompe a cópia antes de qualquer arquivo. Nulo (build
+    /// de desenvolvimento, testes) mantém a cópia sem conferência.
+    /// </param>
     public static RestorerDeploymentResult Deploy(IRestorerFileSystem files, string appDirectory, string appExecutableName,
-        string restoreRoot, DateTimeOffset now)
+        string restoreRoot, DateTimeOffset now, IReadOnlyDictionary<string, string>? companionHashes = null)
     {
         var app = Path.TrimEndingDirectorySeparator(Path.GetFullPath(appDirectory));
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(restoreRoot));
@@ -73,8 +78,18 @@ public static class RestorerDeployment
             !files.FileExists(Path.Combine(app, appExecutableName)))
             throw new InvalidOperationException("Executável do aplicativo não encontrado.");
 
+        var verify = companionHashes is { Count: > 0 };
+        var sources = FilesToCopy(files, app, appExecutableName, singleFileOnly: verify);
+        if (verify)
+        {
+            // Tudo conferido antes de copiar qualquer coisa: uma DLL trocada não deixa o restaurador pela metade.
+            foreach (var source in sources.Where(source => !string.Equals(Path.GetFileName(source), appExecutableName, StringComparison.OrdinalIgnoreCase)))
+                if (CompanionManifest.Problem(companionHashes!, Path.GetFileName(source), files.Sha256(source)) is { } problem)
+                    throw new InvalidOperationException("O restaurador não foi atualizado: " + problem);
+        }
+
         int copied = 0, unchanged = 0;
-        foreach (var source in FilesToCopy(files, app, appExecutableName))
+        foreach (var source in sources)
         {
             var relative = Path.GetRelativePath(app, source);
             if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative)) continue;
@@ -99,11 +114,15 @@ public static class RestorerDeployment
     /// ao lado dele (<see cref="InstallPayload.Companions"/>), por nome exato — sem elas o WPF não abre, e nada mais da
     /// pasta (que pode ser Downloads) é copiado. Build com várias DLLs (tem &lt;nome&gt;.dll ao lado do exe): a pasta inteira.
     /// </summary>
-    public static IReadOnlyList<string> FilesToCopy(IRestorerFileSystem files, string appDirectory, string appExecutableName)
+    /// <param name="singleFileOnly">
+    /// Verdadeiro numa versão publicada (com hashes embutidos): nunca copia a pasta inteira, mesmo que alguém coloque
+    /// um &lt;nome&gt;.dll ao lado do exe para fingir um build de desenvolvimento.
+    /// </param>
+    public static IReadOnlyList<string> FilesToCopy(IRestorerFileSystem files, string appDirectory, string appExecutableName, bool singleFileOnly = false)
     {
         var app = Path.TrimEndingDirectorySeparator(Path.GetFullPath(appDirectory));
         var managedDll = Path.Combine(app, Path.GetFileNameWithoutExtension(appExecutableName) + ".dll");
-        if (files.FileExists(managedDll)) return files.ListFiles(app).ToArray();
+        if (!singleFileOnly && files.FileExists(managedDll)) return files.ListFiles(app).ToArray();
         var selected = new List<string> { Path.Combine(app, appExecutableName) };
         selected.AddRange(InstallPayload.Companions.Select(name => Path.Combine(app, name)).Where(files.FileExists));
         return selected;

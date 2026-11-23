@@ -14,7 +14,33 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);NexPerformance.Core\**;NexPerformance.Tests\**</DefaultItemExcludes>
     <!-- Sempre otimizado, também em Debug -->
     <Optimize>true</Optimize>
+    <!--
+      Segurança (auditoria I1): o app e o restaurador rodam como administrador. Sem isto, DOTNET_STARTUP_HOOKS
+      (que qualquer programa da conta grava em HKCU\Environment) carregaria uma DLL antes do Main.
+    -->
+    <StartupHookSupport>false</StartupHookSupport>
   </PropertyGroup>
+
+  <!--
+    Auditoria M7: na publicação de arquivo único, o SHA-256 de cada DLL nativa que fica ao lado do exe (*_cor3.dll,
+    vindas do runtime pack) é embutido no exe como AssemblyMetadata. O restaurador só copia DLLs que conferem.
+  -->
+  <Target Name="BlackHoleCompanionHashes" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="ResolveRuntimePackAssets"
+          Condition="'$(PublishSingleFile)' == 'true' and '$(RuntimeIdentifier)' != ''">
+    <ItemGroup>
+      <_BlackHoleCompanion Include="@(RuntimePackAsset)" Condition="$([System.String]::Copy('%(Filename)').EndsWith('_cor3')) and '%(Extension)' == '.dll'" />
+    </ItemGroup>
+    <Error Condition="'@(_BlackHoleCompanion)' == ''" Text="Nenhuma DLL *_cor3.dll encontrada no runtime pack para calcular os hashes (M7)." />
+    <GetFileHash Files="@(_BlackHoleCompanion)" Algorithm="SHA256" HashEncoding="hex">
+      <Output TaskParameter="Items" ItemName="_BlackHoleCompanionHashed" />
+    </GetFileHash>
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>BlackHole.Companion.Sha256:%(_BlackHoleCompanionHashed.Filename)%(_BlackHoleCompanionHashed.Extension)</_Parameter1>
+        <_Parameter2>%(_BlackHoleCompanionHashed.FileHash)</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
 
   <ItemGroup>
     <Resource Include="Assets\logo.png" />

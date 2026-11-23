@@ -226,7 +226,8 @@ public static class RestoreRuntime
             var executable = Path.GetFileName(Environment.ProcessPath ?? "ResetExplode.exe");
             var restorer = RestorerDeployment.IsRunningFromRestorer(appDirectory, Root)
                 ? Path.Combine(storage.RestorerDirectory, executable)
-                : RestorerDeployment.Deploy(new LocalRestorerFileSystem(), appDirectory, executable, Root, DateTimeOffset.UtcNow).RestorerExecutable;
+                : RestorerDeployment.Deploy(new LocalRestorerFileSystem(), appDirectory, executable, Root, DateTimeOffset.UtcNow,
+                    PublishedCompanionHashes()).RestorerExecutable;
             var definition = RestoreTaskPlanner.Define(restorer, userSid);
             if (RestoreTaskPlanner.AfterChange(restorable, ReadTaskState()?.Fingerprint, definition) == RestoreTaskAction.Register)
             {
@@ -236,6 +237,19 @@ public static class RestoreRuntime
             }
             _armedThisSession = true;
         }
+    }
+
+    /// <summary>
+    /// Hashes embutidos na publicação. Exe de arquivo único sem eles (publicação quebrada) não copia nada: sem
+    /// conferência, uma DLL de Downloads iria para a pasta que roda como administrador.
+    /// </summary>
+    private static IReadOnlyDictionary<string, string>? PublishedCompanionHashes()
+    {
+        var hashes = CompanionManifest.Embedded;
+        var singleFile = string.IsNullOrEmpty(typeof(RestoreRuntime).Assembly.Location);
+        if (singleFile && hashes.Count == 0)
+            throw new InvalidOperationException("Esta versão não traz os hashes das DLLs que acompanham o exe; o restaurador não foi copiado.");
+        return hashes.Count > 0 ? hashes : null;
     }
 
     private static void AfterRestore(RestoreResult result)
