@@ -36,7 +36,8 @@ static class TweakAccessorChecks
 
         var tools = new FakeTools();
         tools.Bcd["useplatformclock"] = "Yes";
-        var bcd = new BootSettingAccessor(tools.Run, @"C:\Windows\System32");
+        // BitLocker confirmado desligado: sem isso o gravador do BCD recusa (auditoria BUGS 9).
+        var bcd = new BootSettingAccessor(tools.Run, @"C:\Windows\System32", () => false);
         var clock = BootSettingAccessor.TargetFor("useplatformclock");
         bcd.Write(clock, ChangeValue.Missing);
         bcd.Write(BootSettingAccessor.TargetFor("disabledynamictick"), ChangeValue.Of("Yes"));
@@ -120,7 +121,8 @@ static class TweakAccessorChecks
         // --- tarefas agendadas -----------------------------------------------------------------
         var consolidator = CatalogTargets.ScheduledTasks[2];
         tools.Tasks[consolidator] = true;
-        var tasks = new ScheduledTaskAccessor(tools.Run, @"C:\Windows\System32");
+        // A ausência só vale confirmada pelo Agendador (auditoria BUGS 3).
+        var tasks = new ScheduledTaskAccessor(tools.Run, @"C:\Windows\System32", task => tools.Tasks.ContainsKey(task));
         var taskTarget = ScheduledTaskAccessor.TargetFor(consolidator);
         var wasEnabled = tasks.Read(taskTarget);
         tasks.Write(taskTarget, ChangeValue.Of("Disabled"));

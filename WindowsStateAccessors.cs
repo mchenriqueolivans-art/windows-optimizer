@@ -19,6 +19,12 @@ public sealed class WindowsRegistryAccessor : ISystemStateAccessor
     {
         var (hive, path) = Split(target.Location);
         using var root = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
+        RegistryReadRules.RequireLoadedHive(target.Location, sid =>
+        {
+            using var users = RegistryKey.OpenBaseKey(RegistryHive.Users, RegistryView.Registry64);
+            using var loaded = users.OpenSubKey(sid, writable: false);
+            return loaded is not null;
+        });
         using var key = root.OpenSubKey(path, writable: false);
         var name = target.Name ?? "";
         if (key is null || !key.GetValueNames().Contains(name, StringComparer.OrdinalIgnoreCase)) return ChangeValue.Missing;
@@ -86,9 +92,8 @@ public sealed class WindowsPowerSchemeAccessor : ISystemStateAccessor
     public ChangeValue Read(ChangeTarget target)
     {
         using var key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes");
-        return key?.GetValue("ActivePowerScheme") is string scheme
-            ? ChangeValue.Of(scheme.ToLowerInvariant(), ChangeDataKinds.PowerScheme)
-            : ChangeValue.Missing;
+        // Todo Windows tem um plano ativo: sem ele, é falha de leitura, não "não existe".
+        return ChangeValue.Of(PowerCommands.ActiveScheme(key?.GetValue("ActivePowerScheme") as string), ChangeDataKinds.PowerScheme);
     }
 
     public void Write(ChangeTarget target, ChangeValue value)
@@ -110,7 +115,7 @@ public sealed class WindowsPowerSettingAccessor : ISystemStateAccessor
         if (target.Location == CatalogTargets.HibernateLocation)
         {
             using var power = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Power");
-            return ChangeValue.Of(power?.GetValue("HibernateEnabled") is int enabled && enabled == 0 ? "off" : "on");
+            return ChangeValue.Of(PowerCommands.HibernateState(power?.GetValue("HibernateEnabled") as int?, power?.GetValue("HibernateEnabledDefault") as int?));
         }
         var (scheme, subgroup, setting) = Parts(target);
         var valueName = target.Name == "DC" ? "DCSettingIndex" : "ACSettingIndex";
@@ -208,9 +213,21 @@ public static class WindowsStateAccessors
             .Register(ChangeKind.PowerSetting, new WindowsPowerSettingAccessor())
             .Register(ChangeKind.Dns, new DnsStateAccessor(dnsBackend))
             .Register(ChangeKind.FileQuarantine, new QuarantineStateAccessor())
-            .Register(ChangeKind.BootSetting, new BootSettingAccessor(WindowsProcessRunner.Run))
+            .Register(ChangeKind.BootSetting, new BootSettingAccessor(WindowsProcessRunner.Run, bitLockerOn: MachineProfileProbe.SystemDriveBitLocker))
             .Register(ChangeKind.PagefileSetting, new PagefileAccessor(new WindowsPagefileBackend()))
             .Register(ChangeKind.WindowsFeature, new WindowsFeatureAccessor(WindowsProcessRunner.Run))
-            .Register(ChangeKind.ScheduledTaskState, new ScheduledTaskAccessor(WindowsProcessRunner.Run));
+            .Register(ChangeKind.ScheduledTaskState, new ScheduledTaskAccessor(WindowsProcessRunner.Run, isRegistered: TaskRegistered));
+    }
+
+    /// <summary>Tarefa no cache do Agendador. Nulo quando o Registro não pôde ser lido (aí a leitura da tarefa lança).</summary>
+    private static bool? TaskRegistered(string taskPath)
+    {
+        try
+        {
+            using var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+            using var key = root.OpenSubKey(ScheduledTaskAccessor.RegistryTreePath(taskPath), writable: false);
+            return key is not null;
+        }
+        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or IOException) { return null; }
     }
 }

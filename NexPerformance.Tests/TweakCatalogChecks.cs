@@ -12,6 +12,8 @@ static class TweakCatalogChecks
         (TweakContext Context, FakeMachine Machine, FakeTweakSystem System, ChangeJournal Journal) Arrange(string name, MachineProfile profile)
         {
             var machine = TweakTestData.Machine(profile);
+            // O gravador do BCD consulta o BitLocker do próprio PC antes de gravar (auditoria BUGS 9).
+            machine.Accessor.Register(ChangeKind.BootSetting, new BootSettingAccessor(machine.Tools.Run, FakeMachine.SystemDirectory, () => profile.BitLockerOn));
             var journal = new ChangeJournal(Path.Combine(root, name));
             var recorder = new ChangeRecorder(journal, machine.Accessor, () => T0, UserSid);
             var system = new FakeTweakSystem();

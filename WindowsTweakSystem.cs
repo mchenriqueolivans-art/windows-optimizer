@@ -52,7 +52,8 @@ public sealed class WindowsPagefileBackend : IPagefileBackend
     {
         var scope = Scope();
         using (var system = ComputerSystem(scope))
-            if (system["AutomaticManagedPagefile"] is true) return PagefileValue.Auto;
+            if (system["AutomaticManagedPagefile"] as bool? ?? throw new InvalidOperationException("O WMI não informou se a paginação é automática."))
+                return PagefileValue.Auto;
         var entries = new List<PagefileEntry>();
         using var searcher = new ManagementObjectSearcher(scope, new ObjectQuery("SELECT Name, InitialSize, MaximumSize FROM Win32_PageFileSetting"));
         foreach (ManagementObject setting in searcher.Get())
@@ -62,7 +63,7 @@ public sealed class WindowsPagefileBackend : IPagefileBackend
                 if (!Regex.IsMatch(name, @"^[A-Za-z]:\\pagefile\.sys$", RegexOptions.IgnoreCase))
                     throw new InvalidOperationException("Arquivo de paginação em formato que o aplicativo não altera: " + name);
                 entries.Add(new PagefileEntry(name[..1].ToUpperInvariant() + @":\pagefile.sys",
-                    Convert.ToInt32(setting["InitialSize"] ?? 0u), Convert.ToInt32(setting["MaximumSize"] ?? 0u)));
+                    Size(setting, "InitialSize"), Size(setting, "MaximumSize")));
             }
         if (entries.Count == 0) throw new InvalidOperationException("O PC está sem arquivo de paginação; o aplicativo não mexe nisso.");
         return new PagefileValue(false, entries);
@@ -115,6 +116,11 @@ public sealed class WindowsPagefileBackend : IPagefileBackend
             foreach (var setting in existing.Values) setting.Dispose();
         }
     }
+
+    /// <summary>Tamanho ausente no WMI é falha de leitura: 0 significaria "gerenciado pelo sistema" (auditoria BUGS 3).</summary>
+    private static int Size(ManagementBaseObject setting, string property) =>
+        setting[property] is { } value ? Convert.ToInt32(value)
+            : throw new InvalidOperationException("O WMI não informou " + property + " do arquivo de paginação.");
 
     private static ManagementObject ComputerSystem(ManagementScope scope)
     {
@@ -446,6 +452,10 @@ public static class MachineProfileProbe
         }
         catch (Exception) { return null; }
     }
+
+    /// <summary>BitLocker do disco do sistema agora (o gravador do BCD consulta antes de cada gravação, inclusive na restauração).</summary>
+    public static bool? SystemDriveBitLocker() =>
+        BitLocker((Environment.GetEnvironmentVariable("SystemDrive") ?? "C:").TrimEnd('\\'));
 
     /// <summary>Falso só quando o BitLocker não existe ou está desligado; ligado, suspenso ou ilegível = não confirmado.</summary>
     private static bool? BitLocker(string systemDrive)

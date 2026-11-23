@@ -13,6 +13,70 @@ static class FixTweakChecks
         WindowsUpdate(check, root);
         Privacy(check, root);
         Hardware(check, root);
+        Readers(check, root);
+    }
+
+    private static bool Throws(Action action)
+    {
+        try { action(); return false; }
+        catch (InvalidOperationException) { return true; }
+    }
+
+    // --- BUGS 3 (lado dos leitores) e BUGS 9: leitura que falha lança; BCD só volta sem BitLocker -----------
+    private static void Readers(Action<bool, string> check, string root)
+    {
+        const string system32 = @"C:\Windows\System32";
+        var tools = new FakeTools();
+        tools.Features["NetFx3"] = "Disabled";
+        var features = new WindowsFeatureAccessor(tools.Run, system32);
+        var busyDism = new WindowsFeatureAccessor((_, _) => new ProcessResult(1726, "Error: 1726\r\nThe remote procedure call failed."), system32);
+        check(features.Read(WindowsFeatureAccessor.TargetFor("DirectPlay")) is { Exists: false } &&
+              Throws(() => busyDism.Read(WindowsFeatureAccessor.TargetFor("NetFx3"))),
+            "Fix BUGS 3: DISM 'unknown feature' reads as missing, any other DISM failure throws (never a fake 'missing')");
+
+        var task = CatalogTargets.ScheduledTasks[0];
+        ProcessResult Fails(System.Diagnostics.ProcessStartInfo _, TimeSpan __) => new(1, "ERRO: acesso negado.");
+        check(Throws(() => new ScheduledTaskAccessor(Fails, system32).Read(ScheduledTaskAccessor.TargetFor(task))) &&
+              Throws(() => new ScheduledTaskAccessor(Fails, system32, _ => true).Read(ScheduledTaskAccessor.TargetFor(task))) &&
+              Throws(() => new ScheduledTaskAccessor(Fails, system32, _ => null).Read(ScheduledTaskAccessor.TargetFor(task))) &&
+              new ScheduledTaskAccessor(Fails, system32, _ => false).Read(ScheduledTaskAccessor.TargetFor(task)) is { Exists: false },
+            "Fix BUGS 3: a schtasks failure is 'missing' only when the task is confirmed absent; otherwise the read throws");
+
+        const string sid = "S-1-5-21-1111-2222-3333-1001";
+        var userValue = @"HKEY_USERS\" + sid + @"\Software\Microsoft\GameBar";
+        check(Throws(() => RegistryReadRules.RequireLoadedHive(userValue, _ => false)) &&
+              RegistryReadRules.RequireLoadedHive(userValue, s => s == sid) is null &&
+              RegistryReadRules.RequireLoadedHive(@"HKEY_LOCAL_MACHINE\SOFTWARE\X", _ => false) is null &&
+              Source("WindowsStateAccessors.cs").Contains("RegistryReadRules.RequireLoadedHive", StringComparison.Ordinal),
+            "Fix BUGS 3: a value under another user's hive that is not loaded is a read failure, not 'kept by the user'");
+        check(PowerCommands.HibernateState(0, null) == "off" && PowerCommands.HibernateState(1, null) == "on" && PowerCommands.HibernateState(null, 1) == "on" &&
+              Throws(() => PowerCommands.HibernateState(null, null)) &&
+              PowerCommands.ActiveScheme("381B4222-F694-41F0-9685-FF5BB260DF2E") == "381b4222-f694-41f0-9685-ff5bb260df2e" &&
+              Throws(() => PowerCommands.ActiveScheme(null)) && Throws(() => PowerCommands.ActiveScheme("lixo")),
+            "Fix BUGS 3: unreadable hibernation or active power plan throws instead of reading as 'on' or missing");
+
+        // BCD: a restauração confere o BitLocker como a aplicação.
+        var bcdTools = new FakeTools();
+        bcdTools.Bcd["disabledynamictick"] = "Sim";
+        var dynamicTick = BootSettingAccessor.TargetFor("disabledynamictick");
+        var locked = new BootSettingAccessor(bcdTools.Run, system32, () => true);
+        var unknown = new BootSettingAccessor(bcdTools.Run, system32, () => null);
+        var noProbe = new BootSettingAccessor(bcdTools.Run, system32);
+        var before = bcdTools.Calls.Count;
+        check(Throws(() => locked.Write(dynamicTick, ChangeValue.Missing)) && Throws(() => unknown.Write(dynamicTick, ChangeValue.Missing)) &&
+              Throws(() => noProbe.Write(dynamicTick, ChangeValue.Missing)) && bcdTools.Calls.Count == before &&
+              bcdTools.Bcd.ContainsKey("disabledynamictick"),
+            "Fix BUGS 9: the BCD writer refuses (without running bcdedit) while BitLocker is on or unconfirmed");
+        var journal = new ChangeJournal(Path.Combine(root, "fix-bcd-bitlocker"));
+        journal.Append(new[] { Applied("boot", dynamicTick, ChangeValue.Missing, ChangeValue.Of("Yes")) });
+        var accessor = new CompositeStateAccessor().Register(ChangeKind.BootSetting, locked);
+        var restore = new RestoreEngine(journal, accessor, () => T0, RestoreAllowList.ForApp(Path.Combine(root, "fix-bcd-q"))).Run("teste");
+        check(!restore.Succeeded && restore.Failed.Count == 1 && restore.Failed[0].Detail.Contains("BitLocker") &&
+              journal.Load().Entries.Any(e => e.Target.Key == dynamicTick.Key) && bcdTools.Bcd.ContainsKey("disabledynamictick"),
+            "Fix BUGS 9: with BitLocker on, the BCD entry stays in the journal for a later restore and is reported");
+        var open = new BootSettingAccessor(bcdTools.Run, system32, () => false);
+        open.Write(dynamicTick, ChangeValue.Missing);
+        check(!bcdTools.Bcd.ContainsKey("disabledynamictick"), "Fix BUGS 9: with BitLocker confirmed off, the BCD value is restored");
     }
 
     // --- I6 pagefile, I7 ULPS, energia de notebook, powercfg, TDR, TCP, Wake-on-LAN, Game Bar ------------------
@@ -142,6 +206,8 @@ static class FixTweakChecks
             "Fix tasks: the 24H2 'Compatibility Appraiser Exp' task is in the list (missing tasks are skipped)");
         var noUpdater = TweakTestData.Machine(w11);
         noUpdater.Tools.Tasks.Remove(@"\Microsoft\Windows\Application Experience\ProgramDataUpdater");
+        noUpdater.Accessor.Register(ChangeKind.ScheduledTaskState,
+            new ScheduledTaskAccessor(noUpdater.Tools.Run, FakeMachine.SystemDirectory, task => noUpdater.Tools.Tasks.ContainsKey(task)));
         var skipped = RunItem(w11, "1.6", "tarefa-programdataupdater", noUpdater, root, "fix-task-missing");
         check(skipped.Kind == ItemOutcomeKind.Skipped,
             "Fix tasks: a task that does not exist on this Windows (ProgramDataUpdater on 24H2) is skipped, not failed");

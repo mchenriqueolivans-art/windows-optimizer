@@ -16,6 +16,28 @@ public static class PowerCommands
         new[] { "/setactive", "SCHEME_CURRENT" },
     };
 
+    private static readonly System.Text.RegularExpressions.Regex SchemeGuid =
+        new(@"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    /// <summary>
+    /// Estado da hibernação lido do Registro (<c>HibernateEnabled</c>, ou o padrão <c>HibernateEnabledDefault</c>).
+    /// Sem nenhum dos dois, lança: nunca devolve "on" por suposição (auditoria BUGS 3).
+    /// </summary>
+    public static string HibernateState(int? enabled, int? enabledDefault) =>
+        (enabled ?? enabledDefault) switch
+        {
+            0 => "off",
+            { } => "on",
+            null => throw new InvalidOperationException("O Windows não informou o estado da hibernação."),
+        };
+
+    /// <summary>Plano ativo lido do Registro, em minúsculas; ausente ou fora do formato lança.</summary>
+    public static string ActiveScheme(string? registryValue)
+    {
+        var scheme = registryValue?.Trim().ToLowerInvariant() ?? "";
+        return SchemeGuid.IsMatch(scheme) ? scheme : throw new InvalidOperationException("O Windows não informou o plano de energia ativo.");
+    }
+
     /// <summary>
     /// Liga ou desliga a hibernação. Ao religar, devolve o tipo do arquivo (<c>HiberFileType</c> do Registro:
     /// 1 = reduzido, 2 = completo), que o <c>/hibernate off</c> não guarda no arquivo apagado.
