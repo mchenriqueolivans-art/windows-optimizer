@@ -15,6 +15,12 @@ namespace ResetExplode;
 /// <summary>Monta o ambiente real e roda --install / --uninstall.</summary>
 public static class SetupRuntime
 {
+    /// <summary>Pastas conhecidas do Windows (não variáveis de ambiente, que o usuário comum pode trocar).</summary>
+    public static SetupLayout DefaultLayout() => SetupLayout.For(
+        Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
+        Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory));
+
     public static SetupEnvironment CreateEnvironment(IRestoreAll restore)
     {
         var system = SetupPaths.RequireLocalAbsolute(Environment.GetFolderPath(Environment.SpecialFolder.System), "System32");
@@ -22,9 +28,7 @@ public static class SetupRuntime
         var programData = SetupPaths.RequireLocalAbsolute(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "ProgramData");
         return new SetupEnvironment
         {
-            Layout = SetupLayout.For(programFiles,
-                Environment.GetFolderPath(Environment.SpecialFolder.CommonPrograms),
-                Environment.GetFolderPath(Environment.SpecialFolder.CommonDesktopDirectory)),
+            Layout = DefaultLayout(),
             Files = new WindowsSetupFileSystem(),
             Registry = new WindowsUninstallRegistry(),
             Shortcuts = new ShellLinkShortcutCreator(),
