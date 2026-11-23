@@ -18,9 +18,15 @@ public sealed class LibGame
     public string Key => Store + ":" + Id;
     public string Subtitle => Store;
     public bool IsSteam => Store == "Steam";
+
+    /// <summary>Identidade usada pelo Modo de Jogo (planejador e detector de jogo aberto).</summary>
+    public GameIdentity ToIdentity() => new(Name, Store, ExePath, string.IsNullOrWhiteSpace(InstallDir) ? null : InstallDir);
 }
 
-/// <summary>Procura jogos instalados: Steam, Epic Games, GOG, Ubisoft Connect e os adicionados manualmente. Só lê arquivos e registro.</summary>
+/// <summary>
+/// Procura jogos instalados: Steam, Epic Games, GOG, Ubisoft Connect, Riot, Battle.net, EA app, Rockstar, Xbox (Microsoft Store)
+/// e os adicionados manualmente. Só lê arquivos e registro, sem precisar de administrador; nunca executa nada.
+/// </summary>
 public static class GameLibrary
 {
     public static List<LibGame> Scan(IEnumerable<CustomGame> custom)
@@ -30,6 +36,12 @@ public static class GameLibrary
         try { all.AddRange(Epic()); } catch { }
         try { all.AddRange(Gog()); } catch { }
         try { all.AddRange(Ubisoft()); } catch { }
+        try { all.AddRange(Riot()); } catch { }
+        try { all.AddRange(UninstallEntries(StoreUninstallRule.BattleNet)); } catch { }
+        try { all.AddRange(Ea()); } catch { }
+        try { all.AddRange(Rockstar()); } catch { }
+        try { all.AddRange(Xbox()); } catch { }
+        all = Deduplicate(all);
         foreach (var c in custom)
         {
             if (!File.Exists(c.Exe)) continue;
@@ -148,6 +160,326 @@ public static class GameLibrary
             catch { }
             if (g != null) yield return g;
         }
+    }
+
+    // ---------------- Riot ----------------
+
+    /// <summary>Executável real de cada produto da Riot, relativo à pasta de instalação.</summary>
+    private static readonly Dictionary<string, string> RiotExecutables = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["valorant"] = @"ShooterGame\Binaries\Win64\VALORANT-Win64-Shipping.exe",
+        ["league_of_legends"] = @"Game\League of Legends.exe",
+        ["bacon"] = "LoR.exe",
+    };
+
+    private static IEnumerable<LibGame> Riot()
+    {
+        string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Riot Games");
+        var found = new List<LibGame>();
+        string metadata = Path.Combine(root, "Metadata");
+        if (Directory.Exists(metadata))
+        {
+            foreach (var dir in Directory.EnumerateDirectories(metadata))
+            {
+                try
+                {
+                    string folder = Path.GetFileName(dir);
+                    var (product, patchline) = SplitRiotFolder(folder);
+                    if (product == null || !string.Equals(patchline, "live", StringComparison.OrdinalIgnoreCase)) continue;
+                    string? name = RiotProductName(product);
+                    if (name == null) continue;
+                    string settings = Path.Combine(dir, folder + ".product_settings.yaml");
+                    if (!File.Exists(settings)) continue;
+                    string? install = ParseRiotProductSettings(File.ReadAllText(settings));
+                    if (install == null || !Directory.Exists(install)) continue;
+                    found.Add(RiotGame(product, name, install));
+                }
+                catch { }
+            }
+        }
+
+        // RiotClientInstalls.json lista as pastas de jogo associadas ao Riot Client (cobre instalação sem metadados legíveis).
+        try
+        {
+            string installs = Path.Combine(root, "RiotClientInstalls.json");
+            if (File.Exists(installs))
+                foreach (var dir in ParseRiotClientInstalls(File.ReadAllText(installs)))
+                {
+                    if (!Directory.Exists(dir) || found.Any(g => GameModeCatalog.SamePath(g.InstallDir, dir))) continue;
+                    string? product = RiotProductFromPath(dir);
+                    if (product == null) continue;
+                    found.Add(RiotGame(product, RiotProductName(product)!, dir));
+                }
+        }
+        catch { }
+        return found;
+    }
+
+    private static LibGame RiotGame(string product, string name, string install)
+    {
+        string? exe = RiotExecutables.TryGetValue(product, out var rel) ? Path.Combine(install, rel) : null;
+        return new LibGame
+        {
+            Store = "Riot Games", Id = product, Name = name, InstallDir = install,
+            ExePath = exe != null && File.Exists(exe) ? exe : null,
+        };
+    }
+
+    /// <summary>"valorant.live" → ("valorant", "live"). Pastas sem ponto não são produtos.</summary>
+    public static (string? Product, string? Patchline) SplitRiotFolder(string? folder)
+    {
+        if (string.IsNullOrWhiteSpace(folder)) return (null, null);
+        int dot = folder.IndexOf('.');
+        if (dot <= 0 || dot == folder.Length - 1) return (null, null);
+        string patchline = folder[(dot + 1)..];
+        if (patchline.Contains('.')) return (null, null); // ex.: league_of_legends.live.game_patch
+        return (folder[..dot], patchline);
+    }
+
+    /// <summary>Nome exibido de um produto da Riot; null para o que não é jogo à parte (Riot Client, TFT, que usa a pasta do LoL).</summary>
+    public static string? RiotProductName(string? product) => product?.ToLowerInvariant() switch
+    {
+        "valorant" => "VALORANT",
+        "league_of_legends" => "League of Legends",
+        "bacon" => "Legends of Runeterra",
+        "lion" => "2XKO",
+        _ => null,
+    };
+
+    private static string? RiotProductFromPath(string dir)
+    {
+        string d = GameModeCatalog.CleanPath(dir).ToLowerInvariant();
+        if (d.Contains(@"\valorant")) return "valorant";
+        if (d.Contains(@"\league of legends") && !d.Contains("(pbe)")) return "league_of_legends";
+        if (d.Contains(@"\lor") || d.Contains("runeterra")) return "bacon";
+        if (d.Contains("2xko")) return "lion";
+        return null;
+    }
+
+    /// <summary>Lê <c>product_install_full_path</c> de um product_settings.yaml da Riot. Puro.</summary>
+    public static string? ParseRiotProductSettings(string? yaml)
+    {
+        if (string.IsNullOrWhiteSpace(yaml)) return null;
+        foreach (var raw in yaml.Split('\n'))
+        {
+            string line = raw.TrimEnd('\r');
+            if (!line.StartsWith("product_install_full_path:", StringComparison.Ordinal)) continue; // só a chave de topo, sem recuo
+            string value = line["product_install_full_path:".Length..].Trim().Trim('"', '\'').Replace('/', '\\').TrimEnd('\\');
+            return IsAbsoluteWindowsPath(value) ? value : null;
+        }
+        return null;
+    }
+
+    /// <summary>Pastas de jogo de RiotClientInstalls.json (chaves de "associated_client"). Puro.</summary>
+    public static IReadOnlyList<string> ParseRiotClientInstalls(string? json)
+    {
+        var dirs = new List<string>();
+        if (string.IsNullOrWhiteSpace(json)) return dirs;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object || !doc.RootElement.TryGetProperty("associated_client", out var assoc) || assoc.ValueKind != JsonValueKind.Object)
+                return dirs;
+            foreach (var p in assoc.EnumerateObject())
+            {
+                string d = p.Name.Replace('/', '\\').TrimEnd('\\');
+                if (IsAbsoluteWindowsPath(d) && !dirs.Contains(d, StringComparer.OrdinalIgnoreCase)) dirs.Add(d);
+            }
+        }
+        catch (JsonException) { }
+        return dirs;
+    }
+
+    private static bool IsAbsoluteWindowsPath(string? p) =>
+        p != null && p.Length >= 4 && char.IsLetter(p[0]) && p[1] == ':' && p[2] == '\\' && !p.Contains("..", StringComparison.Ordinal);
+
+    // ---------------- Battle.net, EA app, Rockstar (entradas de desinstalação) ----------------
+
+    /// <summary>Como reconhecer, na lista de programas instalados, um jogo de uma loja (e não a loja em si nem um pré-requisito).</summary>
+    public sealed record StoreUninstallRule(string Store, string[] Publishers, string[] LauncherNames)
+    {
+        public static readonly StoreUninstallRule BattleNet = new("Battle.net", new[] { "Blizzard Entertainment", "Activision" }, new[] { "Battle.net" });
+        public static readonly StoreUninstallRule Ea = new("EA app", new[] { "Electronic Arts" }, new[] { "EA app", "EA Desktop", "Origin" });
+        public static readonly StoreUninstallRule Rockstar = new("Rockstar Games", new[] { "Rockstar Games" }, new[] { "Rockstar Games Launcher", "Rockstar Games Social Club", "Social Club" });
+    }
+
+    private static readonly string[] NotAGameWords = { "redistributable", "prerequisite", "runtime", "directx", "visual c++", "uninstall", "launcher", "helper", "service", "anticheat", "anti-cheat", "easyanticheat", "punkbuster" };
+
+    /// <summary>Verdadeiro quando a entrada de desinstalação parece um jogo da loja. Puro.</summary>
+    public static bool IsStoreGameEntry(StoreUninstallRule rule, string? publisher, string? displayName, string? installLocation)
+    {
+        if (string.IsNullOrWhiteSpace(publisher) || string.IsNullOrWhiteSpace(displayName)) return false;
+        string loc = (installLocation ?? "").Trim().Trim('"').Replace('/', '\\').TrimEnd('\\');
+        if (!IsAbsoluteWindowsPath(loc)) return false;
+        if (!rule.Publishers.Any(p => publisher.Trim().StartsWith(p, StringComparison.OrdinalIgnoreCase))) return false;
+        string name = displayName.Trim();
+        if (rule.LauncherNames.Any(l => string.Equals(l, name, StringComparison.OrdinalIgnoreCase))) return false;
+        return !NotAGameWords.Any(w => name.Contains(w, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static IEnumerable<LibGame> UninstallEntries(StoreUninstallRule rule)
+    {
+        var found = new List<LibGame>();
+        var roots = new (RegistryKey Hive, string Path)[]
+        {
+            (Registry.LocalMachine, @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall"),
+            (Registry.LocalMachine, @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall"),
+            (Registry.CurrentUser, @"Software\Microsoft\Windows\CurrentVersion\Uninstall"),
+        };
+        foreach (var (hive, path) in roots)
+        {
+            try
+            {
+                using var root = hive.OpenSubKey(path);
+                if (root == null) continue;
+                foreach (var sub in root.GetSubKeyNames())
+                {
+                    try
+                    {
+                        using var k = root.OpenSubKey(sub);
+                        string? publisher = k?.GetValue("Publisher") as string, name = k?.GetValue("DisplayName") as string, loc = k?.GetValue("InstallLocation") as string;
+                        if (!IsStoreGameEntry(rule, publisher, name, loc)) continue;
+                        string dir = loc!.Trim().Trim('"').Replace('/', '\\').TrimEnd('\\');
+                        if (!Directory.Exists(dir) || found.Any(g => GameModeCatalog.SamePath(g.InstallDir, dir))) continue;
+                        found.Add(new LibGame { Store = rule.Store, Id = sub, Name = name!.Trim(), InstallDir = dir });
+                    }
+                    catch { }
+                }
+            }
+            catch { }
+        }
+        return found;
+    }
+
+    private static IEnumerable<LibGame> Ea()
+    {
+        var found = UninstallEntries(StoreUninstallRule.Ea).ToList();
+        found.AddRange(RegistryInstallFolders(@"SOFTWARE\WOW6432Node\Electronic Arts", new[] { "Install Dir", "InstallDir" }, "EA app",
+            skip: new[] { "EA Desktop", "EA Core", "Origin" }).Where(g => !found.Any(f => GameModeCatalog.SamePath(f.InstallDir, g.InstallDir))));
+        return found;
+    }
+
+    private static IEnumerable<LibGame> Rockstar()
+    {
+        var found = UninstallEntries(StoreUninstallRule.Rockstar).ToList();
+        found.AddRange(RegistryInstallFolders(@"SOFTWARE\WOW6432Node\Rockstar Games", new[] { "InstallFolder", "InstallFolderSteam", "InstallFolderEpic" }, "Rockstar Games",
+            skip: new[] { "Launcher", "Rockstar Games Social Club", "Social Club" }).Where(g => !found.Any(f => GameModeCatalog.SamePath(f.InstallDir, g.InstallDir))));
+        return found;
+    }
+
+    /// <summary>Subchaves "&lt;jogo&gt;" com um valor de pasta de instalação (formato usado pela EA e pela Rockstar).</summary>
+    private static IEnumerable<LibGame> RegistryInstallFolders(string keyPath, string[] valueNames, string store, string[] skip)
+    {
+        var found = new List<LibGame>();
+        try
+        {
+            using var root = Registry.LocalMachine.OpenSubKey(keyPath);
+            if (root == null) return found;
+            foreach (var sub in root.GetSubKeyNames())
+            {
+                if (skip.Any(s => string.Equals(s, sub, StringComparison.OrdinalIgnoreCase))) continue;
+                try
+                {
+                    using var k = root.OpenSubKey(sub);
+                    string? dir = valueNames.Select(v => k?.GetValue(v) as string).FirstOrDefault(v => !string.IsNullOrWhiteSpace(v));
+                    dir = dir?.Trim().Trim('"').Replace('/', '\\').TrimEnd('\\');
+                    if (!IsAbsoluteWindowsPath(dir) || !Directory.Exists(dir) || found.Any(g => GameModeCatalog.SamePath(g.InstallDir, dir))) continue;
+                    found.Add(new LibGame { Store = store, Id = sub, Name = sub, InstallDir = dir! });
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return found;
+    }
+
+    // ---------------- Xbox (Microsoft Store / Game Pass) ----------------
+
+    private static IEnumerable<LibGame> Xbox()
+    {
+        var found = new List<LibGame>();
+        foreach (var drive in DriveInfo.GetDrives())
+        {
+            try
+            {
+                if (drive.DriveType != DriveType.Fixed || !drive.IsReady) continue;
+                string marker = Path.Combine(drive.RootDirectory.FullName, ".GamingRoot");
+                if (!File.Exists(marker)) continue;
+                foreach (var folder in ParseGamingRoot(File.ReadAllBytes(marker)))
+                {
+                    string gamesDir = IsAbsoluteWindowsPath(folder) ? folder : Path.Combine(drive.RootDirectory.FullName, folder.TrimStart('\\'));
+                    if (!Directory.Exists(gamesDir)) continue;
+                    foreach (var gameDir in Directory.EnumerateDirectories(gamesDir))
+                    {
+                        try
+                        {
+                            string content = Path.Combine(gameDir, "Content");
+                            string config = Path.Combine(content, "MicrosoftGame.config");
+                            if (!File.Exists(config)) { content = gameDir; config = Path.Combine(gameDir, "MicrosoftGame.config"); }
+                            var (name, exe) = File.Exists(config) ? ParseMicrosoftGameConfig(File.ReadAllText(config)) : (null, null);
+                            string? exePath = exe != null && !exe.Contains("..", StringComparison.Ordinal) ? Path.Combine(content, exe) : null;
+                            found.Add(new LibGame
+                            {
+                                Store = "Xbox", Id = Path.GetFileName(gameDir), Name = name ?? Path.GetFileName(gameDir), InstallDir = content,
+                                ExePath = exePath != null && File.Exists(exePath) ? exePath : null,
+                            });
+                        }
+                        catch { }
+                    }
+                }
+            }
+            catch { }
+        }
+        return found;
+    }
+
+    /// <summary>
+    /// Pastas de jogos do arquivo oculto ".GamingRoot" do app Xbox: assinatura "RGBX", 4 bytes, depois caminhos em UTF-16
+    /// separados por zero (normalmente relativos à raiz do disco, como "XboxGames"). Puro.
+    /// </summary>
+    public static IReadOnlyList<string> ParseGamingRoot(byte[]? data)
+    {
+        var list = new List<string>();
+        if (data == null || data.Length < 10 || data[0] != 'R' || data[1] != 'G' || data[2] != 'B' || data[3] != 'X') return list;
+        string text = System.Text.Encoding.Unicode.GetString(data, 8, (data.Length - 8) & ~1);
+        foreach (var part in text.Split('\0'))
+        {
+            string p = part.Trim().Replace('/', '\\').TrimEnd('\\');
+            if (p.Length == 0 || p.Contains("..", StringComparison.Ordinal) || p.IndexOfAny(Path.GetInvalidPathChars()) >= 0) continue;
+            if (!list.Contains(p, StringComparer.OrdinalIgnoreCase)) list.Add(p);
+        }
+        return list;
+    }
+
+    /// <summary>Nome (DefaultDisplayName, se não for recurso "ms-resource:") e primeiro executável de um MicrosoftGame.config. Puro.</summary>
+    public static (string? Name, string? Exe) ParseMicrosoftGameConfig(string? xml)
+    {
+        if (string.IsNullOrWhiteSpace(xml)) return (null, null);
+        try
+        {
+            var settings = new System.Xml.XmlReaderSettings { DtdProcessing = System.Xml.DtdProcessing.Prohibit, XmlResolver = null };
+            using var reader = System.Xml.XmlReader.Create(new StringReader(xml), settings);
+            var doc = System.Xml.Linq.XDocument.Load(reader);
+            string? exe = doc.Descendants().Where(e => e.Name.LocalName == "Executable").Select(e => (string?)e.Attribute("Name")).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
+            string? name = doc.Descendants().Where(e => e.Name.LocalName == "ShellVisuals").Select(e => (string?)e.Attribute("DefaultDisplayName")).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n));
+            if (name != null && name.StartsWith("ms-resource:", StringComparison.OrdinalIgnoreCase)) name = null;
+            if (exe != null) exe = exe.Replace('/', '\\').TrimStart('\\');
+            return (name?.Trim(), exe);
+        }
+        catch { return (null, null); }
+    }
+
+    /// <summary>Remove repetidos pela pasta de instalação, mantendo o primeiro (a ordem das lojas acima).</summary>
+    public static List<LibGame> Deduplicate(IEnumerable<LibGame> games)
+    {
+        var list = new List<LibGame>();
+        foreach (var g in games)
+        {
+            if (g == null) continue;
+            if (!string.IsNullOrWhiteSpace(g.InstallDir) && list.Any(x => GameModeCatalog.SamePath(x.InstallDir, g.InstallDir))) continue;
+            list.Add(g);
+        }
+        return list;
     }
 }
 
