@@ -74,12 +74,6 @@ public sealed class AppSettings
     // Aparência
     public bool LightTheme { get; set; }
 
-    // Overlay
-    public string OverlayCorner { get; set; } = "TL";
-    public double OverlayScale { get; set; } = 1.0;
-    /// <summary>Itens escolhidos para o overlay (chaves de OverlayMetrics); null = padrão.</summary>
-    public List<string>? OverlayItems { get; set; }
-
     public static AppSettings Load() => LoadFrom(FilePath);
 
     public static AppSettings LoadFrom(string path)

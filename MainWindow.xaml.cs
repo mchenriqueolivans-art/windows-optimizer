@@ -38,15 +38,11 @@ public partial class MainWindow : Window
     private string _cpuName = "", _gpuName = "";
     private double _cpuIdx = 80, _gpuIdx = 50;
 
-    // Gargalo + overlay
+    // Gargalo
     public sealed record MeterItem(string Label, string Value, double Fraction);
     private readonly FrameMonitor _frames = new();
     private BottleneckSession? _bnSession;
     private double _balanceRatio = 1;
-    private OverlayWindow? _overlay;
-    private DispatcherTimer? _overlayTimer;
-    private bool _overlayReady;
-    private const int HotkeyId = 0x5245; // "RE"
 
     // RESET BENCH
     private readonly BenchRenderer _bench = new();
@@ -148,12 +144,10 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
-            _timer.Stop(); _overlayTimer?.Stop();
+            _timer.Stop();
             _stress.Stop(); _burn.Stop(); _benchCts?.Cancel();
-            _overlay?.Close();
             _toast?.Close();
             _frames.Dispose();
-            UnregisterHotKey(new System.Windows.Interop.WindowInteropHelper(this).Handle, HotkeyId);
             ShutdownInteg();
             _launchCts?.Cancel();
             if (!App.StartInOptimizationTestMode)
@@ -207,7 +201,7 @@ public partial class MainWindow : Window
 
             // Dependem do nome da GPU/CPU
             InitHardwareNames();
-            InitBottleneckAndOverlay();
+            InitBottleneck();
             UpdateDashboard();
         }
 
@@ -309,7 +303,7 @@ public partial class MainWindow : Window
     private FrameworkElement[] ContentPages => new FrameworkElement[]
     {
         PageDash, PageAntiCheat, PageDefender, PageSystem, PageSensors, PageGpu,
-        PageBottleneck, PageOverlay, PageBench, PageOptimize, PageInteg, PageLauncher,
+        PageBottleneck, PageBench, PageOptimize, PageInteg, PageLauncher,
         PageDriver, PageStartup, PageApps, PageMakerPorts, PageMakerDrv, PageDisks, PageEnergy,
         PageNet, PageStress
     };
@@ -499,7 +493,7 @@ public partial class MainWindow : Window
 
     // ---------------- Gargalo ----------------
 
-    private void InitBottleneckAndOverlay()
+    private void InitBottleneck()
     {
         _frames.Start();
 
@@ -508,15 +502,6 @@ public partial class MainWindow : Window
         BnCpuName.Text = $"CPU · {GameCatalog.ShortCpuName(_cpuName)}";
         BnGpuName.Text = $"GPU · {GameCatalog.ShortGpuName(_gpuName)}";
         BnBalanceText.Text = text;
-
-        // Preferências do overlay
-        foreach (var rb in OvCornerPanel.Children.OfType<RadioButton>())
-            rb.IsChecked = (string)rb.Tag == _settings.OverlayCorner;
-        foreach (var rb in OvScalePanel.Children.OfType<RadioButton>())
-            rb.IsChecked = Math.Abs(double.Parse((string)rb.Tag, CultureInfo.InvariantCulture) - _settings.OverlayScale) < 0.01;
-        BuildOverlayPicker();
-        _overlayReady = true;
-        UpdateOverlayStatus(null);
     }
 
     /// <summary>Posição do marcador: escala logarítmica da razão GPU/CPU (0,4× … 2,5×), centro = equilibrado.</summary>
@@ -1121,14 +1106,11 @@ public partial class MainWindow : Window
         timer.Start();
         _gpuBenchActive = true;
         GbGpuNow.Text = "sensores pausados";
-        bool overlayWasOn = ChkOverlay.IsChecked == true;
-        if (overlayWasOn) ChkOverlay.IsChecked = false; // o overlay também consulta a GPU
 
         // Thread dedicada: a cena roda num loop próprio com prioridade alta.
         var r = await Task.Factory.StartNew(bench.Run, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         timer.Stop();
         _gpuBenchActive = false;
-        if (overlayWasOn) ChkOverlay.IsChecked = true;
         GbGpuNow.Text = "—";
         SetGameBenchRunning(BtnGpuBench, false);
         GbProgress.ScaleX = 0;
@@ -1271,88 +1253,21 @@ public partial class MainWindow : Window
         }
     }
 
-    // ---------------- Overlay ----------------
+    // ---------------- Mensagens da janela (dispositivos conectados) ----------------
 
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
         var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
-        System.Windows.Interop.HwndSource.FromHwnd(hwnd)?.AddHook(HotkeyHook);
-        // Ctrl + Shift + O, sem repetição ao segurar
-        RegisterHotKey(hwnd, HotkeyId, 0x0002 | 0x0004 | 0x4000, 0x4F);
+        System.Windows.Interop.HwndSource.FromHwnd(hwnd)?.AddHook(WindowMessageHook);
     }
 
-    private IntPtr HotkeyHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    private IntPtr WindowMessageHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == 0x0312 && wParam.ToInt32() == HotkeyId) // WM_HOTKEY
-        {
-            ChkOverlay.IsChecked = ChkOverlay.IsChecked != true;
-            handled = true;
-        }
-        else if (msg == 0x0219) // WM_DEVICECHANGE
+        if (msg == 0x0219) // WM_DEVICECHANGE
             OnDeviceChange(wParam.ToInt32(), lParam);
         return IntPtr.Zero;
     }
-
-    private void ChkOverlay_Changed(object sender, RoutedEventArgs e)
-    {
-        if (ChkOverlay.IsChecked == true)
-        {
-            _overlay ??= new OverlayWindow();
-            ApplyOverlayOptions();
-            _overlay.Show();
-            _overlayTimer ??= new DispatcherTimer(TimeSpan.FromMilliseconds(500), DispatcherPriority.Normal,
-                                                  (_, _) => UpdateOverlay(), Dispatcher);
-            _overlayTimer.Start();
-            UpdateOverlay();
-        }
-        else
-        {
-            _overlayTimer?.Stop();
-            _overlay?.Hide();
-        }
-    }
-
-    private void OvOption_Changed(object sender, RoutedEventArgs e)
-    {
-        if (!_overlayReady) return;
-        _settings.OverlayCorner = CheckedTag(OvCornerPanel) ?? "TL";
-        _settings.OverlayScale = double.Parse(CheckedTag(OvScalePanel) ?? "1", CultureInfo.InvariantCulture);
-        _settings.Save();
-        ApplyOverlayOptions();
-    }
-
-    private void ApplyOverlayOptions()
-    {
-        if (_overlay == null) return;
-        _overlay.Corner = _settings.OverlayCorner;
-        _overlay.SetScale(_settings.OverlayScale);
-        _overlay.Reposition();
-    }
-
-    private void UpdateOverlay()
-    {
-        var f = _frames.GetForegroundStats();
-        if (_overlay != null && _overlay.IsVisible)
-        {
-            _overlay.Update(f, BuildOverlayLines(f), OvShow, OvShow.Contains("clock") ? DateTime.Now.ToString("HH:mm") : null);
-            _overlay.KeepOnTop(); // o jogo pode ter passado na frente (janela sem borda "sempre no topo")
-        }
-        UpdateOverlayStatus(f);
-    }
-
-
-    private void UpdateOverlayStatus(FrameStats? f)
-    {
-        if (_frames.Error != null) OvStatus.Text = $"Detecção de FPS indisponível: {_frames.Error}";
-        else if (f != null) OvStatus.Text = $"Ativa · {f.ProcessName}: {f.Fps:0} FPS ({f.FrameTimeMs:0.0} ms) · 1% low {f.Low1Fps:0}";
-        else OvStatus.Text = "Ativa · aguardando um jogo em primeiro plano";
-    }
-
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint modifiers, uint vk);
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
 
     // ---------------- Sensores ----------------
 

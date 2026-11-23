@@ -94,7 +94,15 @@ Regras:
 - **Sair do menu:** FPS estimado, Gargalo, Overlay, Benchmark, Stress test e Overclock.
 - **Biblioteca:** o dono também pediu para remover do menu. A leitura dos jogos instalados continua no código, porque o Modo de Jogo precisa dela para a pessoa escolher o jogo.
 
-Proposta minha: primeiro esconder do menu (reversível); apagar o código só depois que o app novo estiver validado.
+Decisões seguintes do dono, no mesmo dia:
+
+- Remover de vez (código incluído) FPS estimado, Gargalo, Overlay, Benchmark, Stress test e Overclock. Da Biblioteca sai só a tela; o motor que encontra jogos e o processo do jogo fica para o Modo de Jogo.
+- Em RESET FERRAMENTAS fica **só Inicialização**. Saem Instalar apps, Drivers e Integração.
+- A checagem de drivers de chipset e rede pode entrar depois dentro do botão Preparar, antes do bloqueio do Windows Update (proposta minha, não confirmada).
+- RESET MAKER (portas COM, drivers seriais): removo junto por não ter relação com jogos — escolha minha, o dono não respondeu.
+- Página Defender (vazia): fica até o dono decidir.
+
+Menu alvo: Visão geral · Otimizar/Modo de Jogo · Anti-Cheat · Meu PC · Inicialização.
 
 ## Riscos
 
