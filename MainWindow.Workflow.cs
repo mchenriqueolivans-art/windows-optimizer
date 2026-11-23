@@ -209,9 +209,7 @@ public partial class MainWindow
             var selected = WorkflowTweaks();
             if (selected.Count != NexOptimizationCatalog.DefaultWorkflowIds.Count)
                 throw new InvalidOperationException("O lote de preparação não corresponde ao catálogo seguro revisado.");
-            if (MessageBox.Show(this,
-                    "Iniciar a etapa 1 · Preparar?\n\nO estado atual é salvo antes. Tudo pode ser desfeito.",
-                    "BLACK HOLE", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (!GlassDialog.Ask(this, "Etapa 1 · Preparar", "O estado atual é salvo antes. Tudo pode ser desfeito.", "PREPARAR")) return;
 
             _workflowOperationRunning = true;
             RefreshWorkflow();
@@ -293,7 +291,7 @@ public partial class MainWindow
                 throw new InvalidOperationException("Conclua a preparação verificada e reinicie o Windows primeiro.");
             if (!HasVerifiedPreparationSnapshot(state))
                 throw new InvalidOperationException("Snapshot da preparação ausente ou inválido; rode Preparar PC novamente.");
-            if (MessageBox.Show(this, "Iniciar a etapa 2 · Otimizar?\n\nOs valores originais são salvos antes. Tudo pode ser desfeito.", "BLACK HOLE", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            if (!GlassDialog.Ask(this, "Etapa 2 · Otimizar", "Os valores originais são salvos antes. Tudo pode ser desfeito.", "OTIMIZAR")) return;
             _workflowOperationRunning = true;
             RefreshWorkflow();
             await RunWorkflowAnimationAsync(applying: true);

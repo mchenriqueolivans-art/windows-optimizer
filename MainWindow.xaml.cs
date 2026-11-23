@@ -432,9 +432,7 @@ public partial class MainWindow : Window
         var toClose = _apps.Where(a => a.Selected).ToList();
         string list = toClose.Count == 0 ? "Nenhum programa para fechar."
                                          : "Fecha: " + string.Join(", ", toClose.Select(a => a.Title)) + ".";
-        var r = MessageBox.Show(this, list + "\n\nSalve o que estiver aberto. Continuar?",
-                                "Modo de Jogo", MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (r != MessageBoxResult.Yes) return;
+        if (!GlassDialog.Ask(this, "Modo de Jogo", list + " Salve o que estiver aberto.", "ATIVAR")) return;
 
         // O Modo de Jogo roda uma vez por inicialização: o uso é gravado antes de agir,
         // e nada é executado se a gravação falhar.
@@ -522,8 +520,7 @@ public partial class MainWindow : Window
     private bool RequireAdmin()
     {
         if (SensorMonitor.IsElevated) return true;
-        MessageBox.Show("Esta ação precisa do BLACK HOLE aberto como administrador.", "BLACK HOLE",
-                        MessageBoxButton.OK, MessageBoxImage.Warning);
+        GlassDialog.Tell(this, "Precisa de administrador", "Abra o BLACK HOLE como administrador para esta ação.");
         return false;
     }
 
@@ -544,14 +541,12 @@ public partial class MainWindow : Window
             ShowAccountStatus("Nada para desfazer.");
             return;
         }
-        var r = MessageBox.Show(this, "Voltar os ajustes do Windows ao original?",
-                                "Desfazer otimização", MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (r != MessageBoxResult.Yes) return;
+        if (!GlassDialog.Ask(this, "Desfazer otimização", "Os ajustes do Windows voltam ao original.", "DESFAZER")) return;
         bool restart = _tweaks.Any(t => t.NeedsRestart && _settings.TweakBackup.ContainsKey(t.Id));
         try { WindowsTweaks.RestoreAll(_tweaks, _settings); }
         catch (Exception ex)
         {
-            MessageBox.Show(this, "Restauração incompleta. Os backups foram preservados para tentar novamente.\n\n" + ex.Message, "Desfazer otimização");
+            GlassDialog.Tell(this, "Restauração incompleta", "Os backups continuam salvos para tentar de novo. " + ex.Message);
             foreach (var t in _tweaks) t.Refresh();
             return;
         }

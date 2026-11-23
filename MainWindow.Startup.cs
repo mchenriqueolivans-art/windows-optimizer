@@ -45,12 +45,8 @@ public partial class MainWindow
     {
         if (sender is not FrameworkElement { Tag: StartupEntry item }) return;
         if (item.Machine && !RequireAdmin()) return;
-        var r = MessageBox.Show($"Remover \"{item.Name}\" da inicialização do Windows?\n\n{item.Command}\n\n" +
-                                "O programa continua instalado, só deixa de abrir sozinho. " +
-                                "Dá para desfazer em \"Restaurar removidos\".\n\n" +
-                                "Se só quiser testar, prefira desligar o interruptor.",
-                                "Inicialização", MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (r != MessageBoxResult.Yes) return;
+        if (!GlassDialog.Ask(this, $"Remover {item.Name}?",
+                "Continua instalado; só deixa de abrir com o Windows. Volta em Restaurar removidos.", "REMOVER")) return;
         try
         {
             _settings.StartupRemoved.Add(StartupManager.Remove(item));
@@ -66,11 +62,9 @@ public partial class MainWindow
         var removed = _settings.StartupRemoved;
         if (removed.Count == 0) return;
         if (removed.Any(b => b.Machine) && !RequireAdmin()) return;
-        string names = string.Join("\n", removed.Take(12).Select(b => $"  • {b.Name}"))
-                       + (removed.Count > 12 ? $"\n  … e mais {removed.Count - 12}" : "");
-        var r = MessageBox.Show($"Devolver {removed.Count} programas à inicialização do Windows?\n\n{names}",
-                                "Inicialização", MessageBoxButton.YesNo, MessageBoxImage.Question);
-        if (r != MessageBoxResult.Yes) return;
+        string names = string.Join(" · ", removed.Take(12).Select(b => b.Name))
+                       + (removed.Count > 12 ? $" e mais {removed.Count - 12}" : "");
+        if (!GlassDialog.Ask(this, $"Restaurar {removed.Count} na inicialização?", names, "RESTAURAR")) return;
 
         var failed = new List<string>();
         foreach (var b in removed.ToList())

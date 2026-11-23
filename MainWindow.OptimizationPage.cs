@@ -118,6 +118,10 @@ public partial class MainWindow
                 Dispatcher.BeginInvoke(new Action(() =>
                     new RestartPromptWindow("Etapa 1 concluída. Reinicie para liberar a etapa 2.") { Owner = this }.ShowDialog()));
                 break;
+            case "confirm":
+                Dispatcher.BeginInvoke(new Action(() => GlassDialog.Ask(this, "Etapa 1 · Preparar",
+                    "O estado atual é salvo antes. Tudo pode ser desfeito.", "PREPARAR")));
+                break;
             case "toast":
                 Toast("Pendrive conectado", "SANDISK (E:) · 28,4 GB livres de 29,8 GB", "");
                 break;
