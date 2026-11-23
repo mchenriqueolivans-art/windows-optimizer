@@ -33,6 +33,11 @@ public static class CatalogTargets
             ["suspensao"] = ("238c9fa8-0aad-41ed-83f4-97be242c8f20", "29f6c1db-86da-48c5-9fdb-f2b67b1f44da"),
             ["usb-seletiva"] = ("2a737441-1930-4402-8d77-b2bebba308a3", "48e6b7a6-50f5-4782-a5d4-53bb8f07e226"),
             ["pcie-aspm"] = ("501a4d13-42af-4429-9fd1-a8218c268e20", "ee12f906-d277-404b-b6da-e5fa1a576df5"),
+            // Subgrupo Processador (54533251-...): núcleos mínimos desestacionados (core parking), modo de boost e
+            // preferência de energia (EPP). Só na tomada (AC), como os demais itens de energia fina.
+            ["core-parking-min"] = ("54533251-82be-4824-96c1-47b60b740d00", "0cc5b647-c1df-4637-891a-dec35c318583"),
+            ["boost-mode"] = ("54533251-82be-4824-96c1-47b60b740d00", "be337238-0d82-4146-a960-4f3749d470c7"),
+            ["epp"] = ("54533251-82be-4824-96c1-47b60b740d00", "36687f9e-e3a5-4dbf-b1dc-15eb381c6863"),
         };
 
     /// <summary>Onde o Windows guarda a pausa das atualizações (Configurações ou outro otimizador).</summary>
@@ -152,10 +157,15 @@ public static class CatalogTargets
         Reg("jogos", "Game DVR", Hkcu + @"Software\Microsoft\Windows\CurrentVersion\GameDVR", "HistoricalCaptureEnabled");
         Reg("jogos", "Barra de Jogo", Hkcu + @"Software\Microsoft\GameBar", "ShowStartupPanel", "UseNexusForGameBarEnabled");
         Reg("jogos", "Otimizações de tela cheia", Hkcu + @"System\GameConfigStore", "GameDVR_FSEBehaviorMode", "GameDVR_HonorUserFSEBehaviorMode");
+        // 2.1 Teclas de aderência, filtro e alternância (anti-popup no jogo).
+        Reg("jogos", "Teclas de acessibilidade", Hkcu + @"Control Panel\Accessibility\StickyKeys", "Flags");
+        Reg("jogos", "Teclas de acessibilidade", Hkcu + @"Control Panel\Accessibility\Keyboard Response", "Flags");
+        Reg("jogos", "Teclas de acessibilidade", Hkcu + @"Control Panel\Accessibility\ToggleKeys", "Flags");
 
         // 2.2 Prioridade.
         Reg("prioridade", "Prioridade de jogos (MMCSS)", SystemProfile + @"\Tasks\Games", "GPU Priority", "Priority", "Scheduling Category", "SFIO Priority");
         Reg("prioridade", "Responsividade do sistema", SystemProfile, "SystemResponsiveness", "NetworkThrottlingIndex");
+        Reg("prioridade", "MMCSS sem soneca", SystemProfile, "NoLazyMode");
         Reg("prioridade", "Separação de prioridade", Hklm + @"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation");
 
         // 2.4 Vídeo; 2.6 Rede (globais).

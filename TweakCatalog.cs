@@ -534,6 +534,12 @@ public static class TweakCatalog
             Text(Hkcu + @"Control Panel\Mouse", "MouseSpeed", "0"),
             Text(Hkcu + @"Control Panel\Mouse", "MouseThreshold1", "0"),
             Text(Hkcu + @"Control Panel\Mouse", "MouseThreshold2", "0"));
+        // Teclas de aderência/filtro/alternância: desliga só o ATALHO que abre a caixa no meio do jogo (apertar Shift 5x
+        // etc.). O recurso continua disponível nas Configurações; o valor original volta no Desfazer.
+        yield return TweakItem.Set("teclas-acessibilidade", "Teclas de aderência, filtro e alternância", "2.1.teclas",
+            Text(Hkcu + @"Control Panel\Accessibility\StickyKeys", "Flags", "506"),
+            Text(Hkcu + @"Control Panel\Accessibility\Keyboard Response", "Flags", "122"),
+            Text(Hkcu + @"Control Panel\Accessibility\ToggleKeys", "Flags", "58"));
     }
 
     /// <summary>"Chave=Valor;..." preservando as outras opções do usuário; a ordem existente é mantida.</summary>
@@ -561,6 +567,8 @@ public static class TweakCatalog
         yield return TweakItem.Set("responsividade", "Responsividade do sistema", "2.2.responsividade",
             Dword(SystemProfile, "SystemResponsiveness", 10),
             Dword(SystemProfile, "NetworkThrottlingIndex", unchecked((int)0xFFFFFFFF)));
+        // MMCSS para de "dormir" entre os ciclos: melhora a thread de áudio e a resposta de input.
+        yield return TweakItem.Set("mmcss-nolazy", "MMCSS sem soneca", "2.2.nolazy", Dword(SystemProfile, "NoLazyMode", 1));
         yield return TweakItem.Set("separacao", "Separação de prioridade", "2.2.separacao",
             Dword(Hklm + @"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation", 38));
     }
@@ -637,6 +645,11 @@ public static class TweakCatalog
             Desired = _ => TweakDesired.Set(Dword(Hklm + @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 1)),
         };
         yield return PowerAc(profile, "pcie-aspm", "Economia de energia PCIe", "2.5.pcie", "pcie-aspm", 0);
+        // Processador (pacote de desempenho, só na tomada): núcleos sempre acordados, boost agressivo e preferência
+        // de energia no desempenho. DC (bateria) nunca é tocado.
+        yield return PowerAc(profile, "core-parking", "Núcleos sempre acordados (Core Parking)", "2.5.core-parking", "core-parking-min", 100);
+        yield return PowerAc(profile, "boost-agressivo", "Boost do processador: agressivo", "2.5.boost", "boost-mode", 2);
+        yield return PowerAc(profile, "epp-desempenho", "Energia do processador: desempenho", "2.5.epp", "epp", 0);
         // 24 = o Windows não desliga a placa para economizar energia (os demais bits ficam como o driver espera).
         // Placa com Wake-on-LAN ligado fica como está: o valor 24 tira a permissão de acordar o PC pela rede.
         var nics = profile.PhysicalNetworkIndexes
