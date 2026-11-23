@@ -19,7 +19,7 @@ static class RestoreEngineTests
             state[a] = Dword(0);
             state[b] = Dword(0);
             state[c] = ChangeValue.Of("novo", ChangeDataKinds.String);
-            return (journal, state, new RestoreEngine(journal, state, () => T0.AddHours(2)));
+            return (journal, state, new RestoreEngine(journal, state, () => T0.AddHours(2), TestPolicy.Any));
         }
 
         // --- everything still as the app left it ------------------------------------------
@@ -119,7 +119,7 @@ static class RestoreEngineTests
         pendingJournal.Append(new ChangeEntry("b", "Ajuste b", b, Dword(1), null, T0, ChangeStatus.Pending));
         pendingState[a] = Dword(0);
         pendingState[b] = Dword(1);
-        var pendingResult = new RestoreEngine(pendingJournal, pendingState, () => T0).Run("teste");
+        var pendingResult = new RestoreEngine(pendingJournal, pendingState, () => T0, TestPolicy.Any).Run("teste");
         check(pendingResult.Succeeded && pendingState[a].SameAs(Dword(1)) && pendingState.Writes.SequenceEqual(new[] { a.Key }) &&
               pendingResult.Items.Single(item => item.Entry.Target == b).Outcome == RestoreOutcome.AlreadyOriginal,
             "A change journaled but never confirmed is undone when the value moved and ignored when it did not");
@@ -158,7 +158,7 @@ static class RestoreEngineTests
         updateJournal.Append(new ChangeEntry("limpeza-temporarios", "Arquivos temporários apagados", info, ChangeValue.Missing,
             ChangeValue.Of("312 arquivos apagados", ChangeDataKinds.Info), T0.AddMinutes(2), ChangeStatus.Applied));
         updateJournal.Append(Applied("boot", bcd, ChangeValue.Missing, ChangeValue.Of("Yes"), 3));
-        var updateEngine = new RestoreEngine(updateJournal, composite, () => T0);
+        var updateEngine = new RestoreEngine(updateJournal, composite, () => T0, TestPolicy.Any);
         var updateResult = updateEngine.Run("teste");
         check(services[service].SameAs(ChangeValue.Of("demand", ChangeDataKinds.ServiceStart)) && !registry[policy].Exists &&
               updateResult.Restored.Count == 2,

@@ -8,16 +8,19 @@ using System.Text.Json.Serialization;
 namespace ResetExplode;
 
 /// <summary>
-/// O que foi alterado. Valores do Registro cobrem também políticas (HKLM\SOFTWARE\Policies) e
-/// IFEO PerfOptions. <see cref="NonRestorable"/> é só informativo: exceção declarada, sem volta
-/// (temporários apagados, logs de eventos limpos depois de exportados, componentes instalados).
+/// O que foi alterado. <see cref="RegistryValue"/>, <see cref="PolicyValue"/>, <see cref="IfeoPerfOptions"/> e
+/// <see cref="StartupItem"/> são valores do Registro com regras de alvo próprias na lista permitida.
+/// <see cref="NonRestorable"/> é só informativo: exceção declarada, sem volta (temporários apagados, logs de
+/// eventos limpos depois de exportados, componentes instalados).
 /// Novos nomes só podem ser acrescentados; o diário grava o nome, não o número.
 /// </summary>
 public enum ChangeKind
 {
     RegistryValue,
     ServiceStartType,
+    /// <summary>Configuração do powercfg: "hibernate" ou "esquema\subgrupo\configuração" com nome AC ou DC.</summary>
     PowerSetting,
+    /// <summary>Servidores DNS IPv4 de um adaptador (alvo = nome do adaptador).</summary>
     Dns,
     StartupItem,
     FileQuarantine,
@@ -31,6 +34,12 @@ public enum ChangeKind
     WindowsFeature,
     /// <summary>Tarefa agendada do Windows ativada ou desativada.</summary>
     ScheduledTaskState,
+    /// <summary>Valor de política do Registro (…\SOFTWARE\Policies\…).</summary>
+    PolicyValue,
+    /// <summary>Plano de energia ativo (GUID).</summary>
+    PowerScheme,
+    /// <summary>Image File Execution Options\&lt;exe&gt;\PerfOptions (prioridade de CPU de um jogo).</summary>
+    IfeoPerfOptions,
 }
 
 public enum ChangeStatus
@@ -89,7 +98,7 @@ public sealed record ChangeTarget(ChangeKind Kind, string Location, string? Name
     /// <summary>Troca HKEY_CURRENT_USER pelo hive exato do usuário, para o alvo valer em qualquer sessão elevada.</summary>
     public ChangeTarget ForUser(string? userSid)
     {
-        if (string.IsNullOrWhiteSpace(userSid) || Kind is not (ChangeKind.RegistryValue or ChangeKind.StartupItem)) return this;
+        if (string.IsNullOrWhiteSpace(userSid) || Kind is not (ChangeKind.RegistryValue or ChangeKind.StartupItem or ChangeKind.PolicyValue)) return this;
         if (Location.Equals(CurrentUserHive, StringComparison.OrdinalIgnoreCase))
             return this with { Location = @"HKEY_USERS\" + userSid };
         return Location.StartsWith(CurrentUserHive + @"\", StringComparison.OrdinalIgnoreCase)

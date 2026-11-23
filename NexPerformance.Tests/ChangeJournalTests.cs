@@ -123,10 +123,12 @@ static class ChangeJournalTests
         // --- every kind of change in the tweak catalog is representable ------------------
         var catalogTargets = new (ChangeTarget Target, ChangeValue Before, ChangeValue Applied)[]
         {
-            (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoUpdate"), ChangeValue.Missing, Dword(1)),
-            (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\jogo.exe\PerfOptions", "CpuPriorityClass"), ChangeValue.Missing, Dword(3)),
+            (new(ChangeKind.PolicyValue, @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoUpdate"), ChangeValue.Missing, Dword(1)),
+            (new(ChangeKind.IfeoPerfOptions, @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\jogo.exe\PerfOptions", "CpuPriorityClass"), ChangeValue.Missing, Dword(3)),
             (new(ChangeKind.ServiceStartType, "wuauserv"), ChangeValue.Of("demand", ChangeDataKinds.ServiceStart), ChangeValue.Of("disabled", ChangeDataKinds.ServiceStart)),
             (new(ChangeKind.PowerSetting, "hibernate"), ChangeValue.Of("on"), ChangeValue.Of("off")),
+            (new(ChangeKind.PowerScheme, "active-scheme"), ChangeValue.Of("381b4222-f694-41f0-9685-ff5bb260df2e", ChangeDataKinds.PowerScheme), ChangeValue.Of("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", ChangeDataKinds.PowerScheme)),
+            (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINESYSTEMCurrentControlSetControlGraphicsDrivers", "HwSchMode"), Dword(1), Dword(2)),
             (new(ChangeKind.Dns, "Ethernet"), ChangeValue.Of("", ChangeDataKinds.DnsIpv4), ChangeValue.Of("1.1.1.1,1.0.0.1", ChangeDataKinds.DnsIpv4)),
             (new(ChangeKind.StartupItem, @"HKEY_USERS\" + UserSid + @"\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", "Programa"), ChangeValue.Missing, ChangeValue.Of("030000000000000000000000", ChangeDataKinds.Binary)),
             (new(ChangeKind.FileQuarantine, @"C:\Quarentena", "0123456789abcdef0123456789abcdef"), ChangeValue.Of("no-local-original", ChangeDataKinds.Quarantine), ChangeValue.Of("em-quarentena", ChangeDataKinds.Quarantine)),
@@ -149,7 +151,7 @@ static class ChangeJournalTests
         // --- targets -------------------------------------------------------------------
         var currentUser = new ChangeTarget(ChangeKind.RegistryValue, @"HKEY_CURRENT_USER\Software\Microsoft\GameBar", "AutoGameModeEnabled");
         var machine = new ChangeTarget(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\GraphicsDrivers", "HwSchMode");
-        var power = new ChangeTarget(ChangeKind.PowerSetting, "active-scheme");
+        var power = new ChangeTarget(ChangeKind.PowerScheme, "active-scheme");
         check(currentUser.ForUser(UserSid).Location == @"HKEY_USERS\" + UserSid + @"\Software\Microsoft\GameBar" &&
               machine.ForUser(UserSid) == machine && power.ForUser(UserSid) == power && currentUser.ForUser(null) == currentUser,
             "Current-user registry targets are journaled against the exact user hive; machine targets are untouched");

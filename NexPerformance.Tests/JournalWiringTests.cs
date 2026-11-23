@@ -56,7 +56,7 @@ static class JournalWiringTests
               entry.Target == target.ForUser(UserSid) && state[target].SameAs(Dword(0)),
             "Applying a tweak journals its target, before and applied value");
 
-        var restore = new RestoreEngine(journal, state, () => T0).Run("teste");
+        var restore = new RestoreEngine(journal, state, () => T0, TestPolicy.Any).Run("teste");
         check(restore.Succeeded && state[target].SameAs(Dword(1)) && journal.Load().Entries.Count == 0,
             "A journaled tweak is undone by the restore engine alone");
 
@@ -82,6 +82,30 @@ static class JournalWiringTests
         var plain = FakeTweak(state, target);
         plain.Apply(true, AppSettings.LoadFrom(Path.Combine(root, "wiring-tweak-plain.json")));
         check(state[target].SameAs(Dword(0)), "Without a journal configured a tweak still applies as before");
+
+        // A tela e o fluxo chamam Write/RestoreState diretamente: o diário do aplicativo entra sozinho.
+        var ambientState = new FakeSystemState();
+        ambientState[target] = Dword(1);
+        var ambientRecorder = Recorder(root, "wiring-tweak-ambient", ambientState, out var ambientJournal);
+        var ambientSettings = AppSettings.LoadFrom(Path.Combine(root, "wiring-tweak-ambient.json"));
+        var ambientTweak = FakeTweak(ambientState, target);
+        ChangeRecorder.Ambient = ambientRecorder;
+        try
+        {
+            var captured = ambientTweak.CaptureState();
+            ambientTweak.Write(true, ambientSettings);
+            var afterWrite = ambientJournal.Load().Entries.SingleOrDefault();
+            ambientTweak.RestoreState(captured);
+            check(afterWrite is { Status: ChangeStatus.Applied } && afterWrite.Before.SameAs(Dword(1)) && afterWrite.Applied!.SameAs(Dword(0)) &&
+                  ambientState[target].SameAs(Dword(1)) && ambientJournal.Load().Entries.Count == 0,
+                "The screen's direct Write and a transaction rollback both go through the app journal");
+            var otherTarget = new ChangeTarget(ChangeKind.RegistryValue, @"HKEY_CURRENT_USER\Software\BlackHoleTests\Other", "Value");
+            ambientState[otherTarget] = Dword(0);
+            FakeTweak(ambientState, otherTarget, "other").RestoreState("1");
+            check(ambientJournal.Load().Entries.Count == 0,
+                "Undoing something the journal never saw does not invent a journal entry");
+        }
+        finally { ChangeRecorder.Ambient = null; }
     }
 
     private static void Transactions(Action<bool, string> check, string root)
@@ -181,7 +205,7 @@ static class JournalWiringTests
               entries.Single(entry => entry.Target.Location == "Wi-Fi").Before is { Exists: true, Data: "" },
             "A DNS change journals each adapter with its previous servers, automatic included");
 
-        var restored = new RestoreEngine(journal, new DnsStateAccessor(backend), () => T0).Run("teste");
+        var restored = new RestoreEngine(journal, new DnsStateAccessor(backend), () => T0, TestPolicy.Any).Run("teste");
         check(restored.Succeeded && restored.Restored.Count == 2 &&
               backend.States.Single(adapter => adapter.InterfaceAlias == "Ethernet").ServerAddresses.SequenceEqual(new[] { "192.0.2.53" }) &&
               backend.States.Single(adapter => adapter.InterfaceAlias == "Wi-Fi").ServerAddresses.Count == 0,
@@ -240,7 +264,7 @@ static class JournalWiringTests
             "Game-session preferences are journaled per executable with their previous values");
 
         // O app fechou sem desfazer a sessão: o diário sozinho devolve as preferências.
-        var restored = new RestoreEngine(journal, new GamePreferenceStateAccessor(store), () => T0).Run("teste");
+        var restored = new RestoreEngine(journal, new GamePreferenceStateAccessor(store), () => T0, TestPolicy.Any).Run("teste");
         check(restored.Succeeded && store.Read(GamePreferenceRestoreService.GpuPreferenceKey, exe).Value == "GpuPreference=1;" &&
               !store.Read(GamePreferenceRestoreService.CompatibilityFlagsKey, exe).Exists,
             "Game-session preferences left behind by a crash are undone from the journal");
@@ -295,7 +319,7 @@ static class JournalWiringTests
                 "A quarantine run is journaled as one small entry, not one per file");
 
             var accessor = new QuarantineStateAccessor(() => now);
-            var restored = new RestoreEngine(journal, accessor, () => T0).Run("teste");
+            var restored = new RestoreEngine(journal, accessor, () => T0, TestPolicy.Any).Run("teste");
             check(restored.Succeeded && restored.Restored.Count == 1 && File.ReadAllText(first) == "primeiro" && journal.Load().Entries.Count == 0,
                 "The restore engine returns quarantined files to their original paths");
 
@@ -308,7 +332,7 @@ static class JournalWiringTests
             scan = engine.Scan(now);
             var third = engine.Quarantine(scan, Ids(scan, first), confirmed: true, dryRun: false, now);
             File.WriteAllText(first, "criado depois pela pessoa");
-            var conflict = new RestoreEngine(journal, accessor, () => T0).Run("teste");
+            var conflict = new RestoreEngine(journal, accessor, () => T0, TestPolicy.Any).Run("teste");
             check(conflict.Succeeded && conflict.Kept.Single().Entry.Target.Name == third.SnapshotId &&
                   File.ReadAllText(first) == "criado depois pela pessoa" &&
                   engine.SnapshotState(third.SnapshotId!) == NexCleanQuarantineEngine.StateBlocked,

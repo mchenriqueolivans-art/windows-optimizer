@@ -135,6 +135,23 @@ public static class GameLauncher
         return o;
     }
 
+    /// <summary>
+    /// A troca temporária de plano da sessão de jogo passa pelo diário: se o app fechar com o jogo aberto,
+    /// a restauração devolve o plano anterior.
+    /// </summary>
+    private static void JournaledPlan(string? previousPlan, bool restoring, Action action)
+    {
+        var recorder = ChangeRecorder.Ambient;
+        if (recorder is null)
+        {
+            action();
+            return;
+        }
+        var known = previousPlan is null ? null : ChangeValue.Of(previousPlan.ToLowerInvariant(), ChangeDataKinds.PowerScheme);
+        recorder.Run(new[] { new PlannedChange("game-session-power", "Plano de energia da sessão de jogo", WindowsTweaks.ActivePowerSchemeTarget, known) },
+            action, restoring: restoring);
+    }
+
     private static string? ActiveScheme()
     {
         var m = Regex.Match(PowerCfg("/getactivescheme"), @"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}");
@@ -182,7 +199,7 @@ public static class GameLauncher
                 {
                     if (!PowerCfg("/list").Contains(HighPerformance, StringComparison.OrdinalIgnoreCase))
                         PowerCfg($"-duplicatescheme {HighPerformance} {HighPerformance}");
-                    PowerCfg($"/setactive {HighPerformance}");
+                    JournaledPlan(oldPlan, restoring: false, () => PowerCfg($"/setactive {HighPerformance}"));
                 }
                 else oldPlan = null; // já estava em Alto desempenho: nada a restaurar
             }
@@ -261,7 +278,7 @@ public static class GameLauncher
                 var failures = preferenceRestore.RestoreAll();
                 if (failures.Count > 0) status("Não foi possível restaurar todas as preferências temporárias do jogo. O app tentará novamente ao abrir: " + string.Join("; ", failures));
             }
-            if (oldPlan != null) { try { PowerCfg($"/setactive {oldPlan}"); } catch { } }
+            if (oldPlan != null) { try { JournaledPlan(oldPlan, restoring: true, () => PowerCfg($"/setactive {oldPlan}")); } catch { } }
             foreach (var (proc, close) in helpers)
             {
                 if (!close) continue;

@@ -13,6 +13,14 @@ public enum RestoreOutcome
     Failed,
     /// <summary>Exceção declarada: registro informativo, sem volta por natureza.</summary>
     NotRestorable,
+    /// <summary>Fora da lista permitida: nada foi gravado; o registro fica no diário para inspeção.</summary>
+    Rejected,
+}
+
+/// <summary>Decide se o restaurador pode gravar um valor num alvo. Nulo = pode; senão, o motivo da recusa.</summary>
+public interface IRestoreTargetPolicy
+{
+    string? Reject(ChangeTarget target, ChangeValue value);
 }
 
 public sealed record RestoreItem(ChangeEntry Entry, RestoreOutcome Outcome, string Detail, ChangeValue? Current = null);
@@ -31,9 +39,10 @@ public sealed record RestoreResult(
     public IReadOnlyList<RestoreItem> Kept => Items.Where(item => item.Outcome == RestoreOutcome.Kept).ToArray();
     public IReadOnlyList<RestoreItem> Failed => Items.Where(item => item.Outcome == RestoreOutcome.Failed).ToArray();
     public IReadOnlyList<RestoreItem> NotRestorable => Items.Where(item => item.Outcome == RestoreOutcome.NotRestorable).ToArray();
+    public IReadOnlyList<RestoreItem> Rejected => Items.Where(item => item.Outcome == RestoreOutcome.Rejected).ToArray();
 
-    /// <summary>Verdadeiro quando nada ficou por restaurar: sem falhas e com o diário lido e atualizado.</summary>
-    public bool Succeeded => JournalFailure is null && Failed.Count == 0;
+    /// <summary>Verdadeiro quando nada ficou por restaurar: sem falhas, sem recusas e com o diário lido e atualizado.</summary>
+    public bool Succeeded => JournalFailure is null && Failed.Count == 0 && Rejected.Count == 0;
 
     /// <summary>Relatório em texto simples: o que voltou, o que foi mantido e o que não pôde voltar.</summary>
     public string ToReport()
@@ -66,6 +75,13 @@ public sealed record RestoreResult(
         text.AppendLine($"FALHARAM ({Failed.Count})");
         foreach (var item in Failed) text.AppendLine($"- {Label(item)}: {item.Detail}");
 
+        if (Rejected.Count > 0)
+        {
+            text.AppendLine();
+            text.AppendLine($"RECUSADOS — FORA DA LISTA PERMITIDA ({Rejected.Count})");
+            foreach (var item in Rejected) text.AppendLine($"- {Label(item)}: {item.Detail} Nada foi gravado; o registro ficou guardado para inspeção.");
+        }
+
         if (NotRestorable.Count > 0)
         {
             text.AppendLine();
@@ -79,6 +95,7 @@ public sealed record RestoreResult(
         JournalFailure is not null && Items.Count == 0 ? "não foi possível ler o diário; nada foi alterado"
         : Items.Count == 0 ? "nenhuma alteração registrada; nada a restaurar"
         : Failed.Count > 0 ? $"restauração incompleta — {Failed.Count} item(ns) não puderam voltar e serão tentados de novo"
+        : Rejected.Count > 0 ? $"restauração incompleta — {Rejected.Count} registro(s) recusado(s) pela lista permitida"
         : JournalFailure is not null ? "valores restaurados, mas o diário não pôde ser atualizado"
         : "restauração completa";
 
@@ -95,12 +112,17 @@ public sealed class RestoreEngine
     private readonly ChangeJournal _journal;
     private readonly ISystemStateAccessor _accessor;
     private readonly Func<DateTimeOffset> _clock;
+    private readonly IRestoreTargetPolicy _policy;
 
-    public RestoreEngine(ChangeJournal journal, ISystemStateAccessor accessor, Func<DateTimeOffset>? clock = null)
+    /// <param name="policy">
+    /// Lista do que pode ser gravado. Obrigatória: no aplicativo é <see cref="RestoreAllowList.ForApp"/>.
+    /// </param>
+    public RestoreEngine(ChangeJournal journal, ISystemStateAccessor accessor, Func<DateTimeOffset>? clock, IRestoreTargetPolicy policy)
     {
         _journal = journal ?? throw new ArgumentNullException(nameof(journal));
         _accessor = accessor ?? throw new ArgumentNullException(nameof(accessor));
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
+        _policy = policy ?? throw new ArgumentNullException(nameof(policy));
     }
 
     public RestoreResult Run(string reason)
@@ -132,7 +154,7 @@ public sealed class RestoreEngine
                 allSettled = false;
                 return entry;
             }).ToArray());
-            if (allSettled && items.All(item => item.Outcome != RestoreOutcome.Failed))
+            if (allSettled && items.All(item => item.Outcome is not (RestoreOutcome.Failed or RestoreOutcome.Rejected)))
                 archivePath = _journal.Archive(now);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -148,6 +170,11 @@ public sealed class RestoreEngine
         if (entry.Target.Kind == ChangeKind.NonRestorable)
             return new RestoreItem(entry, RestoreOutcome.NotRestorable,
                 entry.Applied is { Exists: true, Data.Length: > 0 } applied ? applied.Data : "Sem volta por natureza.");
+
+        // Mesmo com o diário autenticado, só se grava o que o próprio aplicativo produz.
+        if (_policy.Reject(entry.Target, entry.Before) is { } rejection)
+            return new RestoreItem(entry with { Status = ChangeStatus.Failed, Note = "Recusado: " + rejection },
+                RestoreOutcome.Rejected, rejection);
 
         try
         {

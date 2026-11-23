@@ -19,11 +19,17 @@ public sealed class Tweak : INotifyPropertyChanged
     public string Effect { get; init; } = "";
     public bool NeedsRestart { get; init; }
     internal Func<bool?> Read { get; init; } = () => null;
-    internal Action<bool, AppSettings> Write { get; init; } = (_, _) => { };
-    internal Action<AppSettings> Restore { get; init; } = _ => { };
+    private Action<bool, AppSettings> _write = (_, _) => { };
+    private Action<AppSettings> _restore = _ => { };
+    private Action<string> _restoreState = _ => { };
+
+    // Write, Restore e RestoreState passam pelo diário do aplicativo (ChangeRecorder.Ambient) qualquer que seja
+    // quem chama — tela, fluxo de otimização ou transação. O init guarda a escrita crua do ajuste.
+    internal Action<bool, AppSettings> Write { get => (on, s) => Apply(on, s); init => _write = value; }
+    internal Action<AppSettings> Restore { get => s => RestoreOriginal(s); init => _restore = value; }
     internal Func<AppSettings, bool> VerifyRestore { get; init; } = _ => false;
     internal Func<string> CaptureState { get; init; } = () => "{}";
-    internal Action<string> RestoreState { get; init; } = _ => { };
+    internal Action<string> RestoreState { get => captured => ReturnTo(captured); init => _restoreState = value; }
     /// <summary>Alvos exatos que este ajuste altera. Alimentam a leitura inicial e o diário de alterações.</summary>
     public IReadOnlyList<TweakTarget> Targets { get; init; } = Array.Empty<TweakTarget>();
 
@@ -31,15 +37,34 @@ public sealed class Tweak : INotifyPropertyChanged
     public IReadOnlyList<PlannedChange> PlanChanges(AppSettings s) =>
         Targets.Select(target => new PlannedChange(Id, Title, target.Target, target.LegacyOriginal(s))).ToArray();
 
+    private IReadOnlyList<PlannedChange> PlanChanges() =>
+        Targets.Select(target => new PlannedChange(Id, Title, target.Target)).ToArray();
+
     /// <summary>
     /// Liga ou desliga o ajuste registrando a alteração no diário (o informado ou o do aplicativo).
-    /// Sem diário configurado, comporta-se como <c>Write</c>.
+    /// Sem diário configurado, só escreve.
     /// </summary>
     public void Apply(bool on, AppSettings s, ChangeRecorder? recorder = null)
     {
         recorder ??= ChangeRecorder.Ambient;
-        if (recorder is null) Write(on, s);
-        else recorder.Run(PlanChanges(s), () => Write(on, s));
+        if (recorder is null) _write(on, s);
+        else recorder.Run(PlanChanges(s), () => _write(on, s));
+    }
+
+    /// <summary>Volta aos originais guardados; só atualiza registros que o diário já tem.</summary>
+    public void RestoreOriginal(AppSettings s, ChangeRecorder? recorder = null)
+    {
+        recorder ??= ChangeRecorder.Ambient;
+        if (recorder is null) _restore(s);
+        else recorder.Run(PlanChanges(s), () => _restore(s), restoring: true);
+    }
+
+    /// <summary>Devolve um estado capturado antes (desfazer de uma transação que falhou).</summary>
+    public void ReturnTo(string captured, ChangeRecorder? recorder = null)
+    {
+        recorder ??= ChangeRecorder.Ambient;
+        if (recorder is null) _restoreState(captured);
+        else recorder.Run(PlanChanges(), () => _restoreState(captured), restoring: true);
     }
 
     private bool _isOn;
@@ -67,6 +92,9 @@ public static class WindowsTweaks
 {
     private const string HighPerformance = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c";
     public const string ActivePowerSchemeLocation = "active-scheme";
+
+    /// <summary>O plano de energia ativo (GUID). Usado pelo ajuste "power" e pela sessão de jogo.</summary>
+    public static ChangeTarget ActivePowerSchemeTarget { get; } = new(ChangeKind.PowerScheme, ActivePowerSchemeLocation);
 
     /// <summary>Tudo que o app sabe alterar hoje. Um ajuste novo com <see cref="Tweak.Targets"/> entra aqui sozinho.</summary>
     public static IReadOnlyList<PlannedChange> KnownTargets(AppSettings s) =>
@@ -169,7 +197,7 @@ public static class WindowsTweaks
             },
             Restore = s => { if (s.TweakBackup.GetValueOrDefault("power") is string prev) PowerCfg($"/setactive {prev}"); },
             VerifyRestore = s => VerifyPowerScheme(s),
-            Targets = new[] { new TweakTarget(new ChangeTarget(ChangeKind.PowerSetting, ActivePowerSchemeLocation), "power", ChangeDataKinds.PowerScheme) },
+            Targets = new[] { new TweakTarget(ActivePowerSchemeTarget, "power", ChangeDataKinds.PowerScheme) },
         },
         new Tweak
         {
@@ -292,8 +320,7 @@ public static class WindowsTweaks
         foreach (var t in tweaks)
             try
             {
-                if (recorder is null) t.Restore(s);
-                else recorder.Run(t.PlanChanges(s), () => t.Restore(s), restoring: true);
+                t.RestoreOriginal(s, recorder);
                 if (!t.VerifyRestore(s)) failures.Add(t.Title + ": o estado original não foi confirmado; backup mantido.");
             }
             catch (Exception ex) { failures.Add(t.Title + ": " + ex.Message); }

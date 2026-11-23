@@ -119,38 +119,73 @@ public static class StartupManager
         var data = new byte[12];
         data[0] = enabled ? (byte)2 : (byte)3;
         if (!enabled) BitConverter.GetBytes(DateTime.UtcNow.ToFileTimeUtc()).CopyTo(data, 4);
-        using var key = (e.Machine ? Registry.LocalMachine : Registry.CurrentUser).CreateSubKey(ApprovedPath + ApprovedKind(e));
-        key.SetValue(ApprovedName(e), data, RegistryValueKind.Binary);
+        Journaled("Inicialização · " + e.Name, new[] { ApprovedTarget(e.Machine, ApprovedKind(e), ApprovedName(e)) }, restoring: false, () =>
+        {
+            using var key = (e.Machine ? Registry.LocalMachine : Registry.CurrentUser).CreateSubKey(ApprovedPath + ApprovedKind(e));
+            key.SetValue(ApprovedName(e), data, RegistryValueKind.Binary);
+        });
         e.Enabled = enabled;
+    }
+
+    // ----- diário de alterações -----
+
+    /// <summary>Alvo exato do estado ligado/desligado (StartupApproved) de um item.</summary>
+    public static ChangeTarget ApprovedTarget(bool machine, string approvedKind, string approvedName) =>
+        new(ChangeKind.StartupItem, (machine ? Registry.LocalMachine.Name : Registry.CurrentUser.Name) + @"\" + ApprovedPath + approvedKind, approvedName);
+
+    /// <summary>Alvo exato da linha de comando na chave Run (a de 32 bits fica em WOW6432Node).</summary>
+    public static ChangeTarget RunTarget(bool machine, string kind, string name) =>
+        new(ChangeKind.StartupItem,
+            !machine ? Registry.CurrentUser.Name + @"\" + RunPath
+            : kind == "Run32" ? Registry.LocalMachine.Name + @"\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run"
+            : Registry.LocalMachine.Name + @"\SOFTWARE\Microsoft\Windows\CurrentVersion\Run",
+            name);
+
+    // Os itens da pasta Inicializar são arquivos movidos para a cópia de "Restaurar removidos": só o estado
+    // StartupApproved deles vai para o diário (lacuna conhecida: o restaurador não move atalhos).
+    private static void Journaled(string title, IReadOnlyList<ChangeTarget> targets, bool restoring, Action action)
+    {
+        var recorder = ChangeRecorder.Ambient;
+        if (recorder is null)
+        {
+            action();
+            return;
+        }
+        recorder.Run(targets.Select(target => new PlannedChange("startup", title, target)).ToArray(), action, restoring: restoring);
     }
 
     // ----- remover / restaurar -----
 
     public static StartupBackup Remove(StartupEntry e)
     {
-        StartupBackup b;
-        if (e.Kind == "Folder")
+        StartupBackup b = null!;
+        var targets = new List<ChangeTarget> { ApprovedTarget(e.Machine, ApprovedKind(e), ApprovedName(e)) };
+        if (e.Kind != "Folder") targets.Add(RunTarget(e.Machine, e.Kind, e.Name));
+        Journaled("Inicialização · " + e.Name, targets, restoring: false, () =>
         {
-            Directory.CreateDirectory(BackupFolder);
-            string copy = Path.Combine(BackupFolder, $"{DateTime.Now:yyyyMMdd-HHmmss}-{Path.GetFileName(e.FilePath!)}");
-            File.Move(e.FilePath!, copy);
-            b = new StartupBackup { Kind = e.Kind, Machine = e.Machine, Name = e.Name, Backup = copy, Original = e.FilePath };
-        }
-        else
-        {
-            using var key = RegistryKey.OpenBaseKey(e.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser,
-                                                    e.Kind == "Run32" ? RegistryView.Registry32 : e.Machine ? RegistryView.Registry64 : RegistryView.Default)
-                                       .OpenSubKey(RunPath, writable: true)
-                            ?? throw new InvalidOperationException("Chave Run não encontrada.");
-            key.DeleteValue(e.Name);
-            b = new StartupBackup { Kind = e.Kind, Machine = e.Machine, Name = e.Name, Command = e.Command };
-        }
-        try
-        {
-            using var ap = (e.Machine ? Registry.LocalMachine : Registry.CurrentUser).OpenSubKey(ApprovedPath + ApprovedKind(e), writable: true);
-            ap?.DeleteValue(ApprovedName(e), throwOnMissingValue: false);
-        }
-        catch { }
+            if (e.Kind == "Folder")
+            {
+                Directory.CreateDirectory(BackupFolder);
+                string copy = Path.Combine(BackupFolder, $"{DateTime.Now:yyyyMMdd-HHmmss}-{Path.GetFileName(e.FilePath!)}");
+                File.Move(e.FilePath!, copy);
+                b = new StartupBackup { Kind = e.Kind, Machine = e.Machine, Name = e.Name, Backup = copy, Original = e.FilePath };
+            }
+            else
+            {
+                using var key = RegistryKey.OpenBaseKey(e.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser,
+                                                        e.Kind == "Run32" ? RegistryView.Registry32 : e.Machine ? RegistryView.Registry64 : RegistryView.Default)
+                                           .OpenSubKey(RunPath, writable: true)
+                                ?? throw new InvalidOperationException("Chave Run não encontrada.");
+                key.DeleteValue(e.Name);
+                b = new StartupBackup { Kind = e.Kind, Machine = e.Machine, Name = e.Name, Command = e.Command };
+            }
+            try
+            {
+                using var ap = (e.Machine ? Registry.LocalMachine : Registry.CurrentUser).OpenSubKey(ApprovedPath + ApprovedKind(e), writable: true);
+                ap?.DeleteValue(ApprovedName(e), throwOnMissingValue: false);
+            }
+            catch { }
+        });
         return b;
     }
 
@@ -163,10 +198,13 @@ public static class StartupManager
             File.Move(b.Backup, b.Original, overwrite: true);
             return;
         }
-        using var key = RegistryKey.OpenBaseKey(b.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser,
-                                                b.Kind == "Run32" ? RegistryView.Registry32 : b.Machine ? RegistryView.Registry64 : RegistryView.Default)
-                                   .CreateSubKey(RunPath);
-        key.SetValue(b.Name, b.Command ?? "", RegistryValueKind.String);
+        Journaled("Inicialização · " + b.Name, new[] { RunTarget(b.Machine, b.Kind, b.Name) }, restoring: true, () =>
+        {
+            using var key = RegistryKey.OpenBaseKey(b.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser,
+                                                    b.Kind == "Run32" ? RegistryView.Registry32 : b.Machine ? RegistryView.Registry64 : RegistryView.Default)
+                                       .CreateSubKey(RunPath);
+            key.SetValue(b.Name, b.Command ?? "", RegistryValueKind.String);
+        });
     }
 
     // ----- utilidades -----

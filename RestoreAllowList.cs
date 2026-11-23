@@ -1,0 +1,214 @@
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Text.RegularExpressions;
+
+namespace ResetExplode;
+
+/// <summary>
+/// O que o restaurador (que roda como administrador) aceita gravar. Mesmo com o diário autenticado, só passam
+/// tipos e alvos que o próprio aplicativo produz: os alvos do catálogo e dos ajustes, e padrões estreitos para o
+/// que depende do PC (interfaces de rede, adaptadores, jogos, itens de inicialização, a quarentena do app).
+/// Também confere o formato do valor que seria gravado. Qualquer outra coisa é recusada e aparece no relatório.
+/// </summary>
+public sealed class RestoreAllowList : IRestoreTargetPolicy
+{
+    private const string Hkcu = @"HKEY_CURRENT_USER\";
+    private const string Hklm = @"HKEY_LOCAL_MACHINE\";
+    private static readonly Regex UserHive = new(@"^HKEY_USERS\\(S-1-5-21-\d+-\d+-\d+-\d+)(\\|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex Guid = new(@"^\{?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\}?$", RegexOptions.CultureInvariant);
+    private static readonly Regex ClassIndex = new(@"^\d{4}$", RegexOptions.CultureInvariant);
+    private static readonly Regex SafeExe = new(@"^[A-Za-z0-9 _.\-]{1,200}\.exe$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly string[] ExcludedFromPriority =
+        { "riot", "valorant", "vanguard", "vgc", "vgtray", "league", "easyanticheat", "battleye", "beservice", "faceit", "eac", "java.exe", "javaw.exe" };
+    private static readonly string[] RegistryDataKinds =
+        { ChangeDataKinds.DWord, ChangeDataKinds.QWord, ChangeDataKinds.String, ChangeDataKinds.ExpandString, ChangeDataKinds.Binary, ChangeDataKinds.MultiString };
+    private static readonly string[] ServiceStarts = { "auto", "delayed-auto", "demand", "disabled" };
+
+    private static readonly string[] StartupLocations =
+    {
+        Hkcu + @"Software\Microsoft\Windows\CurrentVersion\Run",
+        Hklm + @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run",
+        Hklm + @"SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run",
+    };
+    private static readonly string[] StartupApprovedLocations =
+        new[] { Hkcu, Hklm }.SelectMany(hive => new[] { "Run", "Run32", "StartupFolder" }
+            .Select(kind => hive + @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\" + kind)).ToArray();
+    private static readonly string[] GamePreferenceLocations =
+    {
+        Hkcu + GamePreferenceRestoreService.GpuPreferenceKey,
+        Hkcu + GamePreferenceRestoreService.CompatibilityFlagsKey,
+    };
+
+    private readonly HashSet<string> _exact;
+    private readonly string? _quarantineRoot;
+
+    /// <param name="knownTargets">Alvos exatos permitidos (catálogo + ajustes).</param>
+    /// <param name="quarantineRoot">Pasta de quarentena do aplicativo; nula recusa qualquer quarentena.</param>
+    public RestoreAllowList(IEnumerable<ChangeTarget> knownTargets, string? quarantineRoot)
+    {
+        _exact = knownTargets.Select(Normalize).ToHashSet(StringComparer.Ordinal);
+        _quarantineRoot = quarantineRoot is null ? null : Path.TrimEndingDirectorySeparator(Path.GetFullPath(quarantineRoot));
+    }
+
+    /// <summary>A lista do aplicativo: catálogo fixo e ajustes com botão, mais os padrões dinâmicos.</summary>
+    public static RestoreAllowList ForApp(string quarantineRoot) =>
+        new(CatalogTargets.Fixed().Concat(WindowsTweaks.KnownTargets(new AppSettings())).Select(change => change.Target), quarantineRoot);
+
+    /// <summary>Nulo quando pode gravar; senão, o motivo da recusa em português.</summary>
+    public string? Reject(ChangeTarget target, ChangeValue value)
+    {
+        if (target is null || value is null) return "Registro incompleto.";
+        if (HasControl(target.Location) || HasControl(target.Name)) return "Alvo com caracteres não permitidos.";
+        return target.Kind switch
+        {
+            ChangeKind.NonRestorable => null,
+            ChangeKind.RegistryValue or ChangeKind.PolicyValue => RegistryRule(target, value),
+            ChangeKind.IfeoPerfOptions => IfeoRule(target, value),
+            ChangeKind.StartupItem => StartupRule(target, value),
+            ChangeKind.ServiceStartType => ServiceRule(target, value),
+            ChangeKind.Dns => DnsRule(target, value),
+            ChangeKind.PowerScheme => target.Location == WindowsTweaks.ActivePowerSchemeLocation && target.Name is null &&
+                                      value.Exists && Guid.IsMatch(value.Data ?? "")
+                ? null : "Plano de energia fora do formato do aplicativo.",
+            ChangeKind.PowerSetting => PowerRule(target, value),
+            ChangeKind.BootSetting => target.Location == CatalogTargets.BootEntry &&
+                                      CatalogTargets.BootValues.Contains(target.Name ?? "", StringComparer.OrdinalIgnoreCase) &&
+                                      (!value.Exists || value.Data is "Yes" or "No")
+                ? null : "Valor de inicialização (BCD) que o aplicativo não altera.",
+            ChangeKind.PagefileSetting => target.Location == CatalogTargets.PagefileLocation && value.Exists && (value.Data?.Length ?? 0) <= 512
+                ? null : "Configuração de paginação fora do formato do aplicativo.",
+            ChangeKind.WindowsFeature => CatalogTargets.WindowsFeatures.Contains(target.Location, StringComparer.OrdinalIgnoreCase) &&
+                                         value.Exists && value.Data is "Enabled" or "Disabled"
+                ? null : "Recurso do Windows que o aplicativo não altera.",
+            ChangeKind.ScheduledTaskState => CatalogTargets.ScheduledTasks.Contains(target.Location, StringComparer.OrdinalIgnoreCase) &&
+                                             value.Exists && value.Data is "Ready" or "Disabled" or "Enabled"
+                ? null : "Tarefa agendada que o aplicativo não altera.",
+            ChangeKind.FileQuarantine => QuarantineRule(target, value),
+            _ => "Tipo de alteração que o restaurador não aceita.",
+        };
+    }
+
+    private string? RegistryRule(ChangeTarget target, ChangeValue value)
+    {
+        if (RegistryValueRule(value) is { } bad) return bad;
+        if (_exact.Contains(Normalize(target))) return null;
+        if (target.Kind == ChangeKind.PolicyValue) return "Política do Registro fora do catálogo.";
+
+        var location = NormalizedLocation(target.Location);
+        var name = target.Name ?? "";
+        if (GamePreferenceLocations.Contains(location, StringComparer.OrdinalIgnoreCase))
+            return Path.IsPathFullyQualified(name) && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+                   value is { Exists: false } or { DataKind: ChangeDataKinds.String or ChangeDataKinds.ExpandString }
+                ? null : "Preferência de jogo fora do formato do aplicativo.";
+        if (Child(location, CatalogTargets.TcpipInterfaces) is { } guid)
+            return Guid.IsMatch(guid) && CatalogTargets.InterfaceTcpValues.Contains(name, StringComparer.OrdinalIgnoreCase) && IsDword(value)
+                ? null : "Valor de rede fora do catálogo.";
+        if (Child(location, CatalogTargets.DisplayClass) is { } display)
+            return ClassIndex.IsMatch(display) && name.Equals("EnableUlps", StringComparison.OrdinalIgnoreCase) && IsDword(value)
+                ? null : "Valor da placa de vídeo fora do catálogo.";
+        if (Child(location, CatalogTargets.NetworkClass) is { } network)
+            return ClassIndex.IsMatch(network) && name.Equals("PnPCapabilities", StringComparison.OrdinalIgnoreCase) && IsDword(value)
+                ? null : "Valor da placa de rede fora do catálogo.";
+        return "Chave do Registro fora do catálogo do aplicativo.";
+    }
+
+    private static string? IfeoRule(ChangeTarget target, ChangeValue value)
+    {
+        var location = NormalizedLocation(target.Location);
+        const string suffix = @"\PerfOptions";
+        if (Child(location.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) ? location[..^suffix.Length] : "", CatalogTargets.IfeoRoot) is not { } exe ||
+            !SafeExe.IsMatch(exe) || ExcludedFromPriority.Any(term => exe.Contains(term, StringComparison.OrdinalIgnoreCase)))
+            return "Executável fora da regra de prioridade do aplicativo.";
+        if (!string.Equals(target.Name, "CpuPriorityClass", StringComparison.OrdinalIgnoreCase)) return "Valor IFEO que o aplicativo não altera.";
+        return !value.Exists || IsDword(value) && int.Parse(value.Data!) is >= 1 and <= 6 ? null : "Prioridade fora do intervalo permitido.";
+    }
+
+    private static string? StartupRule(ChangeTarget target, ChangeValue value)
+    {
+        var location = NormalizedLocation(target.Location);
+        if (string.IsNullOrEmpty(target.Name) || target.Name.Length > 260) return "Item de inicialização sem nome válido.";
+        if (StartupLocations.Contains(location, StringComparer.OrdinalIgnoreCase))
+            return value is { Exists: false } or { DataKind: ChangeDataKinds.String or ChangeDataKinds.ExpandString } && (value.Data?.Length ?? 0) <= 2048
+                ? null : "Comando de inicialização fora do formato.";
+        if (StartupApprovedLocations.Contains(location, StringComparer.OrdinalIgnoreCase))
+            return value is { Exists: false } || value.DataKind == ChangeDataKinds.Binary && IsHex(value.Data) && value.Data!.Length <= 64
+                ? null : "Estado de inicialização fora do formato.";
+        return "Local de inicialização que o aplicativo não altera.";
+    }
+
+    private static string? ServiceRule(ChangeTarget target, ChangeValue value) =>
+        CatalogTargets.Services.Contains(target.Location, StringComparer.OrdinalIgnoreCase) && target.Name is null &&
+        value.Exists && ServiceStarts.Contains(value.Data, StringComparer.Ordinal)
+            ? null : "Serviço ou tipo de início fora do catálogo.";
+
+    private static string? DnsRule(ChangeTarget target, ChangeValue value)
+    {
+        if (string.IsNullOrWhiteSpace(target.Location) || target.Location.Length > 256 || target.Name is not null)
+            return "Adaptador de rede sem nome válido.";
+        if (!value.Exists || string.IsNullOrEmpty(value.Data)) return null;
+        var servers = value.Data.Split(',');
+        return servers.Length <= 8 && servers.All(server =>
+            IPAddress.TryParse(server.Trim(), out var address) && address.AddressFamily == AddressFamily.InterNetwork)
+            ? null : "Servidores DNS fora do formato IPv4.";
+    }
+
+    private static string? PowerRule(ChangeTarget target, ChangeValue value)
+    {
+        if (target.Location == CatalogTargets.HibernateLocation)
+            return target.Name is null && value.Exists && value.Data is "on" or "off" ? null : "Hibernação fora do formato.";
+        var parts = target.Location.Split('\\');
+        return parts.Length == 3 && Guid.IsMatch(parts[0]) &&
+               CatalogTargets.PowerSettings.Values.Any(known =>
+                   known.Subgroup.Equals(parts[1], StringComparison.OrdinalIgnoreCase) && known.Setting.Equals(parts[2], StringComparison.OrdinalIgnoreCase)) &&
+               target.Name is "AC" or "DC" && value.Exists && uint.TryParse(value.Data, out _)
+            ? null : "Configuração de energia fora do catálogo.";
+    }
+
+    private string? QuarantineRule(ChangeTarget target, ChangeValue value) =>
+        _quarantineRoot is not null &&
+        string.Equals(Path.TrimEndingDirectorySeparator(target.Location), _quarantineRoot, StringComparison.OrdinalIgnoreCase) &&
+        System.Guid.TryParseExact(target.Name, "N", out _) &&
+        value.Exists && value.Data == NexCleanQuarantineEngine.StateInPlace
+            ? null : "Quarentena fora da pasta do aplicativo.";
+
+    private static string? RegistryValueRule(ChangeValue value)
+    {
+        if (!value.Exists) return null;
+        if (!RegistryDataKinds.Contains(value.DataKind ?? "", StringComparer.OrdinalIgnoreCase)) return "Tipo de valor do Registro não aceito.";
+        if ((value.Data?.Length ?? 0) > 16384) return "Valor do Registro grande demais.";
+        return value.DataKind switch
+        {
+            ChangeDataKinds.DWord when !int.TryParse(value.Data, out _) => "Número DWORD inválido.",
+            ChangeDataKinds.QWord when !long.TryParse(value.Data, out _) => "Número QWORD inválido.",
+            ChangeDataKinds.Binary when !IsHex(value.Data) => "Valor binário inválido.",
+            _ => null,
+        };
+    }
+
+    private static bool IsDword(ChangeValue value) =>
+        !value.Exists || value.DataKind == ChangeDataKinds.DWord && int.TryParse(value.Data, out _);
+
+    private static bool IsHex(string? data) =>
+        data is not null && data.Length % 2 == 0 && data.All(Uri.IsHexDigit);
+
+    private static bool HasControl(string? text) => text is not null && text.Any(char.IsControl);
+
+    /// <summary>O segmento imediatamente abaixo de <paramref name="parent"/>, ou nulo.</summary>
+    private static string? Child(string location, string parent)
+    {
+        if (!location.StartsWith(parent + @"\", StringComparison.OrdinalIgnoreCase)) return null;
+        var rest = location[(parent.Length + 1)..];
+        return rest.Length == 0 || rest.Contains('\\') ? null : rest;
+    }
+
+    /// <summary>HKEY_USERS\&lt;SID&gt; volta a ser HKEY_CURRENT_USER para comparar com o catálogo.</summary>
+    private static string NormalizedLocation(string location)
+    {
+        var match = UserHive.Match(location ?? "");
+        return match.Success ? "HKEY_CURRENT_USER" + location![(match.Length - match.Groups[2].Length)..] : location ?? "";
+    }
+
+    private static string Normalize(ChangeTarget target) =>
+        (target.Kind + "|" + NormalizedLocation(target.Location) + "|" + target.Name).ToUpperInvariant();
+}

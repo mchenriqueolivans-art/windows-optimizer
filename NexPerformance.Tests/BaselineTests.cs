@@ -18,7 +18,7 @@ static class BaselineTests
               catalog.Any(change => change.ActionId == "hags" && change.Target.Kind == ChangeKind.RegistryValue &&
                                     change.Target.Location == @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\GraphicsDrivers" &&
                                     change.Target.Name == "HwSchMode") &&
-              catalog.Any(change => change.ActionId == "power" && change.Target.Kind == ChangeKind.PowerSetting) &&
+              catalog.Any(change => change.ActionId == "power" && change.Target.Kind == ChangeKind.PowerScheme) &&
               catalog.Count(change => change.ActionId == "nex-animations") == 3 &&
               catalog.All(change => change.KnownBefore is null),
             "The baseline catalog is derived from the tweak list, one distinct target per changed value");
