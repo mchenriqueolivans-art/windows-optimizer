@@ -567,3 +567,16 @@ internal static class HardwareScheduling
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or MarshalDirectiveException) { return false; }
     }
 }
+
+/// <summary>Nomes dos valores de uma chave do HKLM (visão de 64 bits). Somente leitura; chave ausente = lista vazia.</summary>
+public static class WindowsRegistryListing
+{
+    public static IReadOnlyList<string> ValueNames(string location)
+    {
+        const string prefix = @"HKEY_LOCAL_MACHINE\";
+        if (!location.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Só o HKLM é listado.");
+        using var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
+        using var key = root.OpenSubKey(location[prefix.Length..], writable: false);
+        return key?.GetValueNames() ?? Array.Empty<string>();
+    }
+}

@@ -415,16 +415,20 @@ public static class TweakCatalog
         };
     }
 
+    /// <summary>
+    /// "Sem atualização automática até religar" (decisão do dono) sem quebrar Microsoft Store, app Xbox, Game Pass,
+    /// .NET 3.5 pelo DISM e as definições do Defender: o serviço wuauserv fica (ou volta a ser) Manual e o bloqueio é só
+    /// pelas políticas documentadas NoAutoUpdate=1 e AUOptions=1. UsoSvc e WaaSMedicSvc não são mexidos (desativá-los
+    /// não é documentado e o WaaSMedicSvc é protegido); DoNotConnectToWindowsUpdateInternetLocations só vale com WSUS e
+    /// SetDisableUXWUAccess esconderia o botão de atualizar à mão (auditoria I2).
+    /// </summary>
     private static IEnumerable<TweakItem> WindowsUpdate()
     {
-        foreach (var service in new[] { "wuauserv", "UsoSvc", "WaaSMedicSvc" })
-            yield return Service("1.11", service, ServiceStartTypeAccessor.Disabled, keepDisabled: false, WindowsUpdateActionId);
+        yield return Service("1.11", "wuauserv", ServiceStartTypeAccessor.Demand, keepDisabled: false, WindowsUpdateActionId);
         const string updates = Hklm + @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate";
         yield return TweakItem.Set("politicas", "Políticas do Windows Update", WindowsUpdateActionId,
             Policy(updates + @"\AU", "NoAutoUpdate", 1),
-            Policy(updates + @"\AU", "AUOptions", 1),
-            Policy(updates, "DoNotConnectToWindowsUpdateInternetLocations", 1),
-            Policy(updates, "SetDisableUXWUAccess", 1));
+            Policy(updates + @"\AU", "AUOptions", 1));
     }
 
     private static IEnumerable<TweakItem> Integrity()

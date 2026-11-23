@@ -38,12 +38,12 @@ static class TweakCatalogChecks
             steps.Single(step => step.Id == id).PlannedChanges().Select(change => change.Target).ToArray();
         var updateStep = prepare.Single(step => step.Id == "1.11");
         check(Targets(prepare, "1.11").Where(target => target.Kind == ChangeKind.ServiceStartType).Select(target => target.Location)
-                  .SequenceEqual(new[] { "wuauserv", "UsoSvc", "WaaSMedicSvc" }) &&
+                  .SequenceEqual(new[] { "wuauserv" }) &&
               Targets(prepare, "1.11").Where(target => target.Kind == ChangeKind.PolicyValue).Select(target => target.Name).OrderBy(name => name)
-                  .SequenceEqual(new[] { "AUOptions", "DoNotConnectToWindowsUpdateInternetLocations", "NoAutoUpdate", "SetDisableUXWUAccess" }) &&
+                  .SequenceEqual(new[] { "AUOptions", "NoAutoUpdate" }) &&
               updateStep.Items.All(item => item.ActionId == TweakCatalog.WindowsUpdateActionId) &&
               prepare.Concat(finish).Where(step => step.Id != "1.11").SelectMany(step => step.Items).All(item => item.ActionId != TweakCatalog.WindowsUpdateActionId),
-            "Step 1.11 declares exactly the three services and four policies, and only they carry the Windows Update action id");
+            "Step 1.11 declares exactly the update service and two policies, and only they carry the Windows Update action id");
         check(Targets(prepare, "1.6").Count(target => target.Kind == ChangeKind.ScheduledTaskState) == 4 &&
               Targets(prepare, "1.6").Where(target => target.Kind == ChangeKind.ServiceStartType).Select(target => target.Location).SequenceEqual(new[] { "DiagTrack", "dmwappushservice" }) &&
               Targets(prepare, "1.3").Where(target => target.Kind == ChangeKind.WindowsFeature).Select(target => target.Location).SequenceEqual(new[] { "NetFx3", "LegacyComponents", "DirectPlay" }) &&
@@ -122,14 +122,13 @@ static class TweakCatalogChecks
         check(full.Machine.State[WindowsTweaks.ActivePowerSchemeTarget].Data == CatalogTargets.HighPerformanceScheme &&
               full.Machine.Pagefile.Value.Serialize() == @"manual|C:\pagefile.sys=16384-16384" &&
               !full.Machine.Tools.Bcd.ContainsKey("useplatformclock") && full.Machine.Tools.Bcd["disabledynamictick"] == "Sim" &&
-              full.Machine.Tools.Services["WaaSMedicSvc"] == 4 && full.Machine.Tools.Services["XblGameSave"] == 3 &&
+              full.Machine.Tools.Services["wuauserv"] == 3 && full.Machine.Tools.Services["WaaSMedicSvc"] == 3 && full.Machine.Tools.Services["XblGameSave"] == 3 &&
               full.Machine.Tools.Features["DirectPlay"] == "Enable Pending" && full.Machine.Tools.Tasks.Values.All(enabled => !enabled) &&
               full.Machine.State[DnsStateAccessor.TargetFor("Ethernet")].Data == "1.1.1.1,1.0.0.1",
             "Desktop run: High Performance plan, fixed pagefile, BCD values, services, features, tasks and the fastest DNS");
         var journal = full.Journal.Load().Entries;
         check(journal.Where(entry => entry.ActionId == TweakCatalog.WindowsUpdateActionId).Select(entry => entry.Target.Kind).OrderBy(kind => kind)
-                  .SequenceEqual(new[] { ChangeKind.ServiceStartType, ChangeKind.ServiceStartType, ChangeKind.ServiceStartType,
-                      ChangeKind.PolicyValue, ChangeKind.PolicyValue, ChangeKind.PolicyValue, ChangeKind.PolicyValue }.OrderBy(kind => kind)),
+                  .SequenceEqual(new[] { ChangeKind.ServiceStartType, ChangeKind.PolicyValue, ChangeKind.PolicyValue }.OrderBy(kind => kind)),
             "Windows Update block is journaled as its own entries, so 'Religar' can restore exactly those");
         check(journal.Where(entry => entry.Target.Kind == ChangeKind.NonRestorable).Select(entry => entry.ActionId)
                   .Any(id => id.StartsWith("componente-vcredist-x64", StringComparison.Ordinal)) &&
@@ -229,12 +228,12 @@ static class TweakCatalogChecks
             "A failed item is undone (its other value goes back) and reported; every other item still runs");
 
         var refused = Arrange("tweaks-wu-refused", desktop);
-        refused.Machine.Tools.RefusedServices.Add("WaaSMedicSvc");
+        refused.Machine.Tools.RefusedServices.Add("wuauserv");
         var block = RunAll(refused.Context, TweakCatalog.Prepare(desktop).Where(step => step.Id == "1.11"));
         var refusedEntries = refused.Journal.Load().Entries;
-        check(Item(block, "servico-waasmedicsvc") is { Kind: ItemOutcomeKind.Failed } medic && medic.Detail.Contains("Não aplicado") && medic.Detail.Contains("recusou") &&
-              Item(block, "servico-wuauserv").Kind == ItemOutcomeKind.Applied && Item(block, "politicas").Kind == ItemOutcomeKind.Applied &&
-              refused.Machine.Tools.Services["WaaSMedicSvc"] == 3 && !refusedEntries.Any(entry => entry.Target.Location == "WaaSMedicSvc") &&
+        check(Item(block, "servico-wuauserv") is { Kind: ItemOutcomeKind.Failed } medic && medic.Detail.Contains("Não aplicado") && medic.Detail.Contains("recusou") &&
+              Item(block, "politicas").Kind == ItemOutcomeKind.Applied &&
+              refused.Machine.Tools.Services["wuauserv"] == 2 && !refusedEntries.Any(entry => entry.Target.Location == "wuauserv") &&
               refusedEntries.All(entry => entry.ActionId == TweakCatalog.WindowsUpdateActionId) &&
               !refused.Machine.Tools.Calls.Any(call => call.Args.Any(arg => arg.Contains("takeown", StringComparison.OrdinalIgnoreCase) || arg.Contains("icacls", StringComparison.OrdinalIgnoreCase))),
             "Windows Update: a protected service that refuses is reported as not applied, without hacks; the rest of the block applies");

@@ -33,7 +33,19 @@ public static class CatalogTargets
             ["pcie-aspm"] = ("501a4d13-42af-4429-9fd1-a8218c268e20", "ee12f906-d277-404b-b6da-e5fa1a576df5"),
         };
 
-    /// <summary>Serviços que o catálogo muda de tipo de início (1.6, 1.11, 2.4, 2.7).</summary>
+    /// <summary>Onde o Windows guarda a pausa das atualizações (Configurações ou outro otimizador).</summary>
+    public const string WindowsUpdateUxSettings = Hklm + @"SOFTWARE\Microsoft\WindowsUpdate\UX\Settings";
+
+    public static readonly IReadOnlyList<string> WindowsUpdatePauseValues = new[]
+    {
+        "PauseUpdatesExpiryTime", "PauseUpdatesStartTime", "PauseFeatureUpdatesStartTime", "PauseFeatureUpdatesEndTime",
+        "PauseQualityUpdatesStartTime", "PauseQualityUpdatesEndTime",
+    };
+
+    /// <summary>
+    /// Serviços que o catálogo muda de tipo de início (1.6, 1.11, 2.4, 2.7). UsoSvc e WaaSMedicSvc não são mais
+    /// desativados, mas ficam aqui: o "Religar" os põe no padrão do Windows e diários antigos os têm.
+    /// </summary>
     public static readonly IReadOnlyList<string> Services = new[]
     {
         "DiagTrack", "dmwappushservice",
@@ -122,10 +134,12 @@ public static class CatalogTargets
         foreach (var value in BootValues)
             list.Add(new PlannedChange("boot", "Inicialização (BCD)", new ChangeTarget(ChangeKind.BootSetting, BootEntry, value)));
 
-        // 1.11 Windows Update.
+        // 1.11 Windows Update. As duas políticas da raiz não são mais gravadas, mas diários de versões anteriores as
+        // têm: continuam aqui para a restauração aceitá-las. A pausa (UX\Settings) é apagada pelo "Religar".
         Policy("windows-update", "Windows Update", Hklm + @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoUpdate", "AUOptions");
         Policy("windows-update", "Windows Update", Hklm + @"SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate",
             "DoNotConnectToWindowsUpdateInternetLocations", "SetDisableUXWUAccess");
+        Reg("windows-update", "Pausa do Windows Update", WindowsUpdateUxSettings, WindowsUpdatePauseValues.ToArray());
         foreach (var service in Services)
             list.Add(new PlannedChange("servicos", "Serviço " + service, new ChangeTarget(ChangeKind.ServiceStartType, service)));
 
