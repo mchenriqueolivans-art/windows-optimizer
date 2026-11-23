@@ -240,7 +240,7 @@ public static class RestoreRuntime
             var restorer = RestorerDeployment.IsRunningFromRestorer(appDirectory, Root)
                 ? Path.Combine(storage.RestorerDirectory, executable)
                 : RestorerDeployment.Deploy(new LocalRestorerFileSystem(), appDirectory, executable, Root, DateTimeOffset.UtcNow,
-                    PublishedCompanionHashes()).RestorerExecutable;
+                    PublishedCompanionHashes(), StartupReferences()).RestorerExecutable;
             var definition = RestoreTaskPlanner.Define(restorer, userSid);
             if (RestoreTaskPlanner.AfterChange(restorable, ReadTaskState()?.Fingerprint, definition) == RestoreTaskAction.Register)
             {
@@ -263,6 +263,19 @@ public static class RestoreRuntime
         if (singleFile && hashes.Count == 0)
             throw new InvalidOperationException("Esta versão não traz os hashes das DLLs que acompanham o exe; o restaurador não foi copiado.");
         return hashes.Count > 0 ? hashes : null;
+    }
+
+    /// <summary>
+    /// Auditoria R4: hashes do exe e das DLLs tirados na abertura, por handles que travam os arquivos até o app sair
+    /// (<see cref="RestorerReferences"/>). Publicação de arquivo único sem eles não copia nada. Build de
+    /// desenvolvimento (várias DLLs): nulo, a pasta inteira é copiada com o hash lido na hora.
+    /// </summary>
+    private static IReadOnlyDictionary<string, string>? StartupReferences()
+    {
+        var singleFile = string.IsNullOrEmpty(typeof(RestoreRuntime).Assembly.Location);
+        if (!singleFile) return null;
+        return RestorerReferences.Current?.Hashes
+               ?? throw new InvalidOperationException("Os arquivos do app não foram conferidos na abertura; o restaurador não foi copiado.");
     }
 
     private static void AfterRestore(RestoreResult result)

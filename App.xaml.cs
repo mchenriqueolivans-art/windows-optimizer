@@ -70,6 +70,9 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // Auditoria R4: antes de tudo, trava (FileShare.Read) e tira o hash do exe e das DLLs; o restaurador e a
+        // instalação só copiam o que confere com estes hashes.
+        RestorerReferences.CaptureForCurrentProcess(Array.Empty<string>());
         InstallCrashHandlers(interactive: SetupCommands.Parse(e.Args).Action == SetupAction.None &&
                                           HeadlessCommands.Parse(e.Args) == HeadlessCommand.None);
         // --install / --uninstall [--quiet]: o instalador roda e sai, sem janela principal.

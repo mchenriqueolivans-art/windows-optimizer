@@ -16,6 +16,7 @@ static class Fix2Checks
         LegacyQuarantineChecks(check, root);
         UserFolderWriteChecks(check);
         StartupMoveChecks(check);
+        RestorerCopyChecks(check);
     }
 
     // ---------------------------------------------------------------- utilidades
@@ -356,4 +357,81 @@ static class Fix2Checks
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern bool CreateHardLink(string link, string existing, IntPtr security);
+
+    // ---------------------------------------------------------------- R4: cópia do restaurador
+
+    /// <summary>Simula a troca de um arquivo entre a abertura do app e a cópia: o temporário sai com outro conteúdo.</summary>
+    private sealed class SwappingFiles : IRestorerFileSystem
+    {
+        private readonly LocalRestorerFileSystem _real = new();
+        public string? SwapName { get; init; }
+        public bool FileExists(string path) => _real.FileExists(path);
+        public bool DirectoryExists(string path) => _real.DirectoryExists(path);
+        public IEnumerable<string> ListFiles(string directory) => _real.ListFiles(directory);
+        public string CopyToTemporary(string source, string destinationDirectory)
+        {
+            var temporary = _real.CopyToTemporary(source, destinationDirectory);
+            if (string.Equals(Path.GetFileName(source), SwapName, StringComparison.OrdinalIgnoreCase)) File.WriteAllText(temporary, "MALWARE");
+            return temporary;
+        }
+        public void Commit(string temporary, string destination) => _real.Commit(temporary, destination);
+        public void Delete(string path) => _real.Delete(path);
+        public long Length(string path) => _real.Length(path);
+        public DateTime LastWriteTimeUtc(string path) => _real.LastWriteTimeUtc(path);
+        public string? ReadText(string path) => _real.ReadText(path);
+        public void WriteText(string path, string contents) => _real.WriteText(path, contents);
+        public string Sha256(string path) => _real.Sha256(path);
+    }
+
+    private static void RestorerCopyChecks(Action<bool, string> check)
+    {
+        var sandbox = Sandbox("r4");
+        try
+        {
+            var downloads = Path.Combine(sandbox, "Downloads");
+            Directory.CreateDirectory(downloads);
+            File.WriteAllText(Path.Combine(downloads, "BlackHole.Core.exe"), "exe verdadeiro");
+            foreach (var companion in InstallPayload.Companions) File.WriteAllText(Path.Combine(downloads, companion), "original " + companion);
+            var protectedRoot = Path.Combine(sandbox, "ProgramData", "BlackHole", "Restauracao");
+            var restorer = Path.Combine(protectedRoot, RestoreStorage.RestorerFolderName);
+
+            using (var references = RestorerReferences.Capture(downloads, new[] { "BlackHole.Core.exe" }.Concat(InstallPayload.Companions)))
+            {
+                var exe = Path.Combine(downloads, "BlackHole.Core.exe");
+                check(references.Hashes.Count == 1 + InstallPayload.Companions.Count &&
+                      Throws<IOException>(() => File.WriteAllText(exe, "trocado")) &&
+                      Throws<IOException>(() => File.Move(exe, exe + ".velho")) &&
+                      Throws<IOException>(() => File.Delete(Path.Combine(downloads, InstallPayload.Companions[0]))) &&
+                      File.ReadAllText(exe) == "exe verdadeiro",
+                    "R4 (Windows real): the exe and DLLs referenced at start are held with FileShare.Read: they cannot be rewritten, renamed or deleted while the app runs");
+
+                foreach (var swapped in new[] { "BlackHole.Core.exe", InstallPayload.Companions[2] })
+                {
+                    var refused = Throws<InvalidOperationException>(() => RestorerDeployment.Deploy(new SwappingFiles { SwapName = swapped }, downloads,
+                        "BlackHole.Core.exe", protectedRoot, T0, references: references.Hashes));
+                    check(refused && (!Directory.Exists(restorer) || !Directory.EnumerateFiles(restorer).Any()),
+                        $"R4: a copy of {(swapped.EndsWith(".exe") ? "the exe" : "a companion DLL")} that differs from the start-time reference is never deployed, and nothing (not even a temp file) is left");
+                }
+
+                var deployed = RestorerDeployment.Deploy(new LocalRestorerFileSystem(), downloads, "BlackHole.Core.exe", protectedRoot, T0, references: references.Hashes);
+                check(deployed.CopiedFiles == 1 + InstallPayload.Companions.Count &&
+                      File.ReadAllText(Path.Combine(restorer, "BlackHole.Core.exe")) == "exe verdadeiro" &&
+                      Directory.EnumerateFiles(restorer).Count() == 1 + InstallPayload.Companions.Count,
+                    "R4: with every copy matching its reference, the temp copies are renamed into place (no leftovers)");
+
+                var partial = RestorerReferences.Capture(downloads, new[] { "BlackHole.Core.exe" });
+                partial.Dispose();
+                File.Delete(Path.Combine(restorer, InstallPayload.Companions[0]));
+                check(Throws<InvalidOperationException>(() => RestorerDeployment.Deploy(new LocalRestorerFileSystem(), downloads, "BlackHole.Core.exe",
+                          protectedRoot, T0, references: partial.Hashes)) && !File.Exists(Path.Combine(restorer, InstallPayload.Companions[0])),
+                    "R4: a file without a start-time reference is never copied");
+
+                var published = InstallPayload.Companions.ToDictionary(name => name, name => "00", StringComparer.OrdinalIgnoreCase);
+                check(Throws<InvalidOperationException>(() => RestorerDeployment.Deploy(new LocalRestorerFileSystem(), downloads, "BlackHole.Core.exe",
+                          protectedRoot, T0, published, references.Hashes)),
+                    "R4/M7: a companion whose start-time hash differs from the published hash is refused");
+            }
+        }
+        finally { Cleanup(sandbox); }
+    }
 }
