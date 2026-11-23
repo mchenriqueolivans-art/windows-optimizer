@@ -60,7 +60,7 @@ public sealed class AppSettings
 
     // RESET OTIMIZA: valores originais dos ajustes do Windows antes da primeira alteração ("<ausente>" = não existia)
     public Dictionary<string, string?> TweakBackup { get; set; } = new();
-    /// <summary>ComDB original (reservas de números COM) antes da primeira "liberação".</summary>
+    /// <summary>ComDB original (reservas de números COM) guardado pelo antigo RESET MAKER. A tela foi removida; o valor continua aqui só para não se perder do settings.json de quem já tinha usado.</summary>
     public byte[]? ComDbBackup { get; set; }
     /// <summary>Programas de inicialização removidos, para "Restaurar removidos".</summary>
     public List<StartupBackup> StartupRemoved { get; set; } = new();
