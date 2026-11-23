@@ -17,5 +17,6 @@
     <Compile Include="../DurableFile.cs" Link="DurableFile.cs" />
     <Compile Include="../ChangeJournal.cs" Link="ChangeJournal.cs" />
     <Compile Include="../SystemStateAccessor.cs" Link="SystemStateAccessor.cs" />
+    <Compile Include="../MachineBaseline.cs" Link="MachineBaseline.cs" />
   </ItemGroup>
 </Project>

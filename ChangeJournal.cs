@@ -7,7 +7,12 @@ using System.Text.Json.Serialization;
 
 namespace ResetExplode;
 
-/// <summary>O que foi alterado. <see cref="NonRestorable"/> é só informativo: exceção declarada, sem volta.</summary>
+/// <summary>
+/// O que foi alterado. Valores do Registro cobrem também políticas (HKLM\SOFTWARE\Policies) e
+/// IFEO PerfOptions. <see cref="NonRestorable"/> é só informativo: exceção declarada, sem volta
+/// (temporários apagados, logs de eventos limpos depois de exportados, componentes instalados).
+/// Novos nomes só podem ser acrescentados; o diário grava o nome, não o número.
+/// </summary>
 public enum ChangeKind
 {
     RegistryValue,
@@ -18,6 +23,14 @@ public enum ChangeKind
     FileQuarantine,
     NonRestorable,
     Other,
+    /// <summary>Valor do BCD (bcdedit), por exemplo useplatformclock ou disabledynamictick.</summary>
+    BootSetting,
+    /// <summary>Configuração do arquivo de paginação (automático ou tamanho fixo por unidade).</summary>
+    PagefileSetting,
+    /// <summary>Estado de um recurso opcional do Windows (DISM), por exemplo NetFx3 ou DirectPlay.</summary>
+    WindowsFeature,
+    /// <summary>Tarefa agendada do Windows ativada ou desativada.</summary>
+    ScheduledTaskState,
 }
 
 public enum ChangeStatus
