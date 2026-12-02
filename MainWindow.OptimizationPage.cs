@@ -108,11 +108,11 @@ public partial class MainWindow
         if (state.Stage == OptimizationStage.ClockBehind) return "Ajuste a data e hora do Windows.";
         if (state.FinishFailedItems > 0 && buttons.Finish == StageButtonState.Available)
             return "Tente de novo no botão 2.";
-        if (buttons.Finish == StageButtonState.WaitingRestart) return "Reinicie o PC para liberar a etapa 2.";
+        if (buttons.Finish == StageButtonState.WaitingRestart) return "Reinicie para liberar a etapa 2 (são 2 reinícios no total).";
         if (buttons.GameMode == StageButtonState.WaitingRestart)
             return state.Stage == OptimizationStage.GameMode
                 ? "Modo de Jogo usado. Reinicie o PC para usar de novo."
-                : "Reinicie o PC para liberar o Modo de Jogo.";
+                : "2º e último reinício: ele libera o Modo de Jogo. Depois não pede mais.";
         if (buttons.GameMode == StageButtonState.Available && !IsOptimizationTestMode &&
             _settings.OptimizationWorkflow?.CompletedAtUtc is { } completed)
             return $"Otimização válida até {ShortDate.Day(completed.Add(OptimizationLifecycle.GameAccessWindow).ToLocalTime())}.";

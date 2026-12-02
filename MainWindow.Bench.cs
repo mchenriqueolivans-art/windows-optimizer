@@ -95,14 +95,24 @@ public partial class MainWindow
 
     private void ShowComparison(PerfSnapshot before, PerfSnapshot after)
     {
-        var (verdict, text) = BenchmarkReport.Headline(before, after);
-        BenchHeadline.Text = text;
-        BenchHeadline.Foreground = verdict switch
+        // PC ocupado numa das medições (ex.: recém-ligado): a comparação não é justa. Avisa e não dá veredito.
+        var caveat = BenchmarkReport.MeasurementCaveat(before, after);
+        if (caveat != null)
         {
-            BenchmarkVerdict.Better => (Brush)FindResource("Ok"),
-            BenchmarkVerdict.Worse => (Brush)FindResource("Danger"),
-            _ => (Brush)FindResource("Fg"),
-        };
+            BenchHeadline.Text = caveat;
+            BenchHeadline.Foreground = (Brush)FindResource("Warn");
+        }
+        else
+        {
+            var (verdict, text) = BenchmarkReport.Headline(before, after);
+            BenchHeadline.Text = text;
+            BenchHeadline.Foreground = verdict switch
+            {
+                BenchmarkVerdict.Better => (Brush)FindResource("Ok"),
+                BenchmarkVerdict.Worse => (Brush)FindResource("Danger"),
+                _ => (Brush)FindResource("Fg"),
+            };
+        }
 
         var ok = (Brush)FindResource("Ok");
         var danger = (Brush)FindResource("Danger");

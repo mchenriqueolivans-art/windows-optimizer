@@ -57,6 +57,28 @@ public static class BenchmarkReport
         return (int)Math.Round(jitter * 0.45 + timer * 0.30 + cpu * 0.25);
     }
 
+    /// <summary>Acima disso o PC não está "em repouso" (recém-ligado, programa pesado aberto): medir aí não é comparação justa.</summary>
+    public const double RestCpuCeilingPercent = 40;
+
+    /// <summary>Verdadeiro quando a CPU em repouso estava baixa o bastante para a medição valer como baseline.</summary>
+    public static bool AtRest(PerfSnapshot s) => s.CpuBusyPercent < RestCpuCeilingPercent;
+
+    /// <summary>
+    /// Quando uma das medições foi feita com o PC ocupado (CPU alta, típico de recém-ligado), a comparação não é justa:
+    /// devolve o aviso honesto pedindo pra medir de novo com o PC assentado. Nulo quando as duas estão em repouso.
+    /// </summary>
+    public static string? MeasurementCaveat(PerfSnapshot before, PerfSnapshot after)
+    {
+        bool b = AtRest(before), a = AtRest(after);
+        if (b && a) return null;
+        string which = !b && !a ? "As duas medições foram feitas"
+            : !a ? "A medição “depois” foi feita"
+            : "A medição “antes” foi feita";
+        double cpu = !a ? after.CpuBusyPercent : before.CpuBusyPercent;
+        return which + " com o PC ocupado (CPU " + Pct(cpu) + "), provavelmente recém-ligado. "
+             + "Isso não é uma comparação justa: espere o PC assentar (uns minutos depois de ligar, sem programas pesados abertos) e meça de novo.";
+    }
+
     /// <summary>Melhor/igual/pior, com um piso de ruído: diferença menor que ele conta como igual.</summary>
     public static MetricTrend Trend(double before, double after, bool higherIsBetter, double noise)
     {

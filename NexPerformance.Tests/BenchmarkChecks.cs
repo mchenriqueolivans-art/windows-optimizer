@@ -41,6 +41,20 @@ static class BenchmarkChecks
         check(rows.Count == 7 && rows.Any(r => r.Key && r.Label.Contains("responsividade")),
             "Benchmark: a comparação traz as 7 medidas, com o índice entre as principais");
 
+        // PC em repouso: CPU abaixo do teto vale; recém-ligado (CPU alta) não vale como baseline.
+        check(BenchmarkReport.AtRest(great) && !BenchmarkReport.AtRest(awful) && BenchmarkReport.RestCpuCeilingPercent == 40,
+            "Benchmark: medição com CPU baixa está 'em repouso'; com CPU alta (recém-ligado) não");
+
+        // Aviso honesto: as duas em repouso -> sem aviso; uma ocupada -> aponta QUAL e manda medir de novo assentado.
+        check(BenchmarkReport.MeasurementCaveat(great, great) is null,
+            "Benchmark: duas medições em repouso não geram aviso");
+        var caveatAfter = BenchmarkReport.MeasurementCaveat(great, awful);
+        var caveatBefore = BenchmarkReport.MeasurementCaveat(awful, great);
+        check(caveatAfter is not null && caveatAfter.Contains("depois") && caveatAfter.Contains("meça de novo"),
+            "Benchmark: 'depois' medido com o PC ocupado vira aviso de comparação injusta (não um veredito)");
+        check(caveatBefore is not null && caveatBefore.Contains("antes"),
+            "Benchmark: 'antes' medido com o PC ocupado também avisa");
+
         // Grava e lê de volta sem perder nada (sobrevive ao reinício); lixo vira nulo.
         var round = PerfSnapshot.Parse(great.Serialize());
         check(round == great, "Benchmark: serializa e lê de volta idêntico (durável entre reinícios)");

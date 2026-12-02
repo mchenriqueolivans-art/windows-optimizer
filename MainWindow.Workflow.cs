@@ -86,8 +86,8 @@ public partial class MainWindow
             try
             {
                 var message = page.Stage == OptimizationStage.AwaitingSecondRestart
-                    ? "Otimização concluída. Reinicie o PC para liberar o Modo de Jogo."
-                    : "Etapa 1 concluída. Reinicie o PC para liberar a etapa 2.";
+                    ? "Otimização concluída. Este é o 2º e último reinício: ele faz os ajustes valerem e libera o Modo de Jogo. Depois dele não pede mais."
+                    : "Etapa 1 (Preparar) concluída. Reinicie para liberar a etapa 2 (Otimizar). São 2 reinícios no total: um aqui e o último depois de otimizar.";
                 var window = new RestartPromptWindow(message) { Owner = this };
                 window.ShowDialog();
                 _restartPrompt = _restartPrompt.Apply(window.Choice, DateTimeOffset.UtcNow);
