@@ -120,7 +120,32 @@ public partial class App : Application
         if (!StartInOptimizationTestMode && OfferInstall()) return;
         // Diário de alterações ligado a todos os motores antes de a janela poder alterar algo.
         RestoreRuntime.InitializeForApp(IsElevated(), StartInOptimizationTestMode);
+        // Trava de ativação: sem recibo pago (conta + ESTE PC) nem liberação de teste, o app não abre.
+        // O modo de teste da otimização (preview) passa direto.
+        if (!StartInOptimizationTestMode && !PassesActivationGate()) { Shutdown(); return; }
         new MainWindow().Show();
+    }
+
+    /// <summary>Verdadeiro quando o app pode abrir. Travado: mostra a tela de ativação; só segue se a pessoa ativar (real ou teste).</summary>
+    private static bool PassesActivationGate()
+    {
+        if (LicenseGate.HasAccess(RestoreRuntime.CurrentActivation())) return true;
+        // Sem a janela principal ainda, fechar o diálogo fecharia o app (OnLastWindowClose): seguramos até decidir.
+        var previous = Current.ShutdownMode;
+        Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        try
+        {
+            var window = new ActivationWindow(RestoreRuntime.MachineFingerprint(),
+                LicenseGate.AllowsTestActivation(RestoreRuntime.VerificationEnabled));
+            window.ShowDialog();
+            if (window.ActivatedInTest)
+            {
+                try { RestoreRuntime.ActivateTest(); }
+                catch (Exception) { /* não conseguiu gravar a liberação: a tela volta no próximo boot */ }
+            }
+            return LicenseGate.HasAccess(RestoreRuntime.CurrentActivation());
+        }
+        finally { Current.ShutdownMode = previous; }
     }
 
     /// <summary>Verdadeiro quando segue; falso quando já encerrou (recusou ou abriu o lançador). Ver <see cref="LauncherContract"/>.</summary>

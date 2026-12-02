@@ -337,6 +337,44 @@ public static class RestoreRuntime
         DurableFile.WriteAllBytes(Path.Combine(Root, SubscriptionAccountBinding.FileName), SubscriptionAccountBinding.Seal(storage.Envelope, accountId));
     }
 
+    /// <summary>MachineId deste PC (MachineGuid): amarra a ativação e aparece na tela de ativação.</summary>
+    public static string MachineFingerprint() => MachineId();
+
+    /// <summary>Verdadeiro quando o app já confere recibo de verdade (chave pública real). Com a provisória, só o modo teste abre.</summary>
+    public static bool VerificationEnabled => !SubscriptionKeys.IsPlaceholder(SubscriptionKeys.ProductionPublicKey);
+
+    private static string TestActivationPath => Path.Combine(Root, TestActivation.FileName);
+
+    private static bool TestActivated()
+    {
+        try
+        {
+            var path = TestActivationPath;
+            return File.Exists(path) && TestActivation.IsActivated(Storage().Envelope, File.ReadAllBytes(path), MachineId());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UntrustedDataException) { return false; }
+    }
+
+    /// <summary>Como o app está liberado agora: recibo pago, modo teste, ou travado. Usado no boot para decidir a tela.</summary>
+    public static ActivationStatus CurrentActivation()
+    {
+        SubscriptionVerdict verdict;
+        try { verdict = CheckSubscription().Verdict; }
+        catch (Exception) { verdict = SubscriptionVerdict.Missing; }
+        return LicenseGate.Decide(verdict, TestActivated());
+    }
+
+    /// <summary>Grava a liberação de teste ("pagamento fake"), presa a este PC. Só abre o app enquanto não há chave real.</summary>
+    public static void ActivateTest() =>
+        DurableFile.WriteAllBytes(TestActivationPath, TestActivation.Seal(Storage().Envelope, MachineId()));
+
+    /// <summary>Apaga a liberação de teste (para voltar a ver a tela de ativação).</summary>
+    public static void ClearTestActivation()
+    {
+        try { var p = TestActivationPath; if (File.Exists(p)) File.Delete(p); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
     private static SubscriptionDecision CheckSubscription()
     {
         var storage = Storage();
