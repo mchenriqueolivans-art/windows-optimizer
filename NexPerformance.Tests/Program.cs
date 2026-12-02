@@ -318,6 +318,11 @@ var dismissedPrompt = restartPrompt.Apply(RestartChoice.Later, now);
 Check(!dismissedPrompt.ShouldShow(now.AddHours(3), true, false, false), "Later silences the prompt for this run");
 Check(dismissedPrompt.Apply(RestartChoice.Postpone, now).ShouldShow(now.AddMinutes(10), true, false, false), "Postpone re-arms a dismissed prompt");
 Check(restartPrompt.Apply(RestartChoice.RestartNow, now) == restartPrompt, "Restart now leaves the prompt state untouched");
+Check(RestartPrompt.FormatCountdown(60) == "1:00" && RestartPrompt.FormatCountdown(59) == "0:59"
+      && RestartPrompt.FormatCountdown(5) == "0:05" && RestartPrompt.FormatCountdown(0) == "0:00"
+      && RestartPrompt.FormatCountdown(-3) == "0:00", "Countdown shows m:ss and never goes negative");
+Check(RestartPrompt.AutoRestartDelay > TimeSpan.Zero && RestartPrompt.AutoRestartDelay < RestartPrompt.PostponeDelay,
+      "Auto-restart countdown is positive and shorter than the ten-minute postpone");
 var pageStateFactory = typeof(OptimizationPageState).GetMethod(nameof(OptimizationPageState.From));
 var preparationInProgressParameter = pageStateFactory?.GetParameters()
     .SingleOrDefault(parameter => parameter.Name == "preparationInProgress");

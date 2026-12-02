@@ -36,6 +36,15 @@
                     </StackPanel>
                 </Border>
 
+                <Border Background="{StaticResource VioletWash}" CornerRadius="10" Padding="14,11" Margin="0,0,0,18">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE823;" FontFamily="{StaticResource Icons}" FontSize="15" Foreground="{StaticResource VioletSoft}"
+                                   VerticalAlignment="Center" Margin="0,0,11,0"/>
+                        <TextBlock x:Name="CountdownText" Foreground="{StaticResource Fg}" FontSize="13.5" TextWrapping="Wrap"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Border>
+
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -43,12 +52,8 @@
                     </Grid.ColumnDefinitions>
                     <Button x:Name="BtnRestartNow" Content="REINICIAR AGORA" Style="{StaticResource PrimaryButton}" Click="RestartNow_Click"
                             HorizontalAlignment="Stretch" Margin="0,0,10,0" AutomationProperties.Name="Reiniciar agora"/>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <Button x:Name="BtnPostpone" Content="ADIAR 10 MIN" Style="{StaticResource OutlineButton}" Click="Postpone_Click"
-                                Margin="0,0,10,0" Padding="16,11" IsDefault="True" IsCancel="True" AutomationProperties.Name="Adiar 10 minutos"/>
-                        <Button x:Name="BtnLater" Content="DEPOIS" Style="{StaticResource OutlineButton}" Click="Later_Click"
-                                Padding="16,11" AutomationProperties.Name="Depois"/>
-                    </StackPanel>
+                    <Button x:Name="BtnPostpone" Grid.Column="1" Content="ADIAR 10 MIN" Style="{StaticResource OutlineButton}" Click="Postpone_Click"
+                            Padding="16,11" IsDefault="True" IsCancel="True" AutomationProperties.Name="Adiar 10 minutos"/>
                 </Grid>
             </StackPanel>
         </Border>

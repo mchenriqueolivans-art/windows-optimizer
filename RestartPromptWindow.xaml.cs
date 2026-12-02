@@ -1,16 +1,21 @@
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace ResetExplode;
 
 /// <summary>
-/// "Reinício necessário": restart now, postpone ten minutes, or later.
-/// Closing it any other way (X, Esc, Alt+F4) postpones ten minutes, like "Adiar 10 minutos"; it never restarts on its own.
+/// "Reinício necessário": uma contagem regressiva que reinicia o PC sozinho ao chegar a zero.
+/// "Reiniciar agora" reinicia na hora; "Adiar 10 minutos" (ou fechar com X/Esc/Alt+F4) adia dez minutos e o aviso
+/// volta com uma nova contagem — então o reinício sempre acontece, só pode ser adiado.
 /// </summary>
 public partial class RestartPromptWindow : Window
 {
     private const int MaxListedApps = 8;
+
+    private readonly DispatcherTimer _countdown;
+    private int _secondsLeft = (int)RestartPrompt.AutoRestartDelay.TotalSeconds;
 
     public RestartChoice Choice { get; private set; } = RestartPrompt.ClosedWithoutChoice;
 
@@ -30,7 +35,28 @@ public partial class RestartPromptWindow : Window
         }
         MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
         Loaded += (_, _) => Entrance.Play(Body, 10, 200);
+
+        // Contagem regressiva: a cada segundo atualiza o texto; ao chegar a zero, reinicia sozinho.
+        UpdateCountdownText();
+        _countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _countdown.Tick += (_, _) =>
+        {
+            _secondsLeft--;
+            if (_secondsLeft <= 0)
+            {
+                _countdown.Stop();
+                Choice = RestartChoice.RestartNow;
+                Close();
+                return;
+            }
+            UpdateCountdownText();
+        };
+        _countdown.Start();
+        Closed += (_, _) => _countdown.Stop();
     }
+
+    private void UpdateCountdownText() =>
+        CountdownText.Text = $"O PC reinicia sozinho em {RestartPrompt.FormatCountdown(_secondsLeft)}. Clique em Adiar para ganhar mais tempo.";
 
     /// <summary>Names of the other programs that currently have a visible main window.</summary>
     private static List<string> OpenWindowNames()
@@ -57,9 +83,8 @@ public partial class RestartPromptWindow : Window
         return names.ToList();
     }
 
-    private void RestartNow_Click(object sender, RoutedEventArgs e) { Choice = RestartChoice.RestartNow; Close(); }
-    private void Postpone_Click(object sender, RoutedEventArgs e) { Choice = RestartChoice.Postpone; Close(); }
-    private void Later_Click(object sender, RoutedEventArgs e) { Choice = RestartChoice.Later; Close(); }
+    private void RestartNow_Click(object sender, RoutedEventArgs e) { _countdown.Stop(); Choice = RestartChoice.RestartNow; Close(); }
+    private void Postpone_Click(object sender, RoutedEventArgs e) { _countdown.Stop(); Choice = RestartChoice.Postpone; Close(); }
 }
 
 /// <summary>
