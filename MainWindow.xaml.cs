@@ -203,6 +203,7 @@ public partial class MainWindow : Window
         switch (page)
         {
             case "PageDash": UpdateDashboard(); break;
+            case "PageDiag": EnsureDiagnostics(); break;
             case "PageMyPc": RefreshMyPc(); break;
             case "PageStartup": ScanStartup(); break;
             case "PageOptimize": InitOptimize(); break;
@@ -214,6 +215,7 @@ public partial class MainWindow : Window
     {
         PageDash, PageDefender, PageMyPc, PageAccount,
         PageOptimize,
+        PageDiag,
         PageStartup
     };
 
