@@ -50,9 +50,11 @@ static class TweakCatalogChecks
               Targets(prepare, "1.6").Where(target => target.Kind == ChangeKind.ServiceStartType).Select(target => target.Location).SequenceEqual(new[] { "DiagTrack", "dmwappushservice" }) &&
               Targets(prepare, "1.3").Where(target => target.Kind == ChangeKind.WindowsFeature).Select(target => target.Location).SequenceEqual(new[] { "NetFx3", "LegacyComponents", "DirectPlay" }) &&
               Targets(prepare, "1.9").Single().Kind == ChangeKind.PagefileSetting &&
-              Targets(finish, "2.8").All(target => target.Kind == ChangeKind.BootSetting) &&
-              Targets(finish, "2.8").Select(target => target.Name).SequenceEqual(new[] { "useplatformclock", "disabledynamictick" }),
-            "Privacy, components, pagefile and boot steps declare their exact targets");
+              Targets(finish, "2.8").Where(target => target.Kind == ChangeKind.BootSetting).Select(target => target.Name)
+                  .SequenceEqual(new[] { "useplatformclock", "disabledynamictick" }) &&
+              Targets(finish, "2.8").Any(target => target.Kind == ChangeKind.RegistryValue && target.Name == "GlobalTimerResolutionRequests" &&
+                  target.Location.EndsWith(@"Session Manager\kernel", StringComparison.OrdinalIgnoreCase)),
+            "Privacy, components, pagefile and boot steps declare their exact targets (2.8 inclui o timer global)");
         var priorityTargets = Targets(finish, "2.3");
         check(priorityTargets.Select(target => target.Location[(CatalogTargets.IfeoRoot.Length + 1)..^@"\PerfOptions".Length])
                   .SequenceEqual(new[] { "cs2.exe", "FortniteClient-Win64-Shipping.exe" }) &&
@@ -78,6 +80,8 @@ static class TweakCatalogChecks
             (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard", "EnableVirtualizationBasedSecurity"), null),
             (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled"), null),
             (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management", "FeatureSettingsOverride"), null),
+            // A exceção do timer global é só para GlobalTimerResolutionRequests: qualquer outro valor no kernel segue barrado.
+            (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\kernel", "ObCaseInsensitive"), null),
             (new(ChangeKind.PolicyValue, @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection", "DisableRealtimeMonitoring"), null),
             (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System", "EnableLUA"), null),
             (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer", "SmartScreenEnabled"), null),
@@ -128,6 +132,12 @@ static class TweakCatalogChecks
               full.Machine.Tools.Features["DirectPlay"] == "Enable Pending" && full.Machine.Tools.Tasks.Values.All(enabled => !enabled) &&
               full.Machine.State[DnsStateAccessor.TargetFor("Ethernet")].Data == "1.1.1.1,1.0.0.1",
             "Desktop run: Ultimate Performance plan, fixed pagefile, BCD values, services, features, tasks and the fastest DNS");
+        check(Item(first, "timer-global") is { Kind: ItemOutcomeKind.Applied } timerGlobal &&
+              timerGlobal.AppliedValues.Single() is { } timerValue &&
+              timerValue.Target.Location.EndsWith(@"Session Manager\kernel", StringComparison.OrdinalIgnoreCase) &&
+              timerValue.Target.Name == "GlobalTimerResolutionRequests" &&
+              timerValue.Value.DataKind == ChangeDataKinds.DWord && timerValue.Value.Data == "1",
+            "Timer global: step 2.8 sets GlobalTimerResolutionRequests=1 so the fine timer applies system-wide (reversible)");
         var journal = full.Journal.Load().Entries;
         check(journal.Where(entry => entry.ActionId == TweakCatalog.WindowsUpdateActionId).Select(entry => entry.Target.Kind).OrderBy(kind => kind)
                   .SequenceEqual(new[] { ChangeKind.ServiceStartType, ChangeKind.PolicyValue, ChangeKind.PolicyValue }.OrderBy(kind => kind)),

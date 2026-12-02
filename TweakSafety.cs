@@ -78,7 +78,12 @@ public static class TweakSafety
         {
             case ChangeKind.RegistryValue or ChangeKind.PolicyValue or ChangeKind.StartupItem:
                 if (ForbiddenValueNames.Contains(target.Name ?? "", StringComparer.OrdinalIgnoreCase)) return "Valor de segurança do Windows: " + target.Name;
-                if (!AllowedNotificationLocations.Contains(target.Location, StringComparer.OrdinalIgnoreCase) &&
+                // Exceção cirúrgica: só o pedido de timer global (2.8), que não é de segurança. Qualquer outro valor em
+                // Session Manager\kernel continua barrado (lá moram mitigação de CPU e afins).
+                var allowedKernelTimer = string.Equals(target.Name, "GlobalTimerResolutionRequests", StringComparison.OrdinalIgnoreCase) &&
+                    target.Location.EndsWith(@"\Control\Session Manager\kernel", StringComparison.OrdinalIgnoreCase);
+                if (!allowedKernelTimer &&
+                    !AllowedNotificationLocations.Contains(target.Location, StringComparer.OrdinalIgnoreCase) &&
                     ForbiddenRegistryFragments.Any(fragment => target.Location.Contains(fragment, StringComparison.OrdinalIgnoreCase)))
                     return "Chave de segurança do Windows: " + target.Location;
                 if (target.Location.Contains("Image File Execution Options", StringComparison.OrdinalIgnoreCase))

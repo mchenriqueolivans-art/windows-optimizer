@@ -46,6 +46,7 @@ public static class TweakCatalog
     private const string SystemProfile = Hklm + @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile";
     private const string TcpipParameters = Hklm + @"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters";
     private const string DirectXPreferences = Hkcu + @"Software\Microsoft\DirectX\UserGpuPreferences";
+    private const string SessionManagerKernel = Hklm + @"SYSTEM\CurrentControlSet\Control\Session Manager\kernel";
 
     // ------------------------------------------------------------------ valores
 
@@ -721,6 +722,11 @@ public static class TweakCatalog
             Precondition = BitLocker,
             Desired = _ => TweakDesired.Set(new AppliedValue(dynamicTick, ChangeValue.Of("Yes"))),
         };
+        // Faz o pedido de resolução fina de timer (o app segura 0,5 ms) valer para o SISTEMA TODO, não só enquanto o
+        // app está em foco — do Windows 10 2004 em diante, sem esta chave o pedido de um processo em segundo plano é
+        // ignorado. Chave do kernel (DWORD), reversível pela leitura inicial; vale após reinício (o 2º do fluxo).
+        yield return TweakItem.Set("timer-global", "Resolução de timer global", "2.8.timer-global",
+            Dword(SessionManagerKernel, "GlobalTimerResolutionRequests", 1));
     }
 
     private static IEnumerable<TweakItem> EventLogStep()

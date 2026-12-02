@@ -142,6 +142,8 @@ public static class CatalogTargets
             list.Add(new PlannedChange("componentes", "Recurso do Windows", new ChangeTarget(ChangeKind.WindowsFeature, feature)));
         foreach (var value in BootValues)
             list.Add(new PlannedChange("boot", "Inicialização (BCD)", new ChangeTarget(ChangeKind.BootSetting, BootEntry, value)));
+        // 2.8 Resolução de timer global: pedidos de timer fino valem para o sistema todo (Win10 2004+). Reversível.
+        Reg("boot", "Resolução de timer global", Hklm + @"SYSTEM\CurrentControlSet\Control\Session Manager\kernel", "GlobalTimerResolutionRequests");
 
         // 1.11 Windows Update. As duas políticas da raiz não são mais gravadas, mas diários de versões anteriores as
         // têm: continuam aqui para a restauração aceitá-las. A pausa (UX\Settings) é apagada pelo "Religar".
