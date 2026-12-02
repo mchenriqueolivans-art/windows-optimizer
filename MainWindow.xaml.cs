@@ -141,6 +141,10 @@ public partial class MainWindow : Window
             try { _tray = new TrayIcon(onOpen: RestoreFromTray, onExit: RequestExit); }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Bandeja indisponível: " + ex); }
         }
+
+        // Se a otimização já ligou o timer fino, segura de novo a cada abertura (sobrevive ao reinício).
+        if (!App.StartInOptimizationTestMode && _settings.HighTimerResolution)
+            TimerTuning.Apply(true);
     }
 
     /// <summary>Coletas lentas da abertura, em paralelo e fora da thread da janela; cada parte preenche a tela quando fica pronta.</summary>

@@ -75,5 +75,6 @@
     <Compile Include="../TrayBehavior.cs" Link="TrayBehavior.cs" />
     <Compile Include="../PerfSnapshot.cs" Link="PerfSnapshot.cs" />
     <Compile Include="../BenchmarkReport.cs" Link="BenchmarkReport.cs" />
+    <Compile Include="../TimerTuningPlan.cs" Link="TimerTuningPlan.cs" />
   </ItemGroup>
 </Project>

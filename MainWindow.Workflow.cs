@@ -358,7 +358,11 @@ public partial class MainWindow
                     ? attempt.CompleteAnyway(DateTimeOffset.UtcNow, boot!, report, attempt.FinishFailedItemIds!)
                     : attempt;
             if (acceptedNote is not null) failed = finishFailed = 0; // concluído com as falhas aceitas
-            try { _settings.Save(); } catch { _settings.OptimizationWorkflow = previous; throw; }
+            // Otimização concluída: o app passa a segurar o timer do sistema em 0,5 ms (ganho real, solto no Desfazer).
+            bool previousTimer = _settings.HighTimerResolution;
+            if (failed == 0) _settings.HighTimerResolution = true;
+            try { _settings.Save(); } catch { _settings.OptimizationWorkflow = previous; _settings.HighTimerResolution = previousTimer; throw; }
+            if (failed == 0) TimerTuning.Apply(true);
             foreach (var tweak in _tweaks) tweak.Refresh();
             RefreshWorkflow();
             resultStatus = null; // o botão 2 vira CONCLUÍDO (ou mostra as falhas) e a linha diz o próximo passo

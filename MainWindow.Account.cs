@@ -131,7 +131,9 @@ public partial class MainWindow
             try
             {
                 _settings.OptimizationWorkflow = new OptimizationLifecycle();
+                _settings.HighTimerResolution = false; // Desfazer solta o timer: volta tudo ao original
                 _settings.Save();
+                TimerTuning.Apply(false);
             }
             catch (Exception ex) { legacyFailure ??= "O ciclo não pôde voltar à etapa 1: " + ex.Message; }
         }

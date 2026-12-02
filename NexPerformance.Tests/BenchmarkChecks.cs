@@ -46,5 +46,10 @@ static class BenchmarkChecks
         check(round == great, "Benchmark: serializa e lê de volta idêntico (durável entre reinícios)");
         check(PerfSnapshot.Parse(null) == null && PerfSnapshot.Parse("lixo\nsem=versao") == null,
             "Benchmark: texto ausente ou corrompido vira nulo (não finge um 'antes')");
+
+        // Ajuste de timer (puro): alvo 0,5 ms e tolerância honesta.
+        check(TimerTuningPlan.TargetHundredNs == 5000 && TimerTuningPlan.TargetMs == 0.5
+              && TimerTuningPlan.Achieved(0.5) && TimerTuningPlan.Achieved(0.6) && !TimerTuningPlan.Achieved(15.6),
+            "Timer: alvo 0,5 ms (5000×100 ns); chegar perto conta, 15,6 ms não");
     }
 }
