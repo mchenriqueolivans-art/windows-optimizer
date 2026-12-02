@@ -148,12 +148,12 @@ public partial class MainWindow
             available == StageAction.Prepare ? "Etapa 1 · Preparar" :
             available == StageAction.Finish ? "Etapa 2 · Otimizar" :
             available == StageAction.GameMode ? "Pronto para jogar" :
-            gameModeUsed ? "Modo de Jogo usado" :
+            gameModeUsed ? "Modo de jogo ativado" :
             buttons.Finish == StageButtonState.WaitingRestart ? "Etapa 1 concluída" :
             buttons.GameMode == StageButtonState.WaitingRestart ? "Otimização concluída" : "Otimização bloqueada";
 
         // Uma linha só, sem repetir o título.
-        var line = gameModeUsed ? "Reinicie o PC para usar de novo." : StageStatusLine(state, buttons);
+        var line = gameModeUsed ? "Se quiser usar de novo, reinicie." : StageStatusLine(state, buttons);
         DashStageSub.Text = line;
         DashStageSub.Visibility = line.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 

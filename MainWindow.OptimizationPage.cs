@@ -78,6 +78,9 @@ public partial class MainWindow
         PaintStageButton(BtnWorkflowPrepare, buttons.Prepare);
         PaintStageButton(BtnWorkflowFinish, buttons.Finish);
         PaintStageButton(BtnOptimize, buttons.GameMode);
+        // Pedido do dono: Modo de Jogo já usado não mostra "REINICIE O PC" (parecia botão/ação). Vira um selo
+        // positivo "ATIVADO" e a legenda abaixo explica que, para usar de novo, é só reiniciar.
+        if (buttons.GameMode == StageButtonState.WaitingRestart) BtnOptimize.Tag = "GameModeUsed";
         // Pedido do dono: terminadas as 2 otimizações (estágio Modo de Jogo = janela de 6 dias), os cards 1 e 2 SOMEM
         // e só o Modo de Jogo fica, ocupando a linha inteira. Quando a janela expira, o estágio volta a Preparar e eles
         // reaparecem sozinhos (ver OptimizationLifecycle.GameAccessWindow).
@@ -111,7 +114,7 @@ public partial class MainWindow
         if (buttons.Finish == StageButtonState.WaitingRestart) return "Reinicie para liberar a etapa 2 (são 2 reinícios no total).";
         if (buttons.GameMode == StageButtonState.WaitingRestart)
             return state.Stage == OptimizationStage.GameMode
-                ? "Modo de Jogo usado. Reinicie o PC para usar de novo."
+                ? "Modo de jogo ativado. Se quiser usar de novo, reinicie."
                 : "2º e último reinício: ele libera o Modo de Jogo. Depois não pede mais.";
         if (buttons.GameMode == StageButtonState.Available && !IsOptimizationTestMode &&
             _settings.OptimizationWorkflow?.CompletedAtUtc is { } completed)

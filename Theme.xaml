@@ -564,6 +564,22 @@
                                 <BeginStoryboard Storyboard="{StaticResource StatePop}"/>
                             </Trigger.EnterActions>
                         </Trigger>
+                        <!-- Modo de Jogo já ativado: estado positivo (não é um pedido de ação). A legenda abaixo do card
+                             explica que, para usar de novo, basta reiniciar. Pedido do dono: o selo não parece botão. -->
+                        <Trigger Property="Tag" Value="GameModeUsed">
+                            <Setter TargetName="content" Property="Opacity" Value="0.62"/>
+                            <Setter TargetName="badge" Property="Background" Value="#1F6FD6A0"/>
+                            <Setter TargetName="badge" Property="BorderBrush" Value="#4D6FD6A0"/>
+                            <Setter TargetName="badgeIcon" Property="Text" Value="&#xE73E;"/>
+                            <Setter TargetName="badgeIcon" Property="Foreground" Value="{StaticResource Ok}"/>
+                            <Setter TargetName="pillText" Property="Text" Value="ATIVADO"/>
+                            <Setter TargetName="pillText" Property="Foreground" Value="{StaticResource Ok}"/>
+                            <Setter TargetName="pill" Property="BorderBrush" Value="#336FD6A0"/>
+                            <Setter TargetName="sheen" Property="Opacity" Value="0.7"/>
+                            <Trigger.EnterActions>
+                                <BeginStoryboard Storyboard="{StaticResource StatePop}"/>
+                            </Trigger.EnterActions>
+                        </Trigger>
                         <!-- Só o botão liberado reage ao mouse: sobe 3 px e a luz atrás cresce (animação curta, só no evento) -->
                         <MultiTrigger>
                             <MultiTrigger.Conditions>

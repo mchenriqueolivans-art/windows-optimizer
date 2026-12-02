@@ -246,12 +246,6 @@
                                     <TextBlock Text="Diagnóstico" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
-                            <RadioButton x:Name="NavPerformance" Style="{StaticResource NavItem}" Tag="PageBench" Checked="Nav_Checked" AutomationProperties.Name="Desempenho">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE916;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Desempenho" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </RadioButton>
                             <RadioButton x:Name="NavStartup" Style="{StaticResource NavItem}" Tag="PageStartup" Checked="Nav_Checked" AutomationProperties.Name="Inicialização">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE823;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
