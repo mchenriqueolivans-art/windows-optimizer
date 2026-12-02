@@ -246,6 +246,12 @@
                                     <TextBlock Text="Diagnóstico" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
+                            <RadioButton x:Name="NavPerformance" Style="{StaticResource NavItem}" Tag="PageBench" Checked="Nav_Checked" AutomationProperties.Name="Desempenho">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE916;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Desempenho" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </RadioButton>
                             <RadioButton x:Name="NavStartup" Style="{StaticResource NavItem}" Tag="PageStartup" Checked="Nav_Checked" AutomationProperties.Name="Inicialização">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE823;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
@@ -430,6 +436,71 @@
                             <Border x:Name="DiagEmpty" Style="{StaticResource CardBorder}" Padding="18,16" Visibility="Collapsed">
                                 <TextBlock Text="Nenhum ponto de atenção encontrado — teu PC está limpo." Foreground="{StaticResource Ok}" FontWeight="SemiBold"/>
                             </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ===== DESEMPENHO: medir antes / depois e ver a diferença REAL (nada forjado) ===== -->
+                    <ScrollViewer x:Name="PageBench" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" local:EdgeFade.Enabled="True">
+                        <StackPanel Margin="24,6,24,24">
+                            <TextBlock Text="Desempenho" Style="{StaticResource H1}"/>
+                            <TextBlock Text="Meça o PC, aplique a otimização e meça de novo — a diferença é real, medida na hora, nunca estimada." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+
+                            <!-- Passo 1: antes -->
+                            <Border Style="{StaticResource CardBorder}" Padding="20,18" Margin="0,22,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="1 · ANTES" Style="{StaticResource Label}"/>
+                                    <TextBlock Text="Feche os programas pesados e meça o PC como ele está agora." Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    <Button x:Name="BtnMeasureBefore" Content="MEDIR AGORA (ANTES)" Style="{StaticResource PrimaryButton}" Click="MeasureBefore_Click" HorizontalAlignment="Left" Padding="22,12" Margin="0,14,0,0"/>
+                                    <Border x:Name="BenchBeforeBox" Style="{StaticResource Well}" Padding="14,11" Margin="0,14,0,0" Visibility="Collapsed">
+                                        <StackPanel>
+                                            <TextBlock Text="MEDIDO (ANTES)" Style="{StaticResource Label}" Margin="0,0,0,4"/>
+                                            <TextBlock x:Name="BenchBeforeText" Foreground="{StaticResource Fg}" FontSize="12.5" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Passo 2: otimizar + medir depois -->
+                            <Border Style="{StaticResource CardBorder}" Padding="20,18" Margin="0,12,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="2 · DEPOIS" Style="{StaticResource Label}"/>
+                                    <TextBlock Text="Rode a otimização na aba Otimizar (pode pedir reinício — a medição do 'antes' fica guardada) e meça de novo." Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    <Button x:Name="BtnMeasureAfter" Content="MEDIR DE NOVO (DEPOIS)" Style="{StaticResource PrimaryButton}" Click="MeasureAfter_Click" HorizontalAlignment="Left" Padding="22,12" Margin="0,14,0,0" Visibility="Collapsed"/>
+                                </StackPanel>
+                            </Border>
+
+                            <TextBlock x:Name="BenchBusy" Text="Medindo o PC… leva alguns segundos." Foreground="{StaticResource VioletSoft}" FontWeight="SemiBold" Margin="2,14,0,0" Visibility="Collapsed"/>
+
+                            <!-- Resultado antes x depois -->
+                            <Border x:Name="BenchResultBox" Style="{StaticResource CardBorder}" Padding="20,18" Margin="0,16,0,0" Visibility="Collapsed">
+                                <StackPanel>
+                                    <TextBlock x:Name="BenchHeadline" FontSize="15.5" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                    <ItemsControl x:Name="BenchCompareList" Margin="0,16,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,9">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding Label}" Foreground="{StaticResource Fg}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                                    <TextBlock Grid.Column="1" VerticalAlignment="Center" Margin="12,0" FontSize="12.5" Foreground="{StaticResource Muted}">
+                                                        <Run Text="{Binding BeforeText, Mode=OneWay}"/><Run Text="  →  "/><Run Text="{Binding AfterText, Mode=OneWay}" Foreground="{Binding Accent}"/>
+                                                    </TextBlock>
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" MinWidth="86">
+                                                        <TextBlock Text="{Binding Arrow}" Foreground="{Binding Accent}" FontSize="11" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                        <TextBlock Text="{Binding DeltaText}" Foreground="{Binding Accent}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <TextBlock Text="Números medidos no seu PC. O que não melhorou aparece como está — sem maquiagem." Foreground="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Button x:Name="BtnBenchReset" Content="Começar de novo" Style="{StaticResource OutlineButton}" Click="BenchReset_Click" HorizontalAlignment="Left" Padding="16,9" Margin="0,14,0,0" Visibility="Collapsed"/>
                         </StackPanel>
                     </ScrollViewer>
 

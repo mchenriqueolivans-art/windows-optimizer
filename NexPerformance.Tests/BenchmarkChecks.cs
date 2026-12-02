@@ -1,0 +1,50 @@
+using ResetExplode;
+
+/// <summary>Teste honesto de desempenho: percentis, índice, comparação com piso de ruído e veredito sem forjar ganho.</summary>
+static class BenchmarkChecks
+{
+    public static void Run(Action<bool, string> check)
+    {
+        // Percentil por interpolação; lista vazia vira 0.
+        var s = new double[] { 10, 20, 30, 40, 50 };
+        check(BenchmarkReport.Percentile(s, 0) == 10 && BenchmarkReport.Percentile(s, 100) == 50
+              && BenchmarkReport.Percentile(s, 50) == 30 && BenchmarkReport.Percentile(Array.Empty<double>(), 99) == 0,
+            "Benchmark: percentil interpola e a lista vazia dá 0");
+
+        // Piso de ruído: diferença pequena conta como igual; não vendemos variação como ganho.
+        check(BenchmarkReport.Trend(before: 100, after: 99, higherIsBetter: false, noise: 5) == MetricTrend.Same,
+            "Benchmark: diferença dentro do ruído é 'igual' (não inventa melhora)");
+        check(BenchmarkReport.Trend(100, 80, higherIsBetter: false, noise: 5) == MetricTrend.Better
+              && BenchmarkReport.Trend(100, 130, higherIsBetter: false, noise: 5) == MetricTrend.Worse,
+            "Benchmark: acima do ruído, melhora e piora são reconhecidas (menor é melhor)");
+        check(BenchmarkReport.Trend(50, 70, higherIsBetter: true, noise: 5) == MetricTrend.Better
+              && BenchmarkReport.Trend(70, 50, higherIsBetter: true, noise: 5) == MetricTrend.Worse,
+            "Benchmark: para 'maior é melhor', o sentido inverte certo");
+
+        // Índice 0–100 a partir das medidas, preso aos limites.
+        var great = new PerfSnapshot(0, 2, 4000, 16000, 120, 0.5, 200, 250);
+        var awful = new PerfSnapshot(0, 45, 14000, 16000, 320, 15.6, 3500, 4000);
+        int ig = BenchmarkReport.Responsiveness(great), ia = BenchmarkReport.Responsiveness(awful);
+        check(ig is >= 0 and <= 100 && ia is >= 0 and <= 100 && ig > ia && ig >= 90 && ia <= 10,
+            "Benchmark: índice fica em 0–100 e o PC afiado pontua bem acima do travado");
+
+        // Veredito honesto: PC que melhora de verdade -> 'melhor'; medição idêntica -> 'pouca diferença'; pior -> avisa.
+        var better = BenchmarkReport.Headline(awful, great);
+        var same = BenchmarkReport.Headline(great, great);
+        var worse = BenchmarkReport.Headline(great, awful);
+        check(better.Verdict == BenchmarkVerdict.Better, "Benchmark: ganho real vira veredito 'melhorou'");
+        check(same.Verdict == BenchmarkVerdict.Neutral, "Benchmark: sem mudança, diz 'pouca diferença' (nunca forja)");
+        check(worse.Verdict == BenchmarkVerdict.Worse, "Benchmark: se piorou, o veredito avisa — nada escondido");
+
+        // A tabela marca o que é 'sentido' (Key) e devolve as 7 linhas.
+        var rows = BenchmarkReport.Compare(awful, great);
+        check(rows.Count == 7 && rows.Any(r => r.Key && r.Label.Contains("responsividade")),
+            "Benchmark: a comparação traz as 7 medidas, com o índice entre as principais");
+
+        // Grava e lê de volta sem perder nada (sobrevive ao reinício); lixo vira nulo.
+        var round = PerfSnapshot.Parse(great.Serialize());
+        check(round == great, "Benchmark: serializa e lê de volta idêntico (durável entre reinícios)");
+        check(PerfSnapshot.Parse(null) == null && PerfSnapshot.Parse("lixo\nsem=versao") == null,
+            "Benchmark: texto ausente ou corrompido vira nulo (não finge um 'antes')");
+    }
+}

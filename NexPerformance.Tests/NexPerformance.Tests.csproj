@@ -73,5 +73,7 @@
     <Compile Include="../LicenseGate.cs" Link="LicenseGate.cs" />
     <Compile Include="../TestActivation.cs" Link="TestActivation.cs" />
     <Compile Include="../TrayBehavior.cs" Link="TrayBehavior.cs" />
+    <Compile Include="../PerfSnapshot.cs" Link="PerfSnapshot.cs" />
+    <Compile Include="../BenchmarkReport.cs" Link="BenchmarkReport.cs" />
   </ItemGroup>
 </Project>

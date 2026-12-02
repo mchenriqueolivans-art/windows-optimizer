@@ -788,6 +788,7 @@ GameModeChecks.Run(Check);
 DiagnosticsChecks.Run(Check);
 ActivationTests.Run(Check);
 TrayChecks.Run(Check);
+BenchmarkChecks.Run(Check);
 ReportTextChecks.Run(Check);
 var restoreRoot = Path.Combine(settingsDirectory.Root, "restore");
 ChangeJournalTests.Run(Check, restoreRoot);
