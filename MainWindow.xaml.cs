@@ -12,6 +12,10 @@ public partial class MainWindow : Window
     private readonly SensorMonitor _monitor;
     private readonly DispatcherTimer _timer;
     private bool _closeRefusedOpen;
+    // Bandeja (área de notificação): o app roda em segundo plano. Fechar recolhe; só "Sair" encerra de verdade.
+    private TrayIcon? _tray;
+    private bool _exiting;
+    private bool _trayHinted;
     /// <summary>Tempo máximo de uma leitura de WMI ou de sensores feita fora da tela.</summary>
     private static readonly TimeSpan ReadTimeout = TimeSpan.FromSeconds(8);
 
@@ -93,10 +97,20 @@ public partial class MainWindow : Window
             SyncLiveTimer();
             BtnMax.Content = max ? "" : "";
         };
-        // Fechar (X, Alt+F4 ou o pedido do instalador) com uma etapa rodando deixaria o Windows pela metade:
-        // a janela só fecha parada.
+        // Fechar (X, Alt+F4) não encerra: recolhe para a bandeja e o app segue rodando em segundo plano.
+        // Só "Sair" no menu da bandeja (RequestExit) encerra — e aí, com uma etapa rodando, ainda é segurado.
         Closing += (_, e) =>
         {
+            // Saída de verdade pedida pela bandeja: deixa fechar (passa pelo Closed → limpeza).
+            if (_exiting) return;
+            // App normal: o X recolhe para a área de notificação.
+            if (_tray != null)
+            {
+                e.Cancel = true;
+                HideToTray();
+                return;
+            }
+            // Sem bandeja (modo de teste/preview): regra antiga — só fecha parado.
             if (!CloseGuard.ShouldBlock(StepRunning)) return;
             e.Cancel = true;
             if (_closeRefusedOpen) return;
@@ -117,7 +131,16 @@ public partial class MainWindow : Window
                 if (restoreFailures.Count > 0) System.Diagnostics.Debug.WriteLine("Game preference restore pending: " + string.Join("; ", restoreFailures));
             }
             _monitor.Dispose();
+            _tray?.Dispose();
         };
+
+        // Ícone na área de notificação: só no app de verdade (o modo de teste/preview é transitório, sem bandeja).
+        // Se falhar (área de notificação indisponível), _tray fica nulo e o X volta a fechar como antes.
+        if (!App.StartInOptimizationTestMode)
+        {
+            try { _tray = new TrayIcon(onOpen: RestoreFromTray, onExit: RequestExit); }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Bandeja indisponível: " + ex); }
+        }
     }
 
     /// <summary>Coletas lentas da abertura, em paralelo e fora da thread da janela; cada parte preenche a tela quando fica pronta.</summary>
@@ -187,6 +210,41 @@ public partial class MainWindow : Window
     private void Max_Click(object sender, RoutedEventArgs e)
         => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    /// <summary>Recolhe a janela para a bandeja (área de notificação) — o app continua rodando em segundo plano.</summary>
+    private void HideToTray()
+    {
+        Hide();
+        ShowInTaskbar = false;
+        if (TrayBehavior.ShouldShowFirstHideHint(_trayHinted))
+        {
+            _trayHinted = true;
+            try { _tray?.ShowHint(); } catch (Exception) { /* sem balão: tudo bem, o ícone já está lá */ }
+        }
+    }
+
+    /// <summary>Clique no ícone da bandeja ou "Abrir": traz a janela de volta à frente.</summary>
+    private void RestoreFromTray()
+    {
+        Show();
+        ShowInTaskbar = true;
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+        Topmost = true; Topmost = false; // garante que venha para a frente
+    }
+
+    /// <summary>"Sair" no menu da bandeja: encerra de verdade — mas segura se uma etapa estiver rodando.</summary>
+    private void RequestExit()
+    {
+        if (CloseGuard.ShouldBlock(StepRunning))
+        {
+            RestoreFromTray();
+            GlassDialog.Tell(this, "Aguarde terminar", "Uma etapa está em andamento. Saia depois que ela terminar.");
+            return;
+        }
+        _exiting = true;
+        Close();
+    }
 
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
