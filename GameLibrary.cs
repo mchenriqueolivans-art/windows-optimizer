@@ -24,8 +24,10 @@ public sealed class LibGame
 }
 
 /// <summary>
-/// Procura jogos instalados: Steam, Epic Games, GOG, Ubisoft Connect, Riot, Battle.net, EA app, Rockstar, Xbox (Microsoft Store)
-/// e os adicionados manualmente. Só lê arquivos e registro, sem precisar de administrador; nunca executa nada.
+/// Procura jogos instalados: Steam, Epic Games, GOG, Ubisoft Connect, Riot, Battle.net, EA app, Rockstar, Xbox (Microsoft
+/// Store), Amazon Games, Roblox, Minecraft e itch.io, além dos adicionados manualmente. Depois tenta descobrir o .exe
+/// principal dos jogos que vêm só com a pasta (Steam, Battle.net...), para o Modo de Jogo mirar o processo certo.
+/// Só lê arquivos e registro, sem precisar de administrador; nunca executa nada.
 /// </summary>
 public static class GameLibrary
 {
@@ -41,6 +43,10 @@ public static class GameLibrary
         try { all.AddRange(Ea()); } catch { }
         try { all.AddRange(Rockstar()); } catch { }
         try { all.AddRange(Xbox()); } catch { }
+        try { all.AddRange(AmazonGames()); } catch { }
+        try { all.AddRange(Roblox()); } catch { }
+        try { all.AddRange(Minecraft()); } catch { }
+        try { all.AddRange(Itch()); } catch { }
         all = Deduplicate(all);
         foreach (var c in custom)
         {
@@ -51,6 +57,10 @@ public static class GameLibrary
                 InstallDir = Path.GetDirectoryName(c.Exe) ?? "", ExePath = c.Exe, Args = c.Args,
             });
         }
+        // Jogos que vieram só com a pasta ganham o .exe principal (melhora a detecção de "jogo aberto" e a prioridade).
+        foreach (var g in all)
+            if (g.ExePath is null && !string.IsNullOrWhiteSpace(g.InstallDir))
+                try { g.ExePath = ResolveMainExe(g.InstallDir, g.Name); } catch { }
         return all.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
@@ -480,6 +490,160 @@ public static class GameLibrary
             list.Add(g);
         }
         return list;
+    }
+
+    // ---------------- Amazon Games, Roblox, Minecraft, itch.io ----------------
+
+    private static IEnumerable<LibGame> AmazonGames()
+    {
+        string lib = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Amazon Games", "Library");
+        if (!Directory.Exists(lib)) yield break;
+        foreach (var dir in Directory.EnumerateDirectories(lib))
+        {
+            LibGame? g = null;
+            try
+            {
+                string fuel = Path.Combine(dir, "fuel.json");
+                if (!File.Exists(fuel)) continue;
+                string? exe = ParseFuelExe(File.ReadAllText(fuel));
+                string? exePath = exe != null ? Path.Combine(dir, exe) : null;
+                g = new LibGame
+                {
+                    Store = "Amazon Games", Id = Path.GetFileName(dir), Name = Path.GetFileName(dir), InstallDir = dir,
+                    ExePath = exePath != null && File.Exists(exePath) ? exePath : null,
+                };
+            }
+            catch { }
+            if (g != null) yield return g;
+        }
+    }
+
+    /// <summary>O executável de "Main.Command" do fuel.json da Amazon (relativo à pasta do jogo). Puro.</summary>
+    public static string? ParseFuelExe(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return null;
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            if (doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("Main", out var main)
+                && main.ValueKind == JsonValueKind.Object && main.TryGetProperty("Command", out var cmd) && cmd.ValueKind == JsonValueKind.String)
+            {
+                string c = (cmd.GetString() ?? "").Replace('/', '\\').TrimStart('\\');
+                if (c.Length > 0 && !c.Contains("..", StringComparison.Ordinal) && c.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return c;
+            }
+        }
+        catch (JsonException) { }
+        return null;
+    }
+
+    private static IEnumerable<LibGame> Roblox()
+    {
+        string versions = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Roblox", "Versions");
+        if (!Directory.Exists(versions)) yield break;
+        string? best = null;
+        DateTime bestTime = DateTime.MinValue;
+        foreach (var dir in Directory.EnumerateDirectories(versions))
+        {
+            string exe = Path.Combine(dir, "RobloxPlayerBeta.exe");
+            if (!File.Exists(exe)) continue;
+            try { var t = File.GetLastWriteTimeUtc(exe); if (t > bestTime) { bestTime = t; best = exe; } } catch { }
+        }
+        if (best != null)
+            yield return new LibGame { Store = "Roblox", Id = "roblox", Name = "Roblox", InstallDir = Path.GetDirectoryName(best)!, ExePath = best };
+    }
+
+    private static IEnumerable<LibGame> Minecraft()
+    {
+        foreach (var baseDir in new[] { Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles) })
+        {
+            if (string.IsNullOrEmpty(baseDir)) continue;
+            string dir = Path.Combine(baseDir, "Minecraft Launcher");
+            string exe = Path.Combine(dir, "MinecraftLauncher.exe");
+            if (File.Exists(exe))
+            {
+                yield return new LibGame { Store = "Minecraft", Id = "minecraft-launcher", Name = "Minecraft Launcher", InstallDir = dir, ExePath = exe };
+                yield break;
+            }
+        }
+    }
+
+    private static IEnumerable<LibGame> Itch()
+    {
+        string apps = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "itch", "apps");
+        if (!Directory.Exists(apps)) yield break;
+        foreach (var dir in Directory.EnumerateDirectories(apps))
+        {
+            LibGame? g = null;
+            try { g = new LibGame { Store = "itch.io", Id = Path.GetFileName(dir), Name = Path.GetFileName(dir), InstallDir = dir, ExePath = ResolveMainExe(dir, Path.GetFileName(dir)) }; }
+            catch { }
+            if (g != null) yield return g;
+        }
+    }
+
+    // ---------------- Descoberta do .exe principal ----------------
+
+    /// <summary>Onde procurar o executável do jogo dentro da pasta de instalação (raso, sem varrer tudo).</summary>
+    private static readonly string[] ExeSearchSubdirs = { "", "bin", "Bin", "Build", "game", "Game", "x64", @"Binaries\Win64", @"Binaries\Win32" };
+
+    private static readonly string[] NotAGameExeWords =
+    {
+        "unins", "setup", "install", "vcredist", "vc_redist", "dxsetup", "dxwebsetup", "directx", "redist", "oalinst",
+        "crashreport", "crashhandler", "unitycrashhandler", "unrealcrashhandler", "crashpad", "launcher", "helper",
+        "service", "cleanup", "config", "settings", "report", "notification", "updater", "update", "patcher",
+        "easyanticheat", "battleye", "beservice", "anticheat", "activationui", "touchup", "prereq", "dotnet", "uninstall",
+    };
+
+    /// <summary>Verdadeiro quando o nome do .exe parece ser o jogo em si (e não um instalador, redistribuível, anti-cheat, etc.). Puro.</summary>
+    public static bool IsLikelyGameExe(string? fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName)) return false;
+        string n = Path.GetFileNameWithoutExtension(fileName).ToLowerInvariant();
+        if (n.Length == 0) return false;
+        return !NotAGameExeWords.Any(w => n.Contains(w)) && !NotAGameWords.Any(w => n.Contains(w));
+    }
+
+    /// <summary>
+    /// Entre os candidatos (caminho, tamanho), escolhe o .exe de jogo mais provável: descarta os que não parecem jogo,
+    /// prefere o que casa com o nome do jogo e, no empate, o maior. Null quando nenhum serve. Puro.
+    /// </summary>
+    public static string? PickMainExe(IReadOnlyList<(string Path, long Size)> exes, string? gameName)
+    {
+        var good = exes.Where(e => IsLikelyGameExe(e.Path)).ToList();
+        if (good.Count == 0) return null;
+        string Letters(string s) => new string((s ?? "").Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+        string game = Letters(gameName ?? "");
+        if (game.Length >= 3)
+        {
+            var byName = good
+                .Where(e => { var k = Letters(System.IO.Path.GetFileNameWithoutExtension(e.Path)); return k.Length >= 3 && (k.Contains(game) || game.Contains(k)); })
+                .OrderByDescending(e => e.Size).ToList();
+            if (byName.Count > 0) return byName[0].Path;
+        }
+        return good.OrderByDescending(e => e.Size).First().Path;
+    }
+
+    /// <summary>Procura (raso) o .exe principal numa pasta de instalação. Só leitura; devolve o caminho completo ou null.</summary>
+    public static string? ResolveMainExe(string? installDir, string? gameName)
+    {
+        if (string.IsNullOrWhiteSpace(installDir) || !Directory.Exists(installDir)) return null;
+        var exes = new List<(string Path, long Size)>();
+        foreach (var sub in ExeSearchSubdirs)
+        {
+            string dir = sub.Length == 0 ? installDir : Path.Combine(installDir, sub);
+            if (!Directory.Exists(dir)) continue;
+            try
+            {
+                foreach (var f in Directory.EnumerateFiles(dir, "*.exe"))
+                {
+                    try { var fi = new FileInfo(f); if (fi.Exists) exes.Add((Path.GetRelativePath(installDir, f), fi.Length)); } catch { }
+                    if (exes.Count >= 300) break;
+                }
+            }
+            catch { }
+            if (exes.Count >= 300) break;
+        }
+        var pick = PickMainExe(exes, gameName);
+        return pick == null ? null : Path.Combine(installDir, pick);
     }
 }
 

@@ -578,5 +578,20 @@ public static class GameModeChecks
         });
         check(dedup.Count == 2 && dedup[0].Store == "Steam", "Library keeps the first store when two report the same folder");
         check(new LibGame { Store = "Riot Games", Name = "VALORANT", InstallDir = @"C:\Riot Games\VALORANT\live" }.ToIdentity().Store == "Riot Games", "Library games convert to Game Mode identities");
+
+        check(GameLibrary.ParseFuelExe("{\"Main\":{\"Command\":\"Game/Bin/game.exe\"}}") == @"Game\Bin\game.exe"
+              && GameLibrary.ParseFuelExe("{\"Main\":{\"Command\":\"../evil.exe\"}}") == null
+              && GameLibrary.ParseFuelExe("{\"Main\":{\"Command\":\"readme.txt\"}}") == null
+              && GameLibrary.ParseFuelExe("{ broken") == null && GameLibrary.ParseFuelExe(null) == null,
+            "Amazon fuel.json gives the relative launch exe, refusing traversal, non-exe and broken json");
+        check(GameLibrary.IsLikelyGameExe("VALORANT-Win64-Shipping.exe") && GameLibrary.IsLikelyGameExe("ForzaHorizon5.exe")
+              && !GameLibrary.IsLikelyGameExe("UnityCrashHandler64.exe") && !GameLibrary.IsLikelyGameExe("vc_redist.x64.exe")
+              && !GameLibrary.IsLikelyGameExe("unins000.exe") && !GameLibrary.IsLikelyGameExe("EasyAntiCheat_Setup.exe")
+              && !GameLibrary.IsLikelyGameExe("Launcher.exe") && !GameLibrary.IsLikelyGameExe(null),
+            "A game exe is told apart from installers, redistributables, anti-cheat and launchers");
+        check(GameLibrary.PickMainExe(new (string, long)[] { ("UnityCrashHandler64.exe", 999), ("Celeste.exe", 10), ("vcredist.exe", 50) }, "Celeste") == "Celeste.exe"
+              && GameLibrary.PickMainExe(new (string, long)[] { (@"bin\game.exe", 100), (@"bin\big.exe", 500) }, "Unknown") == @"bin\big.exe"
+              && GameLibrary.PickMainExe(new (string, long)[] { ("setup.exe", 100), ("unins000.exe", 200) }, "X") == null,
+            "The main exe prefers a name match, else the largest, and nothing when only non-games remain");
     }
 }
