@@ -37,5 +37,25 @@ static class DiagnosticsChecks
 
         check(PcDiagnostics.AnalyzeMemory(null).Any() == false && PcDiagnostics.AnalyzeMemory(System.Array.Empty<MemoryModuleReading>()).Any() == false,
             "Diagnóstico: sem leitura de memória, nenhum achado (sem falso alarme)");
+
+        // ---- Nota do PC (ScoreHealth): honesta, "depois" só com o que o app entrega ----
+        var clean = PcDiagnostics.ScoreHealth(optimizationApplied: true, System.Array.Empty<DiagnosticFinding>());
+        check(clean.Now == 100 && clean.Potential == 100 && clean.Band == PcDiagnostics.HealthBand.Great && clean.AppActions == 0,
+            "Nota: PC otimizado e sem achados tira 100 (Ótimo), sem ações pendentes");
+
+        var fresh = PcDiagnostics.ScoreHealth(optimizationApplied: false, System.Array.Empty<DiagnosticFinding>());
+        check(fresh.Now == 75 && fresh.Potential == 100 && fresh.AppActions == 1,
+            "Nota: só falta otimizar → 75 agora, 100 depois, 1 ação do app");
+
+        var startup = new DiagnosticFinding("startup-heavy", "t", "d", DiagnosticSeverity.Warning, DiagnosticFix.AutoFix);
+        var single = new DiagnosticFinding("ram-single-channel", "t", "d", DiagnosticSeverity.Critical, DiagnosticFix.Guide);
+        var xmp = new DiagnosticFinding("ram-xmp-off", "t", "d", DiagnosticSeverity.Warning, DiagnosticFix.Guide);
+        var messy = PcDiagnostics.ScoreHealth(optimizationApplied: false, new[] { single, xmp, startup });
+        check(messy.Now == 41 && messy.Potential == 74 && messy.Band == PcDiagnostics.HealthBand.Weak && messy.AppActions == 2,
+            "Nota: PC ruim → 41 (Fraco); o app leva a 74 (otimizar + inicialização), hardware/BIOS fica fora do 'depois'");
+
+        var onlyHardware = PcDiagnostics.ScoreHealth(optimizationApplied: true, new[] { single });
+        check(onlyHardware.Now == 82 && onlyHardware.Potential == 82 && onlyHardware.AppActions == 0,
+            "Nota: já otimizado, só sobra hardware (Guide) → o app não promete ganho (agora == depois)");
     }
 }

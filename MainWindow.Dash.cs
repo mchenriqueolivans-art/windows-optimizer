@@ -59,6 +59,62 @@ public partial class MainWindow
             1 => "1 ponto de atenção",
             _ => $"{rows.Count} pontos de atenção",
         };
+
+        _lastFindings = findings;
+        RefreshHealthScore();
+    }
+
+    private IReadOnlyList<DiagnosticFinding>? _lastFindings;
+
+    /// <summary>Se as 2 otimizações já estão aplicadas (estágio Modo de Jogo = janela de 6 dias ativa).</summary>
+    private bool OptimizationApplied()
+    {
+        try { return CurrentPageState().Stage == OptimizationStage.GameMode; }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// Desenha a nota HONESTA do PC: a de agora, colorida pela faixa, e — quando há ganho que o APP entrega — até
+    /// onde ela sobe. Recalcula sem I/O (reusa o último diagnóstico), então também roda quando a otimização muda.
+    /// </summary>
+    private void RefreshHealthScore()
+    {
+        if (DashScoreNow is null) return; // XAML ainda não carregou
+        var s = PcDiagnostics.ScoreHealth(OptimizationApplied(), _lastFindings);
+
+        var bandBrush = (Brush)FindResource(s.Band switch
+        {
+            PcDiagnostics.HealthBand.Weak => "Danger",
+            PcDiagnostics.HealthBand.Fair => "Warn",
+            PcDiagnostics.HealthBand.Good => "Violet",
+            _ => "Ok",
+        });
+        DashScoreNow.Text = s.Now.ToString();
+        DashScoreNow.Foreground = bandBrush;
+        DashScoreNowBar.Background = bandBrush;
+        DashScoreBand.Text = s.Band switch
+        {
+            PcDiagnostics.HealthBand.Weak => "FRACO",
+            PcDiagnostics.HealthBand.Fair => "RAZOÁVEL",
+            PcDiagnostics.HealthBand.Good => "BOM",
+            _ => "ÓTIMO",
+        };
+        DashScoreBand.Foreground = bandBrush;
+
+        // Barra proporcional: agora | ganho do app | resto (larguras em estrela = porcentagens).
+        DashScoreColNow.Width = new GridLength(s.Now, GridUnitType.Star);
+        DashScoreColGain.Width = new GridLength(s.Potential - s.Now, GridUnitType.Star);
+        DashScoreColRest.Width = new GridLength(100 - s.Potential, GridUnitType.Star);
+
+        bool hasGain = s.Potential > s.Now;
+        DashScorePotentialBox.Visibility = hasGain ? Visibility.Visible : Visibility.Collapsed;
+        DashScorePotential.Text = hasGain ? s.Potential.ToString() : "";
+
+        DashScoreHint.Text = hasGain
+            ? $"O nosso app leva este PC de {s.Now} a {s.Potential} — basta usar as otimizações. Veja abaixo o que resolver."
+            : _lastFindings is { Count: > 0 }
+                ? "O app já fez a parte dele. O que sobra é hardware/BIOS — veja abaixo como ganhar ainda mais."
+                : "Tudo certo: PC otimizado e sem pontos de atenção.";
     }
 
     /// <summary>Botão do achado: "Corrigir" leva à aba que resolve; "Como resolver" abre o passo a passo (hardware/BIOS).</summary>
@@ -112,6 +168,9 @@ public partial class MainWindow
         PaintStep(DashStep1, DashStep1Icon, DashStep1Text, buttons.Prepare);
         PaintStep(DashStep2, DashStep2Icon, DashStep2Text, buttons.Finish);
         PaintStep(DashStep3, DashStep3Icon, DashStep3Text, buttons.GameMode);
+
+        // A otimização mudou → a nota de agora/depois também muda (reusa o último diagnóstico, sem reler o hardware).
+        RefreshHealthScore();
     }
 
     private void PaintStep(Border chip, TextBlock icon, TextBlock text, StageButtonState state)

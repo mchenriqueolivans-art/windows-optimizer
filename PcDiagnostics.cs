@@ -97,4 +97,34 @@ public static class PcDiagnostics
     public static IReadOnlyList<DiagnosticFinding> Analyze(IReadOnlyList<MemoryModuleReading>? modules, int enabledStartupCount) =>
         AnalyzeMemory(modules).Concat(AnalyzeStartup(enabledStartupCount))
             .OrderByDescending(f => f.Severity).ToList();
+
+    /// <summary>Faixa da nota do PC, do pior ao melhor.</summary>
+    public enum HealthBand { Weak, Fair, Good, Great }
+
+    /// <summary>A nota do PC: como está agora, até onde o app leva, a faixa e quantas ações o app ainda entrega.</summary>
+    public sealed record HealthScore(int Now, int Potential, HealthBand Band, int AppActions);
+
+    // Quanto cada achado desconta da nota (crítico pesa mais que atenção).
+    private static int Penalty(DiagnosticFinding f) => f.Severity == DiagnosticSeverity.Critical ? 18 : 8;
+
+    /// <summary>
+    /// Nota HONESTA do PC (pura): começa em 100 e só desconta problema real já medido. "Potential" soma de volta
+    /// apenas o que o APP entrega sozinho — as 2 otimizações e os achados que ele mesmo corrige (AutoFix) — nunca
+    /// hardware ou BIOS, que ficam de fora dos dois e aparecem como dica. Sem número inflado nem "antes" piorado.
+    /// </summary>
+    public static HealthScore ScoreHealth(bool optimizationApplied, IReadOnlyList<DiagnosticFinding>? findings)
+    {
+        findings ??= System.Array.Empty<DiagnosticFinding>();
+
+        int optimizationPenalty = optimizationApplied ? 0 : 25;
+        int now = Math.Clamp(100 - optimizationPenalty - findings.Sum(Penalty), 5, 100);
+
+        // Só o que o app faz por conta própria: aplicar as 2 otimizações + corrigir os achados AutoFix (ex.: inicialização).
+        int appRecoverable = optimizationPenalty + findings.Where(f => f.Fix == DiagnosticFix.AutoFix).Sum(Penalty);
+        int appActions = (optimizationApplied ? 0 : 1) + findings.Count(f => f.Fix == DiagnosticFix.AutoFix);
+        int potential = Math.Clamp(now + appRecoverable, now, 100);
+
+        var band = now < 50 ? HealthBand.Weak : now < 70 ? HealthBand.Fair : now < 85 ? HealthBand.Good : HealthBand.Great;
+        return new HealthScore(now, potential, band, appActions);
+    }
 }
