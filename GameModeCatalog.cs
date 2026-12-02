@@ -175,11 +175,14 @@ public static class GameModeCatalog
                 "xigncode*", "xcoronahost*", "xxd-0*", "xhunter*", "ucldr*",                    // XIGNCODE / Wellbia
                 "sguard*", "sguardsvc*", "ace-tray", "ace-guard*", "anticheatexpert*",           // Tencent ACE
                 "hoyokprotect*", "mhyprot*", "pnkbstra", "pnkbstrb", "blackcipher*", "nexonguard*",
-                "atvi-randgrid*", "denuvo*", "uncheater*", "hackshield*", "ahnlab*", "mrac*", "equ8*", "vac*service"),
+                "atvi-randgrid*", "denuvo*", "uncheater*", "hackshield*", "ahnlab*", "mrac*", "equ8*", "vac*service",
+                // Hidra AC: anti-cheat dos campeonatos BLACK HOLE (2026-12-02). Fechar ou congelar = "sem sinal" no painel.
+                "hidraac"),
             new[]
             {
                 @"\riot vanguard\", @"\easyanticheat", @"\battleye\", @"\faceit ac\", @"\faceit\", @"\gameguard\",
                 @"\anticheatexpert\", @"\xigncode\", @"\punkbuster\", @"\ea anticheat\", @"\eaanticheat\", @"\esea\",
+                @"\hidraac\", @"\hidra ac\",
             }),
 
         new("entrada", "Mouse, teclado, headset e controle",
