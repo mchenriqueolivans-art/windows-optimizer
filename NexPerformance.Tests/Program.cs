@@ -780,6 +780,7 @@ Check(ShortDate.Day(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero), n
     && ShortDate.Day(new DateTimeOffset(2027, 1, 5, 12, 0, 0, TimeSpan.Zero), new DateTimeOffset(2026, 11, 23, 0, 0, 0, TimeSpan.Zero)) == "5 Jan 2027",
     "Short dates: '10 Dez', and the year only when it differs");
 GameModeChecks.Run(Check);
+DiagnosticsChecks.Run(Check);
 ReportTextChecks.Run(Check);
 var restoreRoot = Path.Combine(settingsDirectory.Root, "restore");
 ChangeJournalTests.Run(Check, restoreRoot);
