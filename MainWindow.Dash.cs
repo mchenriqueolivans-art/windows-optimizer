@@ -111,9 +111,9 @@ public partial class MainWindow
         DashScorePotential.Text = hasGain ? s.Potential.ToString() : "";
 
         DashScoreHint.Text = hasGain
-            ? $"O nosso app leva este PC de {s.Now} a {s.Potential} — basta usar as otimizações. Veja abaixo o que resolver."
+            ? $"O nosso app leva este PC de {s.Now} a {s.Potential} — basta usar as otimizações. Veja os detalhes na aba Diagnóstico."
             : _lastFindings is { Count: > 0 }
-                ? "O app já fez a parte dele. O que sobra é hardware/BIOS — veja abaixo como ganhar ainda mais."
+                ? "O app já fez a parte dele. O que sobra é hardware/BIOS — veja na aba Diagnóstico como ganhar ainda mais."
                 : "Tudo certo: PC otimizado e sem pontos de atenção.";
     }
 
