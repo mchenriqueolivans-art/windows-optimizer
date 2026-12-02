@@ -49,7 +49,8 @@ public partial class MainWindow
     private async Task<(GamePickerItem? Game, IReadOnlyList<GameIdentity> Library)> ResolveGameAsync(bool forcePick)
     {
         var choices = await ReadGameChoicesAsync();
-        var library = choices.Where(item => !item.Key.StartsWith(GamePicker.RunningKeyPrefix, StringComparison.OrdinalIgnoreCase))
+        var library = choices.Where(item => !item.Key.StartsWith(GamePicker.RunningKeyPrefix, StringComparison.OrdinalIgnoreCase)
+                && !GamePicker.IsBrowserKey(item.Key))
             .Select(item => item.ToIdentity()).ToList();
         if (!forcePick && GamePicker.Resolve(GameModeGameKey, choices, File.Exists) is { } remembered) return (remembered, library);
         var picked = GamePickerWindow.Pick(this, choices, GameModeGameKey);
@@ -121,6 +122,14 @@ public partial class MainWindow
         var (game, library) = await ResolveGameAsync(forcePick: false);
         if (game is null) return new(null);
         var identity = game.ToIdentity();
+        // "Jogo de navegador": o jogo é o navegador padrão — o planejador o mantém e prioriza, e fecha o resto.
+        if (GamePicker.IsBrowserKey(game.Key))
+        {
+            var browserExe = new WindowsDefaultBrowser().ExecutablePath();
+            if (string.IsNullOrWhiteSpace(browserExe))
+                return new("Jogo de navegador: não encontrei o navegador padrão. Defina um navegador padrão no Windows.");
+            identity = new GameIdentity("Jogo de navegador", "Navegador", browserExe, Path.GetDirectoryName(browserExe));
+        }
         if (IsOptimizationTestMode) return await SimulateGameModeAsync(game.Name, identity, library);
 
         GameModePlan plan;

@@ -344,6 +344,11 @@ public sealed record GamePickerItem(string Key, string Name, string Store, strin
 public static class GamePicker
 {
     public const string RunningKeyPrefix = "exe:";
+    /// <summary>Opção "Jogo de navegador": o jogo roda numa aba; o Modo de Jogo protege e prioriza o navegador padrão.</summary>
+    public const string BrowserKey = "browser:default";
+
+    public static bool IsBrowserKey(string? key) => string.Equals(key, BrowserKey, StringComparison.OrdinalIgnoreCase);
+    private static GamePickerItem BrowserItem() => new(BrowserKey, "Jogo de navegador", "Navegador", null, null, false);
 
     /// <summary>Biblioteca + jogo aberto. O aberto, se for da biblioteca, vira o item dela marcado; senão entra como item próprio.</summary>
     public static IReadOnlyList<GamePickerItem> Build(IEnumerable<LibGame>? library, RunningGame? running)
@@ -368,6 +373,7 @@ public static class GamePicker
                 string.IsNullOrWhiteSpace(running.Store) ? "" : running.Store, exe, identity.InstallDir, true);
         }
         if (runningItem is not null) items.Insert(0, runningItem);
+        items.Add(BrowserItem()); // sempre disponível, no fim da lista
         return items;
     }
 
@@ -378,6 +384,7 @@ public static class GamePicker
     public static GamePickerItem? Resolve(string? key, IReadOnlyList<GamePickerItem> items, Func<string, bool> fileExists)
     {
         if (string.IsNullOrWhiteSpace(key)) return null;
+        if (IsBrowserKey(key)) return BrowserItem();
         var found = items.FirstOrDefault(item => string.Equals(item.Key, key, StringComparison.OrdinalIgnoreCase));
         if (found is not null) return found;
         if (!key.StartsWith(RunningKeyPrefix, StringComparison.OrdinalIgnoreCase)) return null;

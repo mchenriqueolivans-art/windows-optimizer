@@ -273,7 +273,7 @@ static class WiringChecks
         ProcessSnapshot Proc(string exe) => new(4242, Path.GetFileName(exe), exe, 1, true, 1, 1_000_000_000);
         var valorantRunning = new RunningGame(Proc(valorantDir + @"\ShooterGame\Binaries\Win64\VALORANT-Win64-Shipping.exe"), "VALORANT", "Riot", 80, "pasta");
         var withRunning = GamePicker.Build(library, valorantRunning);
-        check(withRunning.Count == 3 && withRunning[0] is { Key: "Riot:valorant", IsRunning: true } &&
+        check(withRunning.Count == 4 && withRunning[^1].Key == GamePicker.BrowserKey && withRunning[0] is { Key: "Riot:valorant", IsRunning: true } &&
               withRunning[0].ExePath!.EndsWith("VALORANT-Win64-Shipping.exe") &&
               withRunning[1].Name == "Counter-Strike 2" && withRunning[2].Name == "Fortnite" && withRunning.Count(item => item.IsRunning) == 1,
             "Game picker: the running library game comes first and marked, the rest by name, no duplicates or nameless entries");
@@ -282,9 +282,13 @@ static class WiringChecks
         Directory.CreateDirectory(Path.GetDirectoryName(loose)!);
         File.WriteAllText(loose, "exe");
         var outside = GamePicker.Build(library, new RunningGame(Proc(loose), "Indie", "", 70, "conhecido"));
-        check(outside.Count == 4 && outside[0].Key == GamePicker.RunningKeyPrefix + loose && outside[0].IsRunning &&
-              GamePicker.Build(null, null).Count == 0,
-            "A running game outside the library enters the picker under its own exe key");
+        check(outside.Count == 5 && outside[0].Key == GamePicker.RunningKeyPrefix + loose && outside[0].IsRunning &&
+              outside[^1].Key == GamePicker.BrowserKey &&
+              GamePicker.Build(null, null).Count == 1 && GamePicker.Build(null, null)[0].Key == GamePicker.BrowserKey,
+            "A running game outside the library enters under its exe key; the browser-game option is always last");
+        check(GamePicker.IsBrowserKey(GamePicker.BrowserKey) && !GamePicker.IsBrowserKey("steam:1") && !GamePicker.IsBrowserKey(null) &&
+              GamePicker.Resolve(GamePicker.BrowserKey, withRunning, _ => false) is { Name: "Jogo de navegador", ExePath: null } b && GamePicker.IsBrowserKey(b.Key),
+            "The browser-game option is recognised and resolves without needing a file");
 
         var resolvedLibrary = GamePicker.Resolve("riot:VALORANT", withRunning, File.Exists);
         var resolvedLoose = GamePicker.Resolve(GamePicker.RunningKeyPrefix + loose, withRunning, File.Exists);
