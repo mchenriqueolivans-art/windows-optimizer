@@ -23,7 +23,60 @@ public partial class MainWindow
         var (total, _) = Optimizer.MemoryStatus();
         if (total > 0) parts.Add($"{Math.Round(total / 1073741824.0):0} GB de RAM");
         DashPcSummary.Text = parts.Count > 0 ? string.Join("  ·  ", parts) : "Lendo o PC…";
+        EnsureDiagnostics();
     }
+
+    private bool _diagStarted;
+
+    /// <summary>Roda o diagnóstico só uma vez por abertura (a leitura de hardware não muda enquanto o app está aberto).</summary>
+    private void EnsureDiagnostics()
+    {
+        if (_diagStarted) return;
+        _diagStarted = true;
+        RefreshDiagnostics();
+    }
+
+    /// <summary>Lê o PC fora da UI, monta as linhas do painel e colore cada achado pela gravidade. Honesto: só o que o PC realmente tem.</summary>
+    private async void RefreshDiagnostics()
+    {
+        DiagSummary.Text = "Analisando o PC…";
+        IReadOnlyList<DiagnosticFinding> findings;
+        try { findings = await System.Threading.Tasks.Task.Run(() => PcDiagnosticsCollector.Collect()); }
+        catch { findings = System.Array.Empty<DiagnosticFinding>(); }
+
+        var rows = findings.Select(f => new DiagRow(
+            f.Title, f.Detail,
+            (Brush)FindResource(f.Severity == DiagnosticSeverity.Critical ? "Danger" : "Warn"),
+            f.Severity == DiagnosticSeverity.Critical ? "CRÍTICO" : "ATENÇÃO",
+            f.Fix == DiagnosticFix.AutoFix ? "CORRIGIR" : "COMO RESOLVER",
+            f)).ToList();
+
+        DiagList.ItemsSource = rows;
+        DiagEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        DiagSummary.Text = rows.Count switch
+        {
+            0 => "Tudo certo",
+            1 => "1 ponto de atenção",
+            _ => $"{rows.Count} pontos de atenção",
+        };
+    }
+
+    /// <summary>Botão do achado: "Corrigir" leva à aba que resolve; "Como resolver" abre o passo a passo (hardware/BIOS).</summary>
+    private void DiagAction_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: DiagRow row }) return;
+        var f = row.Finding;
+        if (f.Fix == DiagnosticFix.AutoFix)
+        {
+            if (f.Id == "startup-heavy") NavStartup.IsChecked = true;
+            else NavOptimizeMain.IsChecked = true;
+        }
+        else
+            GlassDialog.Tell(this, f.Title, string.IsNullOrWhiteSpace(f.HowTo) ? f.Detail : f.HowTo);
+    }
+
+    /// <summary>Uma linha do painel de diagnóstico, já pronta para a UI (cor, rótulo e ação).</summary>
+    private sealed record DiagRow(string Title, string Detail, Brush Accent, string SeverityText, string ActionText, DiagnosticFinding Finding);
 
     /// <summary>Desenha o cartão de estado da Visão geral a partir dos mesmos três botões da página Otimizar.</summary>
     private void UpdateDashStage(OptimizationPageState state, StageButtons buttons)
