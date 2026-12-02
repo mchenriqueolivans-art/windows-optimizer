@@ -233,13 +233,7 @@
                                     <TextBlock Text="Otimizar" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </RadioButton>
-                            <RadioButton x:Name="NavAntiCheat" Style="{StaticResource NavItem}" Tag="PageAntiCheat" Checked="Nav_Checked" AutomationProperties.Name="Anti-Cheat">
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="&#xE83D;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
-                                    <TextBlock Text="Anti-Cheat" VerticalAlignment="Center"/>
-                                </StackPanel>
-                            </RadioButton>
-                            <!-- "Defender" fica fora do menu enquanto a página não tem função (a página continua no código). -->
+                            <!-- Anti-Cheat removido do app: o anti-cheat é o Hidra AC, no site (separado). "Defender" também fica fora do menu (a página continua no código). -->
                             <RadioButton x:Name="NavMyPc" Style="{StaticResource NavItem}" Tag="PageMyPc" Checked="Nav_Checked" AutomationProperties.Name="Meu PC">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="&#xE7F8;" FontFamily="{StaticResource Icons}" FontSize="14" Width="28" VerticalAlignment="Center"/>
@@ -570,50 +564,6 @@
                     </ScrollViewer>
 
                     <!-- ===== ANTI-CHEAT ===== -->
-                    <ScrollViewer x:Name="PageAntiCheat" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" local:EdgeFade.Enabled="True">
-                        <StackPanel Margin="24,6,24,24">
-                            <TextBlock Text="Anti-Cheat" Style="{StaticResource H1}" Margin="0,0,0,18"/>
-                            <UniformGrid Columns="2" Margin="-7,-7">
-                                <Border Style="{StaticResource CardBorder}" Margin="7">
-                                    <Grid>
-                                        <StackPanel Orientation="Horizontal">
-                                            <Border Style="{StaticResource IconTile}" Margin="0,0,14,0"><TextBlock Text="&#xE8D7;" Style="{StaticResource TileIcon}"/></Border>
-                                            <TextBlock Text="TPM 2.0 e Secure Boot" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                        <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock Text="EM BREVE" Style="{StaticResource PillText}"/></Border>
-                                    </Grid>
-                                </Border>
-                                <Border Style="{StaticResource CardBorder}" Margin="7">
-                                    <Grid>
-                                        <StackPanel Orientation="Horizontal">
-                                            <Border Style="{StaticResource IconTile}" Margin="0,0,14,0"><TextBlock Text="&#xE83D;" Style="{StaticResource TileIcon}"/></Border>
-                                            <TextBlock Text="Integridade e assinatura" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                        <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock Text="EM BREVE" Style="{StaticResource PillText}"/></Border>
-                                    </Grid>
-                                </Border>
-                                <Border Style="{StaticResource CardBorder}" Margin="7">
-                                    <Grid>
-                                        <StackPanel Orientation="Horizontal">
-                                            <Border Style="{StaticResource IconTile}" Margin="0,0,14,0"><TextBlock Text="&#xE7FC;" Style="{StaticResource TileIcon}"/></Border>
-                                            <TextBlock Text="Riot Vanguard" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                        <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock Text="EM BREVE" Style="{StaticResource PillText}"/></Border>
-                                    </Grid>
-                                </Border>
-                                <Border Style="{StaticResource CardBorder}" Margin="7">
-                                    <Grid>
-                                        <StackPanel Orientation="Horizontal">
-                                            <Border Style="{StaticResource IconTile}" Margin="0,0,14,0"><TextBlock Text="&#xE7FC;" Style="{StaticResource TileIcon}"/></Border>
-                                            <TextBlock Text="EAC, FACEIT e BattlEye" FontWeight="SemiBold" FontSize="15" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                        <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock Text="EM BREVE" Style="{StaticResource PillText}"/></Border>
-                                    </Grid>
-                                </Border>
-                            </UniformGrid>
-                        </StackPanel>
-                    </ScrollViewer>
-
                     <!-- ===== DEFENDER (fora do menu; página reservada) ===== -->
                     <ScrollViewer x:Name="PageDefender" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" local:EdgeFade.Enabled="True">
                         <StackPanel Margin="24,6,24,24">

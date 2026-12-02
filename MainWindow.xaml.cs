@@ -212,7 +212,7 @@ public partial class MainWindow : Window
 
     private FrameworkElement[] ContentPages => new FrameworkElement[]
     {
-        PageDash, PageAntiCheat, PageDefender, PageMyPc, PageAccount,
+        PageDash, PageDefender, PageMyPc, PageAccount,
         PageOptimize,
         PageStartup
     };
