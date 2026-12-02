@@ -56,7 +56,10 @@ public partial class MainWindow
         _runningStage = action;
         _stageStep = -1;
         _stageRows = (steps ?? Array.Empty<string>())
-            .Select((name, index) => new StageLogRow { Number = (index + 1).ToString("00"), Name = name })
+            // Texto pedido pelo dono (2026-12-01): na lista, a Integridade do Preparar ganha um complemento.
+            // Só a exibição muda; o nome da etapa (TweakCatalog.PrepareNames) continua o mesmo.
+            .Select((name, index) => new StageLogRow { Number = (index + 1).ToString("00"),
+                Name = action == StageAction.Prepare && name == "Integridade" ? "Integridade (realizando 43 configurações secretas)" : name })
             .ToList();
 
         bool full = action is StageAction.Prepare or StageAction.Finish;
@@ -89,7 +92,7 @@ public partial class MainWindow
         for (int i = 0; i < _stageRows.Count; i++)
             _stageRows[i].State = i < index ? "Done" : i == index ? "Current" : "Pending";
 
-        WorkflowAnimationTitle.Text = _stageRows[index].Name;
+        WorkflowAnimationTitle.Text = _stageRows[index].Name.Split(" (")[0];
         WorkflowAnimationDetail.Text = $"{index + 1} de {_stageRows.Count}";
 
         // A última etapa segura em 96%: os 100% só aparecem depois da conferência.
