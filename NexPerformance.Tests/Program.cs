@@ -786,6 +786,7 @@ Check(ShortDate.Day(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero), n
     "Short dates: '10 Dez', and the year only when it differs");
 GameModeChecks.Run(Check);
 DiagnosticsChecks.Run(Check);
+ActivationTests.Run(Check);
 ReportTextChecks.Run(Check);
 var restoreRoot = Path.Combine(settingsDirectory.Root, "restore");
 ChangeJournalTests.Run(Check, restoreRoot);
