@@ -535,40 +535,31 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
 
-                                <!-- Otimização: em que etapa o PC está (os mesmos 3 botões da página Otimizações) -->
+                                <!-- Saúde geral: a nota de agora + linha com as notas medidas antes (HealthHistory) -->
                                 <Border Style="{StaticResource MetricCard}">
-                                    <StackPanel>
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="*"/>
+                                        </Grid.RowDefinitions>
                                         <StackPanel Orientation="Horizontal">
                                             <Border Style="{StaticResource MetricIconCircle}">
-                                                <local:LineIcon Data="{StaticResource Ico.Rocket}" Style="{StaticResource PanelIcon}"/>
+                                                <local:LineIcon Data="{StaticResource Ico.Heart}" Style="{StaticResource PanelIcon}"/>
                                             </Border>
                                             <StackPanel VerticalAlignment="Center" MaxWidth="190">
-                                                <TextBlock Text="Otimização" Style="{StaticResource MetricLabel}"/>
-                                                <TextBlock x:Name="DashStageTitle" Text="Etapa 1" Style="{StaticResource MetricValue}" FontSize="22"/>
+                                                <TextBlock Text="Saúde geral" Style="{StaticResource MetricLabel}"/>
+                                                <TextBlock Style="{StaticResource MetricValue}" FontSize="22">
+                                                    <Run x:Name="DashHealthCardValue" Text="–"/><Run Text="/100" FontSize="14" Foreground="{StaticResource Muted}"/>
+                                                </TextBlock>
+                                                <TextBlock x:Name="DashHealthCardSub" Text="Analisando o PC…" Style="{StaticResource MetricMeta}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
                                         </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
-                                            <Border x:Name="DashStep1" Style="{StaticResource StepChip}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock x:Name="DashStep1Icon" Text="&#xE72E;" FontFamily="{StaticResource Icons}" FontSize="9" VerticalAlignment="Center" Margin="0,1,5,0"/>
-                                                    <TextBlock x:Name="DashStep1Text" Text="Preparar" FontSize="10.5" FontWeight="SemiBold"/>
-                                                </StackPanel>
-                                            </Border>
-                                            <Border x:Name="DashStep2" Style="{StaticResource StepChip}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock x:Name="DashStep2Icon" Text="&#xE72E;" FontFamily="{StaticResource Icons}" FontSize="9" VerticalAlignment="Center" Margin="0,1,5,0"/>
-                                                    <TextBlock x:Name="DashStep2Text" Text="Otimizar" FontSize="10.5" FontWeight="SemiBold"/>
-                                                </StackPanel>
-                                            </Border>
-                                            <Border x:Name="DashStep3" Style="{StaticResource StepChip}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock x:Name="DashStep3Icon" Text="&#xE72E;" FontFamily="{StaticResource Icons}" FontSize="9" VerticalAlignment="Center" Margin="0,1,5,0"/>
-                                                    <TextBlock x:Name="DashStep3Text" Text="Jogo" FontSize="10.5" FontWeight="SemiBold"/>
-                                                </StackPanel>
-                                            </Border>
-                                        </StackPanel>
-                                        <TextBlock x:Name="DashStageSub" Style="{StaticResource MetricMeta}" Margin="0,10,0,0" TextWrapping="Wrap" MaxHeight="34"/>
-                                    </StackPanel>
+                                        <Grid Grid.Row="1" Margin="0,12,0,0" MinHeight="40">
+                                            <local:Sparkline x:Name="DashHealthSpark" Height="40" VerticalAlignment="Bottom"/>
+                                            <TextBlock x:Name="DashHealthSparkHint" Text="A linha aparece quando houver 2 medições."
+                                                       Style="{StaticResource MetricMeta}" TextWrapping="Wrap" VerticalAlignment="Bottom"/>
+                                        </Grid>
+                                    </Grid>
                                 </Border>
 
                                 <Border Grid.Column="2" Style="{StaticResource MetricCard}">

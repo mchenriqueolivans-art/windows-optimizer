@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -268,6 +268,9 @@ public partial class MainWindow
             DashHealthValue.Text = "–";
             DashHealthSub.Text = "Analisando o PC…";
             DashHealthRing.Value = 0;
+            DashHealthCardValue.Text = "–";
+            DashHealthCardSub.Text = "Analisando o PC…";
+            PaintHealthHistory();
             DashRecs.ItemsSource = new[] { new RecRow("Analisando o PC…", "Lendo os pontos que custam desempenho.",
                 (Geometry)FindResource("Ico.Search"), Res("Violet"), Res("VioletWash")) };
             return;
@@ -283,6 +286,18 @@ public partial class MainWindow
             PcDiagnostics.HealthBand.Good => "Bom  •  Poucos pontos de atenção",
             _ => "Excelente  •  Sistema saudável",
         };
+        DashHealthCardValue.Text = DashHealthValue.Text;
+        DashHealthCardSub.Text = DashHealthSub.Text;
+
+        // Guarda a nota medida (só quando muda, ou a cada 6 h) e redesenha a linha do cartão.
+        _healthHistory ??= HealthHistory.Load();
+        var updated = HealthHistory.Add(_healthHistory, DateTime.Now, s.Now);
+        if (!ReferenceEquals(updated, _healthHistory))
+        {
+            _healthHistory = updated;
+            HealthHistory.Save(updated);
+        }
+        PaintHealthHistory();
 
         // Ordem: achados do diagnóstico (pior primeiro) → espaço em disco → "tudo certo" → otimização pendente →
         // dicas lidas deste PC (inicialização, gráficos integrados). As dicas não mexem na nota; só informam.
@@ -313,6 +328,22 @@ public partial class MainWindow
                 "A GPU usa a memória do sistema. Em jogos, qualidade gráfica no médio ou baixo rende mais FPS.",
                 (Geometry)FindResource("Ico.Gpu"), Res("Purple"), PurpleWash));
         DashRecs.ItemsSource = recs.Take(4).ToList();
+    }
+
+    private IReadOnlyList<HealthHistory.Sample>? _healthHistory;
+
+    /// <summary>Linha do cartão Saúde geral: só notas guardadas; com menos de 2, mostra o aviso no lugar.</summary>
+    private void PaintHealthHistory()
+    {
+        _healthHistory ??= HealthHistory.Load();
+        var values = _healthHistory.Select(x => x.Score).ToList();
+        DashHealthSpark.Values = values;
+        bool enough = values.Count >= 2;
+        DashHealthSpark.Visibility = enough ? Visibility.Visible : Visibility.Collapsed;
+        DashHealthSparkHint.Visibility = enough ? Visibility.Collapsed : Visibility.Visible;
+        DashHealthSpark.ToolTip = enough
+            ? $"{values.Count} medições desde {_healthHistory[0].At:dd/MM} · nota mais baixa {values.Min()}, mais alta {values.Max()}"
+            : null;
     }
 
     private static readonly Brush InfoWash = Frozen(Color.FromRgb(0xE6, 0xF6, 0xFA));
@@ -354,20 +385,6 @@ public partial class MainWindow
         var available = buttons.AvailableAction;
 
         bool gameModeUsed = state.Stage == OptimizationStage.GameMode && buttons.GameMode == StageButtonState.WaitingRestart;
-        DashStageTitle.Text =
-            running == StageAction.Prepare ? "Preparando…" :
-            running == StageAction.Finish ? "Otimizando…" :
-            running == StageAction.GameMode ? "Modo de Jogo…" :
-            available == StageAction.Prepare ? "Etapa 1" :
-            available == StageAction.Finish ? "Etapa 2" :
-            available == StageAction.GameMode ? "Otimizado" :
-            gameModeUsed ? "Jogo ativado" :
-            buttons.Finish == StageButtonState.WaitingRestart ? "Reiniciar" :
-            buttons.GameMode == StageButtonState.WaitingRestart ? "Concluída" : "Bloqueada";
-
-        var line = gameModeUsed ? "Se quiser usar de novo, reinicie." : StageStatusLine(state, buttons);
-        DashStageSub.Text = line;
-        DashStageSub.Visibility = line.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         // O botão azul abre os 2 módulos (MainWindow.Modules); a legenda diz qual está liberado agora.
         bool waitingRestart = buttons.Finish == StageButtonState.WaitingRestart ||
@@ -381,9 +398,6 @@ public partial class MainWindow
             waitingRestart ? ("OTIMIZAR AGORA", "Reinicie o PC para liberar o próximo módulo") :
             ("OTIMIZAR AGORA", "Ver os módulos da otimização");
 
-        PaintStep(DashStep1, DashStep1Icon, DashStep1Text, buttons.Prepare);
-        PaintStep(DashStep2, DashStep2Icon, DashStep2Text, buttons.Finish);
-        PaintStep(DashStep3, DashStep3Icon, DashStep3Text, buttons.GameMode);
         PaintSideGameMode(buttons.GameMode, gameModeUsed);
 
         // A otimização mudou → a nota também muda (reusa o último diagnóstico, sem reler o hardware).
@@ -409,29 +423,4 @@ public partial class MainWindow
         SideGameModeKnob.HorizontalAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left;
     }
 
-    private void PaintStep(Border chip, TextBlock icon, TextBlock text, StageButtonState state)
-    {
-        var (glyph, brushKey, fill, edge) = state switch
-        {
-            StageButtonState.Available => ("", "Violet", "VioletWash", "VioletSoft"),
-            StageButtonState.Running => ("", "Violet", "VioletWash", "VioletSoft"),
-            StageButtonState.Done => ("", "Ok", "OkWash", "OkEdge"),
-            StageButtonState.WaitingRestart => ("", "Warn", "WarnWash", "WarnEdge"),
-            _ => ("", "Faint", "", ""),
-        };
-        var brush = Res(brushKey);
-        icon.Text = glyph;
-        icon.Foreground = brush;
-        text.Foreground = state == StageButtonState.Locked ? brush : Res("Fg");
-        if (fill.Length > 0)
-        {
-            chip.Background = Res(fill);
-            chip.BorderBrush = Res(edge);
-        }
-        else
-        {
-            chip.ClearValue(Border.BackgroundProperty);
-            chip.ClearValue(Border.BorderBrushProperty);
-        }
-    }
 }

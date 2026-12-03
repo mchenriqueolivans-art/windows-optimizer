@@ -43,6 +43,25 @@ static class DiagnosticsChecks
               && !HardwareNames.IsIntegratedGpu(null),
             "Dashboard: GPU integrada é reconhecida pelo nome (Iris/UHD/Radeon Graphics); placa dedicada ou nome vazio, não");
 
+        {
+            var t0 = new System.DateTime(2026, 12, 3, 9, 0, 0);
+            var h = HealthHistory.Add(System.Array.Empty<HealthHistory.Sample>(), t0, 72);
+            var same = HealthHistory.Add(h, t0.AddHours(1), 72);        // mesma nota, 1 h depois: não guarda
+            var changed = HealthHistory.Add(h, t0.AddHours(1), 80);     // nota mudou: guarda
+            var later = HealthHistory.Add(h, t0.AddHours(7), 72);       // mesma nota, 7 h depois: guarda
+            var bad = HealthHistory.Add(h, t0.AddHours(8), 140);        // fora de 0–100: ignora
+            var many = System.Linq.Enumerable.Range(0, 40).Aggregate((System.Collections.Generic.IReadOnlyList<HealthHistory.Sample>)System.Array.Empty<HealthHistory.Sample>(),
+                (acc, i) => HealthHistory.Add(acc, t0.AddMinutes(i), i % 2 == 0 ? 60 : 61));
+            var file = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"saude-{System.Guid.NewGuid():N}.json");
+            HealthHistory.Save(changed, file);
+            var back = HealthHistory.Load(file);
+            System.IO.File.Delete(file);
+            check(h.Count == 1 && ReferenceEquals(same, h) && changed.Count == 2 && later.Count == 2 && ReferenceEquals(bad, h)
+                  && many.Count == HealthHistory.MaxSamples && many[^1].Score == 61
+                  && back.Count == 2 && back[1].Score == 80 && HealthHistory.Load(file).Count == 0,
+                "Saúde geral: histórico guarda só nota medida (mudou ou 6 h), ignora fora de 0–100, mantém 30 e volta igual do disco");
+        }
+
         check(PcDiagnostics.AnalyzeMemory(null).Any() == false && PcDiagnostics.AnalyzeMemory(System.Array.Empty<MemoryModuleReading>()).Any() == false,
             "Diagnóstico: sem leitura de memória, nenhum achado (sem falso alarme)");
 

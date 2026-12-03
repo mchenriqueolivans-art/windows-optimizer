@@ -113,6 +113,59 @@ public sealed class RingGauge : FrameworkElement
     }
 }
 
+/// <summary>
+/// Linha do histórico da Saúde geral: traço com área em degradê embaixo. Só desenha com 2 pontos ou mais; a escala
+/// vertical segue as notas guardadas (folga de 5 pontos, faixa mínima de 10) para variações pequenas não parecerem quedas.
+/// </summary>
+public sealed class Sparkline : FrameworkElement
+{
+    public static readonly DependencyProperty ValuesProperty = DependencyProperty.Register(
+        nameof(Values), typeof(IReadOnlyList<int>), typeof(Sparkline),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty StrokeProperty = DependencyProperty.Register(
+        nameof(Stroke), typeof(Color), typeof(Sparkline),
+        new FrameworkPropertyMetadata(Color.FromRgb(0x25, 0x63, 0xEB), FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public IReadOnlyList<int>? Values { get => (IReadOnlyList<int>?)GetValue(ValuesProperty); set => SetValue(ValuesProperty, value); }
+    public Color Stroke { get => (Color)GetValue(StrokeProperty); set => SetValue(StrokeProperty, value); }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        var values = Values;
+        double w = ActualWidth, h = ActualHeight;
+        if (values is null || values.Count < 2 || w <= 0 || h <= 4) return;
+
+        double lo = Math.Max(0, values.Min() - 5), hi = Math.Min(100, values.Max() + 5);
+        if (hi - lo < 10) { double mid = (hi + lo) / 2; lo = Math.Max(0, mid - 5); hi = Math.Min(100, lo + 10); lo = hi - 10; }
+        double top = 2, bottom = h - 1;
+        Point At(int i) => new(w * i / (values.Count - 1), bottom - (values[i] - lo) / (hi - lo) * (bottom - top));
+
+        var line = new StreamGeometry();
+        using (var ctx = line.Open())
+        {
+            ctx.BeginFigure(At(0), false, false);
+            for (int i = 1; i < values.Count; i++) ctx.LineTo(At(i), true, true);
+        }
+        line.Freeze();
+        var area = new StreamGeometry();
+        using (var ctx = area.Open())
+        {
+            ctx.BeginFigure(new Point(0, h), true, true);
+            for (int i = 0; i < values.Count; i++) ctx.LineTo(At(i), true, true);
+            ctx.LineTo(new Point(w, h), true, true);
+        }
+        area.Freeze();
+
+        var fill = new LinearGradientBrush(Color.FromArgb(0x55, Stroke.R, Stroke.G, Stroke.B),
+            Color.FromArgb(0x00, Stroke.R, Stroke.G, Stroke.B), 90);
+        fill.Freeze();
+        dc.DrawGeometry(fill, null, area);
+        var pen = new Pen(new SolidColorBrush(Stroke), 1.8) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+        pen.Freeze();
+        dc.DrawGeometry(null, pen, line);
+    }
+}
+
 /// <summary>Barra fina de uso (CPU, RAM, disco): trilha cinza e preenchimento em degradê, cantos redondos.</summary>
 public sealed class MeterBar : FrameworkElement
 {
