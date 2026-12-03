@@ -36,12 +36,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        // Tamanho do Hermes (1440×900) quando cabe; em telas menores, encaixa na área de trabalho.
-        var work = SystemParameters.WorkArea;
-        Width = Math.Min(Width, work.Width - 24);
-        Height = Math.Min(Height, work.Height - 24);
-        MinWidth = Math.Min(MinWidth, Width);
-        MinHeight = Math.Min(MinHeight, Height);
+        // Abre proporcional ao monitor e escala o conteúdo para caber em qualquer tamanho (MainWindow.Scale).
+        InitUiScale();
         _gamePreferenceRestore = new GamePreferenceRestoreService(
             GameLauncher.CreatePreferenceStore(), _settings.GamePreferenceBackups, _settings.Save);
         var pendingGamePreferenceFailures = App.StartInOptimizationTestMode

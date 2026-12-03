@@ -62,6 +62,21 @@ static class DiagnosticsChecks
                 "Saúde geral: histórico guarda só nota medida (mudou ou 6 h), ignora fora de 0–100, mantém 30 e volta igual do disco");
         }
 
+        check(UiScale.ForWindow(1440, 900) == 1 && UiScale.ForWindow(1800, 900) == 1 && UiScale.ForWindow(1152, 720) == 0.8
+              && UiScale.ForWindow(800, 500) == UiScale.Min && UiScale.ForWindow(3840, 2400) == UiScale.Max && UiScale.ForWindow(0, 900) == 1
+              && UiScale.FitToHeight(1, 900, 1000) == 0.9 && UiScale.FitToHeight(0.9, 900, 800, 1.2) > 1.0
+              && UiScale.FitToHeight(0.9, 900, 800, 0.95) == 0.95 && UiScale.FitToHeight(1, 1000, 985) == 1
+              && UiScale.FitToHeight(0.75, 500, 1000) == UiScale.Min && UiScale.FitToHeight(1, 0, 1000) == 1,
+            "Tela: escala segue o lado mais apertado da janela (0,72–1,30); Dashboard encolhe se não cabe e cresce se sobra espaço");
+
+        {
+            var (w1, h1) = UiScale.StartSize(1920, 1032);   // Full HD com barra de tarefas
+            var (w2, h2) = UiScale.StartSize(1366, 728);    // notebook pequeno
+            var (w3, h3) = UiScale.StartSize(3440, 1400);   // ultrawide
+            check(w1 is > 1600 and <= 1904 && h1 is > 900 and <= 1016 && w2 <= 1350 && h2 <= 712 && w3 <= h3 * 1.9 + 1,
+                "Tela: janela abre proporcional à área de trabalho do monitor, sem passar das bordas nem esticar no ultrawide");
+        }
+
         check(PcDiagnostics.AnalyzeMemory(null).Any() == false && PcDiagnostics.AnalyzeMemory(System.Array.Empty<MemoryModuleReading>()).Any() == false,
             "Diagnóstico: sem leitura de memória, nenhum achado (sem falso alarme)");
 
