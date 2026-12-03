@@ -800,6 +800,7 @@ PeripheralsChecks.Run(Check);
 var restoreRoot = Path.Combine(settingsDirectory.Root, "restore");
 ChangeJournalTests.Run(Check, restoreRoot);
 SetupChecks.Run(Check);
+AppUpdateChecks.Run(Check);
 BaselineTests.Run(Check, restoreRoot);
 RestoreEngineTests.Run(Check, restoreRoot);
 ChangeRecorderTests.Run(Check, restoreRoot);

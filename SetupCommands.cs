@@ -4,7 +4,7 @@ namespace ResetExplode;
 
 public enum SetupAction { None, Install, Uninstall, Invalid }
 
-public sealed record SetupCommand(SetupAction Action, bool Quiet, string? Error = null);
+public sealed record SetupCommand(SetupAction Action, bool Quiet, string? Error = null, bool Update = false);
 
 /// <summary>Códigos de saída de --install e --uninstall (os de uso e cancelamento seguem os do Windows Installer).</summary>
 public static class SetupExitCodes
@@ -31,6 +31,8 @@ public static class SetupCommands
     public const string InstallFlag = "--install";
     public const string UninstallFlag = UninstallEntry.UninstallFlag;
     public const string QuietFlag = UninstallEntry.QuietFlag;
+    /// <summary>Só com --install: veio da atualização automática (apaga as sobras e abre o app no fim).</summary>
+    public const string UpdateFlag = AppUpdate.UpdateFlag;
     public const string Usage = "Uso: BlackHole.exe --install | --uninstall [--quiet]";
 
     public static SetupCommand Parse(IReadOnlyList<string> arguments)
@@ -41,13 +43,15 @@ public static class SetupCommands
         if (!install && !uninstall) return new SetupCommand(SetupAction.None, false);
 
         var quiet = arguments.Any(argument => Is(argument, QuietFlag));
+        var update = arguments.Any(argument => Is(argument, UpdateFlag));
+        if (update && !install) return new SetupCommand(SetupAction.Invalid, quiet, "--update só vale com --install.");
         if (install && uninstall)
             return new SetupCommand(SetupAction.Invalid, quiet, "Use --install ou --uninstall, não os dois.");
         var unknown = arguments.FirstOrDefault(argument =>
-            !Is(argument, InstallFlag) && !Is(argument, UninstallFlag) && !Is(argument, QuietFlag));
+            !Is(argument, InstallFlag) && !Is(argument, UninstallFlag) && !Is(argument, QuietFlag) && !Is(argument, UpdateFlag));
         if (unknown is not null)
             return new SetupCommand(SetupAction.Invalid, quiet, $"Opção desconhecida: {unknown}");
-        return new SetupCommand(install ? SetupAction.Install : SetupAction.Uninstall, quiet);
+        return new SetupCommand(install ? SetupAction.Install : SetupAction.Uninstall, quiet, Update: update);
     }
 
     public static int Run(SetupCommand command, SetupEnvironment env)
@@ -64,6 +68,17 @@ public static class SetupCommands
             case SetupAction.Install:
             {
                 var result = InstallExecutor.Run(env);
+                if (command.Update)
+                {
+                    // A atualização roda sem janela; se falhar, avisa e reabre o que estiver instalado.
+                    if (result.ExitCode == SetupExitCodes.Ok) FinishUpdate(env, cleanStale: true);
+                    else
+                    {
+                        TryInform(env, "A atualização não terminou.\n\n" + WithProblems(result), true);
+                        FinishUpdate(env, cleanStale: false);
+                    }
+                    return result.ExitCode;
+                }
                 if (!command.Quiet) TryInform(env, WithProblems(result), result.ExitCode != SetupExitCodes.Ok);
                 return result.ExitCode;
             }
@@ -93,6 +108,32 @@ public static class SetupCommands
         Path.GetFileName(currentExecutable!).StartsWith("BlackHole", StringComparison.OrdinalIgnoreCase) &&
         Path.GetExtension(currentExecutable!).Equals(".exe", StringComparison.OrdinalIgnoreCase) &&
         !SetupPaths.IsSameOrInside(currentExecutable!, layout.InstallDirectory);
+
+    /// <summary>
+    /// Fim da atualização automática: apaga da pasta de instalação o que não é da versão nova (sobras de versões
+    /// antigas) e abre o app instalado. O app novo apaga o pacote baixado (a pasta de onde este instalador rodou).
+    /// </summary>
+    private static void FinishUpdate(SetupEnvironment env, bool cleanStale)
+    {
+        var folder = env.Layout.InstallDirectory;
+        if (!File.Exists(env.Layout.InstalledExecutable)) return;
+        if (cleanStale) try
+        {
+            var names = Directory.EnumerateFiles(folder).Select(path => Path.GetFileName(path)).ToArray();
+            foreach (var stale in AppUpdate.StaleInstallFiles(names))
+                try { File.Delete(Path.Combine(folder, stale)); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* em uso: fica para a próxima */ }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(env.Layout.InstalledExecutable)
+            {
+                UseShellExecute = true, WorkingDirectory = folder, Arguments = cleanStale ? AppUpdate.UpdatedFlag : "",
+            })?.Dispose();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { }
+    }
 
     private static string WithProblems(SetupResult result) =>
         result.Problems.Count == 0 ? result.Message : result.Message + "\n\n" + string.Join("\n", result.Problems.Take(5));

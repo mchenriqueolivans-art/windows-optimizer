@@ -15,6 +15,13 @@
 .PARAMETER Zip
   Tambem gera BlackHole-<versao>-win-x64.zip ao lado da pasta de saida.
 
+.PARAMETER Atualizacao
+  Tambem gera ..Hermes-atualizacao-<versao> com os pedacos de 9,5 MB e o HermesApp.json da atualizacao automatica.
+  Antes: subir a <Version> no ResetExplode.csproj E no PropertiesPublishProfilesBlackHole.pubxml.
+
+.PARAMETER Notas
+  Novidades (ate 600 caracteres) que o app mostra antes de atualizar. Ex.: -Notas "Modo de Jogo mais rapido."
+
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File .\publish.ps1
   powershell -NoProfile -ExecutionPolicy Bypass -File .\publish.ps1 -Output D:\saida\BlackHole -Zip
@@ -23,6 +30,10 @@
 param(
     [string]$Output = (Join-Path (Split-Path $PSScriptRoot -Parent) 'BlackHole-dist'),
     [switch]$Zip,
+    # Tambem gera o pacote da atualizacao automatica (pedacos + HermesApp.json) para o site.
+    [switch]$Atualizacao,
+    # Novidades mostradas no app antes de atualizar (ate 600 caracteres).
+    [string]$Notas = '',
     # So para teste interno: publica mesmo com a chave publica PROVISORIA do recibo (a assinatura nunca e conferida).
     [switch]$AllowPlaceholderKey
 )
@@ -153,5 +164,72 @@ if ($Zip) {
     Compress-Archive -Path ($files.FullName + (Join-Path $Output 'SHA256SUMS.txt')) -DestinationPath $zipPath -CompressionLevel Optimal
     Write-Host ('  Zip: {0} ({1:N1} MB)' -f $zipPath, ((Get-Item -LiteralPath $zipPath).Length / 1MB))
 }
+if ($Atualizacao) {
+    # Atualizacao automatica (3 Dez 2026): o app baixa este pacote pelo site (src/hermes-atualizacao.js).
+    # So os arquivos do instalador, na raiz do zip (o app extrai so esses nomes). Pedacos de 9,5 MB porque a
+    # Square aceita ate 10 MB por arquivo. Subir para data/hermes-app/ os pedacos e o HermesApp.json POR ULTIMO.
+    $plain = [regex]::Match($version, '^\d{1,3}\.\d{1,4}\.\d{1,4}')
+    if (-not $plain.Success) { throw "Versao '$version' fora do formato x.y.z: a atualizacao nao seria oferecida." }
+    $plain = $plain.Value
+    $fileVersion = (Get-Item -LiteralPath $core).VersionInfo.FileVersion
+    if (-not $fileVersion.StartsWith("$plain.")) {
+        throw "A versao interna do app ($fileVersion) difere do pacote ($plain): o app pediria a atualizacao para sempre. Confira o BlackHole.pubxml."
+    }
+    $updDir = Join-Path (Split-Path $Output -Parent) ("Hermes-atualizacao-$plain")
+    $updMarker = '.hermes-atualizacao'
+    if (Test-Path -LiteralPath $updDir) {
+        $old = @(Get-ChildItem -LiteralPath $updDir -Force)
+        if ($old.Count -gt 0 -and -not (Test-Path -LiteralPath (Join-Path $updDir $updMarker))) {
+            throw "A pasta '$updDir' ja tem arquivos e nao foi criada por publish.ps1."
+        }
+        $old | Remove-Item -Recurse -Force
+    } else {
+        New-Item -ItemType Directory -Path $updDir | Out-Null
+    }
+    Set-Content -LiteralPath (Join-Path $updDir $updMarker) -Value 'Pasta gerada por publish.ps1 -Atualizacao' -Encoding UTF8
+    $packageName = 'Hermes-Optimizer-atualizacao.zip'
+    $updZip = Join-Path $updDir $packageName
+    Compress-Archive -Path $files.FullName -DestinationPath $updZip -CompressionLevel Optimal
+    $updSize = (Get-Item -LiteralPath $updZip).Length
+    if ($updSize -gt 400MB) { throw 'Pacote maior que 400 MB: o app recusaria a oferta.' }
+    $updSha = (Get-FileHash -LiteralPath $updZip -Algorithm SHA256).Hash.ToLowerInvariant()
+
+    $partSize = [int](9.5 * 1MB)
+    $parts = New-Object System.Collections.Generic.List[string]
+    $buffer = New-Object byte[] $partSize
+    $reader = [System.IO.File]::OpenRead($updZip)
+    try {
+        while ($true) {
+            $read = 0
+            while ($read -lt $partSize) {
+                $n = $reader.Read($buffer, $read, $partSize - $read)
+                if ($n -le 0) { break }
+                $read += $n
+            }
+            if ($read -le 0) { break }
+            $partName = '{0}.{1:D3}' -f $packageName, ($parts.Count + 1)
+            $writer = [System.IO.File]::Create((Join-Path $updDir $partName))
+            try { $writer.Write($buffer, 0, $read) } finally { $writer.Dispose() }
+            $parts.Add($partName)
+            if ($read -lt $partSize) { break }
+        }
+    }
+    finally { $reader.Dispose() }
+    Remove-Item -LiteralPath $updZip -Force
+    if ($parts.Count -gt 64) { throw 'Mais de 64 pedacos: o site recusaria o indice.' }
+
+    $notesText = ''
+    if ($Notas) { $notesText = $Notas.Trim() }
+    if ($notesText.Length -gt 600) { $notesText = $notesText.Substring(0, 600) }
+    $index = [ordered]@{ version = $plain; size = $updSize; sha256 = $updSha; notes = $notesText; parts = @($parts) }
+    $json = $index | ConvertTo-Json -Compress
+    [System.IO.File]::WriteAllText((Join-Path $updDir 'HermesApp.json'), $json, (New-Object System.Text.UTF8Encoding($false)))
+
+    Write-Host ''
+    Write-Host "Atualizacao $plain pronta em $updDir"
+    Write-Host ('  {0} pedaco(s), {1:N1} MB, SHA-256 {2}' -f $parts.Count, ($updSize / 1MB), $updSha)
+    Write-Host '  Subir para data/hermes-app/ do site: os pedacos primeiro e o HermesApp.json POR ULTIMO.'
+}
+
 Write-Host ''
 Write-Host 'Para instalar em outro PC: extrair a pasta inteira e rodar  BlackHole.exe --install  (pede administrador).'

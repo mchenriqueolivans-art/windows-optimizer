@@ -19,16 +19,23 @@ public partial class MainWindow
     private bool _modulesKeysHooked;
 
     /// <summary>Pedido do dono (3 Dez 2026): OTIMIZAR AGORA leva direto à página Otimizações, sem a janela "Escolha a etapa".</summary>
-    private void DashOptimize_Click(object sender, RoutedEventArgs e) => OpenOptimizeView(game: false);
+    private async void DashOptimize_Click(object sender, RoutedEventArgs e)
+    {
+        // Com versão nova o botão é ATUALIZAR AGORA (MainWindow.Update); as etapas seguem no menu Otimizações.
+        if (_updateRunning) return;
+        if (_updateOffer is not null)
+        {
+            try { await StartUpdateAsync(); }
+            catch (Exception ex) { App.ReportUnexpected(ex, "Atualização"); }
+            return;
+        }
+        OpenOptimizeView(game: false);
+    }
 
     // ---------------- Modo Gamer bloqueado: aviso no meio da tela em vez da página ----------------
 
-    /// <summary>Cartão Modo de Jogo do rodapé: liberado abre a visão Modo Gamer; bloqueado abre o aviso no meio da tela.</summary>
-    private void SideGameMode_Click(object sender, RoutedEventArgs e)
-    {
-        if (_gameLock is not null) ShowGameLock();
-        else OpenOptimizeView(game: true);
-    }
+    /// <summary>Cartão Modo de Jogo do menu: abre a janela no meio da tela (sem aba própria), o que falta ou o resultado.</summary>
+    private void SideGameMode_Click(object sender, RoutedEventArgs e) => OpenGameMode();
 
     private bool _gameLockKeysHooked;
 
@@ -37,6 +44,7 @@ public partial class MainWindow
         if (_gameLock is not { } reason) return;
         GameLockTitle.Text = reason.Title;
         GameLockText.Text = reason.Text;
+        PaintUnlockSteps(GameLockSteps, _unlockSteps);
         if (!_gameLockKeysHooked)
         {
             _gameLockKeysHooked = true;
@@ -71,7 +79,7 @@ public partial class MainWindow
         // Uma etapa já está rodando: mostra o andamento em vez dos módulos.
         if (buttons.RunningAction != StageAction.None)
         {
-            OpenOptimizeView(game: buttons.RunningAction == StageAction.GameMode);
+            if (buttons.RunningAction != StageAction.GameMode) OpenOptimizeView(game: false);
             return;
         }
 
@@ -142,7 +150,7 @@ public partial class MainWindow
     private void ModulesGameMode_Click(object sender, RoutedEventArgs e)
     {
         CloseModules();
-        OpenOptimizeView(game: true);
+        OpenGameMode();
     }
 
     /// <summary>Abre Otimizações ou Modo Gamer pelo menu (o Checked do item troca a visão e redesenha).</summary>

@@ -57,9 +57,9 @@ static class TweakCatalogChecks
             "Privacy, components, pagefile and boot steps declare their exact targets (2.8 inclui o timer global)");
         var priorityTargets = Targets(finish, "2.3");
         check(priorityTargets.Select(target => target.Location[(CatalogTargets.IfeoRoot.Length + 1)..^@"\PerfOptions".Length])
-                  .SequenceEqual(new[] { "cs2.exe", "FortniteClient-Win64-Shipping.exe" }) &&
+                  .SequenceEqual(new[] { "cs2.exe", "FortniteClient-Win64-Shipping.exe", "VALORANT-Win64-Shipping.exe" }) &&
               priorityTargets.All(target => target.Kind == ChangeKind.IfeoPerfOptions && target.Name == "CpuPriorityClass"),
-            "Game priority targets only found games, never Riot, Java or generic launcher names");
+            "Game priority targets only found games (Riot games included), never Java or generic launcher names");
 
         // --- guarda: nada proibido no catálogo inteiro --------------------------------------------
         var rich = TweakTestData.Desktop("NVIDIA", "AMD", "Intel") with
@@ -73,8 +73,8 @@ static class TweakCatalogChecks
             "Guard: no target in the whole step catalog touches VBS/HVCI, Defender, firewall rules, UAC, SmartScreen, CPU mitigations or anti-cheat" +
             (forbidden.Length == 0 ? "" : " — " + forbidden[0].target.Describe()));
         check(everyTarget.Where(target => target.Kind == ChangeKind.IfeoPerfOptions).Select(target => target.Location)
-                  .SequenceEqual(new[] { CatalogTargets.IfeoCpuPriority("cs2.exe").Location, CatalogTargets.IfeoCpuPriority("eldenring.exe").Location }),
-            "Guard: Riot, Vanguard, EasyAntiCheat, BattlEye, FACEIT and Java never get forced priority");
+                  .SequenceEqual(new[] { "cs2.exe", "eldenring.exe", "VALORANT.exe" }.Select(exe => CatalogTargets.IfeoCpuPriority(exe).Location)),
+            "Guard: Riot Client, Vanguard, EasyAntiCheat, BattlEye, FACEIT and Java never get forced priority (the Riot game itself does)");
         var knownBad = new (ChangeTarget Target, ChangeValue? Value)[]
         {
             (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard", "EnableVirtualizationBasedSecurity"), null),
@@ -91,7 +91,8 @@ static class TweakCatalogChecks
             (new(ChangeKind.BootSetting, "{current}", "hypervisorlaunchtype"), null),
             (new(ChangeKind.BootSetting, "{current}", "testsigning"), null),
             (new(ChangeKind.WindowsFeature, "Microsoft-Hyper-V-All"), null),
-            (CatalogTargets.IfeoCpuPriority("VALORANT-Win64-Shipping.exe"), null),
+            (CatalogTargets.IfeoCpuPriority("RiotClientServices.exe"), null),
+            (CatalogTargets.IfeoCpuPriority("vgc.exe"), null),
             (CatalogTargets.IfeoCpuPriority("javaw.exe"), null),
             (new(ChangeKind.RegistryValue, CatalogTargets.IfeoRoot + @"\cs2.exe", "Debugger"), null),
             (PagefileAccessor.Target, ChangeValue.Of("manual")),

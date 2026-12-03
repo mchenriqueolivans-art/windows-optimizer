@@ -218,7 +218,7 @@ public partial class MainWindow
     private static string DefaultStatusLine(StageButtons buttons) =>
         buttons.Prepare == StageButtonState.Available ? "Comece pela etapa 1 e siga a ordem da tela." :
         buttons.Finish == StageButtonState.Available ? "Clique em Otimizar tudo para concluir." :
-        buttons.Prepare == StageButtonState.Done && buttons.Finish == StageButtonState.Done ? "O Modo de Jogo fica em Modo Gamer, no menu." :
+        buttons.Prepare == StageButtonState.Done && buttons.Finish == StageButtonState.Done ? "Clique em Modo de Jogo, no menu ao lado." :
         "";
 
     private void PaintStage(StageButtonState state, Border pill, LineIcon pillIcon, TextBlock pillText,

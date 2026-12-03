@@ -609,8 +609,26 @@ public static class TweakCatalog
             yield return new TweakItem
             {
                 Id = "prioridade-" + exe.ToLowerInvariant(), Title = "Prioridade alta · " + exe, ActionId = "2.3.prioridade",
-                Precondition = _ => "Riot, anti-cheat, Java ou nome genérico: prioridade nunca é forçada.",
+                Precondition = _ => "Cliente da Riot, anti-cheat, Java ou nome genérico: prioridade nunca é forçada.",
             };
+        // "Otimizações para jogos em janela" por jogo (Configurações > Gráficos): uma entrada do jogo com o recurso
+        // desligado vence a opção global da 2.1. Liga em cada .exe do pacote, mantendo a preferência de GPU que já estiver lá.
+        foreach (var path in profile.GamePaths.Where(path => PriorityGames(new[] { path }).Count > 0))
+        {
+            var target = new ChangeTarget(ChangeKind.RegistryValue, DirectXPreferences, path);
+            yield return new TweakItem
+            {
+                Id = "janela-" + path.ToLowerInvariant(), Title = "Jogos em janela · " + Path.GetFileName(path), ActionId = "2.3.jogos-em-janela",
+                Targets = new[] { target },
+                Precondition = p => p.WindowsBuild < 22000 ? "Recurso do Windows 11." : null,
+                Desired = context =>
+                {
+                    var current = context.Accessor.Read(target);
+                    return TweakDesired.Set(new AppliedValue(target,
+                        ChangeValue.Of(MergeDirectXSettings(current.Exists ? current.Data : null, "SwapEffectUpgradeEnable", "1"), ChangeDataKinds.String)));
+                },
+            };
+        }
     }
 
     private static IEnumerable<TweakItem> Video(MachineProfile profile)

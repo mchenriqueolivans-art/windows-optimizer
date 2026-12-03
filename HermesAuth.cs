@@ -199,6 +199,69 @@ public static class HermesAuth
     public static Task<HermesReply> RenewWithToken(string token, CancellationToken ct) =>
         Post("/api/hermes/renovar", new { pc = Pc().Payload(), versao = AppVersion }, token, ct);
 
+    private static readonly HttpClient DownloadHttp = new() { Timeout = Timeout.InfiniteTimeSpan };
+
+    /// <summary>
+    /// Baixa a atualização com o login deste PC para <paramref name="destination"/>, conferindo tamanho e SHA-256
+    /// enquanto grava. Não confere: apaga o arquivo e devolve o motivo. Certo: nulo.
+    /// </summary>
+    public static async Task<string?> DownloadUpdateAsync(AppUpdateOffer offer, string destination, IProgress<double>? progress, CancellationToken ct)
+    {
+        var session = Load();
+        if (session is null || session.Token.Length == 0) return "Entre com o Discord para atualizar.";
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, HermesLogin.Server() + "/api/hermes/atualizacao/baixar")
+            {
+                Content = new StringContent(JsonSerializer.Serialize(new { pc = Pc().Payload(), versao = AppVersion }), Encoding.UTF8, "application/json"),
+            };
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", session.Token);
+            request.Headers.UserAgent.ParseAdd("HermesOptimizer/" + AppVersion);
+            using var response = await DownloadHttp.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            if (!response.IsSuccessStatusCode)
+            {
+                var reply = HermesReply.Parse(await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false));
+                return reply.Message.Length > 0 ? reply.Message : $"O site recusou o download ({(int)response.StatusCode}).";
+            }
+            using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            long written = 0;
+            await using (var input = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
+            await using (var output = new FileStream(destination, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
+            {
+                var buffer = new byte[81920];
+                int read;
+                while ((read = await input.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
+                {
+                    written += read;
+                    if (written > offer.Size) break;
+                    sha.AppendData(buffer, 0, read);
+                    await output.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
+                    progress?.Report((double)written / offer.Size);
+                }
+            }
+            var hash = Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant();
+            if (written == offer.Size && hash == offer.Sha256) return null;
+            TryDelete(destination);
+            return "O arquivo baixado não confere com a versão publicada. Nada foi instalado.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException)
+        {
+            TryDelete(destination);
+            return "O download parou: " + ex.Message;
+        }
+        catch (OperationCanceledException)
+        {
+            TryDelete(destination);
+            throw;
+        }
+
+        static void TryDelete(string path)
+        {
+            try { if (File.Exists(path)) File.Delete(path); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
     /// <summary>Sair: apaga o login deste PC (o PC continua sendo o da conta no site).</summary>
     public static async Task Logout()
     {

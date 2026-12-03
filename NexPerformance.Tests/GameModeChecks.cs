@@ -135,6 +135,7 @@ public static class GameModeChecks
 
     public static void Run(Action<bool, string> check)
     {
+        PanelText(check);
         Planner(check);
         Families(check);
         Detectors(check);
@@ -589,9 +590,64 @@ public static class GameModeChecks
               && !GameLibrary.IsLikelyGameExe("unins000.exe") && !GameLibrary.IsLikelyGameExe("EasyAntiCheat_Setup.exe")
               && !GameLibrary.IsLikelyGameExe("Launcher.exe") && !GameLibrary.IsLikelyGameExe(null),
             "A game exe is told apart from installers, redistributables, anti-cheat and launchers");
+        const string valShip = @"C:\Riot Games\VALORANT\live\ShooterGame\Binaries\Win64\VALORANT-Win64-Shipping.exe";
+        var valorantPackage = GameLibrary.PackageMembers(valShip,
+            new[] { @"C:\Riot Games\VALORANT\live\VALORANT.exe", @"C:\Riot Games\VALORANT\live\UnrealCEFSubProcess.exe" },
+            new[] { valShip, @"C:\Riot Games\VALORANT\live\Engine\Binaries\Win64\CrashReportClient-Win64-Shipping.exe" }, "VALORANT");
+        var plainPackage = GameLibrary.PackageMembers(@"C:\Jogos\Celeste\Celeste.exe", new[] { @"C:\Jogos\Celeste\Celeste.exe", @"C:\Jogos\Celeste\Outro.exe" },
+            Array.Empty<string>(), "Celeste");
+        check(valorantPackage.SequenceEqual(new[] { valShip, @"C:\Riot Games\VALORANT\live\VALORANT.exe" }) &&
+              plainPackage.SequenceEqual(new[] { @"C:\Jogos\Celeste\Celeste.exe" }),
+            "Game package: VALORANT.exe (bootstrap) + VALORANT-Win64-Shipping.exe, never the crash reporter or helpers; a plain game stays one exe");
+        check(GamePriority.RaiseTo(System.Diagnostics.ProcessPriorityClass.Normal) == System.Diagnostics.ProcessPriorityClass.AboveNormal &&
+              GamePriority.RaiseTo(System.Diagnostics.ProcessPriorityClass.BelowNormal) == System.Diagnostics.ProcessPriorityClass.AboveNormal &&
+              GamePriority.RaiseTo(System.Diagnostics.ProcessPriorityClass.High) is null &&
+              GamePriority.RaiseTo(System.Diagnostics.ProcessPriorityClass.AboveNormal) is null &&
+              GamePriority.RaiseTo(System.Diagnostics.ProcessPriorityClass.RealTime) is null &&
+              GamePriority.ProcessNames(valorantPackage).SequenceEqual(new[] { "VALORANT-Win64-Shipping", "VALORANT" }),
+            "Game Mode priority: Normal (or lower) goes to Above normal; Above normal, High and Real time are left alone");
+        check(GamePriority.Describe(Array.Empty<GamePriorityChange>()).StartsWith("Quando o jogo abrir") &&
+              GamePriority.Describe(new GamePriorityChange[] { new("VALORANT", GamePriorityOutcome.KeptHigher), new("VALORANT-Win64-Shipping", GamePriorityOutcome.Raised) })
+                  == "Prioridade do jogo: Normal → Acima do normal." &&
+              GamePriority.Describe(new GamePriorityChange[] { new("VALORANT-Win64-Shipping", GamePriorityOutcome.KeptHigher) }).Contains("mantida") &&
+              GamePriority.Describe(new GamePriorityChange[] { new("VALORANT-Win64-Shipping", GamePriorityOutcome.Denied) }).Contains("anti-cheat"),
+            "Game Mode priority line says what really happened: raised, kept, or refused by the anti-cheat");
+        var windowedProfile = TweakTestData.Desktop("Intel") with
+        {
+            WindowsBuild = 26100,
+            GamePaths = new[] { valShip, @"C:\Riot Games\VALORANT\live\VALORANT.exe", @"C:\Riot Games\Riot Client\RiotClientServices.exe" },
+        };
+        var windowedTargets = TweakCatalog.All(windowedProfile).SelectMany(step => step.PlannedChanges()).Select(change => change.Target)
+            .Where(target => target.Kind == ChangeKind.RegistryValue && target.Location.EndsWith(@"DirectX\UserGpuPreferences") && target.Name != "DirectXUserGlobalSettings")
+            .Select(target => target.Name).ToArray();
+        check(windowedTargets.SequenceEqual(new[] { valShip, @"C:\Riot Games\VALORANT\live\VALORANT.exe" }) &&
+              TweakCatalog.MergeDirectXSettings("GpuPreference=2;SwapEffectUpgradeEnable=0;", "SwapEffectUpgradeEnable", "1") == "GpuPreference=2;SwapEffectUpgradeEnable=1;",
+            "Step 2 turns on windowed-game optimizations for each game exe (never the Riot Client), keeping the GPU preference already there");
         check(GameLibrary.PickMainExe(new (string, long)[] { ("UnityCrashHandler64.exe", 999), ("Celeste.exe", 10), ("vcredist.exe", 50) }, "Celeste") == "Celeste.exe"
               && GameLibrary.PickMainExe(new (string, long)[] { (@"bin\game.exe", 100), (@"bin\big.exe", 500) }, "Unknown") == @"bin\big.exe"
               && GameLibrary.PickMainExe(new (string, long)[] { ("setup.exe", 100), ("unins000.exe", 200) }, "X") == null,
             "The main exe prefers a name match, else the largest, and nothing when only non-games remain");
+    }
+
+    /// <summary>Painel do Modo de Jogo (3 Dez 2026): passos que faltam, nomes e textos honestos.</summary>
+    private static void PanelText(Action<bool, string> check)
+    {
+        static int Done(OptimizationStage stage) => GameModePanelText.UnlockSteps(stage).Count(s => s.Done);
+        check(GameModePanelText.UnlockSteps(OptimizationStage.Prepare).Count == 4 && Done(OptimizationStage.Prepare) == 0 &&
+              Done(OptimizationStage.AwaitingFirstRestart) == 1 && Done(OptimizationStage.Finish) == 2 &&
+              Done(OptimizationStage.AwaitingSecondRestart) == 3 && Done(OptimizationStage.GameMode) == 4,
+            "Painel do Modo de Jogo: cada estado marca os passos feitos na ordem (etapa 1, 1º reinício, etapa 2, 2º reinício)");
+        check(GameModePanelText.UnlockSteps(OptimizationStage.RestartUnconfirmed).Count == 0 &&
+              GameModePanelText.UnlockSteps(OptimizationStage.ClockBehind).Count == 0,
+            "Painel do Modo de Jogo: sem contagem confiável (reinício não confirmado, relógio atrasado) não inventa passos");
+        check(GameModePanelText.NextStep(GameModePanelText.UnlockSteps(OptimizationStage.Finish)) == "Etapa 2 · Otimizar" &&
+              GameModePanelText.NextStep(GameModePanelText.UnlockSteps(OptimizationStage.GameMode)) is null,
+            "Painel do Modo de Jogo: o próximo passo é o primeiro que falta; tudo feito = nenhum");
+        check(GameModePanelText.Names(new[] { "a", "b", "c", "d", "e", "f", "g" }) == "a, b, c, d, e +2" &&
+              GameModePanelText.Names(Array.Empty<string>()) == "",
+            "Painel do Modo de Jogo: até 5 nomes e +N");
+        check(GameModePanelText.EstimatedMemory(0) is null && GameModePanelText.EstimatedMemory(512L * 1024 * 1024)!.Contains("cerca de") &&
+              GameModePanelText.StillOpenResult(0) is null,
+            "Painel do Modo de Jogo: memória dos programas fechados aparece como estimativa ('cerca de'); nada a mostrar = nada");
     }
 }

@@ -581,6 +581,10 @@ public partial class MainWindow
             gameModeUsed ? ("OTIMIZAR AGORA", "Etapas concluídas · Modo de Jogo ativado") :
             waitingRestart ? ("OTIMIZAR AGORA", "Reinicie o PC para liberar o próximo módulo") :
             ("OTIMIZAR AGORA", "Ver os módulos da otimização");
+        // Versão nova (MainWindow.Update): o mesmo botão vira ATUALIZAR AGORA enquanto nenhuma etapa roda.
+        var update = UpdateButtonText(running);
+        if (update is { } u) (DashGoText.Text, DashGoSub.Text) = u;
+        PaintUpdateIcon(update is not null);
 
         PaintGameLock(state, buttons, gameModeUsed);
 
@@ -597,7 +601,10 @@ public partial class MainWindow
     /// </summary>
     private void PaintGameLock(OptimizationPageState state, StageButtons buttons, bool used)
     {
+        // Janela do Modo de Jogo aberta (ou ativando): a trava de operações segura o resto, mas o cartão não é "Bloqueado".
+        if (_gameModePlanning || _gameModeRunning) buttons = buttons with { GameMode = StageButtonState.Running };
         bool free = buttons.GameMode is StageButtonState.Available or StageButtonState.Running or StageButtonState.Done || used;
+        _unlockSteps = free ? Array.Empty<GameModeUnlockStep>() : GameModePanelText.UnlockSteps(state.Stage);
         _gameLock = free ? null : buttons.RunningAction is StageAction.Prepare or StageAction.Finish
             ? ("Uma etapa está rodando", "Espere a etapa da otimização terminar. O Modo de Jogo libera depois das 2 etapas e do reinício.")
             : state.Stage switch
@@ -621,19 +628,28 @@ public partial class MainWindow
         if (SideGameModeState is null) return;
         (string title, string hint, bool on) = state switch
         {
+            StageButtonState.Running when _gameModePlanning && !_gameModeRunning => ("Pronto", "Escolhendo o jogo…", false),
             StageButtonState.Running => ("Ativando…", "Abrindo o jogo escolhido", true),
             StageButtonState.Available => ("Pronto", "Clique para escolher o jogo", false),
-            StageButtonState.WaitingRestart when used => ("Ativado", "Reinicie para usar de novo", true),
-            StageButtonState.Done => ("Ativado", "Rodando nesta sessão", true),
+            StageButtonState.WaitingRestart when used => ("Online", "Ativo até reiniciar o PC", true),
+            StageButtonState.Done => ("Online", "Ativo até reiniciar o PC", true),
             _ => ("Bloqueado", "Veja o que falta", false),
         };
+        // Bloqueado: o próximo passo que falta, em vez do genérico "Veja o que falta".
+        if (_gameLock is not null && state is not (StageButtonState.Running or StageButtonState.Available or StageButtonState.Done)
+            && GameModePanelText.NextStep(_unlockSteps) is { } next)
+            hint = "Falta: " + next;
         SideGameModeState.Text = title;
         SideGameModeHint.Text = hint;
-        SideGameModeDot.Background = on ? Res("VioletFill") : ThemeManager.Brush("#E5EAF1", ColorRole.Background);
-        SideGameModeDot.BorderBrush = on ? Res("Violet") : ThemeManager.Brush("#CBD5E1", ColorRole.Border);
+        // Online (pedido do dono, 3 Dez 2026): chave e título em verde enquanto o Modo de Jogo vale nesta sessão.
+        bool online = title == "Online";
+        SideGameModeDot.Background = online ? ThemeManager.Brush("#22C55E", ColorRole.Foreground) : on ? Res("VioletFill") : ThemeManager.Brush("#E5EAF1", ColorRole.Background);
+        SideGameModeDot.BorderBrush = online ? ThemeManager.Brush("#16A34A", ColorRole.Foreground) : on ? Res("Violet") : ThemeManager.Brush("#CBD5E1", ColorRole.Border);
+        if (online) SideGameModeState.Foreground = ThemeManager.Brush("#16A34A", ColorRole.Foreground);
+        else SideGameModeState.ClearValue(TextBlock.ForegroundProperty);
         SideGameModeKnob.HorizontalAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         SideGameModeLockIcon.Visibility = _gameLock is null ? Visibility.Collapsed : Visibility.Visible;
-        SideGameMode.ToolTip = _gameLock is null ? "Abrir o Modo de Jogo" : "Bloqueado: libera depois das 2 etapas";
+        SideGameMode.ToolTip = _gameLock is not null ? "Bloqueado: libera depois das 2 etapas" : online ? "Ver o resultado do Modo de Jogo" : "Abrir o Modo de Jogo";
     }
 
 }

@@ -20,7 +20,7 @@ public sealed class RestoreAllowList : IRestoreTargetPolicy
     private static readonly Regex ClassIndex = new(@"^\d{4}$", RegexOptions.CultureInvariant);
     private static readonly Regex SafeExe = new(@"^[A-Za-z0-9 _.\-]{1,200}\.exe$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly string[] ExcludedFromPriority =
-        { "riot", "valorant", "vanguard", "vgc", "vgtray", "league", "easyanticheat", "battleye", "beservice", "faceit", "eac", "java.exe", "javaw.exe" };
+        { "riotclient", "riot client", "leagueclient", "vanguard", "vgc", "vgtray", "easyanticheat", "battleye", "beservice", "faceit", "eac", "java.exe", "javaw.exe" };
     private static readonly string[] RegistryDataKinds =
         { ChangeDataKinds.DWord, ChangeDataKinds.QWord, ChangeDataKinds.String, ChangeDataKinds.ExpandString, ChangeDataKinds.Binary, ChangeDataKinds.MultiString };
     private static readonly string[] ServiceStarts = { "auto", "delayed-auto", "demand", "disabled" };

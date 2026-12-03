@@ -166,6 +166,9 @@ public static partial class ProtectedFolders
     /// <summary>Cópias dos atalhos removidos da pasta Inicializar de todos os usuários.</summary>
     public static string EnsureStartupBackupFolder() => EnsureUnderAppRoot(StartupBackupFolderName);
 
+    /// <summary>Pacote da atualização do app (baixado e extraído aqui; o instalador roda daqui, por isso só ADM grava).</summary>
+    public static string EnsureUpdateFolder() => EnsureUnderAppRoot(AppUpdate.FolderName);
+
     private static string EnsureUnderAppRoot(string leaf)
     {
         // Auditoria R10: uma BlackHole plantada e presa vira uma raiz alternativa, guardada em HKLM.

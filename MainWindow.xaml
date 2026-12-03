@@ -1134,7 +1134,7 @@
                                         </Button.Template>
                                         <StackPanel HorizontalAlignment="Center">
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                                                <local:LineIcon Data="{StaticResource Ico.Zap}" Filled="True" Foreground="{DynamicResource B.fg.FFFFFFFF}" Width="20" Height="20" Margin="0,0,10,0"/>
+                                                <local:LineIcon x:Name="DashGoIcon" Data="{StaticResource Ico.Zap}" Filled="True" Foreground="{DynamicResource B.fg.FFFFFFFF}" Width="20" Height="20" Margin="0,0,10,0"/>
                                                 <TextBlock x:Name="DashGoText" Text="OTIMIZAR AGORA" Foreground="{DynamicResource B.fg.FFFFFFFF}" FontFamily="{StaticResource Display}" FontSize="19" FontWeight="Bold"/>
                                             </StackPanel>
                                             <TextBlock x:Name="DashGoSub" Text="Abre a etapa atual da otimização" Foreground="{DynamicResource B.fg.FFDCEBFF}" FontSize="12" HorizontalAlignment="Center" Margin="0,3,0,0"/>
@@ -1778,27 +1778,6 @@
                                                     HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,4,0,0" StrokeThickness="1.6"/>
                                     <TextBlock Text="MODO DE JOGO" Style="{StaticResource StageTitle}" VerticalAlignment="Bottom" Margin="0,0,0,38"/>
                                 </Grid>
-                            </Button>
-                            <Button x:Name="BtnSwapGame" Grid.ColumnSpan="3" Click="SwapGame_Click" Visibility="Collapsed"
-                                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,16" Width="34" Height="34"
-                                    Cursor="Hand" ToolTip="Trocar jogo" AutomationProperties.Name="Trocar jogo"
-                                    FocusVisualStyle="{StaticResource FocusRing}">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="b" CornerRadius="17" Background="{DynamicResource B.bg.FFFFFFFF}" BorderBrush="{DynamicResource B.bd.FFD6DEEA}" BorderThickness="1">
-                                            <local:LineIcon Data="{StaticResource Ico.Swap}" Foreground="{DynamicResource Muted}" Width="16" Height="16"/>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="b" Property="Background" Value="{DynamicResource B.bg.FFF5F8FF}"/>
-                                                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource B.bd.FF7FA6F3}"/>
-                                            </Trigger>
-                                            <Trigger Property="IsEnabled" Value="False">
-                                                <Setter TargetName="b" Property="Opacity" Value="0.45"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Button.Template>
                             </Button>
                         </Grid>
                       </Grid>
@@ -2652,6 +2631,7 @@
                         <TextBlock x:Name="GameLockText" FontSize="13.5" Foreground="{DynamicResource Muted}" TextWrapping="Wrap"
                                    TextAlignment="Center" LineHeight="20" Margin="0,10,0,0"
                                    Text="O Modo de Jogo usa o Windows já otimizado. Faça as 2 etapas em Otimizações (com um reinício entre elas) e ele libera aqui."/>
+                        <StackPanel x:Name="GameLockSteps" Margin="6,16,6,0"/>
                         <Button x:Name="GameLockGo" Style="{StaticResource PrimaryButton}" Click="GameLockGo_Click" HorizontalAlignment="Stretch"
                                 Padding="20,12" Margin="0,22,0,0" AutomationProperties.Name="Ir para Otimizações">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">

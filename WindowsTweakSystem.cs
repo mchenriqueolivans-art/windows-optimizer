@@ -363,6 +363,9 @@ public static class MachineProfileProbe
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
 
         var interfaces = ActiveInterfaces();
+        // Cada jogo entra com o "pacote" inteiro (ex.: VALORANT.exe, que abre o VALORANT-Win64-Shipping.exe).
+        var gamePaths = Try(() => GameLibrary.Scan(customGames).SelectMany(GameLibrary.PackageExecutables)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray()) ?? Array.Empty<string>();
         return new MachineProfile
         {
             HasBattery = HasBattery(),
@@ -405,9 +408,8 @@ public static class MachineProfileProbe
                 key.GetValue("NetCfgInstanceId") is string id && interfaces.Contains(id, StringComparer.OrdinalIgnoreCase) &&
                 (key.GetValue("*WakeOnMagicPacket") as string ?? "0") is var magic && (key.GetValue("*WakeOnPattern") as string ?? "0") is var pattern &&
                 (magic.Trim() != "0" || pattern.Trim() != "0")),
-            GameExecutables = Try(() => GameLibrary.Scan(customGames)
-                .Select(game => game.ExePath).Where(path => !string.IsNullOrWhiteSpace(path)).Select(path => Path.GetFileName(path!)).ToArray())
-                ?? Array.Empty<string>(),
+            GameExecutables = gamePaths.Select(path => Path.GetFileName(path)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            GamePaths = gamePaths,
         };
     }
 

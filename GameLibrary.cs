@@ -645,6 +645,60 @@ public static class GameLibrary
         var pick = PickMainExe(exes, gameName);
         return pick == null ? null : Path.Combine(installDir, pick);
     }
+
+    // ---------------- Pacote de executáveis de um jogo ----------------
+
+    /// <summary>
+    /// Todos os .exe que são "o jogo" (caminho completo): o principal, o executável empacotado da Unreal
+    /// (&lt;Projeto&gt;\Binaries\Win64\X-Win64-Shipping.exe) e o .exe da raiz que o abre (ex.: VALORANT.exe →
+    /// VALORANT-Win64-Shipping.exe). Só leitura, raso (uma pasta de projeto por nível, no máximo 40).
+    /// </summary>
+    public static IReadOnlyList<string> PackageExecutables(LibGame game)
+    {
+        try
+        {
+            string? main = !string.IsNullOrWhiteSpace(game.ExePath) && File.Exists(game.ExePath) ? game.ExePath : null;
+            var dir = game.InstallDir;
+            if (string.IsNullOrWhiteSpace(dir) || !Directory.Exists(dir))
+                return main is null ? Array.Empty<string>() : new[] { main };
+            var shipping = new List<string>();
+            foreach (var project in Directory.EnumerateDirectories(dir).Take(40))
+                foreach (var bin in new[] { @"Binaries\Win64", @"Binaries\WinGDK" })
+                {
+                    var folder = Path.Combine(project, bin);
+                    if (Directory.Exists(folder)) shipping.AddRange(Directory.EnumerateFiles(folder, "*-Shipping.exe").Take(5));
+                }
+            var root = Directory.EnumerateFiles(dir, "*.exe").Take(30).ToList();
+            return PackageMembers(main, root, shipping, game.Name);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return !string.IsNullOrWhiteSpace(game.ExePath) ? new[] { game.ExePath! } : Array.Empty<string>();
+        }
+    }
+
+    /// <summary>Parte pura de <see cref="PackageExecutables"/>: da raiz só entra o .exe com o nome do projeto ou do jogo.</summary>
+    public static IReadOnlyList<string> PackageMembers(string? main, IEnumerable<string> rootExes, IEnumerable<string> shippingExes, string? gameName)
+    {
+        static string Letters(string s) => new string(s.Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+        static string Project(string path)
+        {
+            var name = Path.GetFileNameWithoutExtension(path);
+            var cut = name.IndexOf("-Win", StringComparison.OrdinalIgnoreCase);
+            return Letters(cut > 0 ? name[..cut] : name);
+        }
+        var members = new List<string>();
+        if (main is not null) members.Add(main);
+        var shipping = shippingExes.Where(IsLikelyGameExe).ToList();
+        if (main is not null && main.Contains(@"\Binaries\", StringComparison.OrdinalIgnoreCase)) shipping.Add(main);
+        members.AddRange(shipping);
+        if (shipping.Count > 0)
+        {
+            var names = shipping.Select(Project).Append(Letters(gameName ?? "")).Where(n => n.Length >= 3).ToHashSet();
+            members.AddRange(rootExes.Where(exe => IsLikelyGameExe(exe) && names.Contains(Letters(Path.GetFileNameWithoutExtension(exe)))));
+        }
+        return members.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
 }
 
 /// <summary>Informações da instalação da Steam e edição das "Opções de inicialização" (localconfig.vdf).</summary>

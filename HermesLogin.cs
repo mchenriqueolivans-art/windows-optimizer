@@ -106,6 +106,16 @@ public sealed class HermesLicenseJson
     [JsonPropertyName("equipe")] public bool Staff { get; set; }
 }
 
+/// <summary>Versão nova oferecida na renovação (src/hermes-atualizacao.js). Só vale depois de <see cref="AppUpdate.Accept"/>.</summary>
+public sealed class HermesUpdateJson
+{
+    [JsonPropertyName("versao")] public string Version { get; set; } = "";
+    [JsonPropertyName("tamanho")] public long Size { get; set; }
+    [JsonPropertyName("sha256")] public string Sha256 { get; set; } = "";
+    [JsonPropertyName("notas")] public string Notes { get; set; } = "";
+    [JsonPropertyName("assinatura")] public string Signature { get; set; } = "";
+}
+
 /// <summary>Resposta do site (/api/hermes/*): sucesso traz token/recibo; recusa traz erro + o que mostrar.</summary>
 public sealed class HermesReply
 {
@@ -119,6 +129,7 @@ public sealed class HermesReply
     [JsonPropertyName("pc_atual")] public string? CurrentPc { get; set; }
     [JsonPropertyName("pode_trocar")] public bool CanSwap { get; set; }
     [JsonPropertyName("troca_em")] public DateTimeOffset? SwapAt { get; set; }
+    [JsonPropertyName("atualizacao")] public HermesUpdateJson? Update { get; set; }
 
     /// <summary>Sem internet, site fora do ar ou resposta que não é do site: nada é decidido (o recibo guardado vale).</summary>
     public bool Offline => Error == HermesErrors.Offline;

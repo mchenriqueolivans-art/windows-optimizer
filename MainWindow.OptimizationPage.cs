@@ -18,7 +18,7 @@ public partial class MainWindow
 
     private bool IsOptimizationTestMode => _optimizationTestSession.IsEnabled;
     private bool AnySystemOperationInProgress => OptimizationPageState.AnyOperationInProgress(
-        _workflowOperationRunning || _gameModeRunning || _gameModePlanning, _dnsBusy, _cleanBusy);
+        _workflowOperationRunning || _gameModeRunning || _gameModePlanning || _updateRunning, _dnsBusy, _cleanBusy);
 
     /// <summary>Uma etapa que altera o Windows está rodando: fechar a janela agora deixaria tudo pela metade.</summary>
     private bool StepRunning => _workflowOperationRunning || _gameModeRunning || _dnsBusy || _cleanBusy;
@@ -91,7 +91,6 @@ public partial class MainWindow
         // visão Modo Gamer (item do menu) = só o Modo de Jogo, na linha inteira. A trava de cada um não muda.
         BtnOptimize.Visibility = _gameView ? Visibility.Visible : Visibility.Collapsed;
         PaintStageCards(state, buttons);
-        SyncSwapGameButton();
         if (ModulesSheet.Visibility == Visibility.Visible) PaintModules(state, buttons);
         var retry = state.FinishFailedItems > 0 && buttons.Finish == StageButtonState.Available;
         FinishRetryNote.Text = retry ? (state.FinishFailedItems == 1 ? "1 FALHOU" : $"{state.FinishFailedItems} FALHARAM") : "";
@@ -140,7 +139,7 @@ public partial class MainWindow
         {
             var until = !IsOptimizationTestMode && _settings.OptimizationWorkflow?.CompletedAtUtc is { } done
                 ? $" e valem até {ShortDate.Day(done.Add(OptimizationLifecycle.GameAccessWindow).ToLocalTime())}" : "";
-            return $"As 2 etapas estão concluídas{until}. O Modo de Jogo fica em Modo Gamer, no menu.";
+            return $"As 2 etapas estão concluídas{until}. Clique em Modo de Jogo, no menu ao lado.";
         }
         return line;
     }

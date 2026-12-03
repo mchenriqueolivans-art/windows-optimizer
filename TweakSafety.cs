@@ -13,7 +13,8 @@ public static class TweakSafety
     /// <summary>Executáveis que nunca recebem prioridade forçada (IFEO). Trecho do nome, sem diferenciar maiúsculas.</summary>
     public static IReadOnlyList<string> PriorityExcludedTerms { get; } = new[]
     {
-        "riot", "valorant", "vanguard", "vgc", "vgk", "vgtray", "league", "lol", "easyanticheat", "eac", "eaanticheat",
+        // Jogos da Riot (VALORANT, League) entram desde 3 Dez 2026 (pedido do dono); o cliente e o Vanguard continuam fora.
+        "riotclient", "riot client", "leagueclient", "crashhandler", "vanguard", "vgc", "vgk", "vgtray", "easyanticheat", "eac", "eaanticheat",
         "battleye", "beservice", "be_", "faceit", "anticheat", "anti-cheat", "sguard", "ace-", "xigncode", "gameguard",
         "punkbuster", "esea", "nprotect", "ricochet", "javelin", "protected_game", "java.exe", "javaw.exe",
     };

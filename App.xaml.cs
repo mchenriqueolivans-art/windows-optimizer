@@ -8,6 +8,9 @@ public partial class App : Application
 {
     internal static bool StartInOptimizationTestMode { get; private set; }
 
+    /// <summary>Pede o login do Hermes: o app normal e a versão de teste (que tem login, mas não altera nada).</summary>
+    internal static bool LoginRequired => !StartInOptimizationTestMode || DemoBuild.IsOn;
+
     // Uma única instância desta base derivada, independente do RESET original.
     private static Mutex? _single;
 
@@ -86,6 +89,8 @@ public partial class App : Application
         // --install / --uninstall [--quiet]: o instalador roda e sai, sem janela principal.
         // "--test-mode" junto é opção desconhecida (Invalid): o modo de teste nunca chega a instalar nada.
         var setup = SetupCommands.Parse(e.Args);
+        // Versão de teste: nunca instala, desinstala nem roda tarefas sem janela.
+        if (DemoBuild.IsOn && (setup.Action != SetupAction.None || HeadlessCommands.Parse(e.Args) != HeadlessCommand.None)) { ShutdownMode = ShutdownMode.OnExplicitShutdown; Shutdown(SetupExitCodes.Cancelled); return; }
         if (setup.Action != SetupAction.None)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
@@ -111,7 +116,7 @@ public partial class App : Application
             return;
         }
 
-        StartInOptimizationTestMode = OptimizationTestSession.IsRequested(e.Args);
+        StartInOptimizationTestMode = DemoBuild.IsOn || OptimizationTestSession.IsRequested(e.Args);
         bool first;
         // A cópia de conferência (manifesto de teste, sem administrador) usa um nome próprio:
         // assim ela abre mesmo com o app normal, elevado, já em execução.
@@ -139,7 +144,7 @@ public partial class App : Application
         // reabre elevada (RequireAdmin) e é ali que a trava roda. O modo de teste da otimização (preview) passa direto.
         // Login do Hermes (3 Dez 2026): com a chave real, todo app (com ou sem administrador) precisa da conta do site
         // com licença ativa e ligada a ESTE PC. Sem chave real (build de teste) vale a trava antiga.
-        if (!StartInOptimizationTestMode)
+        if (LoginRequired)
         {
             var passes = RestoreRuntime.VerificationEnabled ? PassesHermesLogin() : !IsElevated() || PassesActivationGate();
             if (!passes) { Shutdown(); return; }

@@ -108,8 +108,15 @@ public static class GameLauncher
     public static void SetGpuPreference(string exe, bool high)
     {
         using var k = Registry.CurrentUser.CreateSubKey(@"Software\Microsoft\DirectX\UserGpuPreferences");
-        if (high) k.SetValue(exe, "GpuPreference=2;", RegistryValueKind.String);
-        else if (k.GetValue(exe) is string v && v.StartsWith("GpuPreference=2", StringComparison.Ordinal)) k.DeleteValue(exe, false);
+        // Mescla: não apaga as outras opções do jogo (ex.: "otimizações para jogos em janela" ligadas na etapa 2).
+        if (high) k.SetValue(exe, TweakCatalog.MergeDirectXSettings(k.GetValue(exe) as string, "GpuPreference", "2"), RegistryValueKind.String);
+        else if (k.GetValue(exe) is string v && v.Contains("GpuPreference=2", StringComparison.OrdinalIgnoreCase))
+        {
+            var rest = string.Concat(v.Split(';', StringSplitOptions.RemoveEmptyEntries)
+                .Where(part => !part.Trim().StartsWith("GpuPreference=", StringComparison.OrdinalIgnoreCase)).Select(part => part.Trim() + ";"));
+            if (rest.Length == 0) k.DeleteValue(exe, false);
+            else k.SetValue(exe, rest, RegistryValueKind.String);
+        }
     }
 
     /// <summary>Desativa as "otimizações de tela cheia" do Windows para este .exe (aba Compatibilidade).</summary>

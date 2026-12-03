@@ -30,7 +30,7 @@ public partial class MainWindow
     private async Task<IReadOnlyList<GamePickerItem>> ReadGameChoicesAsync() => await Task.Run(() =>
     {
         List<LibGame> library;
-        try { library = GameLibrary.Scan(_settings.CustomGames); }
+        try { library = GameLibrary.Scan(CustomGamesForScan()); }
         catch (Exception) { library = new(); }
         RunningGame? running = null;
         try
@@ -42,49 +42,57 @@ public partial class MainWindow
         return GamePicker.Build(library, running);
     });
 
+    /// <summary>No modo de teste os jogos adicionados pelo .exe ficam só na memória (o settings.json real não muda).</summary>
+    private readonly List<CustomGame> _testCustomGames = new();
+
+    private List<CustomGame> CustomGamesForScan() =>
+        IsOptimizationTestMode ? _settings.CustomGames.Concat(_testCustomGames).ToList() : _settings.CustomGames.ToList();
+
     /// <summary>
-    /// O jogo lembrado; se não houver (ou sumiu), abre a escolha. Game nulo = a pessoa não escolheu.
-    /// Library = os jogos instalados, para o planejador reconhecer "outro jogo".
+    /// "Adicionar outro jogo" da biblioteca: guarda o .exe escolhido como jogo manual (nome da lista de jogos conhecidos ou do
+    /// arquivo). Só grava a configuração; não abre nem altera o jogo. Nulo = não é um .exe que existe ou não deu para guardar.
     /// </summary>
-    private async Task<(GamePickerItem? Game, IReadOnlyList<GameIdentity> Library)> ResolveGameAsync(bool forcePick)
+    private GamePickerItem? AddCustomGame(string exe)
     {
-        var choices = await ReadGameChoicesAsync();
-        var library = choices.Where(item => !item.Key.StartsWith(GamePicker.RunningKeyPrefix, StringComparison.OrdinalIgnoreCase)
+        if (string.IsNullOrWhiteSpace(exe) || !Path.IsPathFullyQualified(exe) || !exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
+            || !File.Exists(exe)) return null;
+        var name = KnownGames.Find(Path.GetFileName(exe))?.Title ?? Path.GetFileNameWithoutExtension(exe);
+        var list = IsOptimizationTestMode ? _testCustomGames : _settings.CustomGames;
+        if (!list.Concat(_settings.CustomGames).Any(g => string.Equals(g.Exe, exe, StringComparison.OrdinalIgnoreCase)))
+        {
+            list.Add(new CustomGame { Name = name, Exe = exe });
+            if (!IsOptimizationTestMode)
+            {
+                try { _settings.Save(); }
+                catch (Exception ex)
+                {
+                    list.RemoveAll(g => string.Equals(g.Exe, exe, StringComparison.OrdinalIgnoreCase));
+                    SetWorkflowStatus("Não foi possível guardar o jogo: " + ex.Message);
+                    return null;
+                }
+            }
+        }
+        else name = list.Concat(_settings.CustomGames).First(g => string.Equals(g.Exe, exe, StringComparison.OrdinalIgnoreCase)).Name is { Length: > 0 } n ? n : name;
+        return new GamePickerItem("Manual:" + exe, name, "Manual", exe, Path.GetDirectoryName(exe), false);
+    }
+
+    /// <summary>
+    /// O jogo como o planejador o vê. "Jogo de navegador": o navegador padrão (mantido e priorizado; o resto fecha).
+    /// Nulo = jogo de navegador sem navegador padrão definido.
+    /// </summary>
+    private static GameIdentity? IdentityFor(GamePickerItem game)
+    {
+        if (!GamePicker.IsBrowserKey(game.Key)) return game.ToIdentity();
+        var browserExe = new WindowsDefaultBrowser().ExecutablePath();
+        return string.IsNullOrWhiteSpace(browserExe) ? null
+            : new GameIdentity("Jogo de navegador", "Navegador", browserExe, Path.GetDirectoryName(browserExe));
+    }
+
+    /// <summary>Os jogos instalados (sem o "aberto agora" solto e sem o navegador), para o planejador reconhecer "outro jogo".</summary>
+    private static List<GameIdentity> LibraryOf(IReadOnlyList<GamePickerItem> choices) =>
+        choices.Where(item => !item.Key.StartsWith(GamePicker.RunningKeyPrefix, StringComparison.OrdinalIgnoreCase)
                 && !GamePicker.IsBrowserKey(item.Key))
             .Select(item => item.ToIdentity()).ToList();
-        if (!forcePick && GamePicker.Resolve(GameModeGameKey, choices, File.Exists) is { } remembered) return (remembered, library);
-        var picked = GamePickerWindow.Pick(this, choices, GameModeGameKey);
-        if (picked is null) return (null, library);
-        try { GameModeGameKey = picked.Key; }
-        catch (Exception ex) { SetWorkflowStatus("Jogo escolhido, mas não foi possível lembrar: " + ex.Message); }
-        return (picked, library);
-    }
-
-    private async void SwapGame_Click(object sender, RoutedEventArgs e)
-    {
-        if (AnySystemOperationInProgress) return;
-        _gameModePlanning = true;
-        RefreshWorkflow();
-        string? status = null;
-        try
-        {
-            if ((await ResolveGameAsync(forcePick: true)).Game is { } game) status = "Jogo: " + game.Name + ".";
-        }
-        catch (Exception ex) { status = "Não foi possível trocar o jogo: " + ex.Message; }
-        finally
-        {
-            _gameModePlanning = false;
-            RefreshWorkflow();
-            if (status is not null) SetWorkflowStatus(status);
-        }
-    }
-
-    /// <summary>"Trocar jogo" só aparece com o Modo de Jogo liberado (o que não dá para usar agora não aparece).</summary>
-    private void SyncSwapGameButton()
-    {
-        var show = _gameView && _runningStage == StageAction.None && _gameLock is null;
-        BtnSwapGame.Visibility = show && BtnOptimize.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
-    }
 
     /// <summary>
     /// O que precisa estar fechado antes do Modo de Jogo (ele reinicia o vídeo no fim): jogo aberto, OBS e Riot Client.
@@ -115,63 +123,32 @@ public partial class MainWindow
             Environment.GetFolderPath(Environment.SpecialFolder.Windows), library);
     }
 
-    /// <summary>Linha de estado (e dica) que fica depois do Modo de Jogo.</summary>
-    private sealed record GameModeOutcome(string? Status, string? Tip = null);
+    /// <summary>Linha de estado (e dica) que fica depois do Modo de Jogo. Told = a pessoa já viu um aviso sobre isso.</summary>
+    private sealed record GameModeOutcome(string? Status, string? Tip = null, bool Told = false);
+
+    /// <summary>Cartão MODO DE JOGO da visão antiga: abre a mesma janela do cartão do menu.</summary>
+    private void BtnOptimize_Click(object sender, RoutedEventArgs e) => OpenGameModeLauncher();
 
     /// <summary>
-    /// Do clique ao fim, o Modo de Jogo segura a trava de operações: o botão e o "Trocar jogo" ficam travados enquanto a
-    /// biblioteca é lida, o plano é calculado e a confirmação está aberta. O plano usa o jogo escolhido neste clique.
+    /// Roda o Modo de Jogo para o jogo escolhido na janela (o INICIAR de lá é a confirmação: ela mostrou o que vai acontecer).
+    /// Confere de novo o que precisa estar fechado e planeja de novo agora, com os programas abertos neste momento.
     /// </summary>
-    private async void BtnOptimize_Click(object sender, RoutedEventArgs e)
+    private async Task<GameModeOutcome> RunGameModeAsync(GamePickerItem game, IReadOnlyList<GameIdentity> library)
     {
-        if (AnySystemOperationInProgress) return;
-        if (!IsOptimizationTestMode && !RequireAdmin()) return;
-        _gameModePlanning = true;
-        RefreshWorkflow();
-        GameModeOutcome outcome;
-        try { outcome = await RunGameModeAsync(); }
-        catch (Exception ex) { outcome = new("Modo de Jogo não iniciado: " + ex.Message); }
-        finally
-        {
-            _gameModePlanning = false;
-        }
-        RefreshWorkflow(); // mantém o botão bloqueado até o próximo reinício
-        if (outcome.Status is not null) SetWorkflowStatus(outcome.Status);
-        if (outcome.Tip is not null) WorkflowStatus.ToolTip = outcome.Tip;
-    }
-
-    private async Task<GameModeOutcome> RunGameModeAsync()
-    {
-        var (game, library) = await ResolveGameAsync(forcePick: false);
-        if (game is null) return new(null);
         // Pedido do dono: o vídeo reinicia sozinho no fim; com jogo, OBS ou Riot Client aberto, avisa e não começa.
         var mustClose = await MustCloseBeforeGameModeAsync();
         if (mustClose.Count > 0)
         {
             GlassDialog.Tell(this, "Feche antes de usar", GpuDriverReset.CloseFirstText(mustClose));
-            return new("Modo de Jogo não iniciado: feche " + string.Join(", ", mustClose) + " e tente de novo.");
+            return new("Modo de Jogo não iniciado: feche " + string.Join(", ", mustClose) + " e tente de novo.", Told: true);
         }
-        var identity = game.ToIdentity();
-        // "Jogo de navegador": o jogo é o navegador padrão — o planejador o mantém e prioriza, e fecha o resto.
-        if (GamePicker.IsBrowserKey(game.Key))
-        {
-            var browserExe = new WindowsDefaultBrowser().ExecutablePath();
-            if (string.IsNullOrWhiteSpace(browserExe))
-                return new("Jogo de navegador: não encontrei o navegador padrão. Defina um navegador padrão no Windows.");
-            identity = new GameIdentity("Jogo de navegador", "Navegador", browserExe, Path.GetDirectoryName(browserExe));
-        }
+        if (IdentityFor(game) is not { } identity)
+            return new("Jogo de navegador: não encontrei o navegador padrão. Defina um navegador padrão no Windows.");
         if (IsOptimizationTestMode) return await SimulateGameModeAsync(game.Name, identity, library);
 
         GameModePlan plan;
         try { plan = await Task.Run(() => GameModePlanner.Plan(CollectGameModeInput(identity, library))); }
         catch (Exception ex) { return new("Modo de Jogo não iniciado: " + ex.Message); }
-        var wouldClose = GameModeText.WouldClose(plan);
-        var temp = await Task.Run(PreviewTemporary);
-        var question = (wouldClose.Count == 0
-            ? $"{game.Name}: nada precisa fechar. A memória é liberada e o cache de DNS limpo."
-            : $"{game.Name}. Fecha: {GameModeText.List(wouldClose)}. Salve o que estiver aberto.") + " " + temp +
-            " No fim o driver de vídeo reinicia (a tela pisca 1 ou 2 segundos).";
-        if (!GlassDialog.Ask(this, "Modo de Jogo", question, "ATIVAR")) return new(null);
 
         // O Modo de Jogo roda uma vez por inicialização: o uso é gravado antes de agir,
         // e nada é executado se a gravação falhar.
@@ -209,6 +186,11 @@ public partial class MainWindow
             await EndStageAsync(failure is null);
             _gameModeRunning = false;
         }
+        if (result is not null)
+        {
+            _gameResult = ResultReport(result, plan);
+            StartGamePriority(game, identity);
+        }
         return result is null ? new("Modo de Jogo interrompido: " + failure)
             : new(GameModeText.ResultLine(result) + (_lastTempClean is { } cleaned ? " " + cleaned : ""), result.Summary);
     }
@@ -216,12 +198,48 @@ public partial class MainWindow
     /// <summary>Linha medida da última limpeza de temporários do Modo de Jogo (arquivos, tamanho e o que ficou).</summary>
     private string? _lastTempClean;
 
+    private CancellationTokenSource? _priorityWatch;
+
+    /// <summary>
+    /// Prioridade do jogo escolhido: aplica já se estiver aberto e, se não, espera ele abrir (até 15 min, com o app na
+    /// bandeja). Normal sobe para Acima do normal; Alta (etapa 2) fica. A linha do relatório mostra o que de fato aconteceu.
+    /// </summary>
+    private void StartGamePriority(GamePickerItem game, GameIdentity identity)
+    {
+        _priorityWatch?.Cancel();
+        var package = GameLibrary.PackageExecutables(new LibGame { Name = game.Name, InstallDir = identity.InstallDir ?? "", ExePath = identity.ExePath });
+        var names = GamePriority.ProcessNames(package);
+        if (names.Count == 0) return;
+        var mainName = identity.ExePath is { Length: > 0 } exe ? Path.GetFileNameWithoutExtension(exe) : null;
+        var seen = new HashSet<int>();
+        var all = GamePriority.ApplyToRunning(names, seen);
+        SetPriorityRow(GamePriority.Describe(all));
+        if (mainName is not null && all.Any(change => change.Process.Equals(mainName, StringComparison.OrdinalIgnoreCase))) return;
+        var watch = _priorityWatch = new CancellationTokenSource();
+        _ = Task.Run(() => GamePriority.WatchAsync(names, mainName, TimeSpan.FromMinutes(15), seen, all, changes =>
+            Dispatcher.BeginInvoke(() =>
+            {
+                var line = GamePriority.Describe(changes);
+                SetPriorityRow(line);
+                SetWorkflowStatus(game.Name + ": " + line);
+            }), watch.Token));
+    }
+
+    /// <summary>Troca (ou acrescenta) a linha de prioridade no resultado do Modo de Jogo.</summary>
+    private void SetPriorityRow(string text)
+    {
+        if (_gameResult is not { } report) return;
+        var rows = report.Rows.Where(row => row.Icon != "Ico.Cpu").Append(new GameLaunchRow("Ico.Cpu", text)).ToArray();
+        _gameResult = report with { Rows = rows };
+    }
+
     /// <summary>Prévia (só leitura) dos temporários que o Modo de Jogo apagaria agora.</summary>
     private string PreviewTemporary()
     {
         try
         {
-            var scan = _cleanEngine.Scan(DateTimeOffset.UtcNow);
+            NexCleanScan scan;
+            lock (_cleanGate) scan = _cleanEngine.Scan(DateTimeOffset.UtcNow);
             return scan.Candidates.Count == 0
                 ? "Não há temporários para apagar."
                 : $"Apaga {Plural(scan.Candidates.Count, "temporário", "temporários")} ({SizeText(scan.TotalBytes)}). Temporários não voltam.";
@@ -237,6 +255,14 @@ public partial class MainWindow
     private GameModeAfterStepOutcome CleanTemporaryStep()
     {
         Dispatcher.InvokeAsync(() => ReportStageText("Limpando temporários"));
+        lock (_cleanGate) return CleanTemporaryLocked();
+    }
+
+    /// <summary>A prévia do painel e a limpeza de verdade nunca leem/apagam os temporários ao mesmo tempo.</summary>
+    private readonly object _cleanGate = new();
+
+    private GameModeAfterStepOutcome CleanTemporaryLocked()
+    {
         var now = DateTimeOffset.UtcNow;
         var scan = _cleanEngine.Scan(now);
         if (scan.Candidates.Count == 0)
@@ -317,13 +343,9 @@ public partial class MainWindow
         }
 
         if (wouldClose is null) return new("Simulação não concluída: " + failure);
+        _gameResult = SimulationReport(wouldClose, temp);
         RefreshWorkflow();
         SetWorkflowStatus(GameModeText.PreviewLine(wouldClose));
-        GlassDialog.Tell(this, "Simulação do Modo de Jogo",
-            (wouldClose.Count == 0
-                ? $"{name}: nada seria fechado."
-                : $"{name}. Fecharia: {GameModeText.List(wouldClose, 12)}.") +
-            $" {temp} No fim reiniciaria o driver de vídeo. Nada foi fechado, apagado nem reiniciado.");
         return new(GameModeText.PreviewLine(wouldClose));
     }
 }

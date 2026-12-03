@@ -291,6 +291,8 @@ public sealed class WindowsProcessControl : IProcessControl
                         try { if (!process.HasExited) process.CloseMainWindow(); }
                         catch { /* conferido pela contagem */ }
                     }
+                    // App na bandeja não tem janela principal: o pedido vai pelo evento que ele escuta.
+                    AppExitSignal.Signal();
                 },
                 Open, () => clock.Elapsed, step => Thread.Sleep(step));
         }

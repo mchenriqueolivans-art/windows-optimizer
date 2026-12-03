@@ -435,3 +435,54 @@ public static class GameModeText
         : wouldClose.Count == 1 ? "Simulação: 1 programa seria fechado."
         : $"Simulação: {wouldClose.Count} programas seriam fechados.";
 }
+
+/// <summary>Um passo para liberar o Modo de Jogo e se já foi feito.</summary>
+public sealed record GameModeUnlockStep(string Label, bool Done);
+
+/// <summary>
+/// Textos do painel do Modo de Jogo (pedido do dono, 3 Dez 2026): o que falta para liberar, a prévia do que vai
+/// acontecer e o resultado medido. Só texto: quem lê o Windows e mede é a janela.
+/// </summary>
+public static class GameModePanelText
+{
+    public static readonly IReadOnlyList<string> UnlockLabels = new[] { "Etapa 1 · Preparar", "1º reinício", "Etapa 2 · Otimizar", "2º reinício" };
+
+    /// <summary>Os 4 passos com o que já foi feito. Vazio quando o estado não diz quanto falta (relógio atrasado, reinício não confirmado).</summary>
+    public static IReadOnlyList<GameModeUnlockStep> UnlockSteps(OptimizationStage stage)
+    {
+        int done = stage switch
+        {
+            OptimizationStage.Prepare => 0,
+            OptimizationStage.AwaitingFirstRestart => 1,
+            OptimizationStage.Finish => 2,
+            OptimizationStage.AwaitingSecondRestart => 3,
+            OptimizationStage.GameMode => 4,
+            _ => -1,
+        };
+        if (done < 0) return Array.Empty<GameModeUnlockStep>();
+        return UnlockLabels.Select((label, index) => new GameModeUnlockStep(label, index < done)).ToList();
+    }
+
+    /// <summary>O próximo passo que falta, ou nulo.</summary>
+    public static string? NextStep(IReadOnlyList<GameModeUnlockStep> steps) => steps.FirstOrDefault(step => !step.Done)?.Label;
+
+    /// <summary>Prévia: quantos programas o plano fecharia agora.</summary>
+    public static string ClosePreview(int count) =>
+        count == 0 ? "Nenhum programa precisa fechar." : count == 1 ? "Fecha 1 programa." : $"Fecha {count} programas.";
+
+    /// <summary>Até <paramref name="max"/> nomes e "+N" (sem palavras: os nomes não se traduzem).</summary>
+    public static string Names(IReadOnlyList<string> names, int max = 5) =>
+        names.Count == 0 ? "" : string.Join(", ", names.Take(max)) + (names.Count > max ? $" +{names.Count - max}" : "");
+
+    /// <summary>Resultado: programas fechados de verdade.</summary>
+    public static string ClosedResult(int closed) =>
+        closed == 0 ? "Nada precisou fechar." : closed == 1 ? "1 programa fechado." : $"{closed} programas fechados.";
+
+    /// <summary>Resultado: os que receberam o pedido e continuam abertos (nunca são forçados).</summary>
+    public static string? StillOpenResult(int open) =>
+        open <= 0 ? null : open == 1 ? "1 ficou aberto (pode estar pedindo para salvar)." : $"{open} ficaram abertos (podem estar pedindo para salvar).";
+
+    /// <summary>A memória dos programas fechados é uma estimativa (o que eles usavam), e o texto diz isso.</summary>
+    public static string? EstimatedMemory(long bytes) =>
+        bytes <= 0 ? null : $"Os programas fechados usavam cerca de {GameModeExecutor.FormatBytes(bytes)} de memória.";
+}

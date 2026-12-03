@@ -270,8 +270,8 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>Modo teste (pedido do dono): 10 s depois de simular as 2 etapas, o ciclo volta à etapa 1 para testar de novo.</summary>
-    public static readonly TimeSpan TestModeResetDelay = TimeSpan.FromSeconds(10);
+    /// <summary>Modo teste (pedido do dono): 40 s depois de simular as 2 etapas (antes 10 s; 3 Dez 2026, para dar tempo de ver o Modo de Jogo), o ciclo volta à etapa 1.</summary>
+    public static readonly TimeSpan TestModeResetDelay = TimeSpan.FromSeconds(40);
     private System.Windows.Threading.DispatcherTimer? _testResetTimer;
 
     private void ScheduleTestModeReset()

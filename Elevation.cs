@@ -42,6 +42,7 @@ public static class Elevation
     private static bool TryStartElevated(IEnumerable<string>? arguments, bool wait, out int exitCode)
     {
         exitCode = -1;
+        if (DemoBuild.IsOn) return false; // versão de teste: nunca pede administrador
         var target = RelaunchTarget(Environment.ProcessPath, File.Exists);
         if (target is null) return false;
         var start = new ProcessStartInfo(target)

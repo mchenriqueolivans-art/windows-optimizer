@@ -38,6 +38,8 @@ public sealed record MachineProfile
     public IReadOnlyList<string> WakeOnLanNetworkIndexes { get; init; } = Array.Empty<string>();
     /// <summary>Executáveis (só o nome) dos jogos instalados encontrados.</summary>
     public IReadOnlyList<string> GameExecutables { get; init; } = Array.Empty<string>();
+    /// <summary>Caminho completo dos mesmos executáveis (o "pacote" de cada jogo), para as preferências gráficas por jogo.</summary>
+    public IReadOnlyList<string> GamePaths { get; init; } = Array.Empty<string>();
 
     /// <summary>Nome do processador (ProcessorNameString), ex.: "AMD Ryzen 9 7950X3D 16-Core Processor"; nulo = não lido.</summary>
     public string? CpuName { get; init; }

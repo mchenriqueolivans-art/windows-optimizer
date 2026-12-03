@@ -20,7 +20,7 @@ public partial class MainWindow
 
     /// <summary>A conta do login do Hermes (sessão guardada neste PC). Sem login ou modo teste: não conectado.</summary>
     private static IAccountInfo CurrentAccount() =>
-        !App.StartInOptimizationTestMode && RestoreRuntime.VerificationEnabled && HermesAuth.Load() is { } session
+        App.LoginRequired && RestoreRuntime.VerificationEnabled && HermesAuth.Load() is { } session
             ? new HermesAccount(session)
             : new DisconnectedAccount();
 
@@ -30,7 +30,7 @@ public partial class MainWindow
     /// </summary>
     private void StartLicenseWatch()
     {
-        if (App.StartInOptimizationTestMode || !RestoreRuntime.VerificationEnabled) return;
+        if (!App.LoginRequired || !RestoreRuntime.VerificationEnabled) return;
         _licenseTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
         _licenseTimer.Tick += async (_, _) =>
         {
@@ -52,6 +52,7 @@ public partial class MainWindow
             {
                 _account = CurrentAccount();
                 RefreshAccount();
+                TakeUpdateOffer(reply.Update);
                 return;
             }
             // Sem internet: o recibo guardado decide. Venceu também (7 dias + 3 sem conferir): pede o login.

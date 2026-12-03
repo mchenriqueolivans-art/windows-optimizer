@@ -14,6 +14,7 @@ public partial class MainWindow : Window
     private bool _closeRefusedOpen;
     // Bandeja (área de notificação): o app roda em segundo plano. Fechar recolhe; só "Sair" encerra de verdade.
     private TrayIcon? _tray;
+    private IDisposable? _exitListen;
     private bool _exiting;
     private bool _trayHinted;
     /// <summary>Tempo máximo de uma leitura de WMI ou de sensores feita fora da tela.</summary>
@@ -56,7 +57,6 @@ public partial class MainWindow : Window
         _timer.Tick += (_, _) => { if (_gpu != null) ShowGpuExtras(_gpu); };
         PageMyPc.IsVisibleChanged += (_, _) => SyncLiveTimer();
 
-        BtnOptimize.IsEnabledChanged += (_, _) => SyncSwapGameButton();
         ReconcileCycleWithJournal();
         RefreshOptimizationPageState();
         ShowPage("PageDash");
@@ -87,6 +87,7 @@ public partial class MainWindow : Window
                 // settings.json danificado foi guardado à parte e recuperado (ou recomeçado): avisa uma vez.
                 if (_settings.RecoveryNote is { } recovered && !App.StartInOptimizationTestMode) Toast("Configurações", recovered, "");
                 PaintDashFromCache();
+                FinishUpdateCleanup();
                 await LoadHardwareAsync();
             }
             catch (Exception ex) { App.ReportUnexpected(ex, "Abertura da janela"); }
@@ -127,6 +128,7 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            _exitListen?.Dispose();
             _timer.Stop();
             _toast?.Close();
             if (!App.StartInOptimizationTestMode)
@@ -138,13 +140,20 @@ public partial class MainWindow : Window
             _tray?.Dispose();
         };
 
-        // Ícone na área de notificação: só no app de verdade (o modo de teste/preview é transitório, sem bandeja).
+        // Ícone na área de notificação em todas as versões, inclusive no modo teste (pedido do dono, 3 Dez 2026: o teste
+        // tem que se portar igual ao app de verdade — o X recolhe para a bandeja, "Sair" no menu encerra).
         // Se falhar (área de notificação indisponível), _tray fica nulo e o X volta a fechar como antes.
-        if (!App.StartInOptimizationTestMode)
+        try { _tray = new TrayIcon(onOpen: RestoreFromTray, onExit: RequestExit); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Bandeja indisponível: " + ex); }
+
+        // Instalador ou atualização pedindo para sair (o app na bandeja não tem janela para receber o WM_CLOSE).
+        // Etapa rodando: não sai; o instalador pede de novo por até 2 minutos.
+        _exitListen = AppExitSignal.Listen(() => Dispatcher.BeginInvoke(() =>
         {
-            try { _tray = new TrayIcon(onOpen: RestoreFromTray, onExit: RequestExit); }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Bandeja indisponível: " + ex); }
-        }
+            if (_exiting || CloseGuard.ShouldBlock(StepRunning)) return;
+            _exiting = true;
+            Close();
+        }));
 
         // Se a otimização já ligou o timer fino, segura de novo a cada abertura (sobrevive ao reinício).
         if (!App.StartInOptimizationTestMode && _settings.HighTimerResolution)
