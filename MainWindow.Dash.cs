@@ -44,6 +44,7 @@ public partial class MainWindow
         {
             _dashTimer.Interval = TimeSpan.FromSeconds(2);
             RefreshDashLive();
+            TickDashExtras();
         };
         PageDash.IsVisibleChanged += (_, _) => SyncDashTimer();
         StateChanged += (_, _) => SyncDashTimer();
@@ -164,7 +165,6 @@ public partial class MainWindow
             f.OsDisplayVersion.Length > 0 && f.OsBuild.Length > 0 ? $"{f.OsDisplayVersion} (Build {f.OsBuild}{(f.OsRevision > 0 ? "." + f.OsRevision : "")})" :
             Or(f.OsBuild.Length > 0 ? $"Build {f.OsBuild}" : "");
         DashSysArch.Text = f is null ? "Lendo…" : Or(f.Architecture);
-        DashSysPermission.Text = SensorMonitor.IsElevated ? "Administrador" : "Usuário comum (pede ADM na hora)";
 
         // Barra de status
         DashStartupValue.Text = _startupEnabled is { } n ? $"{n} {(n == 1 ? "item" : "itens")}" : f is null ? "–" : na;

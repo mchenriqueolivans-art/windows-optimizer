@@ -5,6 +5,7 @@
     <Compile Include="../HardwareNames.cs" Link="HardwareNames.cs" />
     <Compile Include="../HealthHistory.cs" Link="HealthHistory.cs" />
     <Compile Include="../UiScale.cs" Link="UiScale.cs" />
+    <Compile Include="../DashNetwork.cs" Link="DashNetwork.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../OptimizationLifecycle.cs" Link="OptimizationLifecycle.cs" />

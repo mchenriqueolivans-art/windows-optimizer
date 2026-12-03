@@ -62,6 +62,19 @@ static class DiagnosticsChecks
                 "Saúde geral: histórico guarda só nota medida (mudou ou 6 h), ignora fora de 0–100, mantém 30 e volta igual do disco");
         }
 
+        {
+            const string pt = "Há 1 interface no sistema:\r\n    Nome                   : Wi-Fi\r\n    Estado                 : conectado\r\n" +
+                              "    SSID                   : Sem.Internet-5G\r\n    BSSID                  : aa:bb:cc:dd:ee:ff\r\n    Sinal                  : 100%\r\n";
+            const string en = "    State                  : connected\r\n    SSID                   : Casa 2.4\r\n    BSSID                  : 00:11\r\n    Signal                 : 62%\r\n";
+            const string off = "    Estado                 : desconectado\r\n    Sinal                  : 0%\r\n";
+            var a = DashNetwork.ParseWlan(pt);
+            var b = DashNetwork.ParseWlan(en);
+            check(a is { Ssid: "Sem.Internet-5G", Signal: 100 } && b is { Ssid: "Casa 2.4", Signal: 62 }
+                  && DashNetwork.ParseWlan(off) is null && DashNetwork.ParseWlan("") is null && DashNetwork.ParseWlan(null) is null
+                  && DashNetwork.SignalWord(100) == "forte" && DashNetwork.PingWord(2) == "Excelente" && DashNetwork.PingWord(150) == "Alto",
+                "Faixa do Dashboard: Wi-Fi lido do netsh (PT e EN, ignora BSSID); desconectado não vira rede; ping e sinal em palavras");
+        }
+
         check(UiScale.ForWindow(1440, 900) == 1 && UiScale.ForWindow(1800, 900) == 1 && UiScale.ForWindow(1152, 720) == 0.8
               && UiScale.ForWindow(800, 500) == UiScale.Min && UiScale.ForWindow(3840, 2400) == UiScale.Max && UiScale.ForWindow(0, 900) == 1
               && UiScale.FitToHeight(1, 900, 1000) == 0.9 && UiScale.FitToHeight(0.9, 900, 800, 1.2) > 1.0

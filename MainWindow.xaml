@@ -160,27 +160,107 @@
             <Setter Property="CornerRadius" Value="18"/>
             <Setter Property="Padding" Value="20,16,20,14"/>
         </Style>
+        <!-- Cartão de vidro branco (os 4 do topo): sombra azul suave numa camada à parte (o texto continua nítido),
+             base fosca branco→azul-gelo, brilho diagonal no alto, reflexo de 1 px na borda de cima e um halo azul no canto. -->
+        <Style x:Key="GlassCard" TargetType="ContentControl">
+            <Setter Property="Padding" Value="22,18,22,16"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ContentControl">
+                        <Grid>
+                            <Border CornerRadius="20" Background="#FFFFFF" Margin="3,6,3,0">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#2F5FD0" BlurRadius="30" ShadowDepth="8" Direction="270" Opacity="0.11"/>
+                                </Border.Effect>
+                            </Border>
+                            <Border CornerRadius="20" BorderThickness="1">
+                                <Border.BorderBrush>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                        <GradientStop Color="#FFFFFF" Offset="0"/>
+                                        <GradientStop Color="#E3EBF7" Offset="0.5"/>
+                                        <GradientStop Color="#D3DFF1" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.BorderBrush>
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0.4,1">
+                                        <GradientStop Color="#FDFEFF" Offset="0"/>
+                                        <GradientStop Color="#F7FAFF" Offset="0.55"/>
+                                        <GradientStop Color="#EEF4FF" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <Grid>
+                                    <!-- halo azul no canto de baixo -->
+                                    <Border CornerRadius="19">
+                                        <Border.Background>
+                                            <RadialGradientBrush Center="1,1" GradientOrigin="1,1" RadiusX="0.75" RadiusY="1.1">
+                                                <GradientStop Color="#1F3B82F6" Offset="0"/>
+                                                <GradientStop Color="#003B82F6" Offset="1"/>
+                                            </RadialGradientBrush>
+                                        </Border.Background>
+                                    </Border>
+                                    <!-- brilho de vidro no alto -->
+                                    <Border CornerRadius="19">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0.55,0.75">
+                                                <GradientStop Color="#E6FFFFFF" Offset="0"/>
+                                                <GradientStop Color="#40FFFFFF" Offset="0.45"/>
+                                                <GradientStop Color="#00FFFFFF" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                    </Border>
+                                    <!-- reflexo fino na borda de cima -->
+                                    <Border CornerRadius="19" BorderThickness="1" Margin="0">
+                                        <Border.BorderBrush>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                <GradientStop Color="#FFFFFFFF" Offset="0"/>
+                                                <GradientStop Color="#00FFFFFF" Offset="0.35"/>
+                                            </LinearGradientBrush>
+                                        </Border.BorderBrush>
+                                    </Border>
+                                    <ContentPresenter Margin="{TemplateBinding Padding}"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
         <Style x:Key="MetricIconCircle" TargetType="Border">
-            <Setter Property="Width" Value="50"/>
-            <Setter Property="Height" Value="50"/>
-            <Setter Property="CornerRadius" Value="25"/>
-            <Setter Property="Background" Value="#EEF4FF"/>
-            <Setter Property="BorderBrush" Value="#E2EBFC"/>
+            <Setter Property="Width" Value="52"/>
+            <Setter Property="Height" Value="52"/>
+            <Setter Property="CornerRadius" Value="26"/>
+            <Setter Property="Background">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#FFFFFF" Offset="0"/>
+                        <GradientStop Color="#E6EFFF" Offset="1"/>
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="BorderBrush">
+                <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#FFFFFF" Offset="0"/>
+                        <GradientStop Color="#CFDDF5" Offset="1"/>
+                    </LinearGradientBrush>
+                </Setter.Value>
+            </Setter>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
             <Setter Property="Margin" Value="0,0,16,0"/>
         </Style>
         <Style x:Key="MetricLabel" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#5B6B85"/>
         </Style>
         <Style x:Key="MetricValue" TargetType="TextBlock">
             <Setter Property="FontFamily" Value="{StaticResource Display}"/>
-            <Setter Property="FontSize" Value="27"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
-            <Setter Property="Margin" Value="0,4,0,0"/>
+            <Setter Property="FontSize" Value="30"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#0F1B33"/>
+            <Setter Property="Margin" Value="0,2,0,0"/>
             <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
         </Style>
         <Style x:Key="MetricLine" TargetType="TextBlock">
@@ -483,6 +563,7 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
 
                             <!-- Cabeçalho + Saúde geral -->
@@ -540,7 +621,7 @@
                                 </Grid.ColumnDefinitions>
 
                                 <!-- Saúde geral: a nota de agora + linha com as notas medidas antes (HealthHistory) -->
-                                <Border Style="{StaticResource MetricCard}">
+                                <ContentControl Style="{StaticResource GlassCard}">
                                     <Grid>
                                         <Grid.RowDefinitions>
                                             <RowDefinition Height="Auto"/>
@@ -548,12 +629,12 @@
                                         </Grid.RowDefinitions>
                                         <StackPanel Orientation="Horizontal">
                                             <Border Style="{StaticResource MetricIconCircle}">
-                                                <local:LineIcon Data="{StaticResource Ico.Heart}" Style="{StaticResource PanelIcon}"/>
+                                                <local:LineIcon Data="{StaticResource Ico.Heart}" Style="{StaticResource PanelIcon}" HorizontalAlignment="Center"/>
                                             </Border>
-                                            <StackPanel VerticalAlignment="Center" MaxWidth="190">
-                                                <TextBlock Text="Saúde geral" Style="{StaticResource MetricLabel}"/>
-                                                <TextBlock Style="{StaticResource MetricValue}" FontSize="22">
-                                                    <Run x:Name="DashHealthCardValue" Text="–"/><Run Text="/100" FontSize="14" Foreground="{StaticResource Muted}"/>
+                                            <StackPanel VerticalAlignment="Center" MaxWidth="200">
+                                                <TextBlock Text="SAÚDE GERAL" Style="{StaticResource MetricLabel}"/>
+                                                <TextBlock Style="{StaticResource MetricValue}">
+                                                    <Run x:Name="DashHealthCardValue" Text="–"/><Run Text="/100" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
                                                 </TextBlock>
                                                 <TextBlock x:Name="DashHealthCardSub" Text="Analisando o PC…" Style="{StaticResource MetricMeta}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
@@ -564,13 +645,13 @@
                                                        Style="{StaticResource MetricMeta}" TextWrapping="Wrap" VerticalAlignment="Bottom"/>
                                         </Grid>
                                     </Grid>
-                                </Border>
+                                </ContentControl>
 
-                                <Border Grid.Column="2" Style="{StaticResource MetricCard}">
+                                <ContentControl Grid.Column="2" Style="{StaticResource GlassCard}">
                                     <StackPanel>
                                         <StackPanel Orientation="Horizontal">
                                             <Border Style="{StaticResource MetricIconCircle}">
-                                                <local:LineIcon Data="{StaticResource Ico.Cpu}" Style="{StaticResource PanelIcon}"/>
+                                                <local:LineIcon Data="{StaticResource Ico.Cpu}" Style="{StaticResource PanelIcon}" HorizontalAlignment="Center"/>
                                             </Border>
                                             <StackPanel VerticalAlignment="Center">
                                                 <TextBlock Text="CPU" Style="{StaticResource MetricLabel}"/>
@@ -581,13 +662,13 @@
                                         <TextBlock x:Name="DashCpuName" Text="Lendo…" Style="{StaticResource MetricLine}"/>
                                         <TextBlock x:Name="DashCpuMeta" Style="{StaticResource MetricMeta}"/>
                                     </StackPanel>
-                                </Border>
+                                </ContentControl>
 
-                                <Border Grid.Column="4" Style="{StaticResource MetricCard}">
+                                <ContentControl Grid.Column="4" Style="{StaticResource GlassCard}">
                                     <StackPanel>
                                         <StackPanel Orientation="Horizontal">
                                             <Border Style="{StaticResource MetricIconCircle}">
-                                                <local:LineIcon Data="{StaticResource Ico.Ram}" Style="{StaticResource PanelIcon}"/>
+                                                <local:LineIcon Data="{StaticResource Ico.Ram}" Style="{StaticResource PanelIcon}" HorizontalAlignment="Center"/>
                                             </Border>
                                             <StackPanel VerticalAlignment="Center">
                                                 <TextBlock Text="RAM" Style="{StaticResource MetricLabel}"/>
@@ -598,16 +679,16 @@
                                         <TextBlock x:Name="DashRamUsed" Text="Lendo…" Style="{StaticResource MetricLine}"/>
                                         <TextBlock x:Name="DashRamMeta" Style="{StaticResource MetricMeta}"/>
                                     </StackPanel>
-                                </Border>
+                                </ContentControl>
 
-                                <Border Grid.Column="6" Style="{StaticResource MetricCard}">
+                                <ContentControl Grid.Column="6" Style="{StaticResource GlassCard}">
                                     <StackPanel>
                                         <StackPanel Orientation="Horizontal">
                                             <Border Style="{StaticResource MetricIconCircle}">
-                                                <local:LineIcon Data="{StaticResource Ico.Disk}" Style="{StaticResource PanelIcon}"/>
+                                                <local:LineIcon Data="{StaticResource Ico.Disk}" Style="{StaticResource PanelIcon}" HorizontalAlignment="Center"/>
                                             </Border>
                                             <StackPanel VerticalAlignment="Center">
-                                                <TextBlock x:Name="DashDiskLabel" Text="Disco principal (C:)" Style="{StaticResource MetricLabel}"/>
+                                                <TextBlock x:Name="DashDiskLabel" Text="DISCO PRINCIPAL (C:)" Style="{StaticResource MetricLabel}"/>
                                                 <TextBlock x:Name="DashDiskValue" Text="–" Style="{StaticResource MetricValue}"/>
                                             </StackPanel>
                                         </StackPanel>
@@ -615,7 +696,7 @@
                                         <TextBlock x:Name="DashDiskFree" Text="Lendo…" Style="{StaticResource MetricLine}"/>
                                         <TextBlock x:Name="DashDiskMeta" Style="{StaticResource MetricMeta}"/>
                                     </StackPanel>
-                                </Border>
+                                </ContentControl>
                             </Grid>
 
                             <!-- Três painéis -->
@@ -647,7 +728,6 @@
                                                     <RowDefinition Height="Auto" MinHeight="46"/>
                                                     <RowDefinition Height="Auto" MinHeight="46"/>
                                                     <RowDefinition Height="Auto" MinHeight="46"/>
-                                                    <RowDefinition Height="Auto" MinHeight="46"/>
                                                 </Grid.RowDefinitions>
                                                 <local:LineIcon Data="{StaticResource Ico.Monitor}" Style="{StaticResource PanelIcon}" Width="22" Height="22" HorizontalAlignment="Left"/>
                                                 <TextBlock Grid.Column="1" Text="Computador:" Style="{StaticResource SysLabel}"/>
@@ -669,9 +749,6 @@
                                                 <TextBlock Grid.Row="4" Grid.Column="1" Text="Tempo ligado:" Style="{StaticResource SysLabel}"/>
                                                 <TextBlock Grid.Row="4" Grid.Column="2" x:Name="DashSysUptime" Style="{StaticResource SysValue}"/>
 
-                                                <local:LineIcon Grid.Row="5" Data="{StaticResource Ico.ShieldCheck}" Style="{StaticResource PanelIcon}" Width="22" Height="22" HorizontalAlignment="Left"/>
-                                                <TextBlock Grid.Row="5" Grid.Column="1" Text="Permissão:" Style="{StaticResource SysLabel}"/>
-                                                <TextBlock Grid.Row="5" Grid.Column="2" x:Name="DashSysPermission" Style="{StaticResource SysValue}"/>
                                             </Grid>
                                         </StackPanel>
                                     </Grid>
@@ -765,8 +842,62 @@
                                 </Border>
                             </Grid>
 
+                            <!-- Faixa do NEXT: monitor, GPU, temperatura, Wi-Fi e ping, lidos deste PC (MainWindow.DashExtras) -->
+                            <Border Grid.Row="3" Style="{StaticResource InfoPanel}" Padding="22,12" CornerRadius="20" Margin="0,0,0,14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                        <Border Style="{StaticResource MetricIconCircle}" Width="42" Height="42" CornerRadius="21" VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <local:LineIcon Data="{StaticResource Ico.Monitor}" Style="{StaticResource PanelIcon}" Width="20" Height="20"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="MONITOR" Style="{StaticResource StatusLabel}"/>
+                                            <TextBlock x:Name="DashMonValue" Text="–" Style="{StaticResource StatusValue}"/>
+                                            <TextBlock x:Name="DashMonSub" Text="Lendo…" Style="{StaticResource StatusSub}"/>
+                                        </StackPanel>
+                                    </StackPanel>                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                        <Border Style="{StaticResource MetricIconCircle}" Width="42" Height="42" CornerRadius="21" VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <local:LineIcon Data="{StaticResource Ico.Gamepad}" Style="{StaticResource PanelIcon}" Width="20" Height="20"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="GPU" Style="{StaticResource StatusLabel}"/>
+                                            <TextBlock x:Name="DashGpuValue" Text="–" Style="{StaticResource StatusValue}"/>
+                                            <TextBlock x:Name="DashGpuSub" Text="Lendo…" Style="{StaticResource StatusSub}"/>
+                                        </StackPanel>
+                                    </StackPanel>                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                        <Border Style="{StaticResource MetricIconCircle}" Width="42" Height="42" CornerRadius="21" VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <local:LineIcon Data="{StaticResource Ico.Thermometer}" Style="{StaticResource PanelIcon}" Width="20" Height="20"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="TEMPERATURA" Style="{StaticResource StatusLabel}"/>
+                                            <TextBlock x:Name="DashTempValue" Text="–" Style="{StaticResource StatusValue}"/>
+                                            <TextBlock x:Name="DashTempSub" Text="Lendo…" Style="{StaticResource StatusSub}"/>
+                                        </StackPanel>
+                                    </StackPanel>                                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                        <Border Style="{StaticResource MetricIconCircle}" Width="42" Height="42" CornerRadius="21" VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <local:LineIcon Data="{StaticResource Ico.Wifi}" Style="{StaticResource PanelIcon}" Width="20" Height="20"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="WI-FI" Style="{StaticResource StatusLabel}"/>
+                                            <TextBlock x:Name="DashNetValue" Text="–" Style="{StaticResource StatusValue}"/>
+                                            <TextBlock x:Name="DashNetSub" Text="Lendo…" Style="{StaticResource StatusSub}"/>
+                                        </StackPanel>
+                                    </StackPanel>                                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                                        <Border Style="{StaticResource MetricIconCircle}" Width="42" Height="42" CornerRadius="21" VerticalAlignment="Center" Margin="0,0,12,0">
+                                            <local:LineIcon Data="{StaticResource Ico.Activity}" Style="{StaticResource PanelIcon}" Width="20" Height="20"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="PING" Style="{StaticResource StatusLabel}"/>
+                                            <TextBlock x:Name="DashPingValue" Text="–" Style="{StaticResource StatusValue}"/>
+                                            <TextBlock x:Name="DashPingSub" Text="Lendo…" Style="{StaticResource StatusSub}"/>
+                                        </StackPanel>
+                                    </StackPanel>                                </Grid>
+                            </Border>
+
                             <!-- Barra de status + OTIMIZAR AGORA -->
-                            <Border Grid.Row="3" Style="{StaticResource InfoPanel}" Padding="18,8,8,8" CornerRadius="20">
+                            <Border Grid.Row="4" Style="{StaticResource InfoPanel}" Padding="18,8,8,8" CornerRadius="20">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -847,7 +978,7 @@
                                 </Grid>
                             </Border>
 
-                            <TextBlock x:Name="DashFooter" Grid.Row="4" HorizontalAlignment="Center" Margin="0,10,0,0" FontSize="11.5" Foreground="{StaticResource Muted}"
+                            <TextBlock x:Name="DashFooter" Grid.Row="5" HorizontalAlignment="Center" Margin="0,10,0,0" FontSize="11.5" Foreground="{StaticResource Muted}"
                                        Text="Hermes Optimizer  •  Tudo o que muda no Windows pede confirmação  •  E pode ser desfeito em Restauração"/>
                         </Grid>
                     </ScrollViewer>
