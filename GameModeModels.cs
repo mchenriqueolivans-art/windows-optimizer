@@ -200,6 +200,7 @@ public static class GameModeSteps
     public const string FlushDns = "limpar-dns";
     /// <summary>Temporários do usuário (3 Dez 2026), medidos: arquivos e bytes apagados, e os que ficaram por estar em uso.</summary>
     public const string CleanTemp = "limpar-temporarios";
+    public const string GpuReset = "reiniciar-video";
 
     /// <summary>Etapas que sempre aparecem no resultado, nesta ordem, mesmo sem implementação ligada.</summary>
     public static readonly (string Id, string Label)[] Standard =

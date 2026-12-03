@@ -1287,31 +1287,6 @@
                                     <TextBlock Text="MODO DE JOGO" Style="{StaticResource StageTitle}" VerticalAlignment="Bottom" Margin="0,0,0,38"/>
                                 </Grid>
                             </Button>
-                            <!-- Reiniciar vídeo (Win+Ctrl+Shift+B): ação separada do Modo de Jogo, com confirmação -->
-                            <Button x:Name="BtnGpuReset" Grid.ColumnSpan="3" Click="GpuReset_Click" Visibility="Collapsed"
-                                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,58,16" Height="34"
-                                    Cursor="Hand" ToolTip="Reinicia o driver de vídeo (a tela pisca). Use se a imagem travar ou ficar preta."
-                                    AutomationProperties.Name="Reiniciar vídeo" FocusVisualStyle="{StaticResource FocusRing}">
-                                <Button.Template>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border x:Name="b" CornerRadius="17" Background="#FFFFFF" BorderBrush="#D6DEEA" BorderThickness="1" Padding="12,0,14,0">
-                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                                <local:LineIcon Data="{StaticResource Ico.Monitor}" Foreground="{StaticResource Muted}" Width="15" Height="15" Margin="0,0,7,0"/>
-                                                <TextBlock Text="Reiniciar vídeo" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
-                                            </StackPanel>
-                                        </Border>
-                                        <ControlTemplate.Triggers>
-                                            <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="b" Property="Background" Value="#F5F8FF"/>
-                                                <Setter TargetName="b" Property="BorderBrush" Value="#7FA6F3"/>
-                                            </Trigger>
-                                            <Trigger Property="IsEnabled" Value="False">
-                                                <Setter TargetName="b" Property="Opacity" Value="0.45"/>
-                                            </Trigger>
-                                        </ControlTemplate.Triggers>
-                                    </ControlTemplate>
-                                </Button.Template>
-                            </Button>
                             <Button x:Name="BtnSwapGame" Grid.ColumnSpan="3" Click="SwapGame_Click" Visibility="Collapsed"
                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,16" Width="34" Height="34"
                                     Cursor="Hand" ToolTip="Trocar jogo" AutomationProperties.Name="Trocar jogo"
@@ -1932,6 +1907,83 @@
                         <Button Style="{StaticResource CloseButton}" Content="&#xE8BB;" Click="Close_Click" ToolTip="Fechar" AutomationProperties.Name="Fechar"/>
                     </StackPanel>
                 </Grid>
+            </Grid>
+
+            <!-- ===== Como resolver (Diagnóstico): painel no meio com passo a passo + atalho do Windows (3 Dez 2026) ===== -->
+            <Grid x:Name="HowToSheet" Visibility="Collapsed">
+                <Border Background="#730F172A" MouseLeftButtonDown="HowToBackdrop_MouseDown"/>
+                <Border x:Name="HowToCard" Width="500" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Background="#FFFFFF" CornerRadius="24" BorderBrush="#E2E8F0" BorderThickness="1" Padding="28,24,28,22"
+                        Effect="{StaticResource SoftShadow}">
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,40,0">
+                                <Border x:Name="HowToIconWash" Width="46" Height="46" CornerRadius="23" Background="#FFF4E5">
+                                    <local:LineIcon x:Name="HowToIcon" Data="{StaticResource Ico.Alert}" Foreground="{StaticResource Warn}" Width="22" Height="22" StrokeThickness="1.9"/>
+                                </Border>
+                                <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="COMO RESOLVER" Style="{StaticResource Eyebrow}"/>
+                                    <TextBlock x:Name="HowToTitle" FontSize="18" FontWeight="Bold" Foreground="#0F1B33" TextWrapping="Wrap" MaxWidth="360"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <Button Click="HowToClose_Click" Cursor="Hand" Width="32" Height="32" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                    ToolTip="Fechar (Esc)" AutomationProperties.Name="Fechar" FocusVisualStyle="{StaticResource FocusRing}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="b" CornerRadius="16" Background="#F1F5F9">
+                                            <TextBlock x:Name="t" Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="#64748B"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="#E2E8F0"/>
+                                                <Setter TargetName="t" Property="Foreground" Value="#0F1B33"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </Grid>
+                        <TextBlock x:Name="HowToDetail" FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="19" Margin="0,16,0,0"/>
+                        <Border Background="#F5F8FE" CornerRadius="14" Padding="16,14,16,4" Margin="0,14,0,0">
+                            <ItemsControl x:Name="HowToSteps">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,0,0,10">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                            <Border Width="22" Height="22" CornerRadius="11" Background="{StaticResource Violet}" VerticalAlignment="Top" Margin="0,0,10,0">
+                                                <TextBlock Text="{Binding Number}" Foreground="#FFFFFF" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            </Border>
+                                            <TextBlock Grid.Column="1" Text="{Binding Text}" FontSize="13" Foreground="#1E293B" TextWrapping="Wrap" LineHeight="19"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Border>
+                        <Button x:Name="HowToOpen" Style="{StaticResource PrimaryButton}" Click="HowToOpen_Click" HorizontalAlignment="Stretch"
+                                Padding="20,12" Margin="0,18,0,0">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <local:LineIcon Data="{StaticResource Ico.ArrowRight}" Foreground="#FFFFFF" Width="17" Height="17" Margin="0,0,10,0" VerticalAlignment="Center" StrokeThickness="2.2"/>
+                                <TextBlock x:Name="HowToOpenText" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <TextBlock x:Name="HowToCommand" FontSize="11" Foreground="{StaticResource Faint}" HorizontalAlignment="Center" TextAlignment="Center"
+                                   TextWrapping="Wrap" Margin="0,8,0,0" FontFamily="Consolas"/>
+                        <Button Click="HowToClose_Click" Cursor="Hand" HorizontalAlignment="Center" Margin="0,10,0,0"
+                                AutomationProperties.Name="Fechar painel" FocusVisualStyle="{StaticResource FocusRing}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <TextBlock x:Name="t" Text="Fechar" Foreground="{StaticResource Muted}" FontSize="12.5" FontWeight="SemiBold" Background="Transparent" Padding="8,4"/>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="t" Property="TextDecorations" Value="Underline"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+                </Border>
             </Grid>
 
             <!-- ===== Aviso do Modo Gamer bloqueado: clique sem as 2 etapas (pedido do dono, 3 Dez 2026) ===== -->

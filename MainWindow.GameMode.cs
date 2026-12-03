@@ -84,45 +84,25 @@ public partial class MainWindow
     {
         var show = _gameView && _runningStage == StageAction.None && _gameLock is null;
         BtnSwapGame.Visibility = show && BtnOptimize.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
-        // Reiniciar vídeo não depende do Modo de Jogo desta sessão: fica na visão Modo Gamer liberada.
-        BtnGpuReset.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        BtnGpuReset.Margin = new Thickness(0, 0, BtnSwapGame.Visibility == Visibility.Visible ? 58 : 16, 16);
     }
 
-    /// <summary>Reiniciar vídeo: confere jogo aberto e OBS, pede confirmação e envia Win+Ctrl+Shift+B (no teste, só simula).</summary>
-    private async void GpuReset_Click(object sender, RoutedEventArgs e)
+    /// <summary>
+    /// O que precisa estar fechado antes do Modo de Jogo (ele reinicia o vídeo no fim): jogo aberto, OBS e Riot Client.
+    /// Só leitura. Se a leitura falhar, não trava (lista vazia), como o resto do Modo de Jogo.
+    /// </summary>
+    private async Task<IReadOnlyList<string>> MustCloseBeforeGameModeAsync()
     {
-        bool gameRunning = false;
-        var obs = DetectionState.Unknown;
-        if (!AnySystemOperationInProgress)
+        string? running = null;
+        try
         {
-            try
-            {
-                var choices = await ReadGameChoicesAsync();
-                gameRunning = choices.Any(c => c.Key.StartsWith(GamePicker.RunningKeyPrefix, StringComparison.OrdinalIgnoreCase)
-                                                && !GamePicker.IsBrowserKey(c.Key));
-                obs = await Task.Run(() => new WindowsStreamingDetector().ObsLiveOrRecording(new WindowsProcessSource().Snapshot()));
-            }
-            catch (Exception) { }
+            running = (await ReadGameChoicesAsync()).FirstOrDefault(c =>
+                c.Key.StartsWith(GamePicker.RunningKeyPrefix, StringComparison.OrdinalIgnoreCase) && !GamePicker.IsBrowserKey(c.Key))?.Name;
         }
-        var block = GpuDriverReset.Check(AnySystemOperationInProgress, gameRunning, obs);
-        if (block != GpuDriverReset.Block.None)
-        {
-            GlassDialog.Tell(this, "Reiniciar vídeo", GpuDriverReset.Reason(block));
-            return;
-        }
-        if (!GlassDialog.Ask(this, "Reiniciar vídeo",
-                "O Windows reinicia o driver de vídeo: a tela pisca preta por 1 ou 2 segundos e volta. Nada é desinstalado nem fica gravado. " +
-                "Use quando a imagem travar, piscar ou um jogo abrir com tela preta.", "REINICIAR"))
-            return;
-        if (IsOptimizationTestMode)
-        {
-            SetWorkflowStatus("Modo teste: o pedido de reiniciar o vídeo seria enviado. Nada foi enviado.");
-            return;
-        }
-        SetWorkflowStatus(GpuDriverReset.Send()
-            ? "Pedido de reiniciar o vídeo enviado ao Windows. Se a tela piscou, o driver reiniciou."
-            : "O Windows recusou o pedido de reiniciar o vídeo. Tente com o atalho Win + Ctrl + Shift + B.");
+        catch (Exception) { }
+        var names = new List<string>();
+        try { names = await Task.Run(() => new WindowsProcessSource().Snapshot().Select(p => p.Name).ToList()); }
+        catch (Exception) { }
+        return GpuDriverReset.MustClose(running, names);
     }
 
     private static GameModeInput CollectGameModeInput(GameIdentity game, IReadOnlyList<GameIdentity> library)
@@ -164,6 +144,13 @@ public partial class MainWindow
     {
         var (game, library) = await ResolveGameAsync(forcePick: false);
         if (game is null) return new(null);
+        // Pedido do dono: o vídeo reinicia sozinho no fim; com jogo, OBS ou Riot Client aberto, avisa e não começa.
+        var mustClose = await MustCloseBeforeGameModeAsync();
+        if (mustClose.Count > 0)
+        {
+            GlassDialog.Tell(this, "Feche antes de usar", GpuDriverReset.CloseFirstText(mustClose));
+            return new("Modo de Jogo não iniciado: feche " + string.Join(", ", mustClose) + " e tente de novo.");
+        }
         var identity = game.ToIdentity();
         // "Jogo de navegador": o jogo é o navegador padrão — o planejador o mantém e prioriza, e fecha o resto.
         if (GamePicker.IsBrowserKey(game.Key))
@@ -182,7 +169,8 @@ public partial class MainWindow
         var temp = await Task.Run(PreviewTemporary);
         var question = (wouldClose.Count == 0
             ? $"{game.Name}: nada precisa fechar. A memória é liberada e o cache de DNS limpo."
-            : $"{game.Name}. Fecha: {GameModeText.List(wouldClose)}. Salve o que estiver aberto.") + " " + temp;
+            : $"{game.Name}. Fecha: {GameModeText.List(wouldClose)}. Salve o que estiver aberto.") + " " + temp +
+            " No fim o driver de vídeo reinicia (a tela pisca 1 ou 2 segundos).";
         if (!GlassDialog.Ask(this, "Modo de Jogo", question, "ATIVAR")) return new(null);
 
         // O Modo de Jogo roda uma vez por inicialização: o uso é gravado antes de agir,
@@ -291,6 +279,16 @@ public partial class MainWindow
             var run = _dnsCacheEngine.Execute(confirmed: true, dryRun: false, testModeEnabled: false);
             return new GameModeAfterStepOutcome(run.Status == NexDnsCacheRunStatus.Flushed, run.Message);
         }),
+        // Por último: a tela pisca, então vem depois de tudo. Jogo, OBS e Riot Client já foram conferidos fechados.
+        new GameModeAfterStep(GameModeSteps.GpuReset, "Reiniciar o driver de vídeo", () =>
+        {
+            Dispatcher.InvokeAsync(() => ReportStageText("Reiniciando o vídeo"));
+            bool sent = GpuDriverReset.Send();
+            if (sent) Thread.Sleep(2500); // espera a tela voltar antes de dizer que acabou
+            return new GameModeAfterStepOutcome(sent, sent
+                ? "Pedido de reiniciar o driver de vídeo enviado (a tela pisca e volta)."
+                : "O Windows recusou o pedido de reiniciar o vídeo (atalho Win + Ctrl + Shift + B).");
+        }),
     };
 
     /// <summary>Simulação: lê e planeja de verdade (só leitura), mostra o que fecharia e não fecha nada.</summary>
@@ -324,7 +322,8 @@ public partial class MainWindow
         GlassDialog.Tell(this, "Simulação do Modo de Jogo",
             (wouldClose.Count == 0
                 ? $"{name}: nada seria fechado."
-                : $"{name}. Fecharia: {GameModeText.List(wouldClose, 12)}.") + $" {temp} Nada foi fechado nem apagado.");
+                : $"{name}. Fecharia: {GameModeText.List(wouldClose, 12)}.") +
+            $" {temp} No fim reiniciaria o driver de vídeo. Nada foi fechado, apagado nem reiniciado.");
         return new(GameModeText.PreviewLine(wouldClose));
     }
 }

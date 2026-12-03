@@ -76,6 +76,24 @@ static class DiagnosticsChecks
         }
 
         {
+            DiagnosticFinding F(string id, string detail = "") =>
+                new(id, "t", detail, DiagnosticSeverity.Warning, DiagnosticFix.Guide, "1) Clique no botão abaixo. 2) Desligue. 3) OK.");
+            var steps = DiagnosticShortcuts.Steps("1) Clique no botão abaixo. 2) Desligue \"X\". 3) Clique em OK.");
+            var oneLine = DiagnosticShortcuts.Steps("Troque o pente de RAM.");
+            check(DiagnosticShortcuts.For(F("mouse-acceleration"))?.Command == "control.exe main.cpl,,2"
+                  && DiagnosticShortcuts.For(F("keyboard-accessibility-hotkeys"))?.Command == "ms-settings:easeofaccess-keyboard"
+                  && DiagnosticShortcuts.For(F("devices-error"))?.File == "devmgmt.msc"
+                  && DiagnosticShortcuts.For(F("stability-bsod"))?.Command == "perfmon.exe /rel"
+                  && DiagnosticShortcuts.For(F("gpu-old-driver", "NVIDIA GeForce RTX 3060"))!.File.Contains("nvidia.com")
+                  && DiagnosticShortcuts.For(F("gpu-old-driver", "AMD Radeon RX 6600"))!.File.Contains("amd.com")
+                  && DiagnosticShortcuts.For(F("gpu-old-driver", "Placa X"))!.File.StartsWith("ms-settings:")
+                  && DiagnosticShortcuts.For(F("ram-below-rated")) is null
+                  && steps.Count == 3 && steps[0] == "Clique no botão abaixo." && steps[2] == "Clique em OK."
+                  && oneLine.Count == 1 && DiagnosticShortcuts.Steps(null).Count == 0,
+                "Como resolver: cada achado abre a tela certa do Windows (comando mostrado); RAM/BIOS sem atalho; passos 1) 2) 3) viram linhas");
+        }
+
+        {
             int measured = 0;
             var lat = new System.Collections.Generic.Dictionary<string, double?> { ["cloudflare"] = 20, ["google"] = 9, ["quad9"] = null, ["inventado"] = 1 };
             System.Collections.Generic.IReadOnlyDictionary<string, double?> Measure() { measured++; return lat; }
@@ -150,13 +168,17 @@ static class DiagnosticsChecks
                 "Diagnóstico: aceleração do mouse e atalhos de acessibilidade avisam sem mexer na nota");
         }
 
-        check(GpuDriverReset.Check(false, false, DetectionState.No) == GpuDriverReset.Block.None
-              && GpuDriverReset.Check(false, false, DetectionState.Unknown) == GpuDriverReset.Block.None
-              && GpuDriverReset.Check(false, true, DetectionState.No) == GpuDriverReset.Block.GameRunning
-              && GpuDriverReset.Check(false, false, DetectionState.Yes) == GpuDriverReset.Block.Recording
-              && GpuDriverReset.Check(true, true, DetectionState.Yes) == GpuDriverReset.Block.Busy
-              && GpuDriverReset.Reason(GpuDriverReset.Block.GameRunning).Length > 0,
-            "Reiniciar vídeo: recusa com outra operação, com jogo aberto ou com o OBS gravando; libera no resto");
+        {
+            var none = GpuDriverReset.MustClose(null, new[] { "explorer.exe", "Discord", "vgc.exe" });
+            var all = GpuDriverReset.MustClose("VALORANT", new[] { "obs64.exe", "RiotClientServices.exe", "chrome" });
+            var obsOnly = GpuDriverReset.MustClose("", new[] { "OBS64" });
+            check(none.Count == 0
+                  && all.SequenceEqual(new[] { "VALORANT", "OBS", "Riot Client" })
+                  && obsOnly.SequenceEqual(new[] { "OBS" })
+                  && GpuDriverReset.CloseFirstText(all).StartsWith("Feche VALORANT, OBS e Riot Client primeiro")
+                  && GpuDriverReset.CloseFirstText(obsOnly).StartsWith("Feche OBS primeiro"),
+                "Modo de Jogo (reinicia o vídeo no fim): pede para fechar jogo, OBS e Riot Client antes; Vanguard e o resto não travam");
+        }
 
         check(UiScale.ForWindow(1440, 900) == 1 && UiScale.ForWindow(1800, 900) == 1 && UiScale.ForWindow(1152, 720) == 0.8
               && UiScale.ForWindow(800, 500) == UiScale.Min && UiScale.ForWindow(3840, 2400) == UiScale.Max && UiScale.ForWindow(0, 900) == 1

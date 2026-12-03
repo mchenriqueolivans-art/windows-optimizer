@@ -1,31 +1,40 @@
+using System.IO;
 using System.Runtime.InteropServices;
 
 namespace ResetExplode;
 
 /// <summary>
-/// "Reiniciar vídeo" (pedido do dono, 3 Dez 2026, ideia vista no relatório do P3ninha): pede ao Windows o atalho
-/// Win + Ctrl + Shift + B, que reinicia o driver de vídeo (a tela pisca preta por um ou dois segundos). Não desinstala nem
-/// troca driver, não mexe no registro. É uma ação separada, fora do Modo de Jogo, e não roda com jogo aberto ou com o
-/// OBS gravando/transmitindo. O Windows não devolve confirmação: o resultado é dito como pedido enviado, nunca como "corrigido".
+/// Reiniciar o driver de vídeo (pedido do dono, 3 Dez 2026, como no P3ninha): última etapa AUTOMÁTICA do Modo de Jogo.
+/// Pede ao Windows o atalho Win + Ctrl + Shift + B (a tela pisca preta por um ou dois segundos). Não desinstala nem troca
+/// driver, não mexe no registro. Como pode derrubar o jogo, a captura do OBS e o Riot Client, o Modo de Jogo só começa com
+/// eles fechados (<see cref="MustClose"/>). O Windows não devolve confirmação: o resultado é dito como pedido enviado.
 /// </summary>
 public static class GpuDriverReset
 {
-    public enum Block { None, GameRunning, Recording, Busy }
+    private static readonly string[] Obs = { "obs64", "obs32", "obs" };
+    private static readonly string[] Riot = { "riotclientservices", "riotclientux", "riotclientuxrender" };
 
-    /// <summary>Se pode pedir agora e, se não, por quê (regra pura, testada sem Windows).</summary>
-    public static Block Check(bool otherOperationRunning, bool gameRunning, DetectionState obs) =>
-        otherOperationRunning ? Block.Busy
-        : gameRunning ? Block.GameRunning
-        : obs == DetectionState.Yes ? Block.Recording
-        : Block.None;
-
-    public static string Reason(Block block) => block switch
+    /// <summary>
+    /// O que precisa ser fechado antes do Modo de Jogo (regra pura, testada sem Windows): o jogo aberto, o OBS e o
+    /// Riot Client. Lista vazia = pode seguir.
+    /// </summary>
+    public static IReadOnlyList<string> MustClose(string? runningGame, IEnumerable<string> processNames)
     {
-        Block.GameRunning => "Feche o jogo antes. Reiniciar o vídeo com o jogo aberto pode derrubar o jogo.",
-        Block.Recording => "O OBS está gravando ou transmitindo. Pare antes, porque a tela pisca e a captura pode cair.",
-        Block.Busy => "Espere a operação em andamento terminar.",
-        _ => "",
-    };
+        var names = processNames.Select(n => Path.GetFileNameWithoutExtension(n ?? "").ToLowerInvariant()).ToHashSet();
+        var list = new List<string>();
+        if (!string.IsNullOrWhiteSpace(runningGame)) list.Add(runningGame);
+        if (names.Overlaps(Obs)) list.Add("OBS");
+        if (names.Overlaps(Riot)) list.Add("Riot Client");
+        return list;
+    }
+
+    /// <summary>A mensagem do aviso: o que fechar e por quê.</summary>
+    public static string CloseFirstText(IReadOnlyList<string> mustClose) =>
+        $"Feche {Join(mustClose)} primeiro para usar o Modo de Jogo. No fim ele reinicia o driver de vídeo " +
+        "(a tela pisca 1 ou 2 segundos), e com isso aberto o jogo pode cair e a captura do OBS pode parar.";
+
+    private static string Join(IReadOnlyList<string> items) =>
+        items.Count <= 1 ? string.Concat(items) : string.Join(", ", items.Take(items.Count - 1)) + " e " + items[^1];
 
     /// <summary>Envia Win + Ctrl + Shift + B. Devolve false se o Windows recusou a entrada (nada foi enviado).</summary>
     public static bool Send()

@@ -441,7 +441,66 @@ public partial class MainWindow
             else NavOptimizeMain.IsChecked = true;
         }
         else
-            GlassDialog.Tell(this, f.Title, string.IsNullOrWhiteSpace(f.HowTo) ? f.Detail : f.HowTo);
+            ShowHowTo(f);
+    }
+
+    // ---------------- Como resolver: painel no meio com passo a passo + atalho do Windows ----------------
+
+    private DiagnosticShortcut? _howToShortcut;
+    private bool _howToKeysHooked;
+
+    private sealed record HowToStep(int Number, string Text);
+
+    private void ShowHowTo(DiagnosticFinding f)
+    {
+        bool critical = f.Severity == DiagnosticSeverity.Critical;
+        HowToTitle.Text = f.Title;
+        HowToDetail.Text = f.Detail;
+        HowToIcon.Data = (Geometry)FindResource(critical ? "Ico.AlertOctagon" : "Ico.Alert");
+        HowToIcon.Foreground = Res(critical ? "Danger" : "Warn");
+        HowToIconWash.Background = Res(critical ? "DangerWash" : "WarnWash");
+        HowToSteps.ItemsSource = DiagnosticShortcuts.Steps(f.HowTo).Select((s, i) => new HowToStep(i + 1, s)).ToList();
+
+        _howToShortcut = DiagnosticShortcuts.For(f);
+        HowToOpen.Visibility = HowToCommand.Visibility = _howToShortcut is null ? Visibility.Collapsed : Visibility.Visible;
+        if (_howToShortcut is { } s)
+        {
+            HowToOpenText.Text = s.ButtonText;
+            HowToCommand.Text = $"Abre: {s.Where}\nComando: {s.Command}";
+        }
+
+        if (!_howToKeysHooked)
+        {
+            _howToKeysHooked = true;
+            PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key == System.Windows.Input.Key.Escape && HowToSheet.Visibility == Visibility.Visible)
+                {
+                    HowToSheet.Visibility = Visibility.Collapsed;
+                    e.Handled = true;
+                }
+            };
+        }
+        HowToSheet.Visibility = Visibility.Visible;
+        if (IsLoaded) Entrance.Play(HowToCard);
+    }
+
+    private void HowToClose_Click(object sender, RoutedEventArgs e) => HowToSheet.Visibility = Visibility.Collapsed;
+    private void HowToBackdrop_MouseDown(object sender, System.Windows.Input.MouseButtonEventArgs e) => HowToSheet.Visibility = Visibility.Collapsed;
+
+    /// <summary>Só abre a tela do Windows (ou o site oficial); nada é alterado pelo app.</summary>
+    private void HowToOpen_Click(object sender, RoutedEventArgs e)
+    {
+        if (_howToShortcut is not { } s) return;
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(s.File, s.Arguments) { UseShellExecute = true })?.Dispose();
+            HowToSheet.Visibility = Visibility.Collapsed;
+        }
+        catch (Exception ex)
+        {
+            HowToCommand.Text = $"Não abriu ({ex.Message}). Digite no Executar (Win + R): {s.Command}";
+        }
     }
 
     /// <summary>Uma linha do painel de diagnóstico, já pronta para a UI (cor, ícone, rótulo e ação).</summary>

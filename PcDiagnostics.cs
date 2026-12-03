@@ -194,13 +194,13 @@ public static class PcDiagnostics
             yield return new DiagnosticFinding("mouse-acceleration", "Aceleração do mouse ligada",
                 "\"Aprimorar precisão do ponteiro\" está ligado: o mesmo movimento do mouse anda distâncias diferentes conforme a velocidade, o que atrapalha a memória muscular da mira (jogos sem raw input sentem mais).",
                 DiagnosticSeverity.Warning, DiagnosticFix.Guide,
-                "Configurações › Bluetooth e dispositivos › Mouse › Configurações adicionais do mouse › aba Opções de ponteiro › desmarque \"Aprimorar precisão do ponteiro\" › OK.",
+                "1) Clique no botão abaixo (abre as Propriedades do Mouse na aba Opções de ponteiro). 2) Desmarque \"Aprimorar precisão do ponteiro\". 3) Clique em OK.",
                 Scored: false);
         if (i.FilterKeys == true)
             yield return new DiagnosticFinding("keyboard-filter-keys", "Teclas de Filtragem ligadas",
                 "O Windows está ignorando toques rápidos ou repetidos no teclado. Em jogo isso parece tecla \"falhando\" ou atrasada.",
                 DiagnosticSeverity.Warning, DiagnosticFix.Guide,
-                "Configurações › Acessibilidade › Teclado › desligue \"Teclas de Filtragem\".",
+                "1) Clique no botão abaixo (abre Acessibilidade › Teclado). 2) Desligue \"Teclas de Filtragem\".",
                 Scored: false);
         var hotkeys = new List<string>();
         if (i.StickyHotkey == true) hotkeys.Add("Shift 5 vezes (Teclas de Aderência)");
@@ -209,7 +209,7 @@ public static class PcDiagnostics
             yield return new DiagnosticFinding("keyboard-accessibility-hotkeys", "Atalhos de acessibilidade ativos",
                 $"Apertar {string.Join(" ou ", hotkeys)} abre uma janela do Windows por cima do jogo e tira você da partida.",
                 DiagnosticSeverity.Warning, DiagnosticFix.Guide,
-                "Configurações › Acessibilidade › Teclado: em \"Teclas de Aderência\" e \"Teclas de Filtragem\", abra cada uma e desligue o \"Atalho de teclado\".",
+                "1) Clique no botão abaixo (abre Acessibilidade › Teclado). 2) Abra \"Teclas de Aderência\" e desligue o \"Atalho de teclado\". 3) Faça o mesmo em \"Teclas de Filtragem\".",
                 Scored: false);
         if (i.PointerPrecision == false && i.FilterKeys != true && hotkeys.Count == 0)
             yield return new DiagnosticFinding("input-ok", "Mouse e teclado",
@@ -315,7 +315,7 @@ public static class PcDiagnostics
             yield return new DiagnosticFinding("monitor-low-hz", "Monitor abaixo da taxa máxima",
                 $"O monitor está em {m.CurrentHz} Hz, mas aceita {m.MaxHz} Hz em {m.Width} x {m.Height}. Você vê menos quadros do que o monitor consegue mostrar.",
                 DiagnosticSeverity.Warning, DiagnosticFix.Guide,
-                $"Configurações do Windows › Sistema › Tela › Vídeo avançado › Taxa de atualização: escolha {m.MaxHz} Hz. Se não aparecer, use o cabo DisplayPort (ou HDMI 2.0+) e o driver de vídeo atualizado.");
+                $"1) Clique no botão abaixo (abre Vídeo avançado). 2) Em \"Escolher uma taxa de atualização\", selecione {m.MaxHz} Hz. 3) Se não aparecer, use cabo DisplayPort (ou HDMI 2.0+) e atualize o driver de vídeo.");
         else
             yield return new DiagnosticFinding("monitor-ok", "Monitor",
                 $"{m.CurrentHz} Hz em {m.Width} x {m.Height}" + (m.MaxHz > 0 ? ", o máximo que ele aceita nessa resolução." : "."),
