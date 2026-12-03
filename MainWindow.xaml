@@ -1262,7 +1262,7 @@
                                 </ContentControl>
                             </Grid>
 
-                            <ContentControl Grid.Row="1" Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="26,18,26,20">
+                            <ContentControl Grid.Row="1" Style="{StaticResource GlassCard}" Margin="0,22,0,0" Padding="26,18,26,20">
                                 <Grid>
                                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                     <StackPanel Orientation="Horizontal">
@@ -1288,7 +1288,7 @@
                                 </Grid>
                             </ContentControl>
 
-                            <Grid Grid.Row="2" Margin="0,16,0,0">
+                            <Grid Grid.Row="2" Margin="0,34,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <ContentControl Grid.Column="0" Style="{StaticResource GlassCard}" Padding="24,22,24,22">
                                     <Grid>
