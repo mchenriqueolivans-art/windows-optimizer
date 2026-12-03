@@ -20,7 +20,7 @@ public static class CrashLog
             using var directory = SafeUserFiles.OpenFolder(folder, create: true);
             var name = "erro-" + now.UtcDateTime.ToString("yyyyMMdd-HHmmss");
             var text = new StringBuilder()
-                .AppendLine("BLACK HOLE · erro inesperado")
+                .AppendLine("Hermes Optimizer · erro inesperado")
                 .AppendLine("Data (UTC): " + now.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss"))
                 .AppendLine("Origem: " + source)
                 .AppendLine("Versão: " + (typeof(CrashLog).Assembly.GetName().Version?.ToString() ?? "?"))

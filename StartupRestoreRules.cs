@@ -54,8 +54,8 @@ public static class StartupRestoreRules
         if (!string.Equals(Path.GetDirectoryName(backup), Path.TrimEndingDirectorySeparator(Path.GetFullPath(backupFolder)), StringComparison.OrdinalIgnoreCase) ||
             !Path.GetFileName(backup).EndsWith("-" + name, StringComparison.OrdinalIgnoreCase))
             return machine
-                ? "A cópia deste atalho (todos os usuários) não está na pasta protegida do BLACK HOLE; por segurança ele não volta sozinho."
-                : "A cópia do atalho não está na pasta de cópias do BLACK HOLE.";
+                ? "A cópia deste atalho (todos os usuários) não está na pasta protegida do Hermes Optimizer; por segurança ele não volta sozinho."
+                : "A cópia do atalho não está na pasta de cópias do Hermes Optimizer.";
         original = derived;
         return null;
     }

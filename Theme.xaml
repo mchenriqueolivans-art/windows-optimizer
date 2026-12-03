@@ -3,149 +3,146 @@
                     xmlns:local="clr-namespace:ResetExplode">
 
     <!--
-        BLACK HOLE · sistema visual (preto puro, roxo e vidro).
-        Paleta tirada do tema VOID e da loja em vidro do site (tokens.css / shop.css).
-        O WPF não tem desfoque barato por cima do próprio conteúdo: o vidro é feito com degradês
-        translúcidos, borda de luz e brilho roxo atrás. Nenhum estilo daqui usa BlurEffect nem
-        animação contínua: em repouso nada é redesenhado.
+        Hermes Optimizer · sistema visual (branco, azul e raios).
+        Paleta do Hermes original (styles.css do commit f684aaa): fundo quase branco, cartões brancos com borda clara,
+        azul primário #2563EB e texto ardósia. As chaves são as mesmas do tema anterior (Violet*, Glass*, Card...)
+        para que todo o app troque de cara sem mexer no código: "Violet" agora é o azul da marca.
+        Nada aqui anima sem parar nem usa desfoque: em repouso nada é redesenhado.
     -->
 
     <!-- ===== Cores base ===== -->
-    <Color x:Key="CViolet">#7C3AED</Color>
-    <Color x:Key="CVioletBright">#A78BFA</Color>
-    <Color x:Key="CVioletSoft">#D8CCFF</Color>
-    <Color x:Key="CVioletDeep">#4C1D95</Color>
+    <Color x:Key="CViolet">#2563EB</Color>
+    <Color x:Key="CVioletBright">#2F6FF0</Color>
+    <Color x:Key="CVioletSoft">#2563EB</Color>
+    <Color x:Key="CVioletDeep">#1E40AF</Color>
 
-    <SolidColorBrush x:Key="Bg" Color="#000000"/>
-    <SolidColorBrush x:Key="Fg" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="Muted" Color="#B8B1CF"/>
-    <SolidColorBrush x:Key="Faint" Color="#948EAA"/> <!-- 4,8:1 no vidro elevado, 5,8:1 no cartão -->
-    <SolidColorBrush x:Key="Ink" Color="#12062B"/>
-    <SolidColorBrush x:Key="Line" Color="#1AFFFFFF"/>
-    <SolidColorBrush x:Key="LineStrong" Color="#4DA78BFA"/>
-    <SolidColorBrush x:Key="Hover" Color="#17A78BFA"/>
+    <SolidColorBrush x:Key="Bg" Color="#F3F6FB"/>
+    <SolidColorBrush x:Key="Fg" Color="#172033"/>
+    <SolidColorBrush x:Key="Muted" Color="#5B6678"/>
+    <SolidColorBrush x:Key="Faint" Color="#7A8598"/> <!-- 3,9:1 no branco: só rótulos e textos de apoio -->
+    <SolidColorBrush x:Key="Ink" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="OnPrimary" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Line" Color="#E6EBF2"/>
+    <SolidColorBrush x:Key="LineStrong" Color="#C7D8FA"/>
+    <SolidColorBrush x:Key="Hover" Color="#EEF3FD"/>
+    <SolidColorBrush x:Key="Surface" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Track" Color="#E8EDF4"/>
 
-    <!-- Rampa do roxo -->
+    <!-- Rampa do azul (nomes antigos mantidos) -->
     <SolidColorBrush x:Key="Violet" Color="{StaticResource CViolet}"/>
-    <SolidColorBrush x:Key="VioletHover" Color="#8449F0"/>
+    <SolidColorBrush x:Key="VioletHover" Color="#1D4ED8"/>
     <SolidColorBrush x:Key="VioletBright" Color="{StaticResource CVioletBright}"/>
     <SolidColorBrush x:Key="VioletSoft" Color="{StaticResource CVioletSoft}"/>
     <SolidColorBrush x:Key="VioletDeep" Color="{StaticResource CVioletDeep}"/>
-    <SolidColorBrush x:Key="VioletWash" Color="#1FA78BFA"/>
+    <SolidColorBrush x:Key="VioletWash" Color="#EAF1FF"/>
 
     <!-- Sinais -->
-    <SolidColorBrush x:Key="Ok" Color="#6FD6A0"/>
-    <SolidColorBrush x:Key="Warn" Color="#FFC46B"/>
-    <SolidColorBrush x:Key="Danger" Color="#FF6B6B"/>
+    <SolidColorBrush x:Key="Ok" Color="#16A34A"/>
+    <SolidColorBrush x:Key="Warn" Color="#C2700A"/>
+    <SolidColorBrush x:Key="Danger" Color="#DC2626"/>
+    <SolidColorBrush x:Key="OkWash" Color="#E7F8EE"/>
+    <SolidColorBrush x:Key="OkEdge" Color="#B7E9CB"/>
+    <SolidColorBrush x:Key="WarnWash" Color="#FFF6E5"/>
+    <SolidColorBrush x:Key="WarnEdge" Color="#F7D9A0"/>
+    <SolidColorBrush x:Key="DangerWash" Color="#FEF0F0"/>
+    <SolidColorBrush x:Key="DangerEdge" Color="#F6C7C7"/>
+    <SolidColorBrush x:Key="Info" Color="#0891B2"/>
+    <SolidColorBrush x:Key="Purple" Color="#7C3AED"/>
 
-    <!-- ===== Vidro: preenchimentos e bordas de luz (três elevações + travado) ===== -->
-    <!-- Poço: superfície rebaixada dentro de um cartão -->
-    <SolidColorBrush x:Key="GlassWell" Color="#0AFFFFFF"/>
-    <SolidColorBrush x:Key="GlassWellEdge" Color="#17FFFFFF"/>
+    <!-- ===== Superfícies ===== -->
+    <SolidColorBrush x:Key="GlassWell" Color="#F6F8FC"/>
+    <SolidColorBrush x:Key="GlassWellEdge" Color="#E6EBF2"/>
 
-    <!-- Elevação 1: cartão -->
+    <!-- Cartão branco com um toque de azul no canto -->
     <LinearGradientBrush x:Key="Card" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#1CFFFFFF" Offset="0"/>
-        <GradientStop Color="#0AFFFFFF" Offset="0.45"/>
-        <GradientStop Color="#14A78BFA" Offset="1"/>
+        <GradientStop Color="#FFFFFF" Offset="0"/>
+        <GradientStop Color="#FFFFFF" Offset="0.55"/>
+        <GradientStop Color="#F6F9FF" Offset="1"/>
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="GlassEdge" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#52FFFFFF" Offset="0"/>
-        <GradientStop Color="#1FBFC3C9" Offset="0.38"/>
-        <GradientStop Color="#12BFC3C9" Offset="0.62"/>
-        <GradientStop Color="#47A78BFA" Offset="1"/>
+    <!-- Borda: mais escura embaixo (dá a elevação sem sombra borrada) -->
+    <LinearGradientBrush x:Key="GlassEdge" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#E9EEF5" Offset="0"/>
+        <GradientStop Color="#D9E1EC" Offset="1"/>
     </LinearGradientBrush>
 
-    <!-- Elevação 2: painel em destaque e botão liberado -->
     <LinearGradientBrush x:Key="GlassRaised" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#2EFFFFFF" Offset="0"/>
-        <GradientStop Color="#0FFFFFFF" Offset="0.42"/>
-        <GradientStop Color="#387C3AED" Offset="1"/>
+        <GradientStop Color="#FFFFFF" Offset="0"/>
+        <GradientStop Color="#F8FBFF" Offset="0.5"/>
+        <GradientStop Color="#EDF4FF" Offset="1"/>
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="GlassRaisedEdge" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#99FFFFFF" Offset="0"/>
-        <GradientStop Color="#40D8CCFF" Offset="0.4"/>
-        <GradientStop Color="#33A78BFA" Offset="0.62"/>
-        <GradientStop Color="#B3A78BFA" Offset="1"/>
+    <LinearGradientBrush x:Key="GlassRaisedEdge" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#CFDDF8" Offset="0"/>
+        <GradientStop Color="#A9C3F5" Offset="1"/>
     </LinearGradientBrush>
 
-    <!-- Menu lateral -->
-    <LinearGradientBrush x:Key="Panel" StartPoint="0,0" EndPoint="0.6,1">
-        <GradientStop Color="#14FFFFFF" Offset="0"/>
-        <GradientStop Color="#08FFFFFF" Offset="0.5"/>
-        <GradientStop Color="#127C3AED" Offset="1"/>
+    <!-- Menu lateral: branco com brilho azul em cima e embaixo (sidebar-texture do Hermes) -->
+    <LinearGradientBrush x:Key="Panel" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFFFFF" Offset="0"/>
+        <GradientStop Color="#F8FBFF" Offset="0.52"/>
+        <GradientStop Color="#EEF5FF" Offset="1"/>
     </LinearGradientBrush>
 
-    <!-- Travado: vidro apagado -->
-    <LinearGradientBrush x:Key="GlassLocked" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#0DFFFFFF" Offset="0"/>
-        <GradientStop Color="#05FFFFFF" Offset="1"/>
-    </LinearGradientBrush>
-    <SolidColorBrush x:Key="GlassLockedEdge" Color="#17FFFFFF"/>
+    <SolidColorBrush x:Key="GlassLocked" Color="#F3F5F9"/>
+    <SolidColorBrush x:Key="GlassLockedEdge" Color="#E1E6EE"/>
 
-    <!-- Ação principal -->
-    <LinearGradientBrush x:Key="VioletFill" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#9466F7" Offset="0"/>
-        <GradientStop Color="#6D28D9" Offset="1"/>
+    <!-- Ação principal (optimize-cta do Hermes) -->
+    <LinearGradientBrush x:Key="VioletFill" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#2F82FF" Offset="0"/>
+        <GradientStop Color="#1664F4" Offset="0.48"/>
+        <GradientStop Color="#1454DD" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="VioletEdge" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#99FFFFFF" Offset="0"/>
+        <GradientStop Color="#80FFFFFF" Offset="0"/>
         <GradientStop Color="#33FFFFFF" Offset="0.5"/>
-        <GradientStop Color="#00FFFFFF" Offset="1"/>
+        <GradientStop Color="#1A0B3FB8" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="DangerFill" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#F0525E" Offset="0"/>
-        <GradientStop Color="#B3263A" Offset="1"/>
+        <GradientStop Color="#EF4444" Offset="0"/>
+        <GradientStop Color="#D42A2A" Offset="1"/>
     </LinearGradientBrush>
-    <LinearGradientBrush x:Key="NavActive" StartPoint="0,0" EndPoint="1,0">
-        <GradientStop Color="#3DA78BFA" Offset="0"/>
-        <GradientStop Color="#0FA78BFA" Offset="1"/>
+    <LinearGradientBrush x:Key="NavActive" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#2F7BFF" Offset="0"/>
+        <GradientStop Color="#1D5EEA" Offset="1"/>
     </LinearGradientBrush>
     <RadialGradientBrush x:Key="VioletGlow">
-        <GradientStop Color="#8C7C3AED" Offset="0"/>
-        <GradientStop Color="#407C3AED" Offset="0.55"/>
-        <GradientStop Color="#007C3AED" Offset="1"/>
+        <GradientStop Color="#552563EB" Offset="0"/>
+        <GradientStop Color="#222563EB" Offset="0.55"/>
+        <GradientStop Color="#002563EB" Offset="1"/>
     </RadialGradientBrush>
 
-    <!-- Luz de vidro na metade de cima dos botões e cartões em destaque (dá volume sem sombra borrada) -->
+    <!-- Luz na metade de cima dos botões azuis -->
     <LinearGradientBrush x:Key="ButtonSheen" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#2EFFFFFF" Offset="0"/>
-        <GradientStop Color="#0AFFFFFF" Offset="0.45"/>
+        <GradientStop Color="#38FFFFFF" Offset="0"/>
+        <GradientStop Color="#0DFFFFFF" Offset="0.45"/>
         <GradientStop Color="#00FFFFFF" Offset="0.55"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="CardSheen" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#1FFFFFFF" Offset="0"/>
-        <GradientStop Color="#05FFFFFF" Offset="0.4"/>
-        <GradientStop Color="#00FFFFFF" Offset="0.6"/>
-        <GradientStop Color="#1F000000" Offset="1"/>
+        <GradientStop Color="#99FFFFFF" Offset="0"/>
+        <GradientStop Color="#00FFFFFF" Offset="0.5"/>
     </LinearGradientBrush>
-    <!-- Fio de luz na borda de cima (vidro iluminado de cima) -->
     <LinearGradientBrush x:Key="TopEdgeLight" StartPoint="0,0.5" EndPoint="1,0.5">
-        <GradientStop Color="#00FFFFFF" Offset="0"/>
-        <GradientStop Color="#B3FFFFFF" Offset="0.35"/>
-        <GradientStop Color="#80D8CCFF" Offset="0.7"/>
-        <GradientStop Color="#00D8CCFF" Offset="1"/>
+        <GradientStop Color="#002563EB" Offset="0"/>
+        <GradientStop Color="#662563EB" Offset="0.5"/>
+        <GradientStop Color="#002563EB" Offset="1"/>
     </LinearGradientBrush>
 
-    <!-- Marca em vetor (mesmo desenho de Assets/logo.png): nítida em 100, 125, 150 e 200 % -->
+    <!-- Sombra única e leve (só em poucos elementos: efeito desliga o ClearType do que está dentro) -->
+    <DropShadowEffect x:Key="SoftShadow" BlurRadius="26" ShadowDepth="6" Direction="270" Opacity="0.10" Color="#1E3A8A" RenderingBias="Performance"/>
+    <DropShadowEffect x:Key="BlueShadow" BlurRadius="22" ShadowDepth="8" Direction="270" Opacity="0.35" Color="#2563EB" RenderingBias="Performance"/>
+
+    <!-- Marca: o capacete alado do Hermes -->
+    <BitmapImage x:Key="HermesLogo" UriSource="pack://application:,,,/Assets/hermes-logo.png" DecodePixelWidth="420"/>
+    <BitmapImage x:Key="HermesWatermark" UriSource="pack://application:,,,/Assets/hermes-watermark.png"/>
+    <BitmapImage x:Key="OptimizeArt" UriSource="pack://application:,,,/Assets/optimize-bg.png"/>
+    <!-- Marca pequena em vetor (raio dentro do escudo): títulos de diálogos e barra -->
     <DrawingImage x:Key="LogoMark">
         <DrawingImage.Drawing>
             <DrawingGroup>
-                <GeometryDrawing Brush="Transparent" Geometry="M0,0 H128 V128 H0 Z"/>
-                <GeometryDrawing Brush="#FFFFFF" Geometry="M4,64 Q64,56.5 124,64 Q64,71.5 4,64 Z"/>
-                <GeometryDrawing>
-                    <GeometryDrawing.Pen>
-                        <Pen Brush="#FFFFFF" Thickness="9.5"/>
-                    </GeometryDrawing.Pen>
-                    <GeometryDrawing.Geometry>
-                        <EllipseGeometry Center="64,64" RadiusX="25.5" RadiusY="25.5"/>
-                    </GeometryDrawing.Geometry>
+                <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z"/>
+                <GeometryDrawing Brush="#EAF1FF" Geometry="M12,2 L20,5 V11 C20,16 16.6,19.8 12,22 C7.4,19.8 4,16 4,11 V5 Z">
+                    <GeometryDrawing.Pen><Pen Brush="#9DBBF7" Thickness="1.2" LineJoin="Round"/></GeometryDrawing.Pen>
                 </GeometryDrawing>
-                <GeometryDrawing Geometry="M25,49.8 A41.5,41.5 0 0 1 95.3,36.8 M103,78.2 A41.5,41.5 0 0 1 32.7,91.2">
-                    <GeometryDrawing.Pen>
-                        <Pen Brush="#FFFFFF" Thickness="6" StartLineCap="Round" EndLineCap="Round"/>
-                    </GeometryDrawing.Pen>
-                </GeometryDrawing>
+                <GeometryDrawing Brush="#2563EB" Geometry="M13,6 L8,13 H11.6 L10.6,18 L15.8,10.6 H12.2 Z"/>
             </DrawingGroup>
         </DrawingImage.Drawing>
     </DrawingImage>
@@ -154,10 +151,10 @@
     <FontFamily x:Key="Mono">Cascadia Mono, Consolas</FontFamily>
     <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
-    <!-- Cantos e seleção dos controles nativos -->
-    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#000000"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#3D7C3AED"/>
-    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#267C3AED"/>
+    <!-- Controles nativos -->
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#332563EB"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#1F2563EB"/>
 
     <BooleanToVisibilityConverter x:Key="BoolVis"/>
 
@@ -166,8 +163,7 @@
         <Setter Property="Control.Template">
             <Setter.Value>
                 <ControlTemplate>
-                    <Rectangle Margin="-3" RadiusX="15" RadiusY="15" Stroke="{StaticResource VioletSoft}" StrokeThickness="2"
-                               SnapsToDevicePixels="True"/>
+                    <Rectangle Margin="-3" RadiusX="14" RadiusY="14" Stroke="#802563EB" StrokeThickness="2" SnapsToDevicePixels="True"/>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -176,8 +172,7 @@
         <Setter Property="Control.Template">
             <Setter.Value>
                 <ControlTemplate>
-                    <Rectangle Margin="-4" RadiusX="26" RadiusY="26" Stroke="{StaticResource VioletSoft}" StrokeThickness="2"
-                               SnapsToDevicePixels="True"/>
+                    <Rectangle Margin="-4" RadiusX="22" RadiusY="22" Stroke="#802563EB" StrokeThickness="2" SnapsToDevicePixels="True"/>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -186,41 +181,41 @@
     <!-- ===== Tipografia ===== -->
     <Style x:Key="H1" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource Display}"/>
-        <Setter Property="FontSize" Value="27"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="28"/>
+        <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Foreground" Value="{StaticResource Fg}"/>
     </Style>
     <Style x:Key="SectionTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource Display}"/>
-        <Setter Property="FontSize" Value="19"/>
+        <Setter Property="FontSize" Value="18"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource Fg}"/>
     </Style>
     <Style x:Key="Sub" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontSize" Value="13"/>
         <Setter Property="Foreground" Value="{StaticResource Muted}"/>
         <Setter Property="Margin" Value="0,4,0,0"/>
     </Style>
-    <!-- Rótulo pequeno em caixa alta, na cor da marca -->
+    <!-- Rótulo de painel: caixa alta, azul, espaçado (h3 do InfoPanel do Hermes) -->
     <Style x:Key="Label" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="10.5"/>
+        <Setter Property="FontSize" Value="11.5"/>
         <Setter Property="FontWeight" Value="Bold"/>
-        <Setter Property="Foreground" Value="{StaticResource VioletBright}"/>
+        <Setter Property="Foreground" Value="{StaticResource Violet}"/>
         <Setter Property="Margin" Value="0,0,0,8"/>
     </Style>
     <Style x:Key="Big" TargetType="TextBlock">
         <Setter Property="FontSize" Value="22"/>
-        <Setter Property="FontFamily" Value="{StaticResource Mono}"/>
+        <Setter Property="FontFamily" Value="{StaticResource Display}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="{StaticResource Fg}"/>
     </Style>
     <Style x:Key="Hero" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource Display}"/>
         <Setter Property="FontSize" Value="32"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontWeight" Value="Bold"/>
         <Setter Property="Foreground" Value="{StaticResource Fg}"/>
     </Style>
 
-    <!-- Linha que some quando não há texto (evita buracos em listas) -->
     <Style x:Key="HideWhenEmpty" TargetType="TextBlock">
         <Style.Triggers>
             <Trigger Property="Text" Value="">
@@ -232,18 +227,18 @@
         </Style.Triggers>
     </Style>
 
-    <!-- ===== Painéis de vidro ===== -->
+    <!-- ===== Painéis ===== -->
     <Style x:Key="CardBorder" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource Card}"/>
         <Setter Property="BorderBrush" Value="{StaticResource GlassEdge}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="18"/>
+        <Setter Property="CornerRadius" Value="16"/>
         <Setter Property="Padding" Value="22,20"/>
     </Style>
     <Style x:Key="CardRaised" TargetType="Border" BasedOn="{StaticResource CardBorder}">
         <Setter Property="Background" Value="{StaticResource GlassRaised}"/>
         <Setter Property="BorderBrush" Value="{StaticResource GlassRaisedEdge}"/>
-        <Setter Property="CornerRadius" Value="22"/>
+        <Setter Property="CornerRadius" Value="20"/>
     </Style>
     <Style x:Key="Well" TargetType="Border">
         <Setter Property="Background" Value="{StaticResource GlassWell}"/>
@@ -252,27 +247,26 @@
         <Setter Property="CornerRadius" Value="12"/>
         <Setter Property="Padding" Value="16,14"/>
     </Style>
-    <!-- Ícone em ladrilho de vidro roxo (resumo do PC, Anti-Cheat): mesmo tamanho e traço em todo o app -->
+    <!-- Ícone em ladrilho azul-claro (bg-primary-soft) -->
     <Style x:Key="IconTile" TargetType="Border">
-        <Setter Property="Width" Value="40"/>
-        <Setter Property="Height" Value="40"/>
-        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="Width" Value="42"/>
+        <Setter Property="Height" Value="42"/>
+        <Setter Property="CornerRadius" Value="14"/>
         <Setter Property="Background" Value="{StaticResource VioletWash}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource LineStrong}"/>
+        <Setter Property="BorderBrush" Value="#DCE7FD"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style x:Key="TileIcon" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
-        <Setter Property="FontSize" Value="16"/>
-        <Setter Property="Foreground" Value="{StaticResource VioletSoft}"/>
+        <Setter Property="FontSize" Value="18"/>
+        <Setter Property="Foreground" Value="{StaticResource Violet}"/>
         <Setter Property="HorizontalAlignment" Value="Center"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
-    <!-- Selo de estado -->
     <Style x:Key="Pill" TargetType="Border">
-        <Setter Property="Background" Value="#14FFFFFF"/>
-        <Setter Property="BorderBrush" Value="#26FFFFFF"/>
+        <Setter Property="Background" Value="#F1F4F9"/>
+        <Setter Property="BorderBrush" Value="#E0E6EF"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="11"/>
         <Setter Property="Padding" Value="10,3,10,4"/>
@@ -285,7 +279,7 @@
 
     <!-- ===== Botões ===== -->
     <Style x:Key="PrimaryButton" TargetType="Button">
-        <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+        <Setter Property="Foreground" Value="{StaticResource OnPrimary}"/>
         <Setter Property="Background" Value="{StaticResource VioletFill}"/>
         <Setter Property="BorderBrush" Value="{StaticResource VioletEdge}"/>
         <Setter Property="BorderThickness" Value="1"/>
@@ -296,7 +290,6 @@
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Template">
             <Setter.Value>
-                <!-- Movimento: só nos eventos (passar o mouse, apertar), 80 a 180 ms, nada contínuo -->
                 <ControlTemplate TargetType="Button">
                     <Grid x:Name="root" RenderTransformOrigin="0.5,0.5">
                         <Grid.RenderTransform>
@@ -305,7 +298,7 @@
                         <Border x:Name="face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12"/>
                         <Border x:Name="sheen" Margin="1" CornerRadius="11" Background="{StaticResource ButtonSheen}" IsHitTestVisible="False"/>
-                        <Border x:Name="focusWash" Background="#14FFFFFF" CornerRadius="12" Visibility="Collapsed"/>
+                        <Border x:Name="focusWash" Background="#1AFFFFFF" CornerRadius="12" Visibility="Collapsed"/>
                         <Border x:Name="wash" Background="#FFFFFF" CornerRadius="12" Opacity="0"/>
                         <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                           RecognizesAccessKey="False"/>
@@ -315,24 +308,20 @@
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="wash" Storyboard.TargetProperty="Opacity" To="0.11" Duration="0:0:0.14">
-                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
-                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="wash" Storyboard.TargetProperty="Opacity" To="0.13" Duration="0:0:0.14"/>
                                     </Storyboard>
                                 </BeginStoryboard>
                             </Trigger.EnterActions>
                             <Trigger.ExitActions>
                                 <BeginStoryboard>
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="wash" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18">
-                                            <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
-                                        </DoubleAnimation>
+                                        <DoubleAnimation Storyboard.TargetName="wash" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/>
                                     </Storyboard>
                                 </BeginStoryboard>
                             </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="focusWash" Property="Background" Value="#26000000"/>
+                            <Setter TargetName="focusWash" Property="Background" Value="#22000000"/>
                             <Setter TargetName="focusWash" Property="Visibility" Value="Visible"/>
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
@@ -358,10 +347,9 @@
                         <Trigger Property="IsKeyboardFocused" Value="True">
                             <Setter TargetName="focusWash" Property="Visibility" Value="Visible"/>
                         </Trigger>
-                        <!-- Desligado: vidro apagado com texto legível (não some no fundo) -->
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="face" Property="Background" Value="#0DFFFFFF"/>
-                            <Setter TargetName="face" Property="BorderBrush" Value="#21FFFFFF"/>
+                            <Setter TargetName="face" Property="Background" Value="#EEF1F6"/>
+                            <Setter TargetName="face" Property="BorderBrush" Value="#E0E5ED"/>
                             <Setter TargetName="sheen" Property="Visibility" Value="Collapsed"/>
                             <Setter Property="Foreground" Value="{StaticResource Faint}"/>
                         </Trigger>
@@ -376,10 +364,77 @@
         </Style.Triggers>
     </Style>
 
-    <!-- Secundário: vidro com borda de luz -->
-    <Style x:Key="OutlineButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
-        <Setter Property="Background" Value="#12FFFFFF"/>
-        <Setter Property="BorderBrush" Value="#47FFFFFF"/>
+    <!-- Secundário: branco com borda; passa o mouse e a borda fica azul -->
+    <Style x:Key="OutlineButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+        <Setter Property="Background" Value="{StaticResource Surface}"/>
+        <Setter Property="BorderBrush" Value="#D6DEEA"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Padding" Value="20,10"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid x:Name="root" RenderTransformOrigin="0.5,0.5">
+                        <Grid.RenderTransform>
+                            <ScaleTransform x:Name="press" ScaleX="1" ScaleY="1"/>
+                        </Grid.RenderTransform>
+                        <Border x:Name="face" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12"/>
+                        <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          RecognizesAccessKey="False"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="face" Property="BorderBrush" Value="#7FA6F3"/>
+                            <Setter TargetName="face" Property="Background" Value="#F5F8FF"/>
+                            <Setter Property="Foreground" Value="{StaticResource VioletDeep}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="face" Property="Background" Value="#EAF1FF"/>
+                            <Setter TargetName="root" Property="RenderTransform">
+                                <Setter.Value><ScaleTransform ScaleX="0.98" ScaleY="0.98"/></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="face" Property="BorderBrush" Value="{StaticResource Violet}"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="face" Property="Background" Value="#F4F6FA"/>
+                            <Setter TargetName="face" Property="BorderBrush" Value="#E4E8EF"/>
+                            <Setter Property="Foreground" Value="{StaticResource Faint}"/>
+                            <Setter Property="Cursor" Value="Arrow"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Link azul sem moldura ("Ver todas →") -->
+    <Style x:Key="LinkButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource Violet}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter x:Name="c" RecognizesAccessKey="False"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="{StaticResource VioletDeep}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- Perigo: vermelho, usado só em DESINSTALAR -->
@@ -402,7 +457,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="b" Property="Background" Value="#1FFFFFFF"/>
+                            <Setter TargetName="b" Property="Background" Value="#E7ECF4"/>
                             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -421,7 +476,7 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="b" Property="Background" Value="#E5484D"/>
-                            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                            <Setter Property="Foreground" Value="#FFFFFF"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -429,7 +484,7 @@
         </Setter>
     </Style>
 
-    <!-- ===== Botão de etapa (página Otimizar). Tag = Locked | Available | Running | Done | WaitingRestart ===== -->
+    <!-- ===== Botão de etapa (página Otimizar). Tag = Locked | Available | Running | Done | WaitingRestart | GameModeUsed ===== -->
     <Style x:Key="StageButton" TargetType="Button">
         <Setter Property="Tag" Value="Locked"/>
         <Setter Property="Foreground" Value="{StaticResource Fg}"/>
@@ -440,7 +495,6 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <ControlTemplate.Resources>
-                        <!-- Troca de estado: o selo "salta" de leve e um clarão curto passa pelo vidro (só no evento, ~0,4 s) -->
                         <Storyboard x:Key="StatePop">
                             <DoubleAnimation Storyboard.TargetName="badgeScale" Storyboard.TargetProperty="ScaleX" From="0.6" To="1" Duration="0:0:0.32">
                                 <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
@@ -459,38 +513,32 @@
                         </Storyboard>
                     </ControlTemplate.Resources>
                     <Grid>
-                        <!-- Luz roxa atrás do vidro: só no botão liberado ou em andamento -->
-                        <Border x:Name="glow" Margin="-26,-22" CornerRadius="60" Background="{StaticResource VioletGlow}" Opacity="0"
+                        <Border x:Name="glow" Margin="-22,-18" CornerRadius="60" Background="{StaticResource VioletGlow}" Opacity="0"
                                 IsHitTestVisible="False"/>
-                        <!-- Respiração lenta da luz, só no botão liberado e só com a página na tela (Pulse) -->
-                        <Border x:Name="breath" Margin="-34,-28" CornerRadius="70" Background="{StaticResource VioletGlow}" Opacity="0"
+                        <Border x:Name="breath" Margin="-30,-24" CornerRadius="70" Background="{StaticResource VioletGlow}" Opacity="0"
                                 Visibility="Collapsed" IsHitTestVisible="False" local:Pulse.Enabled="True"/>
-                        <Border x:Name="card" CornerRadius="22" Background="{StaticResource GlassLocked}"
+                        <Border x:Name="card" CornerRadius="20" Background="{StaticResource GlassLocked}"
                                 BorderBrush="{StaticResource GlassLockedEdge}" BorderThickness="1">
                             <Border.RenderTransform>
                                 <TranslateTransform x:Name="lift" Y="0"/>
                             </Border.RenderTransform>
                             <Grid>
-                                <!-- Volume do vidro: luz em cima, sombra leve embaixo; fio de luz na borda de cima -->
-                                <Border x:Name="sheen" CornerRadius="21" Background="{StaticResource CardSheen}" Opacity="0.45" IsHitTestVisible="False"/>
-                                <Border x:Name="edge" Height="1" VerticalAlignment="Top" Margin="28,0" Background="{StaticResource TopEdgeLight}"
+                                <Border x:Name="sheen" CornerRadius="19" Background="{StaticResource CardSheen}" Opacity="0.6" IsHitTestVisible="False"/>
+                                <Border x:Name="edge" Height="2" VerticalAlignment="Top" Margin="28,0" Background="{StaticResource TopEdgeLight}"
                                         Opacity="0" IsHitTestVisible="False"/>
-                                <!-- Clarão curto quando o estado muda (liberado, concluído) -->
-                                <Border x:Name="flash" CornerRadius="21" Background="{StaticResource VioletWash}" Opacity="0" IsHitTestVisible="False"/>
+                                <Border x:Name="flash" CornerRadius="19" Background="{StaticResource VioletWash}" Opacity="0" IsHitTestVisible="False"/>
                                 <Grid Margin="22,18,18,18">
                                     <ContentPresenter x:Name="content" Opacity="0.5"/>
-                                    <!-- Ícone do estado -->
                                     <Border x:Name="badge" Width="36" Height="36" CornerRadius="18" HorizontalAlignment="Right" VerticalAlignment="Top"
-                                            Background="#0FFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+                                            Background="#FFFFFF" BorderBrush="#E1E6EE" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
                                         <Border.RenderTransform>
                                             <ScaleTransform x:Name="badgeScale" ScaleX="1" ScaleY="1"/>
                                         </Border.RenderTransform>
                                         <TextBlock x:Name="badgeIcon" Text="&#xE72E;" FontFamily="{StaticResource Icons}" FontSize="15"
                                                    Foreground="{StaticResource Faint}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
-                                    <!-- Selo do estado -->
                                     <Border x:Name="pill" HorizontalAlignment="Left" VerticalAlignment="Bottom" CornerRadius="12" Padding="12,5,12,6"
-                                            Background="#0FFFFFFF" BorderBrush="#1FFFFFFF" BorderThickness="1">
+                                            Background="#FFFFFF" BorderBrush="#E1E6EE" BorderThickness="1">
                                         <TextBlock x:Name="pillText" Text="BLOQUEADO" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource Faint}"/>
                                     </Border>
                                 </Grid>
@@ -508,11 +556,11 @@
                             <Setter TargetName="badge" Property="Background" Value="{StaticResource VioletFill}"/>
                             <Setter TargetName="badge" Property="BorderBrush" Value="{StaticResource VioletEdge}"/>
                             <Setter TargetName="badgeIcon" Property="Text" Value="&#xE768;"/>
-                            <Setter TargetName="badgeIcon" Property="Foreground" Value="{StaticResource Fg}"/>
+                            <Setter TargetName="badgeIcon" Property="Foreground" Value="#FFFFFF"/>
                             <Setter TargetName="pill" Property="Background" Value="{StaticResource VioletFill}"/>
                             <Setter TargetName="pill" Property="BorderBrush" Value="{StaticResource VioletEdge}"/>
                             <Setter TargetName="pillText" Property="Text" Value="INICIAR"/>
-                            <Setter TargetName="pillText" Property="Foreground" Value="{StaticResource Fg}"/>
+                            <Setter TargetName="pillText" Property="Foreground" Value="#FFFFFF"/>
                             <Setter TargetName="sheen" Property="Opacity" Value="1"/>
                             <Setter TargetName="edge" Property="Opacity" Value="1"/>
                             <Trigger.EnterActions>
@@ -521,66 +569,68 @@
                         </Trigger>
                         <Trigger Property="Tag" Value="Running">
                             <Setter TargetName="sheen" Property="Opacity" Value="1"/>
-                            <Setter TargetName="edge" Property="Opacity" Value="0.7"/>
+                            <Setter TargetName="edge" Property="Opacity" Value="0.8"/>
                             <Setter TargetName="glow" Property="Opacity" Value="0.8"/>
                             <Setter TargetName="card" Property="Background" Value="{StaticResource GlassRaised}"/>
                             <Setter TargetName="card" Property="BorderBrush" Value="{StaticResource GlassRaisedEdge}"/>
                             <Setter TargetName="content" Property="Opacity" Value="1"/>
-                            <Setter TargetName="badge" Property="BorderBrush" Value="{StaticResource VioletBright}"/>
+                            <Setter TargetName="badge" Property="BorderBrush" Value="{StaticResource Violet}"/>
                             <Setter TargetName="badgeIcon" Property="Text" Value="&#xE895;"/>
-                            <Setter TargetName="badgeIcon" Property="Foreground" Value="{StaticResource VioletSoft}"/>
+                            <Setter TargetName="badgeIcon" Property="Foreground" Value="{StaticResource Violet}"/>
                             <Setter TargetName="pill" Property="Background" Value="{StaticResource VioletWash}"/>
                             <Setter TargetName="pill" Property="BorderBrush" Value="{StaticResource LineStrong}"/>
                             <Setter TargetName="pillText" Property="Text" Value="EM ANDAMENTO"/>
-                            <Setter TargetName="pillText" Property="Foreground" Value="{StaticResource VioletSoft}"/>
+                            <Setter TargetName="pillText" Property="Foreground" Value="{StaticResource Violet}"/>
                             <Trigger.EnterActions>
                                 <BeginStoryboard Storyboard="{StaticResource StatePop}"/>
                             </Trigger.EnterActions>
                         </Trigger>
                         <Trigger Property="Tag" Value="Done">
-                            <Setter TargetName="content" Property="Opacity" Value="0.62"/>
-                            <Setter TargetName="badge" Property="Background" Value="#1F6FD6A0"/>
-                            <Setter TargetName="badge" Property="BorderBrush" Value="#4D6FD6A0"/>
+                            <Setter TargetName="content" Property="Opacity" Value="0.7"/>
+                            <Setter TargetName="card" Property="Background" Value="#FFFFFF"/>
+                            <Setter TargetName="badge" Property="Background" Value="{StaticResource OkWash}"/>
+                            <Setter TargetName="badge" Property="BorderBrush" Value="{StaticResource OkEdge}"/>
                             <Setter TargetName="badgeIcon" Property="Text" Value="&#xE73E;"/>
                             <Setter TargetName="badgeIcon" Property="Foreground" Value="{StaticResource Ok}"/>
+                            <Setter TargetName="pill" Property="Background" Value="{StaticResource OkWash}"/>
+                            <Setter TargetName="pill" Property="BorderBrush" Value="{StaticResource OkEdge}"/>
                             <Setter TargetName="pillText" Property="Text" Value="CONCLUÍDO"/>
                             <Setter TargetName="pillText" Property="Foreground" Value="{StaticResource Ok}"/>
-                            <Setter TargetName="pill" Property="BorderBrush" Value="#336FD6A0"/>
-                            <Setter TargetName="sheen" Property="Opacity" Value="0.7"/>
                             <Trigger.EnterActions>
                                 <BeginStoryboard Storyboard="{StaticResource StatePop}"/>
                             </Trigger.EnterActions>
                         </Trigger>
                         <Trigger Property="Tag" Value="WaitingRestart">
-                            <Setter TargetName="content" Property="Opacity" Value="0.62"/>
+                            <Setter TargetName="content" Property="Opacity" Value="0.7"/>
+                            <Setter TargetName="card" Property="Background" Value="#FFFFFF"/>
+                            <Setter TargetName="badge" Property="Background" Value="{StaticResource WarnWash}"/>
+                            <Setter TargetName="badge" Property="BorderBrush" Value="{StaticResource WarnEdge}"/>
                             <Setter TargetName="badgeIcon" Property="Text" Value="&#xE777;"/>
                             <Setter TargetName="badgeIcon" Property="Foreground" Value="{StaticResource Warn}"/>
-                            <Setter TargetName="badge" Property="BorderBrush" Value="#4DFFC46B"/>
+                            <Setter TargetName="pill" Property="Background" Value="{StaticResource WarnWash}"/>
+                            <Setter TargetName="pill" Property="BorderBrush" Value="{StaticResource WarnEdge}"/>
                             <Setter TargetName="pillText" Property="Text" Value="REINICIE O PC"/>
                             <Setter TargetName="pillText" Property="Foreground" Value="{StaticResource Warn}"/>
-                            <Setter TargetName="pill" Property="BorderBrush" Value="#4DFFC46B"/>
-                            <Setter TargetName="sheen" Property="Opacity" Value="0.7"/>
                             <Trigger.EnterActions>
                                 <BeginStoryboard Storyboard="{StaticResource StatePop}"/>
                             </Trigger.EnterActions>
                         </Trigger>
-                        <!-- Modo de Jogo já ativado: estado positivo (não é um pedido de ação). A legenda abaixo do card
-                             explica que, para usar de novo, basta reiniciar. Pedido do dono: o selo não parece botão. -->
+                        <!-- Modo de Jogo já ativado: estado positivo, não é pedido de ação (a legenda explica o reinício) -->
                         <Trigger Property="Tag" Value="GameModeUsed">
-                            <Setter TargetName="content" Property="Opacity" Value="0.62"/>
-                            <Setter TargetName="badge" Property="Background" Value="#1F6FD6A0"/>
-                            <Setter TargetName="badge" Property="BorderBrush" Value="#4D6FD6A0"/>
+                            <Setter TargetName="content" Property="Opacity" Value="0.7"/>
+                            <Setter TargetName="card" Property="Background" Value="#FFFFFF"/>
+                            <Setter TargetName="badge" Property="Background" Value="{StaticResource OkWash}"/>
+                            <Setter TargetName="badge" Property="BorderBrush" Value="{StaticResource OkEdge}"/>
                             <Setter TargetName="badgeIcon" Property="Text" Value="&#xE73E;"/>
                             <Setter TargetName="badgeIcon" Property="Foreground" Value="{StaticResource Ok}"/>
+                            <Setter TargetName="pill" Property="Background" Value="{StaticResource OkWash}"/>
+                            <Setter TargetName="pill" Property="BorderBrush" Value="{StaticResource OkEdge}"/>
                             <Setter TargetName="pillText" Property="Text" Value="ATIVADO"/>
                             <Setter TargetName="pillText" Property="Foreground" Value="{StaticResource Ok}"/>
-                            <Setter TargetName="pill" Property="BorderBrush" Value="#336FD6A0"/>
-                            <Setter TargetName="sheen" Property="Opacity" Value="0.7"/>
                             <Trigger.EnterActions>
                                 <BeginStoryboard Storyboard="{StaticResource StatePop}"/>
                             </Trigger.EnterActions>
                         </Trigger>
-                        <!-- Só o botão liberado reage ao mouse: sobe 3 px e a luz atrás cresce (animação curta, só no evento) -->
                         <MultiTrigger>
                             <MultiTrigger.Conditions>
                                 <Condition Property="Tag" Value="Available"/>
@@ -608,7 +658,7 @@
                                 <Condition Property="Tag" Value="Available"/>
                                 <Condition Property="IsPressed" Value="True"/>
                             </MultiTrigger.Conditions>
-                            <Setter TargetName="card" Property="Opacity" Value="0.86"/>
+                            <Setter TargetName="card" Property="Opacity" Value="0.88"/>
                         </MultiTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -619,7 +669,7 @@
         <Setter Property="FontFamily" Value="{StaticResource Display}"/>
         <Setter Property="FontSize" Value="46"/>
         <Setter Property="FontWeight" Value="Light"/>
-        <Setter Property="Foreground" Value="{StaticResource VioletSoft}"/>
+        <Setter Property="Foreground" Value="{StaticResource Violet}"/>
         <Setter Property="LineHeight" Value="48"/>
         <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
     </Style>
@@ -630,34 +680,27 @@
         <Setter Property="Foreground" Value="{StaticResource Fg}"/>
     </Style>
 
-    <!-- ===== Navegação lateral ===== -->
+    <!-- ===== Navegação lateral (Sidebar do Hermes): pílula azul no ativo, ladrilho do ícone ===== -->
     <Style x:Key="NavItem" TargetType="RadioButton">
-        <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+        <Setter Property="Foreground" Value="#334155"/>
         <Setter Property="FontSize" Value="13.5"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="GroupName" Value="Nav"/>
-        <Setter Property="Margin" Value="12,2"/>
+        <Setter Property="Margin" Value="14,2"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
         <Setter Property="Template">
             <Setter.Value>
-                <!-- Item ativo: fundo de vidro e barra roxa entram com animação curta; passar o mouse acende um véu -->
                 <ControlTemplate TargetType="RadioButton">
-                    <Grid Height="42" Background="Transparent">
-                        <Border x:Name="hover" Background="#0FFFFFFF" CornerRadius="12" Opacity="0"/>
-                        <Border x:Name="bg" Background="{StaticResource NavActive}" BorderBrush="#3DA78BFA" BorderThickness="1" CornerRadius="12" Opacity="0">
-                            <Border Height="1" VerticalAlignment="Top" Margin="18,0" Background="{StaticResource TopEdgeLight}" Opacity="0.5"/>
-                        </Border>
-                        <Border x:Name="bar" Width="3" Height="18" CornerRadius="1.5" HorizontalAlignment="Left" Margin="0,0,0,0"
-                                Background="{StaticResource VioletBright}" Opacity="0" RenderTransformOrigin="0.5,0.5">
-                            <Border.RenderTransform>
-                                <ScaleTransform x:Name="barScale" ScaleY="0.3"/>
-                            </Border.RenderTransform>
-                        </Border>
-                        <ContentPresenter Margin="16,0,10,0" VerticalAlignment="Center"/>
+                    <Grid Height="46" Background="Transparent">
+                        <Border x:Name="hover" Background="#C7FFFFFF" BorderBrush="#E3E9F2" BorderThickness="1" CornerRadius="16" Opacity="0"/>
+                        <Border x:Name="bg" Background="{StaticResource NavActive}" CornerRadius="16" Opacity="0"
+                                BorderBrush="#40FFFFFF" BorderThickness="1"/>
+                        <ContentPresenter Margin="8,0,10,0" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                            <Setter Property="Foreground" Value="#0F172A"/>
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
@@ -674,16 +717,12 @@
                             </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="Foreground" Value="#FFFFFF"/>
+                            <Setter TargetName="bg" Property="Effect" Value="{StaticResource BlueShadow}"/>
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="bg" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16"/>
-                                        <DoubleAnimation Storyboard.TargetName="bar" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
-                                        <DoubleAnimation Storyboard.TargetName="barScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.24">
-                                            <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.6"/></DoubleAnimation.EasingFunction>
-                                        </DoubleAnimation>
                                     </Storyboard>
                                 </BeginStoryboard>
                             </Trigger.EnterActions>
@@ -691,8 +730,6 @@
                                 <BeginStoryboard>
                                     <Storyboard>
                                         <DoubleAnimation Storyboard.TargetName="bg" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.16"/>
-                                        <DoubleAnimation Storyboard.TargetName="bar" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.12"/>
-                                        <DoubleAnimation Storyboard.TargetName="barScale" Storyboard.TargetProperty="ScaleY" To="0.3" Duration="0:0:0.14"/>
                                     </Storyboard>
                                 </BeginStoryboard>
                             </Trigger.ExitActions>
@@ -702,52 +739,44 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- Ladrilho do ícone dentro do item do menu: cinza claro; azul no hover; branco translúcido no ativo -->
+    <Style x:Key="NavIconTile" TargetType="Border">
+        <Setter Property="Width" Value="32"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="CornerRadius" Value="11"/>
+        <Setter Property="Margin" Value="0,0,12,0"/>
+        <Setter Property="Background" Value="#0B0F172A"/>
+        <Setter Property="TextElement.Foreground" Value="#64748B"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="True">
+                <Setter Property="Background" Value="#1A2563EB"/>
+                <Setter Property="TextElement.Foreground" Value="{StaticResource Violet}"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="True">
+                <Setter Property="Background" Value="#29FFFFFF"/>
+                <Setter Property="TextElement.Foreground" Value="#FFFFFF"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
 
-    <!-- Entrada da conta no rodapé do menu -->
+    <!-- Conta no rodapé do menu -->
     <Style x:Key="AccountNavItem" TargetType="RadioButton" BasedOn="{StaticResource NavItem}">
-        <Setter Property="Margin" Value="12,0"/>
+        <Setter Property="Margin" Value="14,0"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
                     <Grid>
-                        <Border Background="{StaticResource GlassWell}" BorderBrush="#24FFFFFF" BorderThickness="1" CornerRadius="14"/>
-                        <Border x:Name="active" Background="{StaticResource NavActive}" BorderBrush="#80A78BFA" BorderThickness="1" CornerRadius="14" Opacity="0"/>
-                        <Border x:Name="hover" Background="#0FFFFFFF" BorderBrush="#66A78BFA" BorderThickness="1" CornerRadius="14" Opacity="0"/>
-                        <Border Height="1" VerticalAlignment="Top" Margin="22,0" Background="{StaticResource TopEdgeLight}" Opacity="0.35"/>
+                        <Border Background="#E6FFFFFF" BorderBrush="#E1E8F2" BorderThickness="1" CornerRadius="16"/>
+                        <Border x:Name="active" Background="{StaticResource VioletWash}" BorderBrush="#9DBBF7" BorderThickness="1" CornerRadius="16" Opacity="0"/>
+                        <Border x:Name="hover" Background="#F5F8FF" BorderBrush="#BFD2F8" BorderThickness="1" CornerRadius="16" Opacity="0"/>
                         <ContentPresenter Margin="12,10" VerticalAlignment="Center"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Trigger.EnterActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="hover" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="hover" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/>
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.ExitActions>
+                            <Setter TargetName="hover" Property="Opacity" Value="1"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Trigger.EnterActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="active" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.16"/>
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.EnterActions>
-                            <Trigger.ExitActions>
-                                <BeginStoryboard>
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="active" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.16"/>
-                                    </Storyboard>
-                                </BeginStoryboard>
-                            </Trigger.ExitActions>
+                            <Setter TargetName="active" Property="Opacity" Value="1"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -755,7 +784,7 @@
         </Setter>
     </Style>
 
-    <!-- ===== Chips (escolha entre opções) ===== -->
+    <!-- ===== Chips ===== -->
     <Style x:Key="Chip" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource Muted}"/>
         <Setter Property="FontSize" Value="12"/>
@@ -765,22 +794,21 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="b" BorderBrush="#33FFFFFF" BorderThickness="1" CornerRadius="14"
-                            Padding="13,5" Background="#0AFFFFFF">
+                    <Border x:Name="b" BorderBrush="#D6DEEA" BorderThickness="1" CornerRadius="14" Padding="13,5" Background="#FFFFFF">
                         <ContentPresenter VerticalAlignment="Center"/>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource VioletBright}"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="#7FA6F3"/>
                             <Setter Property="Foreground" Value="{StaticResource Fg}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="b" Property="Background" Value="{StaticResource VioletFill}"/>
                             <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource VioletEdge}"/>
-                            <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+                            <Setter Property="Foreground" Value="#FFFFFF"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="b" Property="Opacity" Value="0.35"/>
+                            <Setter TargetName="b" Property="Opacity" Value="0.45"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -798,11 +826,9 @@
             <Setter.Value>
                 <ControlTemplate TargetType="CheckBox">
                     <StackPanel x:Name="root" Orientation="Horizontal" Background="Transparent">
-                        <Border x:Name="track" Width="38" Height="22" CornerRadius="11" BorderThickness="1"
-                                BorderBrush="#40FFFFFF" Background="#0FFFFFFF" VerticalAlignment="Center">
-                            <!-- A bolinha desliza (140 ms) em vez de pular de lado -->
-                            <Ellipse x:Name="knob" Width="14" Height="14" Margin="3,0" HorizontalAlignment="Left"
-                                     Fill="{StaticResource Faint}">
+                        <Border x:Name="track" Width="40" Height="23" CornerRadius="11.5" BorderThickness="1"
+                                BorderBrush="#CBD5E1" Background="#E5EAF1" VerticalAlignment="Center">
+                            <Ellipse x:Name="knob" Width="17" Height="17" Margin="2,0" HorizontalAlignment="Left" Fill="#FFFFFF">
                                 <Ellipse.RenderTransform>
                                     <TranslateTransform x:Name="knobMove" X="0"/>
                                 </Ellipse.RenderTransform>
@@ -812,16 +838,15 @@
                     </StackPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="track" Property="BorderBrush" Value="{StaticResource VioletBright}"/>
+                            <Setter TargetName="track" Property="BorderBrush" Value="#7FA6F3"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="track" Property="Background" Value="{StaticResource VioletFill}"/>
-                            <Setter TargetName="track" Property="BorderBrush" Value="{StaticResource VioletEdge}"/>
-                            <Setter TargetName="knob" Property="Fill" Value="{StaticResource Fg}"/>
+                            <Setter TargetName="track" Property="BorderBrush" Value="#1D5EEA"/>
                             <Trigger.EnterActions>
                                 <BeginStoryboard>
                                     <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="knobMove" Storyboard.TargetProperty="X" To="16" Duration="0:0:0.14">
+                                        <DoubleAnimation Storyboard.TargetName="knobMove" Storyboard.TargetProperty="X" To="17" Duration="0:0:0.14">
                                             <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
                                         </DoubleAnimation>
                                     </Storyboard>
@@ -838,7 +863,7 @@
                             </Trigger.ExitActions>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="root" Property="Opacity" Value="0.4"/>
+                            <Setter TargetName="root" Property="Opacity" Value="0.45"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -846,7 +871,7 @@
         </Setter>
     </Style>
 
-    <!-- ===== Dica (tooltip) ===== -->
+    <!-- ===== Dica ===== -->
     <Style TargetType="ToolTip">
         <Setter Property="Foreground" Value="{StaticResource Fg}"/>
         <Setter Property="FontSize" Value="12"/>
@@ -854,7 +879,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
-                    <Border Background="#F5100C1A" BorderBrush="#59A78BFA" BorderThickness="1" CornerRadius="8" Padding="10,6" MaxWidth="420">
+                    <Border Background="#FFFFFF" BorderBrush="#D6DEEA" BorderThickness="1" CornerRadius="8" Padding="10,6" MaxWidth="420">
                         <ContentPresenter>
                             <ContentPresenter.Resources>
                                 <Style TargetType="TextBlock">
@@ -868,7 +893,6 @@
         </Setter>
     </Style>
 
-    <!-- Páginas roláveis e listas não são paradas do Tab (sem retângulo pontilhado em volta da página) -->
     <Style TargetType="ScrollViewer">
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="IsTabStop" Value="False"/>
@@ -883,13 +907,13 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="t" Background="#33A78BFA" CornerRadius="3"/>
+                    <Border x:Name="t" Background="#CBD5E1" CornerRadius="3"/>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="t" Property="Background" Value="#80A78BFA"/>
+                            <Setter TargetName="t" Property="Background" Value="#94A3B8"/>
                         </Trigger>
                         <Trigger Property="IsDragging" Value="True">
-                            <Setter TargetName="t" Property="Background" Value="{StaticResource VioletBright}"/>
+                            <Setter TargetName="t" Property="Background" Value="{StaticResource Violet}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -935,19 +959,67 @@
 
     <!-- ===== Selo de veredito (discos, energia, rede): verde = saudável, âmbar = atenção ===== -->
     <DataTemplate x:Key="VerdictPill">
-        <Border x:Name="pill" CornerRadius="11" Padding="11,3,11,4" Background="#1F6FD6A0" BorderBrush="#4D6FD6A0" BorderThickness="1">
+        <Border x:Name="pill" CornerRadius="11" Padding="11,3,11,4" Background="{StaticResource OkWash}" BorderBrush="{StaticResource OkEdge}" BorderThickness="1">
             <TextBlock x:Name="text" Text="{Binding VerdictText}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource Ok}"/>
         </Border>
         <DataTemplate.Triggers>
             <DataTrigger Binding="{Binding IsAlert}" Value="True">
-                <Setter TargetName="pill" Property="Background" Value="#1FFFC46B"/>
-                <Setter TargetName="pill" Property="BorderBrush" Value="#4DFFC46B"/>
+                <Setter TargetName="pill" Property="Background" Value="{StaticResource WarnWash}"/>
+                <Setter TargetName="pill" Property="BorderBrush" Value="{StaticResource WarnEdge}"/>
                 <Setter TargetName="text" Property="Foreground" Value="{StaticResource Warn}"/>
             </DataTrigger>
         </DataTemplate.Triggers>
     </DataTemplate>
 
-    <!-- Par rótulo/valor em grade de duas colunas -->
+    <!-- ===== Ícones de traço (grade 24×24, mesmo desenho dos ícones lucide do Hermes) ===== -->
+    <Geometry x:Key="Ico.Home">M3,10 A2,2 0 0 1 3.7,8.5 L10.7,2.5 A2,2 0 0 1 13.3,2.5 L20.3,8.5 A2,2 0 0 1 21,10 V19 A2,2 0 0 1 19,21 H5 A2,2 0 0 1 3,19 Z M9,21 V13 A1,1 0 0 1 10,12 H14 A1,1 0 0 1 15,13 V21</Geometry>
+    <Geometry x:Key="Ico.Activity">M22,12 H19.5 A2,2 0 0 0 17.6,13.5 L15.2,21.8 A0.25,0.25 0 0 1 14.7,21.8 L9.2,2.2 A0.25,0.25 0 0 0 8.8,2.2 L6.4,10.5 A2,2 0 0 1 4.5,12 H2</Geometry>
+    <Geometry x:Key="Ico.Power">M12,2 V12 M18.4,6.6 A9,9 0 1 1 5.6,6.6</Geometry>
+    <Geometry x:Key="Ico.Zap">M4,14 A1,1 0 0 1 3.2,12.4 L13.1,2.2 A0.5,0.5 0 0 1 14,2.6 L12.1,8.7 A1,1 0 0 0 13,10 H20 A1,1 0 0 1 20.8,11.6 L10.9,21.8 A0.5,0.5 0 0 1 10,21.4 L11.9,15.3 A1,1 0 0 0 11,14 Z</Geometry>
+    <Geometry x:Key="Ico.Monitor">M4,3 H20 A2,2 0 0 1 22,5 V15 A2,2 0 0 1 20,17 H4 A2,2 0 0 1 2,15 V5 A2,2 0 0 1 4,3 Z M8,21 H16 M12,17 V21</Geometry>
+    <Geometry x:Key="Ico.Sliders">M4,21 V14 M4,10 V3 M12,21 V12 M12,8 V3 M20,21 V16 M20,12 V3 M2,14 H6 M10,8 H14 M18,16 H22</Geometry>
+    <Geometry x:Key="Ico.History">M3,12 A9,9 0 1 0 12,3 A9.75,9.75 0 0 0 5.3,5.7 L3,8 M3,3 V8 H8 M12,7 V12 L16,14</Geometry>
+    <Geometry x:Key="Ico.Gamepad">M6,7 H18 A4,4 0 0 1 22,11 V14.5 A3.5,3.5 0 0 1 15.6,16.5 L14.6,15 H9.4 L8.4,16.5 A3.5,3.5 0 0 1 2,14.5 V11 A4,4 0 0 1 6,7 Z M6,11.5 H10 M8,9.5 V13.5 M15,11 H15.01 M18,13 H18.01</Geometry>
+    <Geometry x:Key="Ico.User">M19,21 V19 A4,4 0 0 0 15,15 H9 A4,4 0 0 0 5,19 V21 M8,7 A4,4 0 1 0 16,7 A4,4 0 1 0 8,7 Z</Geometry>
+    <Geometry x:Key="Ico.Heart">M19,14 C20.5,12.5 22,10.8 22,8.5 A5.5,5.5 0 0 0 16.5,3 C14.7,3 13.5,3.5 12,5 C10.5,3.5 9.3,3 7.5,3 A5.5,5.5 0 0 0 2,8.5 C2,10.8 3.5,12.5 5,14 L12,21 Z</Geometry>
+    <Geometry x:Key="Ico.Cpu">M6,4 H18 A2,2 0 0 1 20,6 V18 A2,2 0 0 1 18,20 H6 A2,2 0 0 1 4,18 V6 A2,2 0 0 1 6,4 Z M10,9 H14 A1,1 0 0 1 15,10 V14 A1,1 0 0 1 14,15 H10 A1,1 0 0 1 9,14 V10 A1,1 0 0 1 10,9 Z M15,2 V4 M15,20 V22 M2,15 H4 M2,9 H4 M20,15 H22 M20,9 H22 M9,2 V4 M9,20 V22</Geometry>
+    <Geometry x:Key="Ico.Ram">M4,6 H20 A2,2 0 0 1 22,8 V9.2 A1.9,1.9 0 0 0 22,12.8 V16 A2,2 0 0 1 20,18 H4 A2,2 0 0 1 2,16 V12.8 A1.9,1.9 0 0 0 2,9.2 V8 A2,2 0 0 1 4,6 Z M6,18 V15 M10,18 V15 M14,18 V15 M18,18 V15 M7,9.5 H9 V12 H7 Z M11,9.5 H13 V12 H11 Z M15,9.5 H17 V12 H15 Z</Geometry>
+    <Geometry x:Key="Ico.Disk">M22,12 H2 M5.5,5.1 L2,12 V18 A2,2 0 0 0 4,20 H20 A2,2 0 0 0 22,18 V12 L18.5,5.1 A2,2 0 0 0 16.8,4 H7.2 A2,2 0 0 0 5.5,5.1 Z M6,16 H6.01 M10,16 H10.01</Geometry>
+    <Geometry x:Key="Ico.Gpu">M2,6 H20 A2,2 0 0 1 22,8 V16 A2,2 0 0 1 20,18 H2 M2,4 V21 M6,18 V21 M10,18 V21 M11,12 A3,3 0 1 0 17,12 A3,3 0 1 0 11,12 Z M5,10 H8 M5,14 H8</Geometry>
+    <Geometry x:Key="Ico.Board">M5,3 H19 A2,2 0 0 1 21,5 V19 A2,2 0 0 1 19,21 H5 A2,2 0 0 1 3,19 V5 A2,2 0 0 1 5,3 Z M7,7 H11 V11 H7 Z M14,7.5 H17 M14,10.5 H17 M7,14.5 H17 M7,17.5 H12 M3,9 H1.5 M3,15 H1.5 M21,9 H22.5 M21,15 H22.5</Geometry>
+    <Geometry x:Key="Ico.Windows">M3,5.2 L10.6,4.1 V11.4 H3 Z M11.8,3.9 L21,2.6 V11.4 H11.8 Z M3,12.6 H10.6 V19.9 L3,18.8 Z M11.8,12.6 H21 V21.4 L11.8,20.1 Z</Geometry>
+    <Geometry x:Key="Ico.Layers">M12.8,2.2 A2,2 0 0 0 11.2,2.2 L2.6,6.1 A1,1 0 0 0 2.6,7.9 L11.2,11.8 A2,2 0 0 0 12.8,11.8 L21.4,7.9 A1,1 0 0 0 21.4,6.1 Z M2,12 L11.2,16.2 A2,2 0 0 0 12.8,16.2 L22,12 M2,17 L11.2,21.2 A2,2 0 0 0 12.8,21.2 L22,17</Geometry>
+    <Geometry x:Key="Ico.Box">M21,8 A2,2 0 0 0 20,6.3 L13,2.3 A2,2 0 0 0 11,2.3 L4,6.3 A2,2 0 0 0 3,8 V16 A2,2 0 0 0 4,17.7 L11,21.7 A2,2 0 0 0 13,21.7 L20,17.7 A2,2 0 0 0 21,16 Z M3.3,7 L12,12 L20.7,7 M12,22 V12</Geometry>
+    <Geometry x:Key="Ico.Clock">M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M12,6 V12 L16,14</Geometry>
+    <Geometry x:Key="Ico.Timer">M10,2 H14 M12,14 L15,11 M4,14 A8,8 0 1 0 20,14 A8,8 0 1 0 4,14 Z</Geometry>
+    <Geometry x:Key="Ico.Shield">M20,13 C20,18 16.5,20.5 12.3,22 A1,1 0 0 1 11.7,22 C7.5,20.5 4,18 4,13 V6 A1,1 0 0 1 5,5 C7,5 9.5,3.8 11.2,2.3 A1.2,1.2 0 0 1 12.8,2.3 C14.5,3.8 17,5 19,5 A1,1 0 0 1 20,6 Z</Geometry>
+    <Geometry x:Key="Ico.ShieldCheck">M20,13 C20,18 16.5,20.5 12.3,22 A1,1 0 0 1 11.7,22 C7.5,20.5 4,18 4,13 V6 A1,1 0 0 1 5,5 C7,5 9.5,3.8 11.2,2.3 A1.2,1.2 0 0 1 12.8,2.3 C14.5,3.8 17,5 19,5 A1,1 0 0 1 20,6 Z M9,12 L11,14 L15,10</Geometry>
+    <Geometry x:Key="Ico.Refresh">M3,12 A9,9 0 0 1 12,3 A9.75,9.75 0 0 1 18.7,5.7 L21,8 M21,3 V8 H16 M21,12 A9,9 0 0 1 12,21 A9.75,9.75 0 0 1 5.3,18.3 L3,16 M8,16 H3 V21</Geometry>
+    <Geometry x:Key="Ico.CheckCircle">M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M9,12 L11,14 L15,10</Geometry>
+    <Geometry x:Key="Ico.Info">M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M12,16 V12 M12,8 H12.01</Geometry>
+    <Geometry x:Key="Ico.Alert">M21.7,18 L13.7,4 A2,2 0 0 0 10.3,4 L2.3,18 A2,2 0 0 0 4,21 H20 A2,2 0 0 0 21.7,18 Z M12,9 V13 M12,17 H12.01</Geometry>
+    <Geometry x:Key="Ico.AlertOctagon">M7.9,2 H16.1 L22,7.9 V16.1 L16.1,22 H7.9 L2,16.1 V7.9 Z M12,8 V12 M12,16 H12.01</Geometry>
+    <Geometry x:Key="Ico.ArrowRight">M5,12 H19 M12,5 L19,12 L12,19</Geometry>
+    <Geometry x:Key="Ico.Chevron">M9,18 L15,12 L9,6</Geometry>
+    <Geometry x:Key="Ico.Lock">M5,11 H19 A2,2 0 0 1 21,13 V20 A2,2 0 0 1 19,22 H5 A2,2 0 0 1 3,20 V13 A2,2 0 0 1 5,11 Z M7,11 V7 A5,5 0 0 1 17,7 V11</Geometry>
+    <Geometry x:Key="Ico.Unlock">M5,11 H19 A2,2 0 0 1 21,13 V20 A2,2 0 0 1 19,22 H5 A2,2 0 0 1 3,20 V13 A2,2 0 0 1 5,11 Z M7,11 V7 A5,5 0 0 1 16.9,6</Geometry>
+    <Geometry x:Key="Ico.File">M15,2 H6 A2,2 0 0 0 4,4 V20 A2,2 0 0 0 6,22 H18 A2,2 0 0 0 20,20 V7 Z M14,2 V6 A2,2 0 0 0 16,8 H20 M8,13 H16 M8,17 H13</Geometry>
+    <Geometry x:Key="Ico.Wifi">M12,20 H12.01 M2,8.8 A15,15 0 0 1 22,8.8 M5,12.9 A10,10 0 0 1 19,12.9 M8.5,16.4 A5,5 0 0 1 15.5,16.4</Geometry>
+    <Geometry x:Key="Ico.Battery">M4,7 H16 A2,2 0 0 1 18,9 V15 A2,2 0 0 1 16,17 H4 A2,2 0 0 1 2,15 V9 A2,2 0 0 1 4,7 Z M22,11 V13 M6,10.5 V13.5 M10,10.5 V13.5</Geometry>
+    <Geometry x:Key="Ico.Trash">M3,6 H21 M19,6 V20 A2,2 0 0 1 17,22 H7 A2,2 0 0 1 5,20 V6 M8,6 V4 A2,2 0 0 1 10,2 H14 A2,2 0 0 1 16,4 V6 M10,11 V17 M14,11 V17</Geometry>
+    <Geometry x:Key="Ico.Search">M3,11 A8,8 0 1 0 19,11 A8,8 0 1 0 3,11 Z M21,21 L16.7,16.7</Geometry>
+    <Geometry x:Key="Ico.Swap">M16,3 L20,7 L16,11 M20,7 H4 M8,21 L4,17 L8,13 M4,17 H20</Geometry>
+    <Geometry x:Key="Ico.Rocket">M4.5,16.5 C3,17.8 2.5,21.5 2.5,21.5 C2.5,21.5 6.2,21 7.5,19.5 C8.2,18.7 8.2,17.4 7.4,16.6 A2.2,2.2 0 0 0 4.5,16.5 Z M12,15 L9,12 A22,22 0 0 1 11,8 A12.9,12.9 0 0 1 22,2 C22,4.7 21.2,9.5 16,13 A22.4,22.4 0 0 1 12,15 Z M9,12 H4 C4,12 4.6,9 6,8 C7.6,6.9 11,8 11,8 M12,15 V20 C12,20 15,19.5 16,18 C17.1,16.4 16,13 16,13</Geometry>
+
+    <!-- Ícone de traço pronto: <local:LineIcon Style="{StaticResource PanelIcon}" Data="{StaticResource Ico.Cpu}"/> -->
+    <Style x:Key="PanelIcon" TargetType="local:LineIcon">
+        <Setter Property="Width" Value="26"/>
+        <Setter Property="Height" Value="26"/>
+        <Setter Property="Foreground" Value="{StaticResource Violet}"/>
+        <Setter Property="StrokeThickness" Value="1.6"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
     <DataTemplate x:Key="MetricTile">
         <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,9,16,9">
             <StackPanel>
@@ -957,13 +1029,12 @@
         </Border>
     </DataTemplate>
 
-    <!-- Cartão com selo de veredito, motivos e métricas (Discos, Energia, Rede) -->
     <DataTemplate x:Key="CardTemplate">
         <Border Style="{StaticResource CardBorder}" Margin="0,0,0,14">
             <StackPanel>
                 <Grid>
                     <StackPanel Margin="0,0,150,0">
-                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Title}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{StaticResource Fg}"/>
                         <TextBlock Text="{Binding Meta}" Foreground="{StaticResource Muted}" FontSize="12" Margin="0,3,0,0" TextWrapping="Wrap"/>
                     </StackPanel>
                     <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource VerdictPill}" HorizontalAlignment="Right" VerticalAlignment="Top"/>

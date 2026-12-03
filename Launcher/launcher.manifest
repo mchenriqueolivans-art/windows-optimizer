@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<!-- Lancador publicado (BlackHole.exe): pede administrador e abre o BlackHole.Core.exe com o ambiente limpo (auditoria R5). -->
+<!-- Lancador publicado (BlackHole.exe): abre o BlackHole.Core.exe com o ambiente limpo (auditoria R5). Abre sem administrador; o app pede eleva&#231;&#227;o s&#243; na a&#231;&#227;o que precisa. -->
 <assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
   <assemblyIdentity type="win32" name="BlackHole.Launcher" version="1.0.0.0" processorArchitecture="amd64" />
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
     <security>
       <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
-        <requestedExecutionLevel level="requireAdministrator" uiAccess="false" />
+        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
       </requestedPrivileges>
     </security>
   </trustInfo>

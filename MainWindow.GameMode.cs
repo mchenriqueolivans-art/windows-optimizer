@@ -103,6 +103,7 @@ public partial class MainWindow
     private async void BtnOptimize_Click(object sender, RoutedEventArgs e)
     {
         if (AnySystemOperationInProgress) return;
+        if (!IsOptimizationTestMode && !RequireAdmin()) return;
         _gameModePlanning = true;
         RefreshWorkflow();
         GameModeOutcome outcome;

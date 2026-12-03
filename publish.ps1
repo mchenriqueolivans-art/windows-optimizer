@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-  Gera o BLACK HOLE pronto para distribuir: BlackHole.exe (lancador nativo, R5) + BlackHole.Core.exe (win-x64, autocontido,
+  Gera o Hermes Optimizer pronto para distribuir: BlackHole.exe (lancador nativo, R5) + BlackHole.Core.exe (win-x64, autocontido,
   arquivo unico) + DLLs nativas. Precisa do Visual Studio 2022 com C++ (MSVC) para o lancador.
 
 .DESCRIPTION
   Usa o perfil Properties\PublishProfiles\BlackHole.pubxml. O build normal continua gerando ResetExplode.exe;
-  so a publicacao troca o nome para BlackHole.Core.exe (manifesto asInvoker) e a marca para "BLACK HOLE" 1.0.0.
+  so a publicacao troca o nome para BlackHole.Core.exe (manifesto asInvoker) e a marca para "Hermes Optimizer".
   Nao roda o app nem o instalador. Na outra maquina: extrair a pasta e rodar "BlackHole.exe --install".
 
 .PARAMETER Output
@@ -79,13 +79,13 @@ Set-Content -LiteralPath (Join-Path $Output $marker) -Value 'Pasta gerada por pu
 function Assert-Brand([string]$path, [string]$what) {
     if (-not (Test-Path -LiteralPath $path)) { throw "$what nao foi gerado." }
     $brand = (Get-Item -LiteralPath $path).VersionInfo
-    if ($brand.ProductName -ne 'BLACK HOLE' -or $brand.CompanyName -ne 'BLACK HOLE' -or $brand.FileDescription -ne 'BLACK HOLE') {
+    if ($brand.ProductName -ne 'Hermes Optimizer' -or $brand.CompanyName -ne 'Hermes Optimizer' -or $brand.FileDescription -ne 'Hermes Optimizer') {
         throw "Marca errada em ${what}: Produto '$($brand.ProductName)', Empresa '$($brand.CompanyName)', Titulo '$($brand.FileDescription)'."
     }
     return $brand
 }
 # Auditoria R5: o app .NET sai como BlackHole.Core.exe (asInvoker). O BlackHole.exe e o lancador nativo, compilado
-# AGORA com o SHA-256 do nucleo e das DLLs ja publicados: ele pede administrador, confere esses arquivos a cada
+# AGORA com o SHA-256 do nucleo e das DLLs ja publicados: ele confere esses arquivos a cada
 # abertura, limpa CORECLR_*, COREHOST_*, DOTNET_* e COMPlus_* do ambiente e abre o nucleo.
 $core = Join-Path $Output 'BlackHole.Core.exe'
 $info = Assert-Brand $core 'BlackHole.Core.exe'
@@ -117,7 +117,7 @@ if ($extra.Count -gt 0) {
 #   privada tem de ficar em hardware: token USB ou HSM na nuvem (ex.: DigiCert KeyLocker, SSL.com eSigner,
 #   Azure Trusted Signing - conferir se atende empresa do Brasil).
 #
-# Por que importa: o BLACK HOLE pede administrador. Sem assinatura, o UAC mostra "Editor: Desconhecido" e o
+# Por que importa: o Hermes Optimizer pede administrador nas acoes. Sem assinatura, o UAC mostra "Editor: Desconhecido" e o
 #   SmartScreen do Windows bloqueia o download/abertura com "O Windows protegeu o computador" ate o arquivo ganhar
 #   reputacao (muitos downloads sem denuncia). Com assinatura a reputacao fica presa ao editor e passa de uma
 #   versao para a outra; sem ela, cada versao nova (hash novo) comeca do zero. Desde 2024 o EV nao da mais
@@ -128,7 +128,7 @@ if ($extra.Count -gt 0) {
 #   vcruntime ja vem assinadas pela Microsoft (Mono.Posix nao: assinar tambem se possivel).
 #
 # $signtool = 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.22621.0\x64\signtool.exe'   # caminho completo
-# & $signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /n "BLACK HOLE" $exe
+# & $signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /n "Hermes Optimizer" $exe
 # if ($LASTEXITCODE -ne 0) { throw 'Assinatura falhou.' }
 # & $signtool verify /pa /v $exe
 # if ($LASTEXITCODE -ne 0) { throw 'Assinatura nao confere.' }
@@ -143,7 +143,7 @@ $hashes = foreach ($file in $files) {
 Set-Content -LiteralPath (Join-Path $Output 'SHA256SUMS.txt') -Value $hashes -Encoding ASCII
 
 Write-Host ''
-Write-Host "BLACK HOLE $version publicado em $Output"
+Write-Host "Hermes Optimizer $version publicado em $Output"
 foreach ($file in $files) { Write-Host ('  {0,-30} {1,8:N1} MB' -f $file.Name, ($file.Length / 1MB)) }
 Write-Host ('  Total: {0:N1} MB em {1} arquivos (+ SHA256SUMS.txt)' -f ($total / 1MB), $files.Count)
 

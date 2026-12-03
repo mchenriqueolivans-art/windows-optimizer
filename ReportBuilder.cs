@@ -137,11 +137,11 @@ public static class ReportBuilder
         var d = Sanitize(data);
         var sb = new StringBuilder(64 * 1024);
         sb.Append("<!doctype html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
-        sb.Append($"<title>BLACK HOLE · Relatório</title><style>{Css}</style></head><body><div class=\"wrap\">");
+        sb.Append($"<title>Hermes Optimizer · Relatório</title><style>{Css}</style></head><body><div class=\"wrap\">");
 
         sb.Append("<header>");
         if (!string.IsNullOrEmpty(d.LogoBase64)) sb.Append($"<img class=\"logo\" alt=\"\" src=\"data:image/png;base64,{d.LogoBase64}\">");
-        sb.Append($"<div><h1>BLACK HOLE</h1><p class=\"sub\">Relatório de hardware · {d.Date:dd/MM/yyyy HH:mm}");
+        sb.Append($"<div><h1>Hermes Optimizer</h1><p class=\"sub\">Relatório de hardware · {d.Date:dd/MM/yyyy HH:mm}");
         if (d.AppVersion.Length > 0) sb.Append($" · v{E(d.AppVersion)}");
         sb.Append("</p></div></header>");
         sb.Append("<p class=\"note\">Números de série e identificadores do hardware e da rede (nome do PC, MAC, IP, GUID) foram omitidos.</p>");
@@ -177,7 +177,7 @@ public static class ReportBuilder
         }
         sb.Append("</div></section>");
 
-        sb.Append("<footer>Gerado pelo BLACK HOLE. Dados lidos do Windows e do driver da placa de vídeo; podem variar conforme o hardware.</footer>");
+        sb.Append("<footer>Gerado pelo Hermes Optimizer. Dados lidos do Windows e do driver da placa de vídeo; podem variar conforme o hardware.</footer>");
         sb.Append("</div></body></html>");
         return sb.ToString();
     }
@@ -262,8 +262,8 @@ public static class ReportBuilder
         void Line(string s = "") => sb.Append(s).Append("\r\n");
         void Header(string title) { Line(); Line("== " + title + " =="); }
 
-        Line("BLACK HOLE · RELATÓRIO DO PC");
-        Line($"Gerado em {ShortDate(d.Date)}, {d.Date:HH:mm}" + (string.IsNullOrWhiteSpace(d.AppVersion) ? "" : $" · BLACK HOLE v{d.AppVersion.Trim()}"));
+        Line("Hermes Optimizer · RELATÓRIO DO PC");
+        Line($"Gerado em {ShortDate(d.Date)}, {d.Date:HH:mm}" + (string.IsNullOrWhiteSpace(d.AppVersion) ? "" : $" · Hermes Optimizer v{d.AppVersion.Trim()}"));
         Line("Números de série e identificadores do hardware e da rede foram omitidos.");
 
         var roots = d.System ?? new List<ReportNode>();
@@ -332,7 +332,7 @@ public static class ReportBuilder
         }
 
         Line();
-        Line("Gerado pelo BLACK HOLE com dados lidos do Windows e do driver da placa de vídeo.");
+        Line("Gerado pelo Hermes Optimizer com dados lidos do Windows e do driver da placa de vídeo.");
         return sb.ToString();
     }
 

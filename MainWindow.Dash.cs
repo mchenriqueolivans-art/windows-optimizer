@@ -1,30 +1,205 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace ResetExplode;
 
 /// <summary>
-/// Visão geral: o estado da otimização com um botão que leva à etapa atual, e uma linha com o resumo do PC.
-/// Nada aqui lê sensores nem usa temporizador.
+/// Dashboard do Hermes: saúde geral (a nota de AGORA, sem projeção), CPU e RAM ao vivo, disco C:, sistema, hardware,
+/// recomendações vindas do diagnóstico real e a barra de status. Tudo é lido deste PC; o que não deu para ler aparece
+/// como "Indisponível". O relógio de CPU/RAM só roda com o Dashboard na tela e a janela aberta.
 /// </summary>
 public partial class MainWindow
 {
+    private DashboardFacts? _facts;
+    private bool _factsStarted;
+    private readonly CpuLoadSampler _cpuSampler = new();
+    private DispatcherTimer? _dashTimer;
+    private int? _startupEnabled;
+    private WindowsUpdateState _updateState = WindowsUpdateState.Unknown;
+
     private void DashOptimize_Click(object sender, RoutedEventArgs e) => NavOptimizeMain.IsChecked = true;
+    private void SideGameMode_Click(object sender, RoutedEventArgs e) => NavOptimizeMain.IsChecked = true;
+    private void DashRecsAll_Click(object sender, RoutedEventArgs e) => NavDiagnostics.IsChecked = true;
 
-    private void DashGo_Click(object sender, RoutedEventArgs e) => NavMyPc.IsChecked = true;
+    private Brush Res(string key) => (Brush)FindResource(key);
 
-    /// <summary>Resumo "CPU · GPU · RAM" com o que já foi lido do Windows; o que ainda não chegou fica de fora.</summary>
+    /// <summary>Liga o relógio ao vivo e dispara as leituras lentas (uma vez por abertura).</summary>
     private void UpdateDashboard()
     {
-        var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(_cpuName)) parts.Add(HardwareNames.ShortCpuName(_cpuName));
-        if (_gpus.Count > 0) parts.Add(HardwareNames.ShortGpuName(_gpus[0].Name));
-        var (total, _) = Optimizer.MemoryStatus();
-        if (total > 0) parts.Add($"{Math.Round(total / 1073741824.0):0} GB de RAM");
-        DashPcSummary.Text = parts.Count > 0 ? string.Join("  ·  ", parts) : "Lendo o PC…";
+        EnsureDashTimer();
+        EnsureDashFacts();
         EnsureDiagnostics();
+        RefreshDashLive();
+        RefreshDashStatic();
+        RefreshDashDisk();
+        RefreshHealthScore();
     }
+
+    private void EnsureDashTimer()
+    {
+        if (_dashTimer != null) return;
+        _cpuSampler.Sample(); // primeira leitura: só abre o intervalo
+        _dashTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _dashTimer.Tick += (_, _) =>
+        {
+            _dashTimer.Interval = TimeSpan.FromSeconds(2);
+            RefreshDashLive();
+        };
+        PageDash.IsVisibleChanged += (_, _) => SyncDashTimer();
+        StateChanged += (_, _) => SyncDashTimer();
+        SyncDashTimer();
+    }
+
+    private void SyncDashTimer()
+    {
+        if (_dashTimer is null) return;
+        bool live = PageDash.IsVisible && WindowState != WindowState.Minimized;
+        if (live && !_dashTimer.IsEnabled) { _cpuSampler.Sample(); _dashTimer.Start(); }
+        else if (!live && _dashTimer.IsEnabled) _dashTimer.Stop();
+    }
+
+    private async void EnsureDashFacts()
+    {
+        if (_factsStarted) return;
+        _factsStarted = true;
+        try { _facts = await System.Threading.Tasks.Task.Run(DashboardFacts.Collect); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Dashboard: leitura falhou: " + ex.Message); _facts = new DashboardFacts(); }
+        try
+        {
+            var (entries, update) = await System.Threading.Tasks.Task.Run(() =>
+            {
+                int? enabled = null;
+                try { enabled = StartupManager.List().Count(s => s.Enabled && !s.FileMissing); } catch (Exception) { }
+                return (enabled, WindowsUpdateStatus.Read());
+            });
+            _startupEnabled = entries;
+            _updateState = update;
+        }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Dashboard: status não lido: " + ex.Message); }
+        RefreshDashStatic();
+        RefreshDashDisk();
+    }
+
+    /// <summary>CPU (GetSystemTimes), RAM (GlobalMemoryStatusEx) e tempo ligado — baratos, a cada 2 s.</summary>
+    private void RefreshDashLive()
+    {
+        if (DashCpuValue is null) return;
+        if (_cpuSampler.Sample() is { } cpu)
+        {
+            DashCpuValue.Text = $"{cpu:0}%";
+            DashCpuBar.Value = cpu;
+        }
+
+        var (total, available) = Optimizer.MemoryStatus();
+        if (total > 0)
+        {
+            long used = total - available;
+            double pct = 100.0 * used / total;
+            DashRamValue.Text = $"{pct:0}%";
+            DashRamBar.Value = pct;
+            DashRamUsed.Text = $"{Gb(used)} em uso  •  {Gb(available)} livres";
+        }
+
+        var up = DashboardFacts.UptimeText(DashboardFacts.Uptime);
+        DashSysUptime.Text = up;
+        DashUptimeValue.Text = up;
+    }
+
+    private static string Gb(long bytes) => $"{bytes / 1073741824.0:0.#} GB";
+
+    /// <summary>Tudo o que não muda enquanto o app está aberto (sistema, hardware, status).</summary>
+    private void RefreshDashStatic()
+    {
+        if (DashCpuName is null) return;
+        var f = _facts;
+        const string na = "Indisponível";
+        string Or(string s, string fallback = na) => string.IsNullOrWhiteSpace(s) ? fallback : s;
+        string reading = f is null ? "Lendo…" : na;
+
+        // CPU
+        var cpuName = !string.IsNullOrWhiteSpace(f?.CpuName) ? f!.CpuName : _cpuName;
+        DashCpuName.Text = string.IsNullOrWhiteSpace(cpuName) ? reading : HardwareNames.ShortCpuName(cpuName);
+        var cpuMeta = new List<string>();
+        if (f is { Cores: > 0 }) cpuMeta.Add($"{f.Cores} núcleos");
+        if (f is { Threads: > 0 }) cpuMeta.Add($"{f.Threads} threads");
+        if (f is { MaxClockMhz: > 0 }) cpuMeta.Add($"base {f.MaxClockMhz / 1000.0:0.0#} GHz");
+        DashCpuMeta.Text = string.Join("  •  ", cpuMeta);
+        DashHwCpu.Text = string.IsNullOrWhiteSpace(cpuName) ? reading : HardwareNames.ShortCpuName(cpuName);
+        DashHwCpuSub.Text = f is { Cores: > 0 } ? $"{f.Cores} núcleos / {f.Threads} threads" : "";
+
+        // RAM
+        var (total, _) = Optimizer.MemoryStatus();
+        var ramKind = string.Join(" ", new[] { f?.RamType ?? "", f is { RamSpeedMts: > 0 } ? $"{f.RamSpeedMts} MT/s" : "" }.Where(s => s.Length > 0));
+        DashRamMeta.Text = total > 0 ? $"Total {Math.Round(total / 1073741824.0):0} GB" + (ramKind.Length > 0 ? $"  •  {ramKind}" : "") : "";
+        DashHwRam.Text = total > 0 ? $"{Math.Round(total / 1073741824.0):0} GB" + (f?.RamType is { Length: > 0 } t ? $" {t}" : "") : reading;
+        DashHwRamSub.Text = f is { RamSpeedMts: > 0 } ? $"{f.RamSpeedMts} MT/s" : "";
+
+        // GPU (já lida pela página Meu PC)
+        if (_gpus.Count > 0)
+        {
+            DashHwGpu.Text = HardwareNames.ShortGpuName(_gpus[0].Name);
+            DashHwGpuSub.Text = _gpus.Count > 1 ? $"+ {_gpus.Count - 1} outra(s) placa(s)" : _gpus[0].Vendor;
+        }
+        else
+        {
+            DashHwGpu.Text = reading;
+            DashHwGpuSub.Text = "";
+        }
+
+        // Placa-mãe
+        DashHwBoard.Text = f is null ? "Lendo…" : Or(f.BoardModel);
+        DashHwBoardSub.Text = f?.BoardMaker ?? "";
+
+        // Sistema
+        DashSysName.Text = f?.ComputerName ?? Environment.MachineName;
+        DashSysOs.Text = f is null ? "Lendo…" : Or(f.OsName);
+        DashSysVersion.Text = f is null ? "Lendo…" :
+            f.OsDisplayVersion.Length > 0 && f.OsBuild.Length > 0 ? $"{f.OsDisplayVersion} (Build {f.OsBuild}{(f.OsRevision > 0 ? "." + f.OsRevision : "")})" :
+            Or(f.OsBuild.Length > 0 ? $"Build {f.OsBuild}" : "");
+        DashSysArch.Text = f is null ? "Lendo…" : Or(f.Architecture);
+        DashSysPermission.Text = SensorMonitor.IsElevated ? "Administrador" : "Usuário comum (pede ADM na hora)";
+
+        // Barra de status
+        DashStartupValue.Text = _startupEnabled is { } n ? $"{n} {(n == 1 ? "item" : "itens")}" : f is null ? "–" : na;
+        DashStartupSub.Text = "Abrem com o Windows";
+        (DashDefenderValue.Text, DashDefenderValue.Foreground) = f?.DefenderOn switch
+        {
+            true => ("Ativo", Res("Ok")),
+            false => ("Desligado", Res("Warn")),
+            null => (f is null ? "–" : na, Res("Fg")),
+        };
+        DashUpdateValue.Text = f is null ? "–" : WindowsUpdateStatus.Text(_updateState);
+        DashUpdateValue.Foreground = _updateState == WindowsUpdateState.Blocked ? Res("Warn") : Res("Fg");
+
+        var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";
+        DashFooter.Text = $"Hermes Optimizer {version}  •  Tudo o que muda no Windows pede confirmação e pode ser desfeito em Configurações";
+    }
+
+    /// <summary>Disco principal = a unidade C: (lida por DriveMap, a mesma da página Meu PC).</summary>
+    private void RefreshDashDisk()
+    {
+        if (DashDiskValue is null) return;
+        var c = _drives.FirstOrDefault(d => d.Letter.StartsWith("C", StringComparison.OrdinalIgnoreCase));
+        if (c is null || c.Total <= 0)
+        {
+            DashDiskValue.Text = "–";
+            DashDiskFree.Text = "Lendo…";
+            return;
+        }
+        double pct = c.UsedFraction * 100;
+        DashDiskValue.Text = $"{pct:0}%";
+        DashDiskBar.Value = pct;
+        DashDiskFree.Text = $"{DriveCard.Fmt(c.Free)} livres de {DriveCard.Fmt(c.Total)}";
+        var media = _facts?.MainDiskMedia ?? "";
+        DashDiskMeta.Text = string.Join("  •  ", new[] { media, c.FileSystem }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        var model = !string.IsNullOrWhiteSpace(_facts?.MainDiskModel) ? _facts!.MainDiskModel : c.Disk;
+        DashHwDisk.Text = string.IsNullOrWhiteSpace(model) ? "Indisponível" : model;
+        DashHwDiskSub.Text = string.Join("  •  ", new[] { media, DriveCard.Fmt(c.Total) }.Where(s => !string.IsNullOrWhiteSpace(s)));
+    }
+
+    // ---------------- Diagnóstico (página própria + recomendações do Dashboard) ----------------
 
     private bool _diagStarted;
 
@@ -36,7 +211,7 @@ public partial class MainWindow
         RefreshDiagnostics();
     }
 
-    /// <summary>Lê o PC fora da UI, monta as linhas do painel e colore cada achado pela gravidade. Honesto: só o que o PC realmente tem.</summary>
+    /// <summary>Lê o PC fora da UI, monta as linhas e colore cada achado pela gravidade. Honesto: só o que o PC realmente tem.</summary>
     private async void RefreshDiagnostics()
     {
         DiagSummary.Text = "Analisando o PC…";
@@ -46,7 +221,9 @@ public partial class MainWindow
 
         var rows = findings.Select(f => new DiagRow(
             f.Title, f.Detail,
-            (Brush)FindResource(f.Severity == DiagnosticSeverity.Critical ? "Danger" : "Warn"),
+            Res(f.Severity == DiagnosticSeverity.Critical ? "Danger" : "Warn"),
+            Res(f.Severity == DiagnosticSeverity.Critical ? "DangerWash" : "WarnWash"),
+            (Geometry)FindResource(f.Severity == DiagnosticSeverity.Critical ? "Ico.AlertOctagon" : "Ico.Alert"),
             f.Severity == DiagnosticSeverity.Critical ? "CRÍTICO" : "ATENÇÃO",
             f.Fix == DiagnosticFix.AutoFix ? "CORRIGIR" : "COMO RESOLVER",
             f)).ToList();
@@ -74,47 +251,48 @@ public partial class MainWindow
     }
 
     /// <summary>
-    /// Desenha a nota HONESTA do PC: a de agora, colorida pela faixa, e — quando há ganho que o APP entrega — até
-    /// onde ela sobe. Recalcula sem I/O (reusa o último diagnóstico), então também roda quando a otimização muda.
+    /// Saúde geral: só a nota de AGORA (a mesma conta honesta do diagnóstico), com a faixa em texto. Sem "depois".
+    /// Também preenche as recomendações (até 4 achados, do mais grave ao mais leve).
     /// </summary>
     private void RefreshHealthScore()
     {
-        if (DashScoreNow is null) return; // XAML ainda não carregou
+        if (DashHealthValue is null) return; // XAML ainda não carregou
+        if (_lastFindings is null)
+        {
+            DashHealthValue.Text = "–";
+            DashHealthSub.Text = "Analisando o PC…";
+            DashHealthRing.Value = 0;
+            DashRecs.ItemsSource = new[] { new RecRow("Analisando o PC…", "Lendo os pontos que custam desempenho.",
+                (Geometry)FindResource("Ico.Search"), Res("Violet"), Res("VioletWash")) };
+            return;
+        }
+
         var s = PcDiagnostics.ScoreHealth(OptimizationApplied(), _lastFindings);
-
-        var bandBrush = (Brush)FindResource(s.Band switch
+        DashHealthValue.Text = s.Now.ToString();
+        DashHealthRing.Value = s.Now;
+        DashHealthSub.Text = s.Band switch
         {
-            PcDiagnostics.HealthBand.Weak => "Danger",
-            PcDiagnostics.HealthBand.Fair => "Warn",
-            PcDiagnostics.HealthBand.Good => "Violet",
-            _ => "Ok",
-        });
-        DashScoreNow.Text = s.Now.ToString();
-        DashScoreNow.Foreground = bandBrush;
-        DashScoreNowBar.Background = bandBrush;
-        DashScoreBand.Text = s.Band switch
-        {
-            PcDiagnostics.HealthBand.Weak => "FRACO",
-            PcDiagnostics.HealthBand.Fair => "RAZOÁVEL",
-            PcDiagnostics.HealthBand.Good => "BOM",
-            _ => "ÓTIMO",
+            PcDiagnostics.HealthBand.Weak => "Fraco  •  Precisa de atenção",
+            PcDiagnostics.HealthBand.Fair => "Razoável  •  Há o que melhorar",
+            PcDiagnostics.HealthBand.Good => "Bom  •  Poucos pontos de atenção",
+            _ => "Excelente  •  Sistema saudável",
         };
-        DashScoreBand.Foreground = bandBrush;
 
-        // Barra proporcional: agora | ganho do app | resto (larguras em estrela = porcentagens).
-        DashScoreColNow.Width = new GridLength(s.Now, GridUnitType.Star);
-        DashScoreColGain.Width = new GridLength(s.Potential - s.Now, GridUnitType.Star);
-        DashScoreColRest.Width = new GridLength(100 - s.Potential, GridUnitType.Star);
-
-        bool hasGain = s.Potential > s.Now;
-        DashScorePotentialBox.Visibility = hasGain ? Visibility.Visible : Visibility.Collapsed;
-        DashScorePotential.Text = hasGain ? s.Potential.ToString() : "";
-
-        DashScoreHint.Text = hasGain
-            ? $"O nosso app leva este PC de {s.Now} a {s.Potential} — basta usar as otimizações. Veja os detalhes na aba Diagnóstico."
-            : _lastFindings is { Count: > 0 }
-                ? "O app já fez a parte dele. O que sobra é hardware/BIOS — veja na aba Diagnóstico como ganhar ainda mais."
-                : "Tudo certo: PC otimizado e sem pontos de atenção.";
+        var recs = _lastFindings
+            .OrderByDescending(f => f.Severity)
+            .Take(4)
+            .Select(f => new RecRow(f.Title, f.Detail,
+                (Geometry)FindResource(f.Severity == DiagnosticSeverity.Critical ? "Ico.AlertOctagon" : "Ico.Alert"),
+                Res(f.Severity == DiagnosticSeverity.Critical ? "Danger" : "Warn"),
+                Res(f.Severity == DiagnosticSeverity.Critical ? "DangerWash" : "WarnWash")))
+            .ToList();
+        if (recs.Count == 0)
+            recs.Add(new RecRow("Nenhum ponto de atenção", "O diagnóstico não encontrou nada que custe desempenho neste PC.",
+                (Geometry)FindResource("Ico.CheckCircle"), Res("Ok"), Res("OkWash")));
+        if (!OptimizationApplied() && recs.Count < 4)
+            recs.Add(new RecRow("Otimização do Windows", "As 2 etapas da área Otimizações ainda não foram aplicadas neste PC.",
+                (Geometry)FindResource("Ico.Zap"), Res("Violet"), Res("VioletWash")));
+        DashRecs.ItemsSource = recs;
     }
 
     /// <summary>Botão do achado: "Corrigir" leva à aba que resolve; "Como resolver" abre o passo a passo (hardware/BIOS).</summary>
@@ -131,10 +309,16 @@ public partial class MainWindow
             GlassDialog.Tell(this, f.Title, string.IsNullOrWhiteSpace(f.HowTo) ? f.Detail : f.HowTo);
     }
 
-    /// <summary>Uma linha do painel de diagnóstico, já pronta para a UI (cor, rótulo e ação).</summary>
-    private sealed record DiagRow(string Title, string Detail, Brush Accent, string SeverityText, string ActionText, DiagnosticFinding Finding);
+    /// <summary>Uma linha do painel de diagnóstico, já pronta para a UI (cor, ícone, rótulo e ação).</summary>
+    private sealed record DiagRow(string Title, string Detail, Brush Accent, Brush Wash, Geometry Icon,
+        string SeverityText, string ActionText, DiagnosticFinding Finding);
 
-    /// <summary>Desenha o cartão de estado da Visão geral a partir dos mesmos três botões da página Otimizar.</summary>
+    /// <summary>Uma recomendação do Dashboard (ícone num círculo colorido + título + texto).</summary>
+    private sealed record RecRow(string Title, string Detail, Geometry Icon, Brush Accent, Brush Wash);
+
+    // ---------------- Etapas (cartão Otimização, botão OTIMIZAR AGORA e Modo de Jogo da lateral) ----------------
+
+    /// <summary>Desenha o estado da otimização a partir dos mesmos três botões da página Otimizações.</summary>
     private void UpdateDashStage(OptimizationPageState state, StageButtons buttons)
     {
         var running = buttons.RunningAction;
@@ -144,53 +328,74 @@ public partial class MainWindow
         DashStageTitle.Text =
             running == StageAction.Prepare ? "Preparando…" :
             running == StageAction.Finish ? "Otimizando…" :
-            running == StageAction.GameMode ? "Modo de Jogo em andamento" :
-            available == StageAction.Prepare ? "Etapa 1 · Preparar" :
-            available == StageAction.Finish ? "Etapa 2 · Otimizar" :
-            available == StageAction.GameMode ? "Pronto para jogar" :
-            gameModeUsed ? "Modo de jogo ativado" :
-            buttons.Finish == StageButtonState.WaitingRestart ? "Etapa 1 concluída" :
-            buttons.GameMode == StageButtonState.WaitingRestart ? "Otimização concluída" : "Otimização bloqueada";
+            running == StageAction.GameMode ? "Modo de Jogo…" :
+            available == StageAction.Prepare ? "Etapa 1" :
+            available == StageAction.Finish ? "Etapa 2" :
+            available == StageAction.GameMode ? "Otimizado" :
+            gameModeUsed ? "Jogo ativado" :
+            buttons.Finish == StageButtonState.WaitingRestart ? "Reiniciar" :
+            buttons.GameMode == StageButtonState.WaitingRestart ? "Concluída" : "Bloqueada";
 
-        // Uma linha só, sem repetir o título.
         var line = gameModeUsed ? "Se quiser usar de novo, reinicie." : StageStatusLine(state, buttons);
         DashStageSub.Text = line;
         DashStageSub.Visibility = line.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        DashGoButton.Content = available switch
-        {
-            StageAction.Prepare => "PREPARAR",
-            StageAction.Finish => "OTIMIZAR",
-            StageAction.GameMode => "ABRIR MODO DE JOGO",
-            _ => "VER ETAPAS",
-        };
+        (DashGoText.Text, DashGoSub.Text) =
+            running != StageAction.None ? ("VER ANDAMENTO", "Uma etapa está rodando agora") :
+            available switch
+            {
+                StageAction.Prepare => ("OTIMIZAR AGORA", "Etapa 1 de 2 · Preparar o Windows"),
+                StageAction.Finish => ("OTIMIZAR AGORA", "Etapa 2 de 2 · Aplicar a otimização"),
+                StageAction.GameMode => ("MODO DE JOGO", "Escolher o jogo e ativar"),
+                _ => ("VER OTIMIZAÇÕES", "Abre as etapas da otimização"),
+            };
 
         PaintStep(DashStep1, DashStep1Icon, DashStep1Text, buttons.Prepare);
         PaintStep(DashStep2, DashStep2Icon, DashStep2Text, buttons.Finish);
         PaintStep(DashStep3, DashStep3Icon, DashStep3Text, buttons.GameMode);
+        PaintSideGameMode(buttons.GameMode, gameModeUsed);
 
-        // A otimização mudou → a nota de agora/depois também muda (reusa o último diagnóstico, sem reler o hardware).
+        // A otimização mudou → a nota também muda (reusa o último diagnóstico, sem reler o hardware).
         RefreshHealthScore();
+    }
+
+    /// <summary>Cartão "Modo de Jogo" da lateral: mostra o estado real (não é um interruptor; o clique abre Otimizações).</summary>
+    private void PaintSideGameMode(StageButtonState state, bool used)
+    {
+        if (SideGameModeState is null) return;
+        (string title, string hint, bool on) = state switch
+        {
+            StageButtonState.Running => ("Ativando…", "Abrindo o jogo escolhido", true),
+            StageButtonState.Available => ("Pronto", "Clique para escolher o jogo", false),
+            StageButtonState.WaitingRestart when used => ("Ativado", "Reinicie para usar de novo", true),
+            StageButtonState.Done => ("Ativado", "Rodando nesta sessão", true),
+            _ => ("Bloqueado", "Libera depois das 2 etapas", false),
+        };
+        SideGameModeState.Text = title;
+        SideGameModeHint.Text = hint;
+        SideGameModeDot.Background = on ? Res("VioletFill") : new SolidColorBrush(Color.FromRgb(0xE5, 0xEA, 0xF1));
+        SideGameModeDot.BorderBrush = on ? Res("Violet") : new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1));
+        SideGameModeKnob.HorizontalAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left;
     }
 
     private void PaintStep(Border chip, TextBlock icon, TextBlock text, StageButtonState state)
     {
         var (glyph, brushKey, fill, edge) = state switch
         {
-            StageButtonState.Available => ("", "Fg", "VioletFill", "VioletEdge"),
-            StageButtonState.Running => ("", "VioletSoft", "VioletWash", "LineStrong"),
-            StageButtonState.Done => ("", "Ok", "", ""),
-            StageButtonState.WaitingRestart => ("", "Warn", "", ""),
+            StageButtonState.Available => ("", "Violet", "VioletWash", "VioletSoft"),
+            StageButtonState.Running => ("", "Violet", "VioletWash", "VioletSoft"),
+            StageButtonState.Done => ("", "Ok", "OkWash", "OkEdge"),
+            StageButtonState.WaitingRestart => ("", "Warn", "WarnWash", "WarnEdge"),
             _ => ("", "Faint", "", ""),
         };
-        var brush = (Brush)FindResource(brushKey);
+        var brush = Res(brushKey);
         icon.Text = glyph;
         icon.Foreground = brush;
-        text.Foreground = state == StageButtonState.Locked ? brush : (Brush)FindResource("Fg");
+        text.Foreground = state == StageButtonState.Locked ? brush : Res("Fg");
         if (fill.Length > 0)
         {
-            chip.Background = (Brush)FindResource(fill);
-            chip.BorderBrush = (Brush)FindResource(edge);
+            chip.Background = Res(fill);
+            chip.BorderBrush = Res(edge);
         }
         else
         {

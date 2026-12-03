@@ -76,7 +76,7 @@ public sealed record RestoreResult(
     {
         var utc = RanAtUtc.UtcDateTime;
         var text = new StringBuilder();
-        text.AppendLine("BLACK HOLE — RELATÓRIO DE RESTAURAÇÃO");
+        text.AppendLine("Hermes Optimizer — RELATÓRIO DE RESTAURAÇÃO");
         text.AppendLine($"Data: {utc.Day} {Months[utc.Month - 1]} {utc.Year} {utc:HH:mm} (UTC)");
         text.AppendLine("Motivo: " + Reason);
         text.AppendLine("Resultado: " + Verdict());

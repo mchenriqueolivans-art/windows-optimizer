@@ -14,7 +14,7 @@ public sealed class RestoreAllAdapter : IRestoreAll
 
     public UninstallRestoreOutcome RunRestoreAll()
     {
-        var result = RestoreRuntime.RestoreAll("Desinstalação do BLACK HOLE.");
+        var result = RestoreRuntime.RestoreAll("Desinstalação do Hermes Optimizer.");
         return result is null
             ? new UninstallRestoreOutcome(false, "Outra restauração já estava em andamento; tente desinstalar de novo em instantes.", -1)
             : UninstallOutcomeMapper.From(result);

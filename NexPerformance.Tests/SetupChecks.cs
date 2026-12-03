@@ -73,8 +73,9 @@ static class SetupChecks
     {
         var layout = Layout();
         check(layout.InstallDirectory == InstallDir && layout.InstalledExecutable == InstalledExe &&
-              layout.StartMenuShortcut == StartMenu + @"\BLACK HOLE.lnk" && layout.DesktopShortcut == Desktop + @"\BLACK HOLE.lnk",
-            "Install: layout is Program Files\\BLACK HOLE with BLACK HOLE shortcuts in the common Start menu and desktop");
+              layout.StartMenuShortcut == StartMenu + @"\Hermes Optimizer.lnk" && layout.DesktopShortcut == Desktop + @"\Hermes Optimizer.lnk" &&
+              layout.LegacyShortcuts.SequenceEqual(new[] { StartMenu + @"\BLACK HOLE.lnk", Desktop + @"\BLACK HOLE.lnk" }),
+            "Install: layout is Program Files\\BLACK HOLE with Hermes Optimizer shortcuts (old BLACK HOLE ones are cleaned) in the common Start menu and desktop");
 
         var download = Downloads + @"\BlackHole (1).exe";
         var present = new HashSet<string>(InstallPayload.Companions.Select(name => Downloads + "\\" + name)
@@ -91,7 +92,7 @@ static class SetupChecks
 
         var values = UninstallEntry.Values(layout, new Version(1, 0, 0, 0), 10 * 1024 * 1024 + 1, new DateTime(2026, 11, 23))
             .ToDictionary(value => value.Name, value => value.Value);
-        check((string)values["DisplayName"] == "BLACK HOLE" && (string)values["Publisher"] == "BLACK HOLE" &&
+        check((string)values["DisplayName"] == "Hermes Optimizer" && (string)values["Publisher"] == "Hermes Optimizer" &&
               (string)values["DisplayVersion"] == "1.0.0" &&
               (string)values["DisplayIcon"] == @"C:\Program Files\BLACK HOLE\BlackHole.exe,0" &&
               (string)values["InstallLocation"] == InstallDir && (string)values["InstallDate"] == "20261123" &&
@@ -193,7 +194,7 @@ static class SetupChecks
         check(full.Deferred.Scheduled.SequenceEqual(new[] { InstallDir }) && full.Fs.FileExists(InstalledExe),
             "Uninstall: the program folder holding the running exe is handed to the deferred delete, not deleted in-process");
         var report = full.Fs.Texts.Single();
-        check(report.Key.StartsWith(Documents + @"\BLACK HOLE - relatório de desinstalação 2026-11-23 15h30") &&
+        check(report.Key.StartsWith(Documents + @"\Hermes Optimizer - relatório de desinstalação 2026-11-23 15h30") &&
               report.Value.Contains("12 itens voltaram ao original.") && report.Value.Contains("Data: 23 Nov 2026 15:30") &&
               report.Value.Contains("assim que esta janela fechar"),
             "Uninstall: the restore report is saved as a .txt in Documents with a short date");

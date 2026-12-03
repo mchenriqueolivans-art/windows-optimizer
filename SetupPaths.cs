@@ -9,15 +9,19 @@ namespace ResetExplode;
 /// </summary>
 public static class SetupPaths
 {
-    public const string ProductName = "BLACK HOLE";
-    public const string Publisher = "BLACK HOLE";
-    /// <summary>O lançador nativo (auditoria R5): pede administrador, limpa o ambiente e abre o núcleo. Atalhos e "Adicionar ou remover programas" apontam para ele.</summary>
+    public const string ProductName = "Hermes Optimizer";
+    public const string Publisher = "Hermes Optimizer";
+    /// <summary>O lançador nativo (auditoria R5): limpa o ambiente e abre o núcleo. Atalhos e "Adicionar ou remover programas" apontam para ele.</summary>
     public const string ExecutableName = "BlackHole.exe";
     /// <summary>O app .NET publicado (asInvoker), aberto pelo lançador; o restaurador da tarefa de logon é uma cópia dele.</summary>
     public const string CoreExecutableName = "BlackHole.Core.exe";
     public const string InstallFolderName = "BLACK HOLE";
     public const string UninstallKeyName = "BlackHole";
-    public const string ShortcutFileName = "BLACK HOLE.lnk";
+    public const string ShortcutFileName = "Hermes Optimizer.lnk";
+    /// <summary>Atalho das versões antigas (antes do nome Hermes): instalar por cima e desinstalar apagam se existir.</summary>
+    public const string LegacyShortcutFileName = "BLACK HOLE.lnk";
+    // A pasta (Arquivos de Programas\BLACK HOLE), os exe e a chave de desinstalação mantêm o nome antigo de propósito:
+    // assim a atualização cai por cima da instalação existente e as regras de segurança (R4/R5) seguem iguais.
 
     /// <summary>Pastas de primeiro nível (abaixo de Arquivos de Programas ou ProgramData) que o desinstalador pode apagar.</summary>
     public static readonly IReadOnlyList<string> OwnedFolderNames = new[] { InstallFolderName, "BlackHole" };

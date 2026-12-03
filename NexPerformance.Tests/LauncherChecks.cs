@@ -73,8 +73,10 @@ static class LauncherChecks
               profile.Contains("<AssemblyName>BlackHole.Core</AssemblyName>", StringComparison.Ordinal) &&
               profile.Contains("app.core.manifest", StringComparison.Ordinal) &&
               Fix2Checks.Source("app.core.manifest").Contains("level=\"asInvoker\"", StringComparison.Ordinal) &&
-              Fix2Checks.Source(Path.Combine("Launcher", "launcher.manifest")).Contains("level=\"requireAdministrator\"", StringComparison.Ordinal),
-            "R5: publish.ps1 ships the launcher as BlackHole.exe (requireAdministrator) and the .NET app as BlackHole.Core.exe (asInvoker)");
+              Fix2Checks.Source(Path.Combine("Launcher", "launcher.manifest")).Contains("level=\"asInvoker\"", StringComparison.Ordinal) &&
+              Fix2Checks.Source("Elevation.cs").Contains("Verb = \"runas\"", StringComparison.Ordinal) &&
+              Fix2Checks.Source("Elevation.cs").Contains("SetupPaths.ExecutableName", StringComparison.Ordinal),
+            "R5: publish.ps1 ships the launcher as BlackHole.exe and the .NET app as BlackHole.Core.exe (both asInvoker); elevation on demand reopens through the launcher");
     }
 
 

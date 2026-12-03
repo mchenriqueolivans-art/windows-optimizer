@@ -36,6 +36,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        // Tamanho do Hermes (1440×900) quando cabe; em telas menores, encaixa na área de trabalho.
+        var work = SystemParameters.WorkArea;
+        Width = Math.Min(Width, work.Width - 24);
+        Height = Math.Min(Height, work.Height - 24);
+        MinWidth = Math.Min(MinWidth, Width);
+        MinHeight = Math.Min(MinHeight, Height);
         _gamePreferenceRestore = new GamePreferenceRestoreService(
             GameLauncher.CreatePreferenceStore(), _settings.GamePreferenceBackups, _settings.Save);
         var pendingGamePreferenceFailures = App.StartInOptimizationTestMode
@@ -377,6 +383,7 @@ public partial class MainWindow : Window
         DriveCards.ItemsSource = _drives;
         long total = _drives.Sum(d => d.Total), free = _drives.Sum(d => d.Free);
         DrivesSummary.Text = $"{_drives.Count} unidades · {DriveCard.Fmt(free)} livres de {DriveCard.Fmt(total)}";
+        RefreshDashDisk();
     }
 
     private void Toast(string title, string text, string icon)
@@ -560,7 +567,19 @@ public partial class MainWindow : Window
     private bool RequireAdmin()
     {
         if (SensorMonitor.IsElevated) return true;
-        GlassDialog.Tell(this, "Precisa de administrador", "Abra o BLACK HOLE como administrador para esta ação.");
+        if (!GlassDialog.Ask(this, "Precisa de administrador",
+                "Esta ação altera o Windows. O Hermes Optimizer vai reabrir como administrador (o Windows pede a confirmação); " +
+                "depois é só clicar de novo.", "REABRIR COMO ADM", "AGORA NÃO"))
+            return false;
+        if (!Elevation.TryRelaunchElevated())
+        {
+            GlassDialog.Tell(this, "Continua sem administrador", "O Windows não liberou a elevação. Nada foi alterado.");
+            return false;
+        }
+        // A cópia elevada assume (outra trava de instância); esta sai de verdade, sem ir para a bandeja.
+        _exiting = true;
+        Close();
+        Application.Current.Shutdown();
         return false;
     }
 

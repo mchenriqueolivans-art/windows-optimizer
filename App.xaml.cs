@@ -61,7 +61,7 @@ public partial class App : Application
         {
             var owner = Current?.MainWindow is { IsLoaded: true } main ? main : null;
             GlassDialog.Tell(owner, "Erro inesperado", logPath is null
-                ? "O BLACK HOLE encontrou um erro e não conseguiu registrá-lo."
+                ? "O Hermes Optimizer encontrou um erro e não conseguiu registrá-lo."
                 : "O erro foi registrado em " + logPath + ".");
         }
         catch (Exception) { /* sem tela para avisar: o registro já foi gravado */ }
@@ -84,6 +84,12 @@ public partial class App : Application
         if (setup.Action != SetupAction.None)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            // O app abre sem administrador; instalar e desinstalar pedem elevação aqui (UAC) e devolvem o código da cópia elevada.
+            if (!IsElevated() && setup.Action is SetupAction.Install or SetupAction.Uninstall)
+            {
+                Shutdown(Elevation.TryRunElevated(e.Args, out var elevatedCode) ? elevatedCode : SetupExitCodes.Cancelled);
+                return;
+            }
             Shutdown(SetupRuntime.Run(setup, new RestoreAllAdapter()));
             return;
         }
@@ -107,7 +113,7 @@ public partial class App : Application
 
         if (!first)
         {
-            IntPtr h = FindWindow(null, "BLACK HOLE");
+            IntPtr h = FindWindow(null, "Hermes Optimizer");
             if (h != IntPtr.Zero)
             {
                 if (IsIconic(h)) ShowWindow(h, 9); // SW_RESTORE
@@ -120,9 +126,10 @@ public partial class App : Application
         if (!StartInOptimizationTestMode && OfferInstall()) return;
         // Diário de alterações ligado a todos os motores antes de a janela poder alterar algo.
         RestoreRuntime.InitializeForApp(IsElevated(), StartInOptimizationTestMode);
-        // Trava de ativação: sem recibo pago (conta + ESTE PC) nem liberação de teste, o app não abre.
-        // O modo de teste da otimização (preview) passa direto.
-        if (!StartInOptimizationTestMode && !PassesActivationGate()) { Shutdown(); return; }
+        // Trava de ativação: sem recibo pago (conta + ESTE PC) nem liberação de teste, o app não altera nada.
+        // A cópia sem administrador só LÊ o PC (o recibo fica na pasta protegida, que ela nem consegue abrir); toda ação
+        // reabre elevada (RequireAdmin) e é ali que a trava roda. O modo de teste da otimização (preview) passa direto.
+        if (!StartInOptimizationTestMode && IsElevated() && !PassesActivationGate()) { Shutdown(); return; }
         new MainWindow().Show();
     }
 
@@ -195,10 +202,14 @@ public partial class App : Application
         ShutdownMode = ShutdownMode.OnExplicitShutdown; // as janelas de vidro fecham sem encerrar o app
         try
         {
-            if (!GlassDialog.Ask(null, "Instalar o BLACK HOLE?",
+            if (!GlassDialog.Ask(null, "Instalar o Hermes Optimizer?",
                     "Fica em Arquivos de Programas, com atalhos na área de trabalho e no menu Iniciar.", "INSTALAR", "SÓ ABRIR"))
                 return false;
-            if (SetupRuntime.Run(new SetupCommand(SetupAction.Install, Quiet: false), new RestoreAllAdapter()) != SetupExitCodes.Ok)
+            // Sem administrador, a instalação roda numa cópia elevada (UAC) e esta espera o resultado.
+            var installCode = IsElevated()
+                ? SetupRuntime.Run(new SetupCommand(SetupAction.Install, Quiet: false), new RestoreAllAdapter())
+                : Elevation.TryRunElevated(new[] { SetupCommands.InstallFlag }, out var elevatedCode) ? elevatedCode : SetupExitCodes.Cancelled;
+            if (installCode != SetupExitCodes.Ok)
                 return false;
             // A instalada usa a mesma trava de instância única: solta antes de abri-la.
             try { _single?.ReleaseMutex(); } catch (ApplicationException) { }

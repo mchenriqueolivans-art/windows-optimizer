@@ -71,7 +71,7 @@ public static class SetupCommands
             case SetupAction.Uninstall:
             {
                 if (!command.Quiet && !SafeConfirm(env,
-                        "Desinstalar o BLACK HOLE?\n\nAntes de remover, tudo o que ele alterou no Windows volta ao original."))
+                        "Desinstalar o Hermes Optimizer?\n\nAntes de remover, tudo o que ele alterou no Windows volta ao original."))
                     return SetupExitCodes.Cancelled;
                 var result = UninstallFlow.Run(env).Result;
                 if (!command.Quiet)

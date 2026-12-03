@@ -26,9 +26,9 @@ public static class TrayBehavior
     public static bool ShouldShowFirstHideHint(bool alreadyHinted) => !alreadyHinted;
 
     // Textos do ícone e do menu, num só lugar.
-    public const string Tooltip = "BLACK HOLE";
-    public const string OpenLabel = "Abrir BLACK HOLE";
+    public const string Tooltip = "Hermes Optimizer";
+    public const string OpenLabel = "Abrir Hermes Optimizer";
     public const string ExitLabel = "Sair";
-    public const string HintTitle = "BLACK HOLE continua rodando";
+    public const string HintTitle = "Hermes Optimizer continua rodando";
     public const string HintBody = "O app ficou na bandeja. Clique no ícone para abrir de novo.";
 }

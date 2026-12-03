@@ -2,7 +2,7 @@ using System.IO;
 
 namespace ResetExplode;
 
-/// <summary>Onde o BLACK HOLE fica no PC. Por máquina: Arquivos de Programas, menu Iniciar e área de trabalho públicos.</summary>
+/// <summary>Onde o Hermes Optimizer fica no PC. Por máquina: Arquivos de Programas, menu Iniciar e área de trabalho públicos.</summary>
 public sealed record SetupLayout(string InstallDirectory, string StartMenuDirectory, string DesktopDirectory)
 {
     /// <summary>O lançador instalado (atalhos, desinstalação).</summary>
@@ -12,6 +12,12 @@ public sealed record SetupLayout(string InstallDirectory, string StartMenuDirect
     public string StartMenuShortcut => Path.Combine(StartMenuDirectory, SetupPaths.ShortcutFileName);
     public string DesktopShortcut => Path.Combine(DesktopDirectory, SetupPaths.ShortcutFileName);
     public IReadOnlyList<string> Shortcuts => new[] { StartMenuShortcut, DesktopShortcut };
+    /// <summary>Atalhos com o nome antigo ("Hermes Optimizer.lnk"), apagados ao atualizar e ao desinstalar.</summary>
+    public IReadOnlyList<string> LegacyShortcuts => new[]
+    {
+        Path.Combine(StartMenuDirectory, SetupPaths.LegacyShortcutFileName),
+        Path.Combine(DesktopDirectory, SetupPaths.LegacyShortcutFileName),
+    };
 
     public static SetupLayout For(string programFiles, string commonStartMenuPrograms, string commonDesktop) => new(
         Path.Combine(SetupPaths.RequireLocalAbsolute(programFiles, "Arquivos de Programas"), SetupPaths.InstallFolderName),
@@ -145,7 +151,7 @@ public static class InstallExecutor
         var runningFromInstall = string.Equals(Path.GetDirectoryName(SetupPaths.TrimEnd(env.CurrentExecutable)),
             SetupPaths.TrimEnd(layout.InstallDirectory), StringComparison.OrdinalIgnoreCase);
         if (!payload.IsComplete && !runningFromInstall)
-            return Fail("Faltam arquivos do instalador. Extraia a pasta inteira do BLACK HOLE e tente de novo.",
+            return Fail("Faltam arquivos do instalador. Extraia a pasta inteira do Hermes Optimizer e tente de novo.",
                 "Ausentes: " + string.Join(", ", payload.Missing));
 
         bool alreadyInstalled;
@@ -184,6 +190,9 @@ public static class InstallExecutor
                 env.Files.CreateDirectory(Path.GetDirectoryName(shortcut.LinkPath)!);
                 env.Shortcuts.Create(shortcut);
             }
+            // Atualização vinda de uma versão com o nome antigo: o atalho velho sai (não apaga se não existir).
+            foreach (var legacy in layout.LegacyShortcuts)
+                if (env.Files.FileExists(legacy)) env.Files.DeleteFile(legacy);
         }
         catch (Exception ex)
         {
@@ -192,8 +201,8 @@ public static class InstallExecutor
 
         var version = plan.UninstallValues.First(value => value.Name == "DisplayVersion").Value;
         var message = plan.IsUpgrade
-            ? $"BLACK HOLE atualizado para a versão {version}. Suas configurações foram mantidas."
-            : "BLACK HOLE instalado. Os atalhos estão na área de trabalho e no menu Iniciar.";
+            ? $"Hermes Optimizer atualizado para a versão {version}. Suas configurações foram mantidas."
+            : "Hermes Optimizer instalado. Os atalhos estão na área de trabalho e no menu Iniciar.";
         return new SetupResult(SetupExitCodes.Ok, message, Array.Empty<string>());
     }
 

@@ -30,12 +30,12 @@ public static class UninstallFlow
 
         int stillOpen;
         try { stillOpen = env.Processes.CloseInstances(layout.InstallDirectory, env.CurrentProcessId); }
-        catch (Exception ex) { stillOpen = -1; problems.Add("Não foi possível conferir se o BLACK HOLE está aberto: " + ex.Message); }
+        catch (Exception ex) { stillOpen = -1; problems.Add("Não foi possível conferir se o Hermes Optimizer está aberto: " + ex.Message); }
         if (stillOpen != 0)
         {
             var notRun = new UninstallRestoreOutcome(false, "A restauração não foi iniciada.", -1);
             return new UninstallResult(UninstallVerdict.KeptForRetry, new SetupResult(stillOpen > 0 ? SetupBusy.ExitCode : SetupExitCodes.Failed,
-                stillOpen > 0 ? SetupBusy.Message : "Não foi possível conferir se o BLACK HOLE está aberto; nada foi removido. Tente de novo.",
+                stillOpen > 0 ? SetupBusy.Message : "Não foi possível conferir se o Hermes Optimizer está aberto; nada foi removido. Tente de novo.",
                 problems.Count > 0 ? problems : new[] { "Instância aberta não fechou." }), notRun);
         }
 
@@ -63,7 +63,7 @@ public static class UninstallFlow
             }
 
             // 3. Atalhos.
-            foreach (var shortcut in layout.Shortcuts)
+            foreach (var shortcut in layout.Shortcuts.Concat(layout.LegacyShortcuts))
                 Step(problems, lines, null, "Atalho " + shortcut, () => env.Files.DeleteFile(shortcut));
             lines.Add("Atalhos do menu Iniciar e da área de trabalho: removidos.");
 
@@ -105,17 +105,17 @@ public static class UninstallFlow
         }
         else
         {
-            lines.Add("Nada foi removido: o BLACK HOLE continua instalado para tentar de novo.");
+            lines.Add("Nada foi removido: o Hermes Optimizer continua instalado para tentar de novo.");
         }
 
         var message = verdict switch
         {
-            UninstallVerdict.Removed => "O BLACK HOLE foi desinstalado. Tudo o que ele alterou voltou ao original.",
+            UninstallVerdict.Removed => "O Hermes Optimizer foi desinstalado. Tudo o que ele alterou voltou ao original.",
             UninstallVerdict.RemovedRestorePending =>
-                "O BLACK HOLE foi desinstalado, mas algumas configurações não puderam voltar agora. " +
+                "O Hermes Optimizer foi desinstalado, mas algumas configurações não puderam voltar agora. " +
                 "Um restaurador ficou no PC e tenta de novo no próximo login; quando terminar, ele se apaga.",
             _ => "Algumas configurações não puderam voltar e não há restaurador pronto para terminar depois. " +
-                 "Por isso o BLACK HOLE continua instalado: tente desinstalar de novo mais tarde.",
+                 "Por isso o Hermes Optimizer continua instalado: tente desinstalar de novo mais tarde.",
         };
 
         string? reportPath = null;
@@ -202,12 +202,12 @@ public static class UninstallFlow
     public static string ShortDateTime(DateTime when) => $"{when.Day} {Months[when.Month - 1]} {when.Year} {when:HH':'mm}";
 
     public static string ReportFileName(DateTime when) =>
-        $"BLACK HOLE - relatório de desinstalação {when:yyyy'-'MM'-'dd HH'h'mm}.txt";
+        $"Hermes Optimizer - relatório de desinstalação {when:yyyy'-'MM'-'dd HH'h'mm}.txt";
 
     public static string BuildReport(DateTime when, string message, UninstallRestoreOutcome outcome, IReadOnlyList<string> lines, IReadOnlyList<string> problems)
     {
         var text = new StringBuilder();
-        text.AppendLine("BLACK HOLE — relatório de desinstalação");
+        text.AppendLine("Hermes Optimizer — relatório de desinstalação");
         text.AppendLine("Data: " + ShortDateTime(when));
         text.AppendLine();
         text.AppendLine(message);

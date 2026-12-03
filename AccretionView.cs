@@ -41,7 +41,7 @@ public sealed class AccretionView : Viewbox
     private readonly Canvas _canvas = new() { Width = Size, Height = Size };
     private readonly Ellipse _halo, _outerRing, _dashRing, _innerRing;
     private readonly Rectangle _flare, _flareGlow;
-    private readonly Path _progressArc, _spinner;
+    private readonly Path _progressArc, _spinner, _bolt;
     private readonly Ellipse _progressTrack;
     private readonly TextBlock _percent, _doneMark;
     private readonly List<Ellipse> _particles = new();
@@ -59,28 +59,28 @@ public sealed class AccretionView : Viewbox
         Child = _canvas;
         IsHitTestVisible = false;
 
-        var violet = Color.FromRgb(0x7C, 0x3A, 0xED);
-        var bright = Color.FromRgb(0xA7, 0x8B, 0xFA);
-        var soft = Color.FromRgb(0xD8, 0xCC, 0xFF);
+        var violet = Color.FromRgb(0x25, 0x63, 0xEB); // azul Hermes
+        var bright = Color.FromRgb(0x60, 0xA5, 0xFA);
+        var soft = Color.FromRgb(0x93, 0xC5, 0xFD);
 
-        // Luz roxa em volta do horizonte de eventos.
+        // Luz azul em volta do núcleo.
         _halo = Add(new Ellipse
         {
             Width = Size, Height = Size, Opacity = 0.55,
             Fill = Frozen(new RadialGradientBrush(new GradientStopCollection
             {
                 new(Color.FromArgb(0x00, 0, 0, 0), 0.30),
-                new(Color.FromArgb(0x8C, violet.R, violet.G, violet.B), 0.47),
-                new(Color.FromArgb(0x33, violet.R, violet.G, violet.B), 0.72),
+                new(Color.FromArgb(0x5C, violet.R, violet.G, violet.B), 0.47),
+                new(Color.FromArgb(0x1F, violet.R, violet.G, violet.B), 0.72),
                 new(Color.FromArgb(0x00, violet.R, violet.G, violet.B), 1),
             })),
         }, 0);
 
         // Trilho e arco do progresso (por fora dos anéis).
-        _progressTrack = Add(Ring(264, 2, new SolidColorBrush(Color.FromArgb(0x1F, 255, 255, 255))), 8);
+        _progressTrack = Add(Ring(264, 2, new SolidColorBrush(Color.FromArgb(0x33, violet.R, violet.G, violet.B))), 8);
         _progressArc = new Path
         {
-            Stroke = Frozen(new LinearGradientBrush(soft, bright, 45)), StrokeThickness = 3,
+            Stroke = Frozen(new LinearGradientBrush(bright, violet, 45)), StrokeThickness = 3.5,
             StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
         };
         _canvas.Children.Add(_progressArc);
@@ -93,7 +93,7 @@ public sealed class AccretionView : Viewbox
         // Disco de acreção: a luz corre em volta porque o degradê do traço gira com o anel.
         _outerRing = Add(Ring(200, 11, Frozen(new LinearGradientBrush(new GradientStopCollection
         {
-            new(Colors.White, 0), new(bright, 0.22),
+            new(violet, 0), new(bright, 0.22),
             new(Color.FromArgb(0x55, violet.R, violet.G, violet.B), 0.55),
             new(Color.FromArgb(0x00, violet.R, violet.G, violet.B), 0.85),
         }, new Point(0, 0), new Point(1, 1)))), 40);
@@ -102,7 +102,7 @@ public sealed class AccretionView : Viewbox
         _innerRing = Add(Ring(152, 3, Frozen(new LinearGradientBrush(new GradientStopCollection
         {
             new(Color.FromArgb(0x00, bright.R, bright.G, bright.B), 0.1),
-            new(soft, 0.6), new(Colors.White, 1),
+            new(bright, 0.6), new(violet, 1),
         }, new Point(0, 0), new Point(1, 1)))), 64);
         _innerRing.RenderTransform = _innerSpin;
 
@@ -114,7 +114,7 @@ public sealed class AccretionView : Viewbox
             var particle = new Ellipse
             {
                 Width = size, Height = size, Opacity = 0,
-                Fill = Frozen(new SolidColorBrush(i % 3 == 0 ? Colors.White : i % 3 == 1 ? soft : bright)),
+                Fill = Frozen(new SolidColorBrush(i % 3 == 0 ? violet : i % 3 == 1 ? soft : bright)),
             };
             Canvas.SetLeft(particle, Centre - size / 2);
             Canvas.SetTop(particle, Centre - size / 2);
@@ -122,10 +122,10 @@ public sealed class AccretionView : Viewbox
             _canvas.Children.Add(particle);
         }
 
-        // Risco de luz horizontal da marca, atrás do horizonte de eventos.
+        // Risco de luz horizontal, atrás do núcleo.
         var flareBrush = Frozen(new LinearGradientBrush(new GradientStopCollection
         {
-            new(Color.FromArgb(0, 255, 255, 255), 0), new(Colors.White, 0.5), new(Color.FromArgb(0, 255, 255, 255), 1),
+            new(Color.FromArgb(0, violet.R, violet.G, violet.B), 0), new(violet, 0.5), new(Color.FromArgb(0, violet.R, violet.G, violet.B), 1),
         }, new Point(0, 0.5), new Point(1, 0.5)));
         _flareGlow = Add(new Rectangle
         {
@@ -139,17 +139,25 @@ public sealed class AccretionView : Viewbox
         _flare.RenderTransformOrigin = _flareGlow.RenderTransformOrigin = new Point(0.5, 0.5);
         _flare.RenderTransform = _flareGlow.RenderTransform = _flareScale;
 
-        // Horizonte de eventos.
+        // Núcleo do Hermes: disco branco com borda azul e o raio no meio (o raio sai quando aparece a porcentagem).
         Add(new Ellipse
         {
-            Width = 124, Height = 124, Fill = Brushes.Black, StrokeThickness = 2,
-            Stroke = Frozen(new LinearGradientBrush(Colors.White, bright, 60)),
+            Width = 124, Height = 124, StrokeThickness = 2.5,
+            Fill = Frozen(new RadialGradientBrush(Colors.White, Color.FromRgb(0xE6, 0xEF, 0xFF)) { GradientOrigin = new Point(0.35, 0.3) }),
+            Stroke = Frozen(new LinearGradientBrush(bright, violet, 60)),
         }, 78);
+        _bolt = new Path
+        {
+            Data = Geometry.Parse("M13,2 L3,14 L12,14 L11,22 L21,10 L12,10 Z"),
+            Fill = Frozen(new LinearGradientBrush(bright, violet, 90)),
+            Stretch = Stretch.Uniform, Width = 46, Height = 58,
+        };
+        Add(_bolt, Centre - 23, Centre - 29);
 
         // Carregamento simples do Modo de Jogo.
         _spinner = new Path
         {
-            Data = Arc(Centre, Centre, 82, 0.27), Stroke = Frozen(new SolidColorBrush(soft)), StrokeThickness = 4,
+            Data = Arc(Centre, Centre, 82, 0.27), Stroke = Frozen(new SolidColorBrush(violet)), StrokeThickness = 4,
             StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Visibility = Visibility.Collapsed,
             RenderTransform = _spinnerSpin,
         };
@@ -158,12 +166,12 @@ public sealed class AccretionView : Viewbox
 
         _percent = CentreText(new TextBlock
         {
-            FontSize = 34, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White,
+            FontSize = 34, FontWeight = FontWeights.SemiBold, Foreground = Frozen(new SolidColorBrush(Color.FromRgb(0x1E, 0x3A, 0x8A))),
             FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"), Visibility = Visibility.Collapsed,
         });
         _doneMark = CentreText(new TextBlock
         {
-            Text = "", FontSize = 40, Foreground = Frozen(new SolidColorBrush(soft)),
+            Text = "", FontSize = 40, Foreground = Frozen(new SolidColorBrush(Color.FromRgb(0x16, 0xA3, 0x4A))),
             FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), Visibility = Visibility.Collapsed,
         });
 
@@ -198,6 +206,7 @@ public sealed class AccretionView : Viewbox
     public void ShowDone()
     {
         _percent.Visibility = Visibility.Collapsed;
+        _bolt.Visibility = Visibility.Collapsed;
         _doneMark.Visibility = Visibility.Visible;
     }
 
@@ -209,6 +218,7 @@ public sealed class AccretionView : Viewbox
         bool full = _mode == AccretionMode.Full, basic = _mode == AccretionMode.Basic;
         _progressTrack.Visibility = _progressArc.Visibility = full ? Visibility.Visible : Visibility.Collapsed;
         _percent.Visibility = full ? Visibility.Visible : Visibility.Collapsed;
+        _bolt.Visibility = full ? Visibility.Collapsed : Visibility.Visible;
         _doneMark.Visibility = Visibility.Collapsed;
         _spinner.Visibility = basic ? Visibility.Visible : Visibility.Collapsed;
         _halo.Opacity = full ? 1 : basic ? 0.75 : 0.55;

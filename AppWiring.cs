@@ -181,7 +181,7 @@ public static class WindowsUpdateReenable
     /// <summary>Uma linha para a tela da conta: avisa das políticas que não são do app.</summary>
     public static string? ForeignPolicyNote(WindowsUpdateReenableResult result) =>
         result.ForeignPolicies.Count == 0 ? null
-        : "Ficaram políticas do Windows Update que o BLACK HOLE não gravou: " + string.Join(", ", result.ForeignPolicies.Select(p => p[(p.LastIndexOf('\\') + 1)..])) + ".";
+        : "Ficaram políticas do Windows Update que o Hermes Optimizer não gravou: " + string.Join(", ", result.ForeignPolicies.Select(p => p[(p.LastIndexOf('\\') + 1)..])) + ".";
 }
 
 /// <summary>"OTIMIZAÇÃO APLICADA" do relatório TXT, lida do diário: só o que está aplicado, sem dados pessoais.</summary>

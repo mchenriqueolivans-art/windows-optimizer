@@ -146,7 +146,7 @@ public sealed class AppSettings
             {
                 _storagePath = fullPath,
                 LoadFailure = "O arquivo de configurações está danificado e não pôde ser guardado à parte; feche o que estiver usando " +
-                              "a pasta e abra o BLACK HOLE de novo. " + error.Message,
+                              "a pasta e abra o Hermes Optimizer de novo. " + error.Message,
             };
         }
 

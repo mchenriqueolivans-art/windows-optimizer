@@ -57,7 +57,7 @@ public static class GamePickerWindow
                 {
                     Style = Res<Style>("OutlineButton"), Padding = new Thickness(0), Margin = new Thickness(0, 0, 0, 8),
                     HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                    BorderBrush = string.Equals(game.Key, currentKey, StringComparison.OrdinalIgnoreCase) ? Res<Brush>("VioletEdge") : new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)),
+                    BorderBrush = string.Equals(game.Key, currentKey, StringComparison.OrdinalIgnoreCase) ? Res<Brush>("VioletEdge") : new SolidColorBrush(Color.FromRgb(0xDD, 0xE4, 0xEE)),
                 };
                 System.Windows.Automation.AutomationProperties.SetName(row, "Jogo " + game.Name);
                 var grid = new Grid { Margin = new Thickness(12, 9, 14, 9), Width = CardWidth - 52 - 26 };
@@ -108,7 +108,7 @@ public static class GamePickerWindow
             Margin = new Thickness(-22), CornerRadius = new CornerRadius(48), Opacity = 0.4, IsHitTestVisible = false,
             Background = Res<Brush>("VioletGlow"),
         });
-        root.Children.Add(new Border { CornerRadius = new CornerRadius(22), Width = CardWidth, Background = new SolidColorBrush(Color.FromArgb(0xF7, 0x09, 0x06, 0x12)) });
+        root.Children.Add(new Border { CornerRadius = new CornerRadius(22), Width = CardWidth, Background = new SolidColorBrush(Colors.White) });
         root.Children.Add(new Border
         {
             CornerRadius = new CornerRadius(22), Width = CardWidth, BorderThickness = new Thickness(1), Padding = new Thickness(26, 24, 26, 22),

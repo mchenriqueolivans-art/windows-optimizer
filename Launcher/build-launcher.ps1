@@ -87,13 +87,13 @@ $rc = @(
     (' PRODUCTVERSION {0}' -f $numeric),
     ' FILEFLAGSMASK 0x3fL', ' FILEFLAGS 0x0L', ' FILEOS VOS_NT_WINDOWS32', ' FILETYPE VFT_APP', ' FILESUBTYPE 0x0L',
     'BEGIN', '  BLOCK "StringFileInfo"', '  BEGIN', '    BLOCK "000004b0"', '    BEGIN',
-    '      VALUE "CompanyName", "BLACK HOLE"',
-    '      VALUE "FileDescription", "BLACK HOLE"',
+    '      VALUE "CompanyName", "Hermes Optimizer"',
+    '      VALUE "FileDescription", "Hermes Optimizer"',
     ('      VALUE "FileVersion", "{0}"' -f ($parts[0..3] -join '.')),
     '      VALUE "InternalName", "BlackHole"',
-    '      VALUE "LegalCopyright", "BLACK HOLE"',
+    '      VALUE "LegalCopyright", "Hermes Optimizer"',
     '      VALUE "OriginalFilename", "BlackHole.exe"',
-    '      VALUE "ProductName", "BLACK HOLE"',
+    '      VALUE "ProductName", "Hermes Optimizer"',
     ('      VALUE "ProductVersion", "{0}"' -f $Version),
     '    END', '  END', '  BLOCK "VarFileInfo"', '  BEGIN', '    VALUE "Translation", 0x0, 1200', '  END', 'END'
 )

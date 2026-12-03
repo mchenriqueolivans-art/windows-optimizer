@@ -118,7 +118,7 @@ public static class TweakCatalog
                 ? "A Proteção do Sistema está desligada; segue sem ponto de restauração." : null,
             Action = (context, item) =>
             {
-                var created = context.System.CreateRestorePoint("BLACK HOLE");
+                var created = context.System.CreateRestorePoint("Hermes Optimizer");
                 return new[]
                 {
                     created.Result switch

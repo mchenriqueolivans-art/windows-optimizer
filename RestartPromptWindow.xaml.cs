@@ -162,7 +162,7 @@ public static class GlassDialog
         root.Children.Add(new System.Windows.Controls.Border
         {
             CornerRadius = new CornerRadius(22), Width = 420,
-            Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromArgb(0xF7, 0x09, 0x06, 0x12)),
+            Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xFF, 0xFF, 0xFF)),
         });
         root.Children.Add(new System.Windows.Controls.Border
         {

@@ -210,6 +210,7 @@ public partial class MainWindow
             RefreshWorkflow();
             return;
         }
+        if (!RequireAdmin()) return;
 
         string? resultStatus = null, note = null;
         try
@@ -303,6 +304,7 @@ public partial class MainWindow
             RefreshWorkflow();
             return;
         }
+        if (!RequireAdmin()) return;
 
         var state = _settings.OptimizationWorkflow ?? new();
         string? resultStatus = null, note = null, noteTip = null;
@@ -399,7 +401,7 @@ public partial class MainWindow
     private static ChangeRecorder RequireJournal() =>
         ChangeRecorder.Ambient is { IsEnabled: true } recorder
             ? recorder
-            : throw new InvalidOperationException("O diário de alterações não está disponível; abra o BLACK HOLE como administrador. Nada foi alterado.");
+            : throw new InvalidOperationException("O diário de alterações não está disponível; abra o Hermes Optimizer como administrador. Nada foi alterado.");
 
     /// <summary>
     /// Lê o perfil do PC (somente leitura, fora da tela) e monta as etapas com os leitores reais e o diário.

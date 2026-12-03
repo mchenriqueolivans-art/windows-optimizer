@@ -50,14 +50,15 @@ public partial class MainWindow
         });
         var (tint, edge) = update switch
         {
-            WindowsUpdateState.Active => ("#1F6FD6A0", "#4D6FD6A0"),
-            WindowsUpdateState.Blocked => ("#1FFFC46B", "#4DFFC46B"),
-            _ => ("#14FFFFFF", "#26FFFFFF"),
+            WindowsUpdateState.Active => ("#ECFDF3", "#ABEFC6"),
+            WindowsUpdateState.Blocked => ("#FFF7E6", "#F8D79B"),
+            _ => ("#F1F4F9", "#DDE4EE"),
         };
         WindowsUpdateBadge.Background = (Brush)new BrushConverter().ConvertFromString(tint)!;
         WindowsUpdateBadge.BorderBrush = (Brush)new BrushConverter().ConvertFromString(edge)!;
 
-        var actions = LocalAccountActions.From(IsOptimizationTestMode, SensorMonitor.IsElevated, update, AnySystemOperationInProgress);
+        // Sem administrador os botões continuam ativos: o clique pede a elevação na hora (RequireAdmin).
+        var actions = LocalAccountActions.From(IsOptimizationTestMode, elevated: true, update, AnySystemOperationInProgress);
         BtnRestoreTweaks.IsEnabled = actions.CanUndo;
         BtnWindowsUpdateOn.IsEnabled = actions.CanReenableWindowsUpdate;
         BtnUninstall.IsEnabled = actions.CanUninstall;
@@ -98,7 +99,7 @@ public partial class MainWindow
         }
         if (!RequireAdmin()) return;
         if (!GlassDialog.Ask(this, "Desfazer otimização",
-                "Tudo o que o BLACK HOLE alterou no Windows volta ao original. O app continua instalado.", "DESFAZER")) return;
+                "Tudo o que o Hermes Optimizer alterou no Windows volta ao original. O app continua instalado.", "DESFAZER")) return;
 
         ShowAccountStatus("Desfazendo…");
         RestoreResult? result;
@@ -177,8 +178,9 @@ public partial class MainWindow
     /// </summary>
     private void BtnUninstall_Click(object sender, RoutedEventArgs e)
     {
-        if (AnySystemOperationInProgress || IsOptimizationTestMode || !SensorMonitor.IsElevated) return;
-        if (!GlassDialog.AskDanger(this, "Desinstalar o BLACK HOLE?",
+        if (AnySystemOperationInProgress || IsOptimizationTestMode) return;
+        if (!RequireAdmin()) return;
+        if (!GlassDialog.AskDanger(this, "Desinstalar o Hermes Optimizer?",
                 "Antes de remover, tudo o que ele alterou no Windows volta ao original. Depois saem o programa, os atalhos e a tarefa de restauração.",
                 "DESINSTALAR")) return;
 
@@ -187,7 +189,7 @@ public partial class MainWindow
         catch (ArgumentException) { executable = null; }
         if (executable is null)
         {
-            GlassDialog.Tell(this, "Desinstalar", "Não foi possível encontrar o desinstalador do BLACK HOLE.");
+            GlassDialog.Tell(this, "Desinstalar", "Não foi possível encontrar o desinstalador do Hermes Optimizer.");
             return;
         }
         try
@@ -214,7 +216,7 @@ public partial class MainWindow
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Title = "Salvar relatório da restauração",
-            FileName = $"BLACK HOLE - restauração {now:yyyy'-'MM'-'dd HH'h'mm}.txt",
+            FileName = $"Hermes Optimizer - restauração {now:yyyy'-'MM'-'dd HH'h'mm}.txt",
             Filter = "Texto (*.txt)|*.txt",
             DefaultExt = ".txt",
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),

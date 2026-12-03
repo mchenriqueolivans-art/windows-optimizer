@@ -9,7 +9,9 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <AssemblyName>ResetExplode</AssemblyName>
-    <Product>RESET EXPLODE</Product>
+    <Product>Hermes Optimizer</Product>
+    <AssemblyTitle>Hermes Optimizer</AssemblyTitle>
+    <Company>Hermes Optimizer</Company>
     <Version>1.0.0</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);NexPerformance.Core\**;NexPerformance.Tests\**</DefaultItemExcludes>
     <!-- Sempre otimizado, também em Debug -->
@@ -47,6 +49,9 @@
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\logo-badge.png" />
     <Resource Include="Assets\logo-dark.png" />
+    <Resource Include="Assets\hermes-logo.png" />
+    <Resource Include="Assets\hermes-watermark.png" />
+    <Resource Include="Assets\optimize-bg.png" />
   </ItemGroup>
 
   <ItemGroup>
