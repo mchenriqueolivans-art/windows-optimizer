@@ -90,7 +90,10 @@ public partial class App : Application
                 Shutdown(Elevation.TryRunElevated(e.Args, out var elevatedCode) ? elevatedCode : SetupExitCodes.Cancelled);
                 return;
             }
-            Shutdown(SetupRuntime.Run(setup, new RestoreAllAdapter()));
+            var setupCode = SetupRuntime.Run(setup, new RestoreAllAdapter());
+            // Desinstalado: a abertura com o Windows (Manutenção Programada) sai junto, para não sobrar atalho quebrado.
+            if (setup.Action == SetupAction.Uninstall && setupCode == SetupExitCodes.Ok) AutoStart.Set(false);
+            Shutdown(setupCode);
             return;
         }
 
@@ -130,7 +133,10 @@ public partial class App : Application
         // A cópia sem administrador só LÊ o PC (o recibo fica na pasta protegida, que ela nem consegue abrir); toda ação
         // reabre elevada (RequireAdmin) e é ali que a trava roda. O modo de teste da otimização (preview) passa direto.
         if (!StartInOptimizationTestMode && IsElevated() && !PassesActivationGate()) { Shutdown(); return; }
-        new MainWindow().Show();
+        // --tray: aberto pelo logon do Windows (Manutenção Programada) — fica só na bandeja até a pessoa abrir.
+        var window = new MainWindow();
+        if (!StartInOptimizationTestMode && AutoStart.IsTrayStart(e.Args) && window.StartsInTray) return;
+        window.Show();
     }
 
     /// <summary>Verdadeiro quando o app pode abrir. Travado: mostra a tela de ativação; só segue se a pessoa ativar (real ou teste).</summary>

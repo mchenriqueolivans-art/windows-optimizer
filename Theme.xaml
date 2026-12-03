@@ -813,6 +813,42 @@
         </Setter>
     </Style>
 
+    <!-- ===== Ladrilho de escolha (Manutenção Programada): cartão grande clicável, marcado em azul ===== -->
+    <Style x:Key="ChoiceTile" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource Fg}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Margin" Value="0,0,10,0"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Grid>
+                        <Border x:Name="b" BorderBrush="#DCE3EE" BorderThickness="1.5" CornerRadius="14" Padding="14,12" Background="#FFFFFF">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <Border x:Name="tick" Width="18" Height="18" CornerRadius="9" Background="{StaticResource VioletFill}"
+                                HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,8,8,0" Visibility="Collapsed">
+                            <Path Data="M5,9.5 L8,12.5 L13.5,6.5" Stroke="#FFFFFF" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                        </Border>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="b" Property="BorderBrush" Value="#9DBBF5"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="b" Property="Background" Value="#F1F6FF"/>
+                            <Setter TargetName="b" Property="BorderBrush" Value="{StaticResource Violet}"/>
+                            <Setter TargetName="tick" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="b" Property="Opacity" Value="0.5"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- ===== CheckBox como interruptor ===== -->
     <Style TargetType="CheckBox">
         <Setter Property="Foreground" Value="{StaticResource Fg}"/>
@@ -988,6 +1024,12 @@
     <Geometry x:Key="Ico.Layers">M12.8,2.2 A2,2 0 0 0 11.2,2.2 L2.6,6.1 A1,1 0 0 0 2.6,7.9 L11.2,11.8 A2,2 0 0 0 12.8,11.8 L21.4,7.9 A1,1 0 0 0 21.4,6.1 Z M2,12 L11.2,16.2 A2,2 0 0 0 12.8,16.2 L22,12 M2,17 L11.2,21.2 A2,2 0 0 0 12.8,21.2 L22,17</Geometry>
     <Geometry x:Key="Ico.Box">M21,8 A2,2 0 0 0 20,6.3 L13,2.3 A2,2 0 0 0 11,2.3 L4,6.3 A2,2 0 0 0 3,8 V16 A2,2 0 0 0 4,17.7 L11,21.7 A2,2 0 0 0 13,21.7 L20,17.7 A2,2 0 0 0 21,16 Z M3.3,7 L12,12 L20.7,7 M12,22 V12</Geometry>
     <Geometry x:Key="Ico.Clock">M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M12,6 V12 L16,14</Geometry>
+    <!-- Manutenção Programada (3 Dez 2026): calendário com relógio, e os três horários (manhã, tarde, noite). -->
+    <Geometry x:Key="Ico.CalendarClock">M21,7.5 V6 A2,2 0 0 0 19,4 H5 A2,2 0 0 0 3,6 V20 A2,2 0 0 0 5,22 H8.5 M16,2 V6 M8,2 V6 M3,10 H8 M12,17.5 A5.5,5.5 0 1 0 23,17.5 A5.5,5.5 0 1 0 12,17.5 Z M17.5,15.2 V17.7 L19.2,18.7</Geometry>
+    <Geometry x:Key="Ico.Sunrise">M12,2 V5 M4.2,10.2 L5.6,11.6 M2,18 H4 M20,18 H22 M18.4,11.6 L19.8,10.2 M22,22 H2 M8,6 L12,2 L16,6 M16,18 A4,4 0 0 0 8,18</Geometry>
+    <Geometry x:Key="Ico.Sun">M8,12 A4,4 0 1 0 16,12 A4,4 0 1 0 8,12 Z M12,2 V4 M12,20 V22 M4.9,4.9 L6.3,6.3 M17.7,17.7 L19.1,19.1 M2,12 H4 M20,12 H22 M6.3,17.7 L4.9,19.1 M19.1,4.9 L17.7,6.3</Geometry>
+    <Geometry x:Key="Ico.Moon">M12,3 A6,6 0 0 0 21,12 A9,9 0 1 1 12,3 Z</Geometry>
+    <Geometry x:Key="Ico.Play">M6,3 L20,12 L6,21 Z</Geometry>
     <Geometry x:Key="Ico.Timer">M10,2 H14 M12,14 L15,11 M4,14 A8,8 0 1 0 20,14 A8,8 0 1 0 4,14 Z</Geometry>
     <Geometry x:Key="Ico.Shield">M20,13 C20,18 16.5,20.5 12.3,22 A1,1 0 0 1 11.7,22 C7.5,20.5 4,18 4,13 V6 A1,1 0 0 1 5,5 C7,5 9.5,3.8 11.2,2.3 A1.2,1.2 0 0 1 12.8,2.3 C14.5,3.8 17,5 19,5 A1,1 0 0 1 20,6 Z</Geometry>
     <Geometry x:Key="Ico.ShieldCheck">M20,13 C20,18 16.5,20.5 12.3,22 A1,1 0 0 1 11.7,22 C7.5,20.5 4,18 4,13 V6 A1,1 0 0 1 5,5 C7,5 9.5,3.8 11.2,2.3 A1.2,1.2 0 0 1 12.8,2.3 C14.5,3.8 17,5 19,5 A1,1 0 0 1 20,6 Z M9,12 L11,14 L15,10</Geometry>

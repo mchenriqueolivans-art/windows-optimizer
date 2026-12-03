@@ -60,13 +60,16 @@ public sealed class TrayIcon : IDisposable
     }
 
     /// <summary>Balão "continua rodando aqui" — avisa onde o app foi parar na primeira vez que recolhe.</summary>
-    public void ShowHint()
+    public void ShowHint() => ShowBalloon(TrayBehavior.HintTitle, TrayBehavior.HintBody);
+
+    /// <summary>Balão do Windows saindo do ícone (ex.: "Manutenção feita"). Textos longos são cortados no limite do Windows.</summary>
+    public void ShowBalloon(string title, string body)
     {
         if (_disposed) return;
         var data = BaseData();
         data.uFlags = NIF_INFO;
-        data.szInfoTitle = TrayBehavior.HintTitle;
-        data.szInfo = TrayBehavior.HintBody;
+        data.szInfoTitle = title.Length > 63 ? title[..63] : title;
+        data.szInfo = body.Length > 255 ? body[..255] : body;
         data.dwInfoFlags = 0; // NIIF_NONE
         Shell_NotifyIcon(NIM_MODIFY, ref data);
     }

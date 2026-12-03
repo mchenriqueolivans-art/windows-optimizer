@@ -266,7 +266,8 @@ public sealed class NexCleanQuarantineEngine
         IReadOnlyCollection<string> selectedIds,
         bool confirmed,
         bool dryRun,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        bool ownAccountOnly = false)
     {
         var selected = scan.Candidates.Where(candidate => selectedIds.Contains(candidate.Id, StringComparer.Ordinal))
             .GroupBy(candidate => candidate.Id, StringComparer.Ordinal).Select(group => group.First()).ToArray();
@@ -296,10 +297,13 @@ public sealed class NexCleanQuarantineEngine
 
         var id = Guid.NewGuid().ToString("N");
         var results = new List<NexCleanActionResult>();
-        var recorder = _recorder ?? ChangeRecorder.Ambient;
+        // Manutenção Programada sem administrador: só a Temp da PRÓPRIA conta (o único lugar que este motor limpa), com as
+        // mesmas conferências por arquivo; não passa pelo diário (que exige administrador) e nunca roda no modo de teste.
+        var recorder = ownAccountOnly ? null : _recorder ?? ChangeRecorder.Ambient;
         try
         {
-            RuntimeGuards.RequireWritable(recorder);
+            if (ownAccountOnly) RuntimeGuards.ThrowIfTestMode();
+            else RuntimeGuards.RequireWritable(recorder);
             // Sem alvos restauráveis: o Run só confere que o diário aceita alterações (bloqueado = nada é apagado).
             if (recorder is null) DeleteAll();
             else recorder.Run(Array.Empty<PlannedChange>(), DeleteAll);

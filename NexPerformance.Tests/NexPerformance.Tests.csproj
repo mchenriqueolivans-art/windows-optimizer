@@ -27,6 +27,8 @@
     <Compile Include="../GpuDriverReset.cs" Link="GpuDriverReset.cs" />
     <Compile Include="../DiagnosticShortcuts.cs" Link="DiagnosticShortcuts.cs" />
     <Compile Include="../AntiCheat.cs" Link="AntiCheat.cs" />
+    <Compile Include="../Maintenance.cs" Link="Maintenance.cs" />
+    <Compile Include="../AutoStart.cs" Link="AutoStart.cs" />
     <Compile Include="../HermesPlans.cs" Link="HermesPlans.cs" />
     <Compile Include="../GameModePlanner.cs" Link="GameModePlanner.cs" />
     <Compile Include="../GameModeExecutor.cs" Link="GameModeExecutor.cs" />

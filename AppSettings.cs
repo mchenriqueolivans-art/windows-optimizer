@@ -91,6 +91,9 @@ public sealed class AppSettings
     /// <summary>DNS escolhido no cartão da página Otimizar (cloudflare, google…). Nulo = automático: a etapa 1 mede e usa o mais rápido.</summary>
     public string? DnsProvider { get; set; }
 
+    /// <summary>Manutenção Programada: quando roda, o que faz e o histórico das últimas rodadas.</summary>
+    public MaintenanceSettings Maintenance { get; set; } = new();
+
     public static AppSettings Load() => LoadFrom(FilePath);
 
     public static AppSettings LoadFrom(string path)

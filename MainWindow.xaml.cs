@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -147,6 +147,9 @@ public partial class MainWindow : Window
         // Se a otimização já ligou o timer fino, segura de novo a cada abertura (sobrevive ao reinício).
         if (!App.StartInOptimizationTestMode && _settings.HighTimerResolution)
             TimerTuning.Apply(true);
+
+        // Manutenção Programada: relógio de 1 minuto (roda mesmo com a janela só na bandeja).
+        StartMaintenanceScheduler();
     }
 
     /// <summary>Coletas lentas da abertura, em paralelo e fora da thread da janela; cada parte preenche a tela quando fica pronta.</summary>
@@ -283,6 +286,7 @@ public partial class MainWindow : Window
             case "PageDash": UpdateDashboard(); break;
             case "PageDiag": EnsureDiagnostics(); break;
             case "PageAntiCheat": EnsureAntiCheat(); break;
+            case "PageMaintenance": PaintMaintenance(); break;
             case "PageBench": EnsureBench(); break;
             case "PageMyPc": RefreshMyPc(); break;
             case "PageStartup": ScanStartup(); break;
@@ -299,7 +303,8 @@ public partial class MainWindow : Window
         PageDiag,
         PageAntiCheat,
         PageBench,
-        PageStartup
+        PageStartup,
+        PageMaintenance
     };
 
     private void ShowPage(string name)
