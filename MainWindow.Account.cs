@@ -32,9 +32,7 @@ public partial class MainWindow
         foreach (var field in new[] { AccountEmail, AccountName, AccountDiscord, AccountPlan, AccountValidity, AccountPaymentMethod })
             field.Foreground = valueBrush;
 
-        // Histórico de pagamentos saiu da tela (pedido do dono, 3 Dez 2026). Versão: a real, do próprio executável.
-        var version = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version;
-        AppVersionText.Text = version is null ? "Versão instalada: não lida" : $"Versão instalada: {version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
+        // Histórico de pagamentos e a linha de Atualizações saíram da tela (pedido do dono, 3 Dez 2026).
 
         BtnAccountSignIn.IsEnabled = _account.CanSignIn;
         // Gerenciar assinatura sempre abre o painel de planos (o pagamento é no site, pelo Mercado Pago).

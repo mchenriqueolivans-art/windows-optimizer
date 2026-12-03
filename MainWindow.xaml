@@ -1661,25 +1661,11 @@
                                 </Border>
                             </Grid>
 
-                            <!-- Aplicativo (pedido do dono, 3 Dez 2026, como no NEX, mas honesto: só o que existe funciona;
-                                 o que ainda não existe aparece como EM BREVE, sem interruptor de enfeite). Histórico de pagamentos saiu. -->
+                            <!-- Aplicativo (pedido do dono, 3 Dez 2026): só Idioma (Português ativo; os outros EM BREVE, sem enfeite).
+                                 Histórico de pagamentos e Atualizações saíram. -->
                             <TextBlock Text="APLICATIVO" Style="{StaticResource PanelTitle}" Margin="0,26,0,10"/>
                             <Border Style="{StaticResource InfoPanel}" Padding="22,8,22,8">
                                 <StackPanel>
-                                    <Border Style="{StaticResource FieldRow}" Padding="0,12">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                            <Border Width="38" Height="38" CornerRadius="19" Background="{StaticResource VioletWash}" VerticalAlignment="Center">
-                                                <local:LineIcon Data="{StaticResource Ico.Refresh}" Foreground="{StaticResource Violet}" Width="18" Height="18" StrokeThickness="1.9"/>
-                                            </Border>
-                                            <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
-                                                <TextBlock Text="Atualizações" FontSize="13.5" FontWeight="SemiBold"/>
-                                                <TextBlock x:Name="AppVersionText" Text="Versão instalada: —" Foreground="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                                                <TextBlock Text="Verificar e baixar sozinho chega numa próxima versão. Por enquanto, a nova versão é avisada no Discord." Foreground="{StaticResource Faint}" FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                                            </StackPanel>
-                                            <Border Grid.Column="2" Style="{StaticResource Pill}" VerticalAlignment="Center"><TextBlock Text="EM BREVE" Style="{StaticResource PillText}"/></Border>
-                                        </Grid>
-                                    </Border>
                                     <Border Style="{StaticResource FieldRow}" Padding="0,12" BorderThickness="0">
                                         <Grid>
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
