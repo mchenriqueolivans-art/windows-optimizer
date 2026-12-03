@@ -2013,13 +2013,17 @@
 
                             <StackPanel x:Name="SecSystem" Margin="0,24,0,0">
                                 <Grid Margin="0,0,0,16">
-                                    <StackPanel Margin="0,0,220,0">
+                                    <StackPanel Margin="0,0,560,0">
                                         <TextBlock Text="Sistema" Style="{StaticResource SectionTitle}"/>
                                         <TextBlock x:Name="SystemSub" Text="Lendo…" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                                     </StackPanel>
-                                    <Button x:Name="BtnReport" Style="{StaticResource OutlineButton}" Content="EXPORTAR RELATÓRIO" Padding="16,9"
-                                            HorizontalAlignment="Right" VerticalAlignment="Top" Click="BtnReport_Click"
-                                            ToolTip="Números de série ficam de fora." AutomationProperties.Name="Exportar relatório"/>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                        <TextBlock Text="Precisa passar suas informações para uma IA ou um técnico? Baixe:" FontSize="12.5"
+                                                   Foreground="{StaticResource Muted}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <Button x:Name="BtnReport" Style="{StaticResource OutlineButton}" Content="EXPORTAR RELATÓRIO" Padding="16,9"
+                                                Click="BtnReport_Click"
+                                                ToolTip="Números de série ficam de fora." AutomationProperties.Name="Exportar relatório"/>
+                                    </StackPanel>
                                 </Grid>
 
                                 <ItemsControl x:Name="SystemCards" ItemTemplate="{StaticResource SystemCard}"/>
