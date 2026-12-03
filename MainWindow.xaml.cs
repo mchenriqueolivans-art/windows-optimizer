@@ -74,7 +74,6 @@ public partial class MainWindow : Window
             _optimizationTestSession = _optimizationTestSession.Enable();
             RefreshTestModeIsolation();
             RefreshWorkflow();
-            NavOptimizeMain.IsChecked = true;
         }
 
         // A janela aparece já; as coletas pesadas (WMI, sensores, GPU) rodam em paralelo fora da thread da janela.
@@ -85,6 +84,7 @@ public partial class MainWindow : Window
                 ShowPreviewDialogs();
                 // settings.json danificado foi guardado à parte e recuperado (ou recomeçado): avisa uma vez.
                 if (_settings.RecoveryNote is { } recovered && !App.StartInOptimizationTestMode) Toast("Configurações", recovered, "");
+                PaintDashFromCache();
                 await LoadHardwareAsync();
             }
             catch (Exception ex) { App.ReportUnexpected(ex, "Abertura da janela"); }
@@ -184,6 +184,10 @@ public partial class MainWindow : Window
         {
             try { _gpus = await Task.Run(GpuInfoCollector.Collect); }
             catch { _gpus = new(); }
+            // GPUs mudaram em relação ao guardado (troca de placa, driver novo): regrava o cache.
+            if (_gpus.Count > 0 && _facts is not null &&
+                !(_pcCache?.Gpus ?? new()).Select(g => g.Name).SequenceEqual(_gpus.Select(g => g.Name)))
+                SavePcCache();
             for (int i = 0; i < _gpus.Count && _gpus.Count > 1; i++)
             {
                 var g = _gpus[i];

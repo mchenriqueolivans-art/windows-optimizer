@@ -18,8 +18,34 @@ public partial class MainWindow
     private DispatcherTimer? _dashTimer;
     private int? _startupEnabled;
     private WindowsUpdateState _updateState = WindowsUpdateState.Unknown;
+    /// <summary>Leituras guardadas (PcInfoCache) deste mesmo PC; nulo quando não há ou o PC mudou.</summary>
+    private PcInfoCache? _pcCache;
+    private readonly string _pcKey = PcInfoCache.ReadCurrentKey();
 
-    private void DashRecsAll_Click(object sender, RoutedEventArgs e) => NavDiagnostics.IsChecked = true;
+    /// <summary>GPUs para o Dashboard: as lidas agora, ou as guardadas enquanto a leitura não termina.</summary>
+    private IReadOnlyList<CachedGpu> DashGpus =>
+        _gpus.Count > 0 ? _gpus.Select(g => new CachedGpu(g.Name, g.Vendor, g.VramBytes)).ToList()
+                        : (IReadOnlyList<CachedGpu>?)_pcCache?.Gpus ?? Array.Empty<CachedGpu>();
+
+    /// <summary>Na abertura: com cache deste PC, o Dashboard já sai preenchido, sem esperar o WMI e a leitura das GPUs.</summary>
+    private void PaintDashFromCache()
+    {
+        var cache = PcInfoCache.Load();
+        if (cache is null || !cache.Matches(_pcKey)) return;
+        _pcCache = cache;
+        _facts ??= cache.Facts;
+        UpdateDashboard();
+    }
+
+    /// <summary>Regrava o cache com o que já foi lido de verdade (fatos e GPUs).</summary>
+    private void SavePcCache()
+    {
+        if (_facts is null) return;
+        _pcCache = new PcInfoCache { SavedAt = DateTimeOffset.UtcNow, Key = _pcKey, Facts = _facts, Gpus = DashGpus.ToList() };
+        var snapshot = _pcCache;
+        _ = System.Threading.Tasks.Task.Run(() => PcInfoCache.Save(snapshot));
+    }
+
 
     private Brush Res(string key) => (Brush)FindResource(key);
 
@@ -63,8 +89,24 @@ public partial class MainWindow
     {
         if (_factsStarted) return;
         _factsStarted = true;
-        try { _facts = await System.Threading.Tasks.Task.Run(DashboardFacts.Collect); }
-        catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Dashboard: leitura falhou: " + ex.Message); _facts = new DashboardFacts(); }
+        // Cache novo (mesmo PC, menos de 7 dias): dispensa a leitura lenta do WMI. Senão lê e regrava.
+        if (_pcCache is { } cache && cache.IsFresh(_pcKey, DateTimeOffset.UtcNow))
+        {
+            _facts = cache.Facts;
+        }
+        else
+        {
+            try
+            {
+                _facts = await System.Threading.Tasks.Task.Run(DashboardFacts.Collect);
+                SavePcCache();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine("Dashboard: leitura falhou: " + ex.Message);
+                _facts = _pcCache?.Facts ?? new DashboardFacts();
+            }
+        }
         try
         {
             var (entries, update) = await System.Threading.Tasks.Task.Run(() =>
@@ -136,15 +178,16 @@ public partial class MainWindow
         // DashHwRamSub ("X GB usados (Y%)") é ao vivo, em RefreshDashLive.
 
         // GPU (já lida pela página Meu PC): integrada × dedicada pelo nome; VRAM só quando a placa informa.
-        if (_gpus.Count > 0)
+        var gpus = DashGpus;
+        if (gpus.Count > 0)
         {
-            var gpu = _gpus[0];
+            var gpu = gpus[0];
             DashHwGpu.Text = HardwareNames.ShortGpuName(gpu.Name);
             var gpuParts = new List<string>
             {
                 HardwareNames.IsIntegratedGpu(gpu.Name) ? "Integrada" : gpu.VramBytes > 0 ? $"Dedicada  •  {Gb((long)gpu.VramBytes)}" : gpu.Vendor,
             };
-            if (_gpus.Count > 1) gpuParts.Add($"+ {_gpus.Count - 1} {(_gpus.Count == 2 ? "outra placa" : "outras placas")}");
+            if (gpus.Count > 1) gpuParts.Add($"+ {gpus.Count - 1} {(gpus.Count == 2 ? "outra placa" : "outras placas")}");
             DashHwGpuSub.Text = string.Join("  •  ", gpuParts.Where(s => !string.IsNullOrWhiteSpace(s)));
         }
         else
@@ -236,6 +279,9 @@ public partial class MainWindow
 
     private IReadOnlyList<DiagnosticFinding>? _lastFindings;
 
+    /// <summary>Depois de otimizar, o Dashboard mostra "em dia" por este tempo e então volta a recomendar.</summary>
+    private static readonly TimeSpan OptimizationRecommendAgain = TimeSpan.FromDays(10);
+
     /// <summary>Se as 2 otimizações já estão aplicadas (estágio Modo de Jogo = janela de 6 dias ativa).</summary>
     private bool OptimizationApplied()
     {
@@ -303,14 +349,27 @@ public partial class MainWindow
         if (recs.Count == 0)
             recs.Add(new RecRow("Sistema saudável", "O diagnóstico não encontrou nada que custe desempenho neste PC.",
                 (Geometry)FindResource("Ico.CheckCircle"), Res("Ok"), Res("OkWash")));
-        if (!OptimizationApplied())
-            recs.Add(new RecRow("Otimização do Windows", "As 2 etapas ainda não foram aplicadas neste PC. Clique em OTIMIZAR AGORA.",
+        // Pedido do dono (3 Dez 2026): depois de otimizar, o item fica verde ("em dia") e volta a recomendar após 10 dias.
+        var now = DateTimeOffset.UtcNow;
+        var done = IsOptimizationTestMode ? null : _settings.OptimizationWorkflow?.CompletedAtUtc;
+        bool upToDate = done is { } d && d <= now && now - d < OptimizationRecommendAgain;
+        if (upToDate)
+            recs.Insert(0, new RecRow("Otimização do Windows em dia",
+                $"Aplicada em {ShortDate.Day(done!.Value.ToLocalTime())}. Volta a recomendar em {ShortDate.Day(done.Value.Add(OptimizationRecommendAgain).ToLocalTime())}.",
+                (Geometry)FindResource("Ico.CheckCircle"), Res("Ok"), Res("OkWash")));
+        else if (IsOptimizationTestMode && OptimizationApplied())
+            recs.Insert(0, new RecRow("Otimização do Windows em dia", "Modo teste: as 2 etapas foram simuladas. Nada foi alterado.",
+                (Geometry)FindResource("Ico.CheckCircle"), Res("Ok"), Res("OkWash")));
+        else
+            recs.Add(new RecRow("Otimização do Windows",
+                done is null ? "As 2 etapas ainda não foram aplicadas neste PC. Clique em OTIMIZAR AGORA."
+                             : $"A última foi em {ShortDate.Day(done.Value.ToLocalTime())}, há mais de 10 dias. Clique em OTIMIZAR AGORA para refazer.",
                 (Geometry)FindResource("Ico.Zap"), Res("Violet"), Res("VioletWash")));
         if (_startupEnabled is int startup and > 0 && !_lastFindings.Any(f => f.Id == "startup-heavy"))
             recs.Add(new RecRow(startup == 1 ? "1 programa na inicialização" : $"{startup} programas na inicialização",
                 "Abrem junto com o Windows. Revise em Inicialização o que não precisa.",
                 (Geometry)FindResource("Ico.Power"), Res("Info"), InfoWash));
-        if (_gpus.Count == 1 && HardwareNames.IsIntegratedGpu(_gpus[0].Name))
+        if (DashGpus is { Count: 1 } onlyGpu && HardwareNames.IsIntegratedGpu(onlyGpu[0].Name))
             recs.Add(new RecRow("Gráficos integrados",
                 "A GPU usa a memória do sistema. Em jogos, qualidade gráfica no médio ou baixo rende mais FPS.",
                 (Geometry)FindResource("Ico.Gpu"), Res("Purple"), PurpleWash));

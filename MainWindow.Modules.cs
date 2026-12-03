@@ -18,7 +18,8 @@ public partial class MainWindow
     private bool _gameView;
     private bool _modulesKeysHooked;
 
-    private void DashOptimize_Click(object sender, RoutedEventArgs e) => OpenModules();
+    /// <summary>Pedido do dono (3 Dez 2026): OTIMIZAR AGORA leva direto à página Otimizações, sem a janela "Escolha a etapa".</summary>
+    private void DashOptimize_Click(object sender, RoutedEventArgs e) => OpenOptimizeView(game: false);
     private void SideGameMode_Click(object sender, RoutedEventArgs e) => OpenOptimizeView(game: true);
 
     private void OpenModules()
