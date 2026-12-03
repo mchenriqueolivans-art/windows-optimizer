@@ -1,0 +1,962 @@
+[
+ {
+  "k": "Energia",
+  "ctx": "BatteryInfo.cs: Title = \"Energia\","
+ },
+ {
+  "k": "Bateria {0}",
+  "ctx": "BatteryInfo.cs: Title = count > 1 ? $\"Bateria {i + 1}\" : \"Bateria\","
+ },
+ {
+  "k": "Bateria",
+  "ctx": "BatteryInfo.cs: Title = count > 1 ? $\"Bateria {i + 1}\" : \"Bateria\","
+ },
+ {
+  "k": "EM USO",
+  "ctx": "BatteryInfo.cs: Verdict = DiskVerdict.Good, Label = \"EM USO\","
+ },
+ {
+  "k": "Charging",
+  "ctx": "BatteryInfo.cs: bool charging = B(lv, \"Charging\") == true;"
+ },
+ {
+  "k": "Discharging",
+  "ctx": "BatteryInfo.cs: bool discharging = B(lv, \"Discharging\") == true;"
+ },
+ {
+  "k": "Desgaste de {0}%, normal para uma bateria com uso.",
+  "ctx": "BatteryInfo.cs: else if (wear >= 15) reasons.Add($\"Desgaste de {wear:0}%, normal para uma bateria com uso.\");"
+ },
+ {
+  "k": "Perdeu {0}% da capacidade original. Ainda funciona, mas a autonomia já caiu bastante.",
+  "ctx": "BatteryInfo.cs: else if (wear >= 30) { verdict = DiskVerdict.Warning; label = \"ATENÇÃO\"; reasons.Add($\"Perdeu {wear:0}% da capacidade original. Ainda funcio"
+ },
+ {
+  "k": "ATENÇÃO",
+  "ctx": "BatteryInfo.cs: else if (wear >= 30) { verdict = DiskVerdict.Warning; label = \"ATENÇÃO\"; reasons.Add($\"Perdeu {wear:0}% da capacidade original. Ainda funcio"
+ },
+ {
+  "k": "Perdeu {0}% da capacidade original: a autonomia é metade do que era. Vale trocar a bateria.",
+  "ctx": "BatteryInfo.cs: else if (wear >= 50) { verdict = DiskVerdict.Critical; label = \"DESGASTADA\"; reasons.Add($\"Perdeu {wear:0}% da capacidade original: a autono"
+ },
+ {
+  "k": "Desgaste de apenas {0}%: bateria em ótimo estado.",
+  "ctx": "BatteryInfo.cs: else reasons.Add($\"Desgaste de apenas {wear:0}%: bateria em ótimo estado.\");"
+ },
+ {
+  "k": "Potência de carga",
+  "ctx": "BatteryInfo.cs: if (charging && cr is > 0) Add(\"Potência de carga\", $\"{cr / 1000.0:0.0} W\");"
+ },
+ {
+  "k": "{0} ciclos de carga: perto do fim da vida útil típica das baterias de íon-lítio (500 a 1000).",
+  "ctx": "BatteryInfo.cs: if (cycles is >= 800) reasons.Add($\"{cycles} ciclos de carga: perto do fim da vida útil típica das baterias de íon-lítio (500 a 1000).\");"
+ },
+ {
+  "k": "Consumo atual",
+  "ctx": "BatteryInfo.cs: if (discharging && dr is > 0) Add(\"Consumo atual\", $\"{dr / 1000.0:0.0} W\");"
+ },
+ {
+  "k": "Carga baixa e fora da tomada.",
+  "ctx": "BatteryInfo.cs: if (pct is < 20 && !onAc) reasons.Add(\"Carga baixa e fora da tomada.\");"
+ },
+ {
+  "k": "Plano de energia",
+  "ctx": "BatteryInfo.cs: if (plan != null) em.Add(new(\"Plano de energia\", plan));"
+ },
+ {
+  "k": "{0}h {1}min",
+  "ctx": "BatteryInfo.cs: if (run is > 0 and < 71582788 && !onAc) Add(\"Autonomia estimada\", $\"{run / 60}h {run % 60:00}min\");"
+ },
+ {
+  "k": "Autonomia estimada",
+  "ctx": "BatteryInfo.cs: if (run is > 0 and < 71582788 && !onAc) Add(\"Autonomia estimada\", $\"{run / 60}h {run % 60:00}min\");"
+ },
+ {
+  "k": "Tensão",
+  "ctx": "BatteryInfo.cs: if (volt is > 0) Add(\"Tensão\", $\"{volt / 1000.0:0.00} V\");"
+ },
+ {
+  "k": "SEM DADOS",
+  "ctx": "BatteryInfo.cs: if (wear == null) { verdict = DiskVerdict.Unknown; label = \"SEM DADOS\"; reasons.Add(\"O Windows não informou a capacidade de projeto ou a atu"
+ },
+ {
+  "k": "O Windows não informou a capacidade de projeto ou a atual, então o desgaste não pôde ser calculado.",
+  "ctx": "BatteryInfo.cs: if (wear == null) { verdict = DiskVerdict.Unknown; label = \"SEM DADOS\"; reasons.Add(\"O Windows não informou a capacidade de projeto ou a atu"
+ },
+ {
+  "k": "Voltage",
+  "ctx": "BatteryInfo.cs: long? volt = L(lv, \"Voltage\");"
+ },
+ {
+  "k": "Fonte de energia",
+  "ctx": "BatteryInfo.cs: new(\"Fonte de energia\", count == 0 ? \"Tomada (PC de mesa)\" : onAc ? \"Tomada\" : \"Bateria\"),"
+ },
+ {
+  "k": "Tomada (PC de mesa)",
+  "ctx": "BatteryInfo.cs: new(\"Fonte de energia\", count == 0 ? \"Tomada (PC de mesa)\" : onAc ? \"Tomada\" : \"Bateria\"),"
+ },
+ {
+  "k": "Tomada",
+  "ctx": "BatteryInfo.cs: new(\"Fonte de energia\", count == 0 ? \"Tomada (PC de mesa)\" : onAc ? \"Tomada\" : \"Bateria\"),"
+ },
+ {
+  "k": "alto",
+  "ctx": "BatteryInfo.cs: string advice = plan != null && !plan.Contains(\"alto\", StringComparison.OrdinalIgnoreCase) && !plan.Contains(\"high\", StringComparison.Ordina"
+ },
+ {
+  "k": "high",
+  "ctx": "BatteryInfo.cs: string advice = plan != null && !plan.Contains(\"alto\", StringComparison.OrdinalIgnoreCase) && !plan.Contains(\"high\", StringComparison.Ordina"
+ },
+ {
+  "k": "SAUDÁVEL",
+  "ctx": "BatteryInfo.cs: string label = \"SAUDÁVEL\";"
+ },
+ {
+  "k": "A medição “depois” foi feita",
+  "ctx": "BenchmarkReport.cs: : !a ? \"A medição “depois” foi feita\""
+ },
+ {
+  "k": "A medição “antes” foi feita",
+  "ctx": "BenchmarkReport.cs: : \"A medição “antes” foi feita\";"
+ },
+ {
+  "k": " pts",
+  "ctx": "BenchmarkReport.cs: Signed(after.CpuBusyPercent - before.CpuBusyPercent, \" pts\"), Trend(before.CpuBusyPercent, after.CpuBusyPercent, false, 1.5), Key: true),"
+ },
+ {
+  "k": " µs",
+  "ctx": "BenchmarkReport.cs: Signed(after.JitterP99Us - before.JitterP99Us, \" µs\"), Trend(before.JitterP99Us, after.JitterP99Us, false, noiseJ99), Key: true),"
+ },
+ {
+  "k": " MB",
+  "ctx": "BenchmarkReport.cs: Signed(after.RamFreeMb - before.RamFreeMb, \" MB\"), Trend(before.RamFreeMb, after.RamFreeMb, true, 150), Key: false),"
+ },
+ {
+  "k": " ms",
+  "ctx": "BenchmarkReport.cs: Signed(after.TimerResolutionMs - before.TimerResolutionMs, \" ms\"), Trend(before.TimerResolutionMs, after.TimerResolutionMs, false, 0.05), Ke"
+ },
+ {
+  "k": "Atraso típico (p50)",
+  "ctx": "BenchmarkReport.cs: new MetricDiff(\"Atraso típico (p50)\", Us(before.JitterP50Us), Us(after.JitterP50Us),"
+ },
+ {
+  "k": "CPU em repouso",
+  "ctx": "BenchmarkReport.cs: new MetricDiff(\"CPU em repouso\", Pct(before.CpuBusyPercent), Pct(after.CpuBusyPercent),"
+ },
+ {
+  "k": "Pior caso (engasgo, p99)",
+  "ctx": "BenchmarkReport.cs: new MetricDiff(\"Pior caso (engasgo, p99)\", Us(before.JitterP99Us), Us(after.JitterP99Us),"
+ },
+ {
+  "k": "Processos rodando",
+  "ctx": "BenchmarkReport.cs: new MetricDiff(\"Processos rodando\", before.Processes.ToString(), after.Processes.ToString(),"
+ },
+ {
+  "k": "{0} MB",
+  "ctx": "BenchmarkReport.cs: new MetricDiff(\"RAM livre\", before.RamFreeMb + \" MB\", after.RamFreeMb + \" MB\","
+ },
+ {
+  "k": "RAM livre",
+  "ctx": "BenchmarkReport.cs: new MetricDiff(\"RAM livre\", before.RamFreeMb + \" MB\", after.RamFreeMb + \" MB\","
+ },
+ {
+  "k": "Timer do sistema",
+  "ctx": "BenchmarkReport.cs: new MetricDiff(\"Timer do sistema\", Ms(before.TimerResolutionMs), Ms(after.TimerResolutionMs),"
+ },
+ {
+  "k": "Índice de responsividade",
+  "ctx": "BenchmarkReport.cs: new MetricDiff(\"Índice de responsividade\", rb.ToString(), ra.ToString(),"
+ },
+ {
+  "k": "{0} ms",
+  "ctx": "BenchmarkReport.cs: private static string Ms(double v) => v.ToString(\"0.##\", CultureInfo.InvariantCulture).Replace('.', ',') + \" ms\";"
+ },
+ {
+  "k": "{0} µs",
+  "ctx": "BenchmarkReport.cs: private static string Us(double v) => Math.Round(v).ToString(\"0\", CultureInfo.InvariantCulture) + \" µs\";"
+ },
+ {
+  "k": "Melhorou: {0}{1} sem nenhuma piorar.",
+  "ctx": "BenchmarkReport.cs: return (BenchmarkVerdict.Better, \"Melhorou: \" + better + (better == 1 ? \" medida importante subiu\" : \" medidas importantes subiram\") + \" sem"
+ },
+ {
+  "k": " medida importante subiu",
+  "ctx": "BenchmarkReport.cs: return (BenchmarkVerdict.Better, \"Melhorou: \" + better + (better == 1 ? \" medida importante subiu\" : \" medidas importantes subiram\") + \" sem"
+ },
+ {
+  "k": " medidas importantes subiram",
+  "ctx": "BenchmarkReport.cs: return (BenchmarkVerdict.Better, \"Melhorou: \" + better + (better == 1 ? \" medida importante subiu\" : \" medidas importantes subiram\") + \" sem"
+ },
+ {
+  "k": "Seu PC ficou mais responsivo — a diferença está medida, não estimada.",
+  "ctx": "BenchmarkReport.cs: return (BenchmarkVerdict.Better, \"Seu PC ficou mais responsivo — a diferença está medida, não estimada.\");"
+ },
+ {
+  "k": "Pouca diferença — seu PC já estava bem ajustado. A medição é honesta: quando não há ganho, a gente diz.",
+  "ctx": "BenchmarkReport.cs: return (BenchmarkVerdict.Neutral, \"Pouca diferença — seu PC já estava bem ajustado. A medição é honesta: quando não há ganho, a gente diz.\")"
+ },
+ {
+  "k": "Atenção: algumas medidas pioraram depois da mudança. Veja a tabela — nada é escondido.",
+  "ctx": "BenchmarkReport.cs: return (BenchmarkVerdict.Worse, \"Atenção: algumas medidas pioraram depois da mudança. Veja a tabela — nada é escondido.\");"
+ },
+ {
+  "k": "{0} com o PC ocupado (CPU {1}), provavelmente recém-ligado. Isso não é uma comparação justa: espere o PC assentar (uns minutos depois de ligar, sem programas pesados abertos) e meça de novo.",
+  "ctx": "BenchmarkReport.cs: return which + \" com o PC ocupado (CPU \" + Pct(cpu) + \"), provavelmente recém-ligado. \""
+ },
+ {
+  "k": "As duas medições foram feitas",
+  "ctx": "BenchmarkReport.cs: string which = !b && !a ? \"As duas medições foram feitas\""
+ },
+ {
+  "k": "Id",
+  "ctx": "BootIdentity.cs: private const string ValueName = \"Id\";"
+ },
+ {
+  "k": "bootkey:",
+  "ctx": "BootIdentity.cs: public const string KeyPrefix = \"bootkey:\";"
+ },
+ {
+  "k": "bootutc:",
+  "ctx": "BootIdentity.cs: public const string UtcPrefix = \"bootutc:\";"
+ },
+ {
+  "k": "Avisos da Segurança do Windows",
+  "ctx": "CatalogTargets.cs: Policy(\"notificacoes\", \"Avisos da Segurança do Windows\","
+ },
+ {
+  "k": "Histórico de atividades",
+  "ctx": "CatalogTargets.cs: Policy(\"privacidade\", \"Histórico de atividades\", Hklm + @\"SOFTWARE\\Policies\\Microsoft\\Windows\\System\","
+ },
+ {
+  "k": "Sugestões na busca",
+  "ctx": "CatalogTargets.cs: Policy(\"privacidade\", \"Sugestões na busca\", Hkcu + @\"Software\\Policies\\Microsoft\\Windows\\Explorer\", \"DisableSearchBoxSuggestions\");"
+ },
+ {
+  "k": "Telemetria mínima",
+  "ctx": "CatalogTargets.cs: Policy(\"privacidade\", \"Telemetria mínima\", Hklm + @\"SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection\", \"AllowTelemetry\");"
+ },
+ {
+  "k": "Resolução de timer global",
+  "ctx": "CatalogTargets.cs: Reg(\"boot\", \"Resolução de timer global\", Hklm + @\"SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel\", \"GlobalTimerResolutionRequests\")"
+ },
+ {
+  "k": "Limitação de energia",
+  "ctx": "CatalogTargets.cs: Reg(\"energia\", \"Limitação de energia\", Hklm + @\"SYSTEM\\CurrentControlSet\\Control\\Power\\PowerThrottling\", \"PowerThrottlingOff\");"
+ },
+ {
+  "k": "Barra de Jogo",
+  "ctx": "CatalogTargets.cs: Reg(\"jogos\", \"Barra de Jogo\", Hkcu + @\"Software\\Microsoft\\GameBar\", \"ShowStartupPanel\", \"UseNexusForGameBarEnabled\");"
+ },
+ {
+  "k": "Otimizações de tela cheia",
+  "ctx": "CatalogTargets.cs: Reg(\"jogos\", \"Otimizações de tela cheia\", Hkcu + @\"System\\GameConfigStore\", \"GameDVR_FSEBehaviorMode\", \"GameDVR_HonorUserFSEBehaviorMode\");"
+ },
+ {
+  "k": "Teclas de acessibilidade",
+  "ctx": "CatalogTargets.cs: Reg(\"jogos\", \"Teclas de acessibilidade\", Hkcu + @\"Control Panel\\Accessibility\\StickyKeys\", \"Flags\");"
+ },
+ {
+  "k": "Avisos do firewall",
+  "ctx": "CatalogTargets.cs: Reg(\"notificacoes\", \"Avisos do firewall\","
+ },
+ {
+  "k": "Notificações",
+  "ctx": "CatalogTargets.cs: Reg(\"notificacoes\", \"Notificações\", Hkcu + @\"Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications\", \"ToastEnabled\");"
+ },
+ {
+  "k": "MMCSS sem soneca",
+  "ctx": "CatalogTargets.cs: Reg(\"prioridade\", \"MMCSS sem soneca\", SystemProfile, \"NoLazyMode\");"
+ },
+ {
+  "k": "Prioridade de jogos (MMCSS)",
+  "ctx": "CatalogTargets.cs: Reg(\"prioridade\", \"Prioridade de jogos (MMCSS)\", SystemProfile + @\"\\Tasks\\Games\", \"GPU Priority\", \"Priority\", \"Scheduling Category\", \"SFIO P"
+ },
+ {
+  "k": "Responsividade do sistema",
+  "ctx": "CatalogTargets.cs: Reg(\"prioridade\", \"Responsividade do sistema\", SystemProfile, \"SystemResponsiveness\", \"NetworkThrottlingIndex\");"
+ },
+ {
+  "k": "Separação de prioridade",
+  "ctx": "CatalogTargets.cs: Reg(\"prioridade\", \"Separação de prioridade\", Hklm + @\"SYSTEM\\CurrentControlSet\\Control\\PriorityControl\", \"Win32PrioritySeparation\");"
+ },
+ {
+  "k": "Botão do Copilot",
+  "ctx": "CatalogTargets.cs: Reg(\"privacidade\", \"Botão do Copilot\", Hkcu + @\"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\", \"ShowCopilotButton\");"
+ },
+ {
+  "k": "Sugestões e anúncios",
+  "ctx": "CatalogTargets.cs: Reg(\"privacidade\", \"Sugestões e anúncios\", Hkcu + @\"Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager\","
+ },
+ {
+  "k": "Parâmetros TCP",
+  "ctx": "CatalogTargets.cs: Reg(\"rede\", \"Parâmetros TCP\", TcpipParameters, \"DefaultTTL\", \"MaxUserPort\", \"TcpTimedWaitDelay\");"
+ },
+ {
+  "k": "Tempo de recuperação da GPU",
+  "ctx": "CatalogTargets.cs: Reg(\"video\", \"Tempo de recuperação da GPU\", Hklm + @\"SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers\", \"TdrDelay\", \"TdrDdiDelay\");"
+ },
+ {
+  "k": "Efeitos visuais mínimos",
+  "ctx": "CatalogTargets.cs: Reg(\"visual\", \"Efeitos visuais mínimos\", Hkcu + @\"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VisualEffects\", \"VisualFXSetting\");"
+ },
+ {
+  "k": "Pausa do Windows Update",
+  "ctx": "CatalogTargets.cs: Reg(\"windows-update\", \"Pausa do Windows Update\", WindowsUpdateUxSettings, WindowsUpdatePauseValues.ToArray());"
+ },
+ {
+  "k": "Inicialização (BCD)",
+  "ctx": "CatalogTargets.cs: list.Add(new PlannedChange(\"boot\", \"Inicialização (BCD)\", new ChangeTarget(ChangeKind.BootSetting, BootEntry, value)));"
+ },
+ {
+  "k": "Recurso do Windows",
+  "ctx": "CatalogTargets.cs: list.Add(new PlannedChange(\"componentes\", \"Recurso do Windows\", new ChangeTarget(ChangeKind.WindowsFeature, feature)));"
+ },
+ {
+  "k": "Configuração de energia",
+  "ctx": "CatalogTargets.cs: list.Add(new PlannedChange(\"energia\", \"Configuração de energia\","
+ },
+ {
+  "k": "Economia de energia da placa de rede",
+  "ctx": "CatalogTargets.cs: list.Add(new PlannedChange(\"energia\", \"Economia de energia da placa de rede\","
+ },
+ {
+  "k": "Hibernação",
+  "ctx": "CatalogTargets.cs: list.Add(new PlannedChange(\"energia\", \"Hibernação\", new ChangeTarget(ChangeKind.PowerSetting, HibernateLocation)));"
+ },
+ {
+  "k": "Arquivo de paginação",
+  "ctx": "CatalogTargets.cs: list.Add(new PlannedChange(\"pagefile\", \"Arquivo de paginação\", new ChangeTarget(ChangeKind.PagefileSetting, PagefileLocation)));"
+ },
+ {
+  "k": "Tarefa de telemetria",
+  "ctx": "CatalogTargets.cs: list.Add(new PlannedChange(\"privacidade\", \"Tarefa de telemetria\", new ChangeTarget(ChangeKind.ScheduledTaskState, task)));"
+ },
+ {
+  "k": "TCP da interface",
+  "ctx": "CatalogTargets.cs: list.Add(new PlannedChange(\"rede\", \"TCP da interface\", new ChangeTarget(ChangeKind.RegistryValue, TcpipInterfaces + @\"\\\" + guid, name)));"
+ },
+ {
+  "k": "Serviço {0}",
+  "ctx": "CatalogTargets.cs: list.Add(new PlannedChange(\"servicos\", \"Serviço \" + service, new ChangeTarget(ChangeKind.ServiceStartType, service)));"
+ },
+ {
+  "k": "ULPS da placa AMD",
+  "ctx": "CatalogTargets.cs: list.Add(new PlannedChange(\"video\", \"ULPS da placa AMD\", new ChangeTarget(ChangeKind.RegistryValue, DisplayClass + @\"\\\" + index, \"EnableUlps"
+ },
+ {
+  "k": "O diário de alterações não pôde ser lido ({0}; {1}). Os arquivos foram preservados.",
+  "ctx": "ChangeJournal.cs: $\"O diário de alterações não pôde ser lido ({mainFailure}; {backupFailure}). Os arquivos foram preservados.\");"
+ },
+ {
+  "k": "arquivo ilegível: {0}",
+  "ctx": "ChangeJournal.cs: failure = \"arquivo ilegível: \" + ex.Message;"
+ },
+ {
+  "k": "arquivo protegido; esta leitura não tem a chave",
+  "ctx": "ChangeJournal.cs: failure = \"arquivo protegido; esta leitura não tem a chave\";"
+ },
+ {
+  "k": "conteúdo não confere com a soma de verificação",
+  "ctx": "ChangeJournal.cs: failure = \"conteúdo não confere com a soma de verificação\";"
+ },
+ {
+  "k": "formato não reconhecido",
+  "ctx": "ChangeJournal.cs: failure = \"formato não reconhecido\";"
+ },
+ {
+  "k": "não confiável: {0}",
+  "ctx": "ChangeJournal.cs: failure = \"não confiável: \" + ex.Message;"
+ },
+ {
+  "k": "arquivo",
+  "ctx": "ChangeJournal.cs: public const string ArchiveFolderName = \"arquivo\";"
+ },
+ {
+  "k": "Binary",
+  "ctx": "ChangeJournal.cs: public const string Binary = \"Binary\";"
+ },
+ {
+  "k": "DWord",
+  "ctx": "ChangeJournal.cs: public const string DWord = \"DWord\";"
+ },
+ {
+  "k": "Info",
+  "ctx": "ChangeJournal.cs: public const string Info = \"Info\";"
+ },
+ {
+  "k": "QWord",
+  "ctx": "ChangeJournal.cs: public const string QWord = \"QWord\";"
+ },
+ {
+  "k": "Quarantine",
+  "ctx": "ChangeJournal.cs: public const string Quarantine = \"Quarantine\";"
+ },
+ {
+  "k": "String",
+  "ctx": "ChangeJournal.cs: public const string String = \"String\";"
+ },
+ {
+  "k": "suspeitos",
+  "ctx": "ChangeJournal.cs: public const string SuspectFolderName = \"suspeitos\";"
+ },
+ {
+  "k": "(não existia)",
+  "ctx": "ChangeJournal.cs: public string Describe() => Exists ? \"\\\"\" + (Data ?? \"\") + \"\\\"\" : \"(não existia)\";"
+ },
+ {
+  "k": "Diário recuperado da cópia: {0}.",
+  "ctx": "ChangeJournal.cs: return (backup, true, \"Diário recuperado da cópia: \" + mainFailure + \".\");"
+ },
+ {
+  "k": "a cópia não existe",
+  "ctx": "ChangeJournal.cs: string? backupFailure = \"a cópia não existe\";"
+ },
+ {
+  "k": "o arquivo principal não existe",
+  "ctx": "ChangeJournal.cs: string? mainFailure = \"o arquivo principal não existe\";"
+ },
+ {
+  "k": "diario-{0}",
+  "ctx": "ChangeJournal.cs: var name = \"diario-\" + now.UtcDateTime.ToString(\"yyyyMMdd-HHmmss\");"
+ },
+ {
+  "k": "{0}-{1}.rejeitado",
+  "ctx": "ChangeJournal.cs: var name = Path.GetFileName(path) + \"-\" + Convert.ToHexString(SHA256.HashData(bytes))[..16] + \".rejeitado\";"
+ },
+ {
+  "k": "Não foi possível registrar o estado anterior no diário de alterações; nada foi alterado. {0}",
+  "ctx": "ChangeRecorder.cs: \"Não foi possível registrar o estado anterior no diário de alterações; nada foi alterado. \" + ex.Message, ex);"
+ },
+ {
+  "k": "{0} não confere com a versão publicada (SHA-256 diferente); não foi copiado.",
+  "ctx": "CompanionManifest.cs: : $\"{fileName} não confere com a versão publicada (SHA-256 diferente); não foi copiado.\";"
+ },
+ {
+  "k": "BlackHole.Companion.Sha256:",
+  "ctx": "CompanionManifest.cs: public const string MetadataPrefix = \"BlackHole.Companion.Sha256:\";"
+ },
+ {
+  "k": "{0} não tem hash conhecido nesta versão; não foi copiado.",
+  "ctx": "CompanionManifest.cs: return $\"{fileName} não tem hash conhecido nesta versão; não foi copiado.\";"
+ },
+ {
+  "k": "Data (UTC): {0}",
+  "ctx": "CrashLog.cs: .AppendLine(\"Data (UTC): \" + now.UtcDateTime.ToString(\"yyyy-MM-dd HH:mm:ss\"))"
+ },
+ {
+  "k": "yyyy-MM-dd HH:mm:ss",
+  "ctx": "CrashLog.cs: .AppendLine(\"Data (UTC): \" + now.UtcDateTime.ToString(\"yyyy-MM-dd HH:mm:ss\"))"
+ },
+ {
+  "k": "Hermes Optimizer · erro inesperado",
+  "ctx": "CrashLog.cs: .AppendLine(\"Hermes Optimizer · erro inesperado\")"
+ },
+ {
+  "k": "Origem: {0}",
+  "ctx": "CrashLog.cs: .AppendLine(\"Origem: \" + source)"
+ },
+ {
+  "k": "Versão: {0}",
+  "ctx": "CrashLog.cs: .AppendLine(\"Versão: \" + (typeof(CrashLog).Assembly.GetName().Version?.ToString() ?? \"?\"))"
+ },
+ {
+  "k": "erros",
+  "ctx": "CrashLog.cs: Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), \"BlackHole\", \"erros\");"
+ },
+ {
+  "k": "erro-{0}",
+  "ctx": "CrashLog.cs: var name = \"erro-\" + now.UtcDateTime.ToString(\"yyyyMMdd-HHmmss\");"
+ },
+ {
+  "k": "Razoável",
+  "ctx": "DashNetwork.cs: <= 100 => \"Razoável\","
+ },
+ {
+  "k": "Excelente",
+  "ctx": "DashNetwork.cs: <= 30 => \"Excelente\","
+ },
+ {
+  "k": "Bom",
+  "ctx": "DashNetwork.cs: <= 60 => \"Bom\","
+ },
+ {
+  "k": "fraco",
+  "ctx": "DashNetwork.cs: >= 30 => \"fraco\","
+ },
+ {
+  "k": "bom",
+  "ctx": "DashNetwork.cs: >= 50 => \"bom\","
+ },
+ {
+  "k": "forte",
+  "ctx": "DashNetwork.cs: >= 80 => \"forte\","
+ },
+ {
+  "k": "Alto",
+  "ctx": "DashNetwork.cs: _ => \"Alto\","
+ },
+ {
+  "k": "muito fraco",
+  "ctx": "DashNetwork.cs: _ => \"muito fraco\","
+ },
+ {
+  "k": "wlan show interfaces",
+  "ctx": "DashNetwork.cs: var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, \"netsh.exe\"), \"wlan show interfaces\")"
+ },
+ {
+  "k": "DDR2",
+  "ctx": "DashboardFacts.cs: 20 => \"DDR\", 21 => \"DDR2\", 24 => \"DDR3\", 26 => \"DDR4\", 27 => \"LPDDR\", 28 => \"LPDDR2\", 29 => \"LPDDR3\","
+ },
+ {
+  "k": "DDR3",
+  "ctx": "DashboardFacts.cs: 20 => \"DDR\", 21 => \"DDR2\", 24 => \"DDR3\", 26 => \"DDR4\", 27 => \"LPDDR\", 28 => \"LPDDR2\", 29 => \"LPDDR3\","
+ },
+ {
+  "k": "DDR4",
+  "ctx": "DashboardFacts.cs: 20 => \"DDR\", 21 => \"DDR2\", 24 => \"DDR3\", 26 => \"DDR4\", 27 => \"LPDDR\", 28 => \"LPDDR2\", 29 => \"LPDDR3\","
+ },
+ {
+  "k": "LPDDR2",
+  "ctx": "DashboardFacts.cs: 20 => \"DDR\", 21 => \"DDR2\", 24 => \"DDR3\", 26 => \"DDR4\", 27 => \"LPDDR\", 28 => \"LPDDR2\", 29 => \"LPDDR3\","
+ },
+ {
+  "k": "LPDDR3",
+  "ctx": "DashboardFacts.cs: 20 => \"DDR\", 21 => \"DDR2\", 24 => \"DDR3\", 26 => \"DDR4\", 27 => \"LPDDR\", 28 => \"LPDDR2\", 29 => \"LPDDR3\","
+ },
+ {
+  "k": "LPDDR4",
+  "ctx": "DashboardFacts.cs: 30 => \"LPDDR4\", 34 => \"DDR5\", 35 => \"LPDDR5\", _ => \"\","
+ },
+ {
+  "k": "DDR5",
+  "ctx": "DashboardFacts.cs: 30 => \"LPDDR4\", 34 => \"DDR5\", 35 => \"LPDDR5\", _ => \"\","
+ },
+ {
+  "k": "LPDDR5",
+  "ctx": "DashboardFacts.cs: 30 => \"LPDDR4\", 34 => \"DDR5\", 35 => \"LPDDR5\", _ => \"\","
+ },
+ {
+  "k": "OSArchitecture",
+  "ctx": "DashboardFacts.cs: Architecture = Arch(Str(o, \"OSArchitecture\")),"
+ },
+ {
+  "k": "Caption",
+  "ctx": "DashboardFacts.cs: OsName = CleanOs(Str(o, \"Caption\")), OsVersion = Str(o, \"Version\"), OsBuild = Str(o, \"BuildNumber\"),"
+ },
+ {
+  "k": "Version",
+  "ctx": "DashboardFacts.cs: OsName = CleanOs(Str(o, \"Caption\")), OsVersion = Str(o, \"Version\"), OsBuild = Str(o, \"BuildNumber\"),"
+ },
+ {
+  "k": "Microsoft ",
+  "ctx": "DashboardFacts.cs: public static string CleanOs(string caption) => caption.Replace(\"Microsoft \", \"\", StringComparison.OrdinalIgnoreCase).Trim();"
+ },
+ {
+  "k": "SSD NVMe",
+  "ctx": "DashboardFacts.cs: public static string MediaName(int media, int bus) => bus == 17 ? \"SSD NVMe\" : media switch"
+ },
+ {
+  "k": "64 bits",
+  "ctx": "DashboardFacts.cs: raw.Contains(\"64\", StringComparison.Ordinal) ? \"64 bits\" : raw.Contains(\"32\", StringComparison.Ordinal) ? \"32 bits\" : raw;"
+ },
+ {
+  "k": "32 bits",
+  "ctx": "DashboardFacts.cs: raw.Contains(\"64\", StringComparison.Ordinal) ? \"64 bits\" : raw.Contains(\"32\", StringComparison.Ordinal) ? \"32 bits\" : raw;"
+ },
+ {
+  "k": "Manufacturer",
+  "ctx": "DashboardFacts.cs: return f with { BoardMaker = Str(o, \"Manufacturer\"), BoardModel = Str(o, \"Product\") };"
+ },
+ {
+  "k": "Product",
+  "ctx": "DashboardFacts.cs: return f with { BoardMaker = Str(o, \"Manufacturer\"), BoardModel = Str(o, \"Product\") };"
+ },
+ {
+  "k": "Speed",
+  "ctx": "DashboardFacts.cs: speed = Math.Max(speed, Math.Max(Int(o, \"ConfiguredClockSpeed\"), Int(o, \"Speed\")));"
+ },
+ {
+  "k": "SMBIOSMemoryType",
+  "ctx": "DashboardFacts.cs: type = Math.Max(type, Int(o, \"SMBIOSMemoryType\"));"
+ },
+ {
+  "k": "Nenhuma pasta para apagar.",
+  "ctx": "DeferredDelete.cs: if (directories.Count == 0) throw new ArgumentException(\"Nenhuma pasta para apagar.\", nameof(directories));"
+ },
+ {
+  "k": "Pasta não pode ir para a linha do cmd: '{0}'.",
+  "ctx": "DeferredDelete.cs: throw new ArgumentException($\"Pasta não pode ir para a linha do cmd: '{directory}'.\", nameof(directories));"
+ },
+ {
+  "k": "({0}exit /b 0)",
+  "ctx": "DeferredDelete.cs: var allGone = \"(\" + string.Concat(targets.Select(target => $\"if not exist {target} \")) + \"exit /b 0)\";"
+ },
+ {
+  "k": "if not exist {0} ",
+  "ctx": "DeferredDelete.cs: var allGone = \"(\" + string.Concat(targets.Select(target => $\"if not exist {target} \")) + \"exit /b 0)\";"
+ },
+ {
+  "k": "(if exist {0} rmdir /s /q {1} >nul 2>&1)",
+  "ctx": "DeferredDelete.cs: var removals = targets.Select(target => $\"(if exist {target} rmdir /s /q {target} >nul 2>&1)\");"
+ },
+ {
+  "k": "for /l %i in (1,1,{0}) do ({1})",
+  "ctx": "DeferredDelete.cs: var script = $\"for /l %i in (1,1,{attempts}) do ({body})\";"
+ },
+ {
+  "k": "Pasta do sistema",
+  "ctx": "DeferredDelete.cs: var system = SetupPaths.RequireLocalAbsolute(systemDirectory, \"Pasta do sistema\");"
+ },
+ {
+  "k": "{0} -n 2 127.0.0.1 >nul",
+  "ctx": "DeferredDelete.cs: var wait = $\"{SetupPaths.Quote(ping)} -n 2 127.0.0.1 >nul\";"
+ },
+ {
+  "k": "ABRIR ISOLAMENTO DE NÚCLEO",
+  "ctx": "DiagnosticShortcuts.cs: \"ac-hvci\" => new(\"ABRIR ISOLAMENTO DE NÚCLEO\", \"windowsdefender://coreisolation\", \"\", \"Segurança do Windows › Isolamento de Núcleo\"),"
+ },
+ {
+  "k": "Segurança do Windows › Isolamento de Núcleo",
+  "ctx": "DiagnosticShortcuts.cs: \"ac-hvci\" => new(\"ABRIR ISOLAMENTO DE NÚCLEO\", \"windowsdefender://coreisolation\", \"\", \"Segurança do Windows › Isolamento de Núcleo\"),"
+ },
+ {
+  "k": "VER NAS INFORMAÇÕES DO SISTEMA",
+  "ctx": "DiagnosticShortcuts.cs: \"ac-secureboot\" => new(\"VER NAS INFORMAÇÕES DO SISTEMA\", \"msinfo32.exe\", \"\", \"Informações do Sistema › Estado da Inicialização Segura\"),"
+ },
+ {
+  "k": "Informações do Sistema › Estado da Inicialização Segura",
+  "ctx": "DiagnosticShortcuts.cs: \"ac-secureboot\" => new(\"VER NAS INFORMAÇÕES DO SISTEMA\", \"msinfo32.exe\", \"\", \"Informações do Sistema › Estado da Inicialização Segura\"),"
+ },
+ {
+  "k": "ABRIR VÍDEO AVANÇADO",
+  "ctx": "DiagnosticShortcuts.cs: \"monitor-low-hz\" => new(\"ABRIR VÍDEO AVANÇADO\", \"ms-settings:display-advanced\", \"\", \"Configurações › Sistema › Tela › Vídeo avançado\"),"
+ },
+ {
+  "k": "ms-settings:display-advanced",
+  "ctx": "DiagnosticShortcuts.cs: \"monitor-low-hz\" => new(\"ABRIR VÍDEO AVANÇADO\", \"ms-settings:display-advanced\", \"\", \"Configurações › Sistema › Tela › Vídeo avançado\"),"
+ },
+ {
+  "k": "Configurações › Sistema › Tela › Vídeo avançado",
+  "ctx": "DiagnosticShortcuts.cs: \"monitor-low-hz\" => new(\"ABRIR VÍDEO AVANÇADO\", \"ms-settings:display-advanced\", \"\", \"Configurações › Sistema › Tela › Vídeo avançado\"),"
+ },
+ {
+  "k": "ABRIR OPÇÕES DO MOUSE",
+  "ctx": "DiagnosticShortcuts.cs: \"mouse-acceleration\" => new(\"ABRIR OPÇÕES DO MOUSE\", \"control.exe\", \"main.cpl,,2\", \"Propriedades do Mouse › Opções de ponteiro\"),"
+ },
+ {
+  "k": "Propriedades do Mouse › Opções de ponteiro",
+  "ctx": "DiagnosticShortcuts.cs: \"mouse-acceleration\" => new(\"ABRIR OPÇÕES DO MOUSE\", \"control.exe\", \"main.cpl,,2\", \"Propriedades do Mouse › Opções de ponteiro\"),"
+ },
+ {
+  "k": "VER O TPM DESTE PC",
+  "ctx": "DiagnosticShortcuts.cs: \"security-tpm-secureboot\" => new(\"VER O TPM DESTE PC\", \"tpm.msc\", \"\", \"Gerenciamento do TPM (só leitura)\"),"
+ },
+ {
+  "k": "Gerenciamento do TPM (só leitura)",
+  "ctx": "DiagnosticShortcuts.cs: \"security-tpm-secureboot\" => new(\"VER O TPM DESTE PC\", \"tpm.msc\", \"\", \"Gerenciamento do TPM (só leitura)\"),"
+ },
+ {
+  "k": "ABRIR SITE DA AMD",
+  "ctx": "DiagnosticShortcuts.cs: : Regex.IsMatch(detail, @\"\\b(AMD|Radeon)\\b\", RegexOptions.IgnoreCase) ? new(\"ABRIR SITE DA AMD\", \"https://www.amd.com/pt/support/download/dr"
+ },
+ {
+  "k": "Site oficial de drivers da AMD",
+  "ctx": "DiagnosticShortcuts.cs: : Regex.IsMatch(detail, @\"\\b(AMD|Radeon)\\b\", RegexOptions.IgnoreCase) ? new(\"ABRIR SITE DA AMD\", \"https://www.amd.com/pt/support/download/dr"
+ },
+ {
+  "k": "Intel",
+  "ctx": "DiagnosticShortcuts.cs: : detail.Contains(\"Intel\", StringComparison.OrdinalIgnoreCase) ? new(\"ABRIR SITE DA INTEL\", \"https://www.intel.com.br/content/www/br/pt/supp"
+ },
+ {
+  "k": "ABRIR SITE DA INTEL",
+  "ctx": "DiagnosticShortcuts.cs: : detail.Contains(\"Intel\", StringComparison.OrdinalIgnoreCase) ? new(\"ABRIR SITE DA INTEL\", \"https://www.intel.com.br/content/www/br/pt/supp"
+ },
+ {
+  "k": "Assistente de Driver e Suporte da Intel",
+  "ctx": "DiagnosticShortcuts.cs: : detail.Contains(\"Intel\", StringComparison.OrdinalIgnoreCase) ? new(\"ABRIR SITE DA INTEL\", \"https://www.intel.com.br/content/www/br/pt/supp"
+ },
+ {
+  "k": "ABRIR WINDOWS UPDATE",
+  "ctx": "DiagnosticShortcuts.cs: : new(\"ABRIR WINDOWS UPDATE\", \"ms-settings:windowsupdate-optionalupdates\", \"\", \"Windows Update › Atualizações opcionais (drivers)\");"
+ },
+ {
+  "k": "ms-settings:windowsupdate-optionalupdates",
+  "ctx": "DiagnosticShortcuts.cs: : new(\"ABRIR WINDOWS UPDATE\", \"ms-settings:windowsupdate-optionalupdates\", \"\", \"Windows Update › Atualizações opcionais (drivers)\");"
+ },
+ {
+  "k": "Windows Update › Atualizações opcionais (drivers)",
+  "ctx": "DiagnosticShortcuts.cs: : new(\"ABRIR WINDOWS UPDATE\", \"ms-settings:windowsupdate-optionalupdates\", \"\", \"Windows Update › Atualizações opcionais (drivers)\");"
+ },
+ {
+  "k": "ABRIR SITE DA NVIDIA",
+  "ctx": "DiagnosticShortcuts.cs: detail.Contains(\"NVIDIA\", StringComparison.OrdinalIgnoreCase) ? new(\"ABRIR SITE DA NVIDIA\", \"https://www.nvidia.com/pt-br/drivers/\", \"\", \"Si"
+ },
+ {
+  "k": "Site oficial de drivers da NVIDIA",
+  "ctx": "DiagnosticShortcuts.cs: detail.Contains(\"NVIDIA\", StringComparison.OrdinalIgnoreCase) ? new(\"ABRIR SITE DA NVIDIA\", \"https://www.nvidia.com/pt-br/drivers/\", \"\", \"Si"
+ },
+ {
+  "k": "ABRIR CONFIGURAÇÕES DO TECLADO",
+  "ctx": "DiagnosticShortcuts.cs: new(\"ABRIR CONFIGURAÇÕES DO TECLADO\", \"ms-settings:easeofaccess-keyboard\", \"\", \"Configurações › Acessibilidade › Teclado\"),"
+ },
+ {
+  "k": "ms-settings:easeofaccess-keyboard",
+  "ctx": "DiagnosticShortcuts.cs: new(\"ABRIR CONFIGURAÇÕES DO TECLADO\", \"ms-settings:easeofaccess-keyboard\", \"\", \"Configurações › Acessibilidade › Teclado\"),"
+ },
+ {
+  "k": "Configurações › Acessibilidade › Teclado",
+  "ctx": "DiagnosticShortcuts.cs: new(\"ABRIR CONFIGURAÇÕES DO TECLADO\", \"ms-settings:easeofaccess-keyboard\", \"\", \"Configurações › Acessibilidade › Teclado\"),"
+ },
+ {
+  "k": "ABRIR GERENCIADOR DE DISPOSITIVOS",
+  "ctx": "DiagnosticShortcuts.cs: new(\"ABRIR GERENCIADOR DE DISPOSITIVOS\", \"devmgmt.msc\", \"\", \"Gerenciador de Dispositivos\"),"
+ },
+ {
+  "k": "Gerenciador de Dispositivos",
+  "ctx": "DiagnosticShortcuts.cs: new(\"ABRIR GERENCIADOR DE DISPOSITIVOS\", \"devmgmt.msc\", \"\", \"Gerenciador de Dispositivos\"),"
+ },
+ {
+  "k": "ABRIR MONITOR DE CONFIABILIDADE",
+  "ctx": "DiagnosticShortcuts.cs: new(\"ABRIR MONITOR DE CONFIABILIDADE\", \"perfmon.exe\", \"/rel\", \"Monitor de Confiabilidade (histórico de falhas, dia a dia)\"),"
+ },
+ {
+  "k": "Monitor de Confiabilidade (histórico de falhas, dia a dia)",
+  "ctx": "DiagnosticShortcuts.cs: new(\"ABRIR MONITOR DE CONFIABILIDADE\", \"perfmon.exe\", \"/rel\", \"Monitor de Confiabilidade (histórico de falhas, dia a dia)\"),"
+ },
+ {
+  "k": "{0}.tmp",
+  "ctx": "DiagnosticsCache.cs: var temp = path + \".tmp\";"
+ },
+ {
+  "k": "Este disco não informa dados de saúde (comum em pendrives e alguns HDs externos).",
+  "ctx": "DiskHealth.cs: : \"Este disco não informa dados de saúde (comum em pendrives e alguns HDs externos).\");"
+ },
+ {
+  "k": "Nenhum problema encontrado nas leituras disponíveis.",
+  "ctx": "DiskHealth.cs: ? \"Nenhum problema encontrado nas leituras disponíveis.\""
+ },
+ {
+  "k": "CRÍTICO",
+  "ctx": "DiskHealth.cs: DiskVerdict.Critical => \"CRÍTICO\","
+ },
+ {
+  "k": "Ciclos liga/desliga",
+  "ctx": "DiskHealth.cs: M(\"Ciclos liga/desliga\", r.StartStop is long ss ? $\"{ss:N0}\" : null);"
+ },
+ {
+  "k": "Erros de escrita",
+  "ctx": "DiskHealth.cs: M(\"Erros de escrita\", r.WriteErr is long we ? $\"{we:N0}\" + (r.WriteErrUncorrected is long wu && wu > 0 ? $\" ({wu:N0} não corrigidos)\" : \"\") "
+ },
+ {
+  "k": " ({0} não corrigidos)",
+  "ctx": "DiskHealth.cs: M(\"Erros de leitura\", r.ReadErr is long re ? $\"{re:N0}\" + (r.ReadErrUncorrected is long ru && ru > 0 ? $\" ({ru:N0} não corrigidos)\" : \"\") : "
+ },
+ {
+  "k": "Erros de leitura",
+  "ctx": "DiskHealth.cs: M(\"Erros de leitura\", r.ReadErr is long re ? $\"{re:N0}\" + (r.ReadErrUncorrected is long ru && ru > 0 ? $\" ({ru:N0} não corrigidos)\" : \"\") : "
+ },
+ {
+  "k": "Falha prevista (S.M.A.R.T.)",
+  "ctx": "DiskHealth.cs: M(\"Falha prevista (S.M.A.R.T.)\", r.PredictFail is bool pf ? (pf ? \"SIM\" : \"Não\") : null);"
+ },
+ {
+  "k": "Não",
+  "ctx": "DiskHealth.cs: M(\"Falha prevista (S.M.A.R.T.)\", r.PredictFail is bool pf ? (pf ? \"SIM\" : \"Não\") : null);"
+ },
+ {
+  "k": "Firmware",
+  "ctx": "DiskHealth.cs: M(\"Firmware\", r.Firmware.Length > 0 ? r.Firmware : null);"
+ },
+ {
+  "k": "{0} h ({1} dias)",
+  "ctx": "DiskHealth.cs: M(\"Horas ligado\", r.PowerOnHours is long h ? $\"{h:N0} h ({h / 24.0:N0} dias)\" : null);"
+ },
+ {
+  "k": "Horas ligado",
+  "ctx": "DiskHealth.cs: M(\"Horas ligado\", r.PowerOnHours is long h ? $\"{h:N0} h ({h / 24.0:N0} dias)\" : null);"
+ },
+ {
+  "k": "Saúde segundo o Windows",
+  "ctx": "DiskHealth.cs: M(\"Saúde segundo o Windows\", r.Health switch { 0 => \"Saudável\", 1 => \"Atenção\", 2 => \"Não saudável\", _ => null });"
+ },
+ {
+  "k": "Saudável",
+  "ctx": "DiskHealth.cs: M(\"Saúde segundo o Windows\", r.Health switch { 0 => \"Saudável\", 1 => \"Atenção\", 2 => \"Não saudável\", _ => null });"
+ },
+ {
+  "k": "Atenção",
+  "ctx": "DiskHealth.cs: M(\"Saúde segundo o Windows\", r.Health switch { 0 => \"Saudável\", 1 => \"Atenção\", 2 => \"Não saudável\", _ => null });"
+ },
+ {
+  "k": "Não saudável",
+  "ctx": "DiskHealth.cs: M(\"Saúde segundo o Windows\", r.Health switch { 0 => \"Saudável\", 1 => \"Atenção\", 2 => \"Não saudável\", _ => null });"
+ },
+ {
+  "k": " (máx. registrado {0})",
+  "ctx": "DiskHealth.cs: M(\"Temperatura\", r.Temp is double tt ? $\"{tt:0} °C\" + (r.TempMax is double tm && tm > 0 ? $\" (máx. registrado {tm:0})\" : \"\") : null);"
+ },
+ {
+  "k": "Temperatura",
+  "ctx": "DiskHealth.cs: M(\"Temperatura\", r.Temp is double tt ? $\"{tt:0} °C\" + (r.TempMax is double tm && tm > 0 ? $\" (máx. registrado {tm:0})\" : \"\") : null);"
+ },
+ {
+  "k": "{0} GB",
+  "ctx": "DiskHealth.cs: M(\"Total gravado\", r.WrittenGb is double wg && wg > 0 ? $\"{wg:N0} GB\" : null);"
+ },
+ {
+  "k": "Total gravado",
+  "ctx": "DiskHealth.cs: M(\"Total gravado\", r.WrittenGb is double wg && wg > 0 ? $\"{wg:N0} GB\" : null);"
+ },
+ {
+  "k": "Total lido",
+  "ctx": "DiskHealth.cs: M(\"Total lido\", r.ReadGb is double rg && rg > 0 ? $\"{rg:N0} GB\" : null);"
+ },
+ {
+  "k": "Disco {0}",
+  "ctx": "DiskHealth.cs: Model = d[\"Model\"]?.ToString()?.Trim() ?? $\"Disco {idx}\","
+ },
+ {
+  "k": "Model",
+  "ctx": "DiskHealth.cs: Model = d[\"Model\"]?.ToString()?.Trim() ?? $\"Disco {idx}\","
+ },
+ {
+  "k": "Size",
+  "ctx": "DiskHealth.cs: Size = Convert.ToInt64(d[\"Size\"] ?? 0L),"
+ },
+ {
+  "k": "Não foi possível ler os discos",
+  "ctx": "DiskHealth.cs: Title = \"Não foi possível ler os discos\","
+ },
+ {
+  "k": "O Windows classifica a saúde do disco como \"atenção\".",
+  "ctx": "DiskHealth.cs: else if (r.Health == 1) warn.Add(\"O Windows classifica a saúde do disco como \\\"atenção\\\".\");"
+ },
+ {
+  "k": "Temperatura de {0} °C está alta. Melhore a ventilação.",
+  "ctx": "DiskHealth.cs: else if (t >= okMax) warn.Add($\"Temperatura de {t:0} °C está alta. Melhore a ventilação.\");"
+ },
+ {
+  "k": "Desgaste de {0}%: o SSD já gastou boa parte da vida útil. Planeje a troca.",
+  "ctx": "DiskHealth.cs: else if (w >= 80) warn.Add($\"Desgaste de {w:0}%: o SSD já gastou boa parte da vida útil. Planeje a troca.\");"
+ },
+ {
+  "k": "Antecedent",
+  "ctx": "DiskHealth.cs: if (RefId(a[\"Antecedent\"]) is string disk && RefId(a[\"Dependent\"]) is string part) diskOfPart[part] = disk;"
+ },
+ {
+  "k": "Dependent",
+  "ctx": "DiskHealth.cs: if (RefId(a[\"Antecedent\"]) is string disk && RefId(a[\"Dependent\"]) is string part) diskOfPart[part] = disk;"
+ },
+ {
+  "k": "O Windows classifica o disco como NÃO saudável.",
+  "ctx": "DiskHealth.cs: if (r.Health == 2) crit.Add(\"O Windows classifica o disco como NÃO saudável.\");"
+ },
+ {
+  "k": "O próprio disco avisa (S.M.A.R.T.) que deve falhar em breve. Faça backup agora.",
+  "ctx": "DiskHealth.cs: if (r.PredictFail == true) crit.Add(\"O próprio disco avisa (S.M.A.R.T.) que deve falhar em breve. Faça backup agora.\");"
+ },
+ {
+  "k": "Vida útil restante",
+  "ctx": "DiskHealth.cs: if (r.Wear is double wr) { M(\"Desgaste\", $\"{wr:0}%\"); M(\"Vida útil restante\", $\"{Math.Max(0, 100 - wr):0}%\"); }"
+ },
+ {
+  "k": "Temperatura de {0} °C é muito alta para este disco.",
+  "ctx": "DiskHealth.cs: if (t >= critMax) crit.Add($\"Temperatura de {t:0} °C é muito alta para este disco.\");"
+ },
+ {
+  "k": "Desgaste de {0}%: o SSD está no fim da vida útil. Troque e faça backup.",
+  "ctx": "DiskHealth.cs: if (w >= 95) crit.Add($\"Desgaste de {w:0}%: o SSD está no fim da vida útil. Troque e faça backup.\");"
+ },
+ {
+  "k": "Index",
+  "ctx": "DiskHealth.cs: int idx = Convert.ToInt32(d[\"Index\"] ?? 0);"
+ },
+ {
+  "k": "NVMe",
+  "ctx": "DiskHealth.cs: r.Bus = bus switch { 17 => \"NVMe\", 11 => \"SATA\", 7 => \"USB\", 10 => \"SAS\", 8 => \"RAID\", _ => r.Bus };"
+ },
+ {
+  "k": "Data Read",
+  "ctx": "DiskHealth.cs: r.ReadGb = mine.FirstOrDefault(x => x.Name.Contains(\"Data Read\", StringComparison.OrdinalIgnoreCase) ||"
+ },
+ {
+  "k": "Temperature",
+  "ctx": "DiskHealth.cs: r.Temp = Num(c[\"Temperature\"]);"
+ },
+ {
+  "k": "Wear",
+  "ctx": "DiskHealth.cs: r.Wear = Num(c[\"Wear\"]);"
+ },
+ {
+  "k": "Data Written",
+  "ctx": "DiskHealth.cs: r.WrittenGb = mine.FirstOrDefault(x => x.Name.Contains(\"Data Written\", StringComparison.OrdinalIgnoreCase) ||"
+ },
+ {
+  "k": "Remaining Life",
+  "ctx": "DiskHealth.cs: var left = mine.FirstOrDefault(x => x.Name.Contains(\"Remaining Life\", StringComparison.OrdinalIgnoreCase))?.RawValue;"
+ },
+ {
+  "k": "Unidades: {0}",
+  "ctx": "DiskHealth.cs: var meta = new[] { kind, r.Bus, FmtSize(r.Size), r.Letters.Length > 0 ? \"Unidades: \" + r.Letters : \"\" }"
+ },
+ {
+  "k": "Percentage Used",
+  "ctx": "DiskHealth.cs: var used = mine.FirstOrDefault(x => x.Name.Contains(\"Percentage Used\", StringComparison.OrdinalIgnoreCase))?.RawValue;"
+ },
+ {
+  "k": "Erros não corrigidos: {0} de leitura e {1} de escrita.",
+  "ctx": "DiskHealth.cs: warn.Add($\"Erros não corrigidos: {r.ReadErrUncorrected ?? 0} de leitura e {r.WriteErrUncorrected ?? 0} de escrita.\");"
+ },
+ {
+  "k": "Host Reads",
+  "ctx": "DiskHealth.cs: x.Name.Contains(\"Host Reads\", StringComparison.OrdinalIgnoreCase))?.RawValue;"
+ },
+ {
+  "k": "Host Writes",
+  "ctx": "DiskHealth.cs: x.Name.Contains(\"Host Writes\", StringComparison.OrdinalIgnoreCase))?.RawValue;"
+ },
+ {
+  "k": "Óptico",
+  "ctx": "DriveMap.cs: DriveType.CDRom => \"Óptico\","
+ },
+ {
+  "k": "Interno",
+  "ctx": "DriveMap.cs: DriveType.Fixed => \"Interno\","
+ },
+ {
+  "k": "Externo (USB)",
+  "ctx": "DriveMap.cs: DriveType.Fixed when usb => \"Externo (USB)\","
+ },
+ {
+  "k": "Rede",
+  "ctx": "DriveMap.cs: DriveType.Network => \"Rede\","
+ },
+ {
+  "k": "Removível",
+  "ctx": "DriveMap.cs: DriveType.Removable => \"Removível\","
+ },
+ {
+  "k": "{0} usados · {1} livres de {2}",
+  "ctx": "DriveMap.cs: public string Sizes => $\"{Fmt(Total - Free)} usados · {Fmt(Free)} livres de {Fmt(Total)}\";"
+ },
+ {
+  "k": "Caminho de arquivo inválido.",
+  "ctx": "DurableFile.cs: ?? throw new InvalidOperationException(\"Caminho de arquivo inválido.\");"
+ },
+ {
+  "k": "{0}.{1}.tmp",
+  "ctx": "DurableFile.cs: var temporary = fullPath + \".\" + Guid.NewGuid().ToString(\"N\") + \".tmp\";"
+ },
+ {
+  "k": "runas",
+  "ctx": "Elevation.cs: Verb = \"runas\","
+ },
+ {
+  "k": "/setactive {0}",
+  "ctx": "GameLauncher.cs: JournaledPlan(oldPlan, restoring: false, () => PowerCfg($\"/setactive {HighPerformance}\"));"
+ },
+ {
+  "k": "unity",
+  "ctx": "GameLauncher.cs: case \"unity\":"
+ }
+]

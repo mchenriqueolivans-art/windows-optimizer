@@ -210,8 +210,9 @@ public static class MaintenanceRules
     {
         int ok = run.Steps.Count(step => step.Ok);
         long bytes = run.Steps.Sum(step => step.Bytes);
-        var text = run.Steps.Count == 0 ? "Nada para fazer" : $"{ok} de {run.Steps.Count} {(run.Steps.Count == 1 ? "feita" : "feitas")}";
-        if (bytes > 0) text += " · " + FormatBytes(bytes) + " liberados";
+        // Frases inteiras (não "feita"/"feitas" soltos) para o tradutor da interface reconhecer cada pedaço.
+        var text = run.Steps.Count == 0 ? "Nada para fazer" : run.Steps.Count == 1 ? $"{ok} de 1 feita" : $"{ok} de {run.Steps.Count} feitas";
+        if (bytes > 0) text += $" · {FormatBytes(bytes)} liberados";
         return text;
     }
 

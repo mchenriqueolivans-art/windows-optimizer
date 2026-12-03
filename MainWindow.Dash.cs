@@ -146,6 +146,35 @@ public partial class MainWindow
 
         var up = DashboardFacts.UptimeText(DashboardFacts.Uptime);
         DashSysUptime.Text = up;
+
+        RefreshDashGpuLoad();
+    }
+
+    private readonly GpuLoadSampler _gpuSampler = new();
+    private bool _gpuSampling;
+    private bool _gpuSeen;
+
+    /// <summary>Uso da GPU: a leitura do contador vai para segundo plano (pode levar alguns ms com muitos processos).</summary>
+    private async void RefreshDashGpuLoad()
+    {
+        if (DashGpuValue is null || _gpuSampling) return;
+        _gpuSampling = true;
+        try
+        {
+            var gpu = await System.Threading.Tasks.Task.Run(_gpuSampler.Sample);
+            if (gpu is { } pct)
+            {
+                _gpuSeen = true;
+                DashGpuValue.Text = $"{pct:0}%";
+                DashGpuBar.Value = pct;
+            }
+            else if (!_gpuSeen && _dashTimer is { } t && t.Interval.TotalSeconds >= 2)
+            {
+                DashGpuValue.Text = "–";
+                DashGpuValue.ToolTip = "O Windows não informou o uso da GPU neste PC.";
+            }
+        }
+        finally { _gpuSampling = false; }
     }
 
     private static string Gb(long bytes) => $"{bytes / 1073741824.0:0.#} GB";
@@ -189,11 +218,15 @@ public partial class MainWindow
             };
             if (gpus.Count > 1) gpuParts.Add($"+ {gpus.Count - 1} {(gpus.Count == 2 ? "outra placa" : "outras placas")}");
             DashHwGpuSub.Text = string.Join("  •  ", gpuParts.Where(s => !string.IsNullOrWhiteSpace(s)));
+            DashGpuName.Text = DashHwGpu.Text;
+            DashGpuMeta.Text = DashHwGpuSub.Text;
         }
         else
         {
             DashHwGpu.Text = reading;
             DashHwGpuSub.Text = "";
+            DashGpuName.Text = reading;
+            DashGpuMeta.Text = "";
         }
 
         // Placa-mãe
@@ -323,9 +356,6 @@ public partial class MainWindow
             DashHealthValue.Text = "–";
             DashHealthSub.Text = "Analisando o PC…";
             DashHealthRing.Value = 0;
-            DashHealthCardValue.Text = "–";
-            DashHealthCardSub.Text = "Analisando o PC…";
-            PaintHealthHistory();
             DashRecs.ItemsSource = new[] { new RecRow("Analisando o PC…", "Lendo os pontos que custam desempenho.",
                 (Geometry)FindResource("Ico.Search"), Res("Violet"), Res("VioletWash")) };
             return;
@@ -341,10 +371,10 @@ public partial class MainWindow
             PcDiagnostics.HealthBand.Good => "Bom  •  Poucos pontos de atenção",
             _ => "Excelente  •  Sistema saudável",
         };
-        DashHealthCardValue.Text = DashHealthValue.Text;
-        DashHealthCardSub.Text = DashHealthSub.Text;
+        PaintHealthTone(s.Now);
 
-        // Guarda a nota medida (só quando muda, ou a cada 6 h) e redesenha a linha do cartão.
+        // Guarda a nota medida (só quando muda, ou a cada 6 h). O cartão com a linha saiu (virou GPU, 3 Dez 2026);
+        // o histórico continua sendo gravado para quando voltar a ser mostrado.
         _healthHistory ??= HealthHistory.Load();
         var updated = HealthHistory.Add(_healthHistory, DateTime.Now, s.Now);
         if (!ReferenceEquals(updated, _healthHistory))
@@ -352,7 +382,6 @@ public partial class MainWindow
             _healthHistory = updated;
             HealthHistory.Save(updated);
         }
-        PaintHealthHistory();
 
         // Ordem: achados do diagnóstico (pior primeiro) → espaço em disco → "tudo certo" → otimização pendente →
         // dicas lidas deste PC (inicialização, gráficos integrados). As dicas não mexem na nota; só informam.
@@ -399,21 +428,35 @@ public partial class MainWindow
         DashRecs.ItemsSource = recs.Take(4).ToList();
     }
 
-    private IReadOnlyList<HealthHistory.Sample>? _healthHistory;
-
-    /// <summary>Linha do cartão Saúde geral: só notas guardadas; com menos de 2, mostra o aviso no lugar.</summary>
-    private void PaintHealthHistory()
+    /// <summary>
+    /// Cores do cartão Saúde geral pela nota (pedido do dono, 3 Dez 2026): 65+ verde, 50–64 amarelo,
+    /// 35–49 laranja, abaixo de 35 vermelho. Anel (degradê), escudo, raios e número mudam juntos.
+    /// </summary>
+    internal static (Color Light, Color Main, Color Dark, Color Wash, Color Edge) HealthTone(int score) => score switch
     {
-        _healthHistory ??= HealthHistory.Load();
-        var values = _healthHistory.Select(x => x.Score).ToList();
-        DashHealthSpark.Values = values;
-        bool enough = values.Count >= 2;
-        DashHealthSpark.Visibility = enough ? Visibility.Visible : Visibility.Collapsed;
-        DashHealthSparkHint.Visibility = enough ? Visibility.Collapsed : Visibility.Visible;
-        DashHealthSpark.ToolTip = enough
-            ? $"{values.Count} medições desde {_healthHistory[0].At:dd/MM} · nota mais baixa {values.Min()}, mais alta {values.Max()}"
-            : null;
+        >= 65 => (Color.FromRgb(0x4A, 0xDE, 0x80), Color.FromRgb(0x16, 0xA3, 0x4A), Color.FromRgb(0x15, 0x80, 0x3D), Color.FromRgb(0xE8, 0xF8, 0xEE), Color.FromRgb(0xAE, 0xE5, 0xC2)),
+        >= 50 => (Color.FromRgb(0xFD, 0xE0, 0x47), Color.FromRgb(0xEA, 0xB3, 0x08), Color.FromRgb(0xA1, 0x62, 0x07), Color.FromRgb(0xFE, 0xF8, 0xE1), Color.FromRgb(0xF5, 0xDD, 0x8A)),
+        >= 35 => (Color.FromRgb(0xFD, 0xBA, 0x74), Color.FromRgb(0xF9, 0x73, 0x16), Color.FromRgb(0xC2, 0x41, 0x0C), Color.FromRgb(0xFF, 0xF0, 0xE4), Color.FromRgb(0xFB, 0xC9, 0x9E)),
+        _ => (Color.FromRgb(0xF8, 0x71, 0x71), Color.FromRgb(0xDC, 0x26, 0x26), Color.FromRgb(0xB9, 0x1C, 0x1C), Color.FromRgb(0xFD, 0xEB, 0xEB), Color.FromRgb(0xF5, 0xB5, 0xB5)),
+    };
+
+    private void PaintHealthTone(int score)
+    {
+        var t = HealthTone(score);
+        var ring = new LinearGradientBrush(t.Light, t.Dark, new Point(0, 0), new Point(1, 1));
+        ring.Freeze();
+        DashHealthRing.RingBrush = ring;
+        DashHealthRing.TrackBrush = Frozen(t.Wash);
+        var main = Frozen(t.Main);
+        DashHealthRingZap.Foreground = main;
+        DashHealthShieldZap.Foreground = main;
+        DashHealthShieldFill.Foreground = Frozen(t.Wash);
+        DashHealthShieldEdge.Foreground = Frozen(t.Edge);
+        var dark = Frozen(t.Dark);
+        DashHealthValue.Foreground = dark;
     }
+
+    private IReadOnlyList<HealthHistory.Sample>? _healthHistory;
 
     private static readonly Brush InfoWash = Frozen(Color.FromRgb(0xE6, 0xF6, 0xFA));
     private static readonly Brush PurpleWash = Frozen(Color.FromRgb(0xF3, 0xEE, 0xFF));

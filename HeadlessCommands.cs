@@ -55,7 +55,7 @@ public sealed class HeadlessEnvironment
     /// (<see cref="AppGoneCleanup.ShouldUninstall"/>). Roda depois de soltar a trava; devolve o código do desinstalador.
     /// </summary>
     public Func<int>? FinishUninstall { get; init; }
-    /// <summary>Verdadeiro quando a cÃ³pia instalada (Arquivos de Programas) existe; sem resposta, nada Ã© desinstalado.</summary>
+    /// <summary>Verdadeiro quando a cópia instalada (Arquivos de Programas) existe; sem resposta, nada é desinstalado.</summary>
     public Func<bool>? InstalledCopyExists { get; init; }
 }
 

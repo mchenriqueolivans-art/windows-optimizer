@@ -1,0 +1,15 @@
+{
+ "{0} de {1} feitas": "{1}件中{0}件完了",
+ "{0} de 1 feita": "1件中{0}件完了",
+ "{0} liberados": "{0}を解放",
+ "TPM 2.0 ativo e Secure Boot ligado.": "TPM 2.0 は有効、Secure Boot はオンです。",
+ "TPM 2.0 ativo, Secure Boot não lido.": "TPM 2.0 は有効、Secure Boot は読み取れませんでした。",
+ "TPM não lido e Secure Boot ligado.": "TPM は読み取れませんでした。Secure Boot はオンです。",
+ "TPM não lido, Secure Boot não lido.": "TPM と Secure Boot は読み取れませんでした。",
+ "Ativo": "有効",
+ "ATIVO": "有効",
+ "Para quem usa muito": "よく使う方に",
+ "Para quem usa pouco": "たまに使う方に",
+ "Meio-termo": "バランス型",
+ "O Windows não informou o uso da GPU neste PC.": "この PC では Windows が GPU 使用率を報告していません。"
+}

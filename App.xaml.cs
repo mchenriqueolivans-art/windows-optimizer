@@ -78,6 +78,10 @@ public partial class App : Application
         RestorerReferences.CaptureForCurrentProcess(new[] { SetupPaths.ExecutableName });
         InstallCrashHandlers(interactive: SetupCommands.Parse(e.Args).Action == SetupAction.None &&
                                           HeadlessCommands.Parse(e.Args) == HeadlessCommand.None);
+        // Idioma da interface (Configurações > Aplicativo): o tradutor liga antes de qualquer janela abrir.
+        try { Loc.SetLanguage(AppSettings.Load().Language); }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { Loc.SetLanguage("pt"); }
+        Loc.Hook();
         // --install / --uninstall [--quiet]: o instalador roda e sai, sem janela principal.
         // "--test-mode" junto é opção desconhecida (Invalid): o modo de teste nunca chega a instalar nada.
         var setup = SetupCommands.Parse(e.Args);

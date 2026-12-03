@@ -1,0 +1,962 @@
+[
+ {
+  "k": "Identidade e licenciamento remoto",
+  "ctx": "NexOptimizationCatalog.cs: new(\"licensing\", \"licensing::nex_device_identity\", \"Identidade e licenciamento remoto\", NexActionRisk.High, NexMigrationDisposition.Excluded"
+ },
+ {
+  "k": "mouse",
+  "ctx": "NexOptimizationCatalog.cs: new(\"mouse\", \"reset::disable-mouse-acceleration\", \"Desligar aceleração do mouse\", NexActionRisk.Low, NexMigrationDisposition.ReusedFromReset"
+ },
+ {
+  "k": "Desligar aceleração do mouse",
+  "ctx": "NexOptimizationCatalog.cs: new(\"mouse\", \"reset::disable-mouse-acceleration\", \"Desligar aceleração do mouse\", NexActionRisk.Low, NexMigrationDisposition.ReusedFromReset"
+ },
+ {
+  "k": "Reduzir animações visuais",
+  "ctx": "NexOptimizationCatalog.cs: new(\"nex-animations\", \"advanced::disable-window-animations\", \"Reduzir animações visuais\", NexActionRisk.Low, NexMigrationDisposition.Default"
+ },
+ {
+  "k": "Reduzir sombras do Explorer",
+  "ctx": "NexOptimizationCatalog.cs: new(\"nex-shadows\", \"advanced::disable-visual-shadows\", \"Reduzir sombras do Explorer\", NexActionRisk.Low, NexMigrationDisposition.Default, tr"
+ },
+ {
+  "k": "Remover atraso artificial do logon",
+  "ctx": "NexOptimizationCatalog.cs: new(\"nex-startup-delay\", \"advanced::disable-startup-delay\", \"Remover atraso artificial do logon\", NexActionRisk.Medium, NexMigrationDisposit"
+ },
+ {
+  "k": "Desativar transparências",
+  "ctx": "NexOptimizationCatalog.cs: new(\"nex-transparency\", \"advanced::disable-transparency\", \"Desativar transparências\", NexActionRisk.Low, NexMigrationDisposition.Default, tr"
+ },
+ {
+  "k": "optimizer",
+  "ctx": "NexOptimizationCatalog.cs: new(\"optimizer\", \"optimizer::optimize_now_plan\", \"Orquestrador Otimizar Agora\", NexActionRisk.Medium, NexMigrationDisposition.ManualOnly, tr"
+ },
+ {
+  "k": "Orquestrador Otimizar Agora",
+  "ctx": "NexOptimizationCatalog.cs: new(\"optimizer\", \"optimizer::optimize_now_plan\", \"Orquestrador Otimizar Agora\", NexActionRisk.Medium, NexMigrationDisposition.ManualOnly, tr"
+ },
+ {
+  "k": "performance-{0}",
+  "ctx": "NexOptimizationCatalog.cs: new(\"performance-\" + sourceActionId, \"performance::\" + sourceActionId, title, risk,"
+ },
+ {
+  "k": "power",
+  "ctx": "NexOptimizationCatalog.cs: new(\"power\", \"performance::set-high-performance-power-plan\", \"Plano Alto Desempenho\", NexActionRisk.Medium, NexMigrationDisposition.Optional"
+ },
+ {
+  "k": "Plano Alto Desempenho",
+  "ctx": "NexOptimizationCatalog.cs: new(\"power\", \"performance::set-high-performance-power-plan\", \"Plano Alto Desempenho\", NexActionRisk.Medium, NexMigrationDisposition.Optional"
+ },
+ {
+  "k": "profiles",
+  "ctx": "NexOptimizationCatalog.cs: new(\"profiles\", \"profiles::profiles_apply\", \"Perfis gerais do NEXT\", NexActionRisk.Medium, NexMigrationDisposition.ManualOnly, true, false, "
+ },
+ {
+  "k": "Perfis gerais do NEXT",
+  "ctx": "NexOptimizationCatalog.cs: new(\"profiles\", \"profiles::profiles_apply\", \"Perfis gerais do NEXT\", NexActionRisk.Medium, NexMigrationDisposition.ManualOnly, true, false, "
+ },
+ {
+  "k": "Restauração de snapshots NEXT",
+  "ctx": "NexOptimizationCatalog.cs: new(\"restore\", \"restore::restore_apply_snapshot\", \"Restauração de snapshots NEXT\", NexActionRisk.Medium, NexMigrationDisposition.ManualOnly,"
+ },
+ {
+  "k": "startup",
+  "ctx": "NexOptimizationCatalog.cs: new(\"startup\", \"startup::startup_engine_apply\", \"Gerenciar inicialização\", NexActionRisk.Medium, NexMigrationDisposition.ManualOnly, true, f"
+ },
+ {
+  "k": "Gerenciar inicialização",
+  "ctx": "NexOptimizationCatalog.cs: new(\"startup\", \"startup::startup_engine_apply\", \"Gerenciar inicialização\", NexActionRisk.Medium, NexMigrationDisposition.ManualOnly, true, f"
+ },
+ {
+  "k": "Reiniciar o computador",
+  "ctx": "NexOptimizationCatalog.cs: new(\"system-restart\", \"system::system_restart_computer\", \"Reiniciar o computador\", NexActionRisk.High, NexMigrationDisposition.Excluded, fal"
+ },
+ {
+  "k": "Prévia segura nos fluxos NEX portados",
+  "ctx": "NexOptimizationCatalog.cs: new(\"test-mode-guard\", \"safe_mode::force_dry_run\", \"Prévia segura nos fluxos NEX portados\", NexActionRisk.Low, NexMigrationDisposition.Reuse"
+ },
+ {
+  "k": "windowed",
+  "ctx": "NexOptimizationCatalog.cs: new(\"windowed\", \"reset::windowed-optimizations\", \"Otimizações para jogos em janela\", NexActionRisk.Low, NexMigrationDisposition.ReusedFromRe"
+ },
+ {
+  "k": "Otimizações para jogos em janela",
+  "ctx": "NexOptimizationCatalog.cs: new(\"windowed\", \"reset::windowed-optimizations\", \"Otimizações para jogos em janela\", NexActionRisk.Low, NexMigrationDisposition.ReusedFromRe"
+ },
+ {
+  "k": "{0} não existe.",
+  "ctx": "NoFollowFs.cs: ?? throw new FileNotFoundException(name + \" não existe.\");"
+ },
+ {
+  "k": "{0} já existe; nada foi sobrescrito.",
+  "ctx": "NoFollowFs.cs: StatusObjectNameCollision => new IOException(Path.Combine(where, name) + \" já existe; nada foi sobrescrito.\"),"
+ },
+ {
+  "k": "{0} é um redirecionamento; nada foi feito.",
+  "ctx": "NoFollowFs.cs: StatusReparsePointEncountered => new IOException(Path.Combine(where, name) + \" é um redirecionamento; nada foi feito.\"),"
+ },
+ {
+  "k": "O item não pôde ser conferido",
+  "ctx": "NoFollowFs.cs: if (!GetFileInformationByHandle(handle, out var info)) throw Win32Failure(\"O item não pôde ser conferido\");"
+ },
+ {
+  "k": "A pasta {0} não pôde ser aberta",
+  "ctx": "NoFollowFs.cs: if (handle.IsInvalid) throw NoFollowNative.Win32Failure(\"A pasta \" + path + \" não pôde ser aberta\");"
+ },
+ {
+  "k": "O caminho real não pôde ser lido",
+  "ctx": "NoFollowFs.cs: if (length == 0 || length >= buffer.Length) throw Win32Failure(\"O caminho real não pôde ser lido\");"
+ },
+ {
+  "k": "O Windows não informou a pasta conhecida {0} (0x{1}).",
+  "ctx": "NoFollowFs.cs: if (result != 0 || pointer == IntPtr.Zero) throw new IOException($\"O Windows não informou a pasta conhecida {id} (0x{result:X8}).\");"
+ },
+ {
+  "k": "{0} é grande demais; nada foi lido.",
+  "ctx": "NoFollowFs.cs: if (stream.Length > maxBytes) throw new IOException($\"{name} é grande demais; nada foi lido.\");"
+ },
+ {
+  "k": "Pasta em rede; nada foi feito.",
+  "ctx": "NoFollowFs.cs: if (text.StartsWith(@\"\\\\?\\UNC\\\", StringComparison.Ordinal)) throw new IOException(\"Pasta em rede; nada foi feito.\");"
+ },
+ {
+  "k": "Temp",
+  "ctx": "NoFollowFs.cs: public static string UserTemp => Path.Combine(LocalAppData, \"Temp\");"
+ },
+ {
+  "k": "Pasta conhecida vazia.",
+  "ctx": "NoFollowFs.cs: return Marshal.PtrToStringUni(pointer) ?? throw new IOException(\"Pasta conhecida vazia.\");"
+ },
+ {
+  "k": "A pasta não pôde ser reaberta",
+  "ctx": "NoFollowFs.cs: throw NoFollowNative.Win32Failure(\"A pasta não pôde ser reaberta\");"
+ },
+ {
+  "k": "O Windows não apagou o item",
+  "ctx": "NoFollowFs.cs: throw Win32Failure(\"O Windows não apagou o item\");"
+ },
+ {
+  "k": "A cópia precisa ficar na mesma pasta.",
+  "ctx": "NoFollowFs.cs: throw new IOException(\"A cópia precisa ficar na mesma pasta.\");"
+ },
+ {
+  "k": "A pasta não pôde ser lida: {0}",
+  "ctx": "NoFollowFs.cs: throw new IOException(\"A pasta não pôde ser lida: \" + new Win32Exception(error).Message);"
+ },
+ {
+  "k": "O caminho real da pasta saiu da pasta permitida; nada foi feito.",
+  "ctx": "NoFollowFs.cs: throw new IOException(\"O caminho real da pasta saiu da pasta permitida; nada foi feito.\");"
+ },
+ {
+  "k": "Pasta de partida inválida: {0}",
+  "ctx": "NoFollowFs.cs: throw new IOException(\"Pasta de partida inválida: \" + path);"
+ },
+ {
+  "k": "A pasta {0} não fica dentro de {1}; nada foi feito.",
+  "ctx": "NoFollowFs.cs: throw new IOException($\"A pasta {path} não fica dentro de {containerPath}; nada foi feito.\");"
+ },
+ {
+  "k": "Nome de item inválido: '{0}'.",
+  "ctx": "NoFollowFs.cs: throw new IOException($\"Nome de item inválido: '{name}'.\");"
+ },
+ {
+  "k": "Não foi possível renomear para {0}: {1}",
+  "ctx": "NoFollowFs.cs: throw new IOException($\"Não foi possível renomear para {newName}: {new Win32Exception((int)RtlNtStatusToDosError(status)).Message}\");"
+ },
+ {
+  "k": "O caminho real de {0} saiu da pasta; nada foi feito.",
+  "ctx": "NoFollowFs.cs: throw new IOException($\"O caminho real de {name} saiu da pasta; nada foi feito.\");"
+ },
+ {
+  "k": "{0} tem outros nomes (link físico); nada foi feito.",
+  "ctx": "NoFollowFs.cs: throw new IOException($\"{name} tem outros nomes (link físico); nada foi feito.\");"
+ },
+ {
+  "k": "{0} é um redirecionamento ou uma pasta; nada foi feito.",
+  "ctx": "NoFollowFs.cs: throw new IOException($\"{name} é um redirecionamento ou uma pasta; nada foi feito.\");"
+ },
+ {
+  "k": "{0} não é uma pasta; nada foi feito.",
+  "ctx": "NoFollowFs.cs: throw new IOException($\"{what} não é uma pasta; nada foi feito.\");"
+ },
+ {
+  "k": "{0} é um redirecionamento (junção ou link); nada foi feito.",
+  "ctx": "NoFollowFs.cs: throw new IOException($\"{what} é um redirecionamento (junção ou link); nada foi feito.\");"
+ },
+ {
+  "k": "Caminho inválido: {0}",
+  "ctx": "NoFollowFs.cs: var directory = Path.GetDirectoryName(full) ?? throw new IOException(\"Caminho inválido: \" + path);"
+ },
+ {
+  "k": "valor fora da faixa aceita",
+  "ctx": "Nvml.cs: 2 => \"valor fora da faixa aceita\","
+ },
+ {
+  "k": "o driver não permite este ajuste nesta placa",
+  "ctx": "Nvml.cs: 3 => \"o driver não permite este ajuste nesta placa\","
+ },
+ {
+  "k": "sem permissão (abra o Hermes Optimizer como administrador)",
+  "ctx": "Nvml.cs: 4 => \"sem permissão (abra o Hermes Optimizer como administrador)\","
+ },
+ {
+  "k": "erro NVML {0}",
+  "ctx": "Nvml.cs: _ => $\"erro NVML {code}\""
+ },
+ {
+  "k": "A conclusão exige reinicialização e verificação bem-sucedida.",
+  "ctx": "OptimizationLifecycle.cs: throw new InvalidOperationException(\"A conclusão exige reinicialização e verificação bem-sucedida.\");"
+ },
+ {
+  "k": "A próxima otimização estará disponível seis dias após a conclusão atual.",
+  "ctx": "OptimizationLifecycle.cs: throw new InvalidOperationException(\"A próxima otimização estará disponível seis dias após a conclusão atual.\");"
+ },
+ {
+  "k": "Concluir assim mesmo só vale depois de tentativas seguidas com os mesmos itens falhando.",
+  "ctx": "OptimizationLifecycle.cs: throw new InvalidOperationException(\"Concluir assim mesmo só vale depois de tentativas seguidas com os mesmos itens falhando.\");"
+ },
+ {
+  "k": "O Modo de Jogo já foi usado nesta inicialização. Reinicie o PC para ativar de novo.",
+  "ctx": "OptimizationLifecycle.cs: throw new InvalidOperationException(\"O Modo de Jogo já foi usado nesta inicialização. Reinicie o PC para ativar de novo.\");"
+ },
+ {
+  "k": "Otimizar",
+  "ctx": "OptimizationPageState.cs: return new OptimizationPageState(gameMode ? \"Modo de Jogo\" : \"Otimizar\", gameMode, canPrepare, canComplete)"
+ },
+ {
+  "k": "compensate.{0}",
+  "ctx": "OptimizationPreparationService.cs: \"compensate.\" + step.Id,"
+ },
+ {
+  "k": "Não foi possível salvar a trava ({0}) nem iniciar a compensação ({1}).",
+  "ctx": "OptimizationPreparationService.cs: $\"Não foi possível salvar a trava ({persistenceError.Message}) nem iniciar a compensação ({compensationError.Message}).\");"
+ },
+ {
+  "k": "A trava não foi salva e a compensação não foi concluída: {0}",
+  "ctx": "OptimizationPreparationService.cs: : \"A trava não foi salva e a compensação não foi concluída: \" +"
+ },
+ {
+  "k": "A trava não foi salva; as alterações da preparação foram revertidas e verificadas. {0}",
+  "ctx": "OptimizationPreparationService.cs: ? \"A trava não foi salva; as alterações da preparação foram revertidas e verificadas. \" + persistenceError.Message"
+ },
+ {
+  "k": "A preparação terminou sem snapshot persistido.",
+  "ctx": "OptimizationPreparationService.cs: ?? throw new InvalidOperationException(\"A preparação terminou sem snapshot persistido.\");"
+ },
+ {
+  "k": "A ação {0} não tem verificação de compensação.",
+  "ctx": "OptimizationPreparationService.cs: ?? throw new InvalidOperationException($\"A ação {step.Id} não tem verificação de compensação.\");"
+ },
+ {
+  "k": "A preparação precisa conter ações.",
+  "ctx": "OptimizationPreparationService.cs: if (plan.Length == 0) throw new ArgumentException(\"A preparação precisa conter ações.\", nameof(steps));"
+ },
+ {
+  "k": "falha sem detalhe",
+  "ctx": "OptimizationPreparationService.cs: string.Join(\"; \", compensation.RollbackFailures.Prepend(compensation.Failure ?? \"falha sem detalhe\"));"
+ },
+ {
+  "k": "A próxima otimização estará disponível sete dias após a conclusão atual.",
+  "ctx": "OptimizationPreparationService.cs: throw new InvalidOperationException(\"A próxima otimização estará disponível sete dias após a conclusão atual.\");"
+ },
+ {
+  "k": "O identificador de snapshot já existe.",
+  "ctx": "OptimizationRunSnapshot.cs: else if (folder.Exists(name)) throw new IOException(\"O identificador de snapshot já existe.\");"
+ },
+ {
+  "k": "O snapshot precisa conter ao menos uma ação.",
+  "ctx": "OptimizationRunSnapshot.cs: if (actions.Count == 0) throw new ArgumentException(\"O snapshot precisa conter ao menos uma ação.\", nameof(actions));"
+ },
+ {
+  "k": "O snapshot não aceita IDs de ação duplicados.",
+  "ctx": "OptimizationRunSnapshot.cs: throw new ArgumentException(\"O snapshot não aceita IDs de ação duplicados.\", nameof(actions));"
+ },
+ {
+  "k": "Identificador de snapshot inválido.",
+  "ctx": "OptimizationRunSnapshot.cs: throw new InvalidOperationException(\"Identificador de snapshot inválido.\");"
+ },
+ {
+  "k": "Versão de snapshot não reconhecida.",
+  "ctx": "OptimizationRunSnapshot.cs: throw new InvalidOperationException(\"Versão de snapshot não reconhecida.\");"
+ },
+ {
+  "k": "Simule a preparação antes de concluir.",
+  "ctx": "OptimizationTestSession.cs: if (!CanFinish) throw new InvalidOperationException(\"Simule a preparação antes de concluir.\");"
+ },
+ {
+  "k": "Conclua a simulação antes de usar o Modo de Jogo.",
+  "ctx": "OptimizationTestSession.cs: if (!CanUseGameMode) throw new InvalidOperationException(\"Conclua a simulação antes de usar o Modo de Jogo.\");"
+ },
+ {
+  "k": "Ative o modo teste antes de preparar.",
+  "ctx": "OptimizationTestSession.cs: if (!IsEnabled) throw new InvalidOperationException(\"Ative o modo teste antes de preparar.\");"
+ },
+ {
+  "k": "Journal final: {0}",
+  "ctx": "OptimizationTransaction.cs: catch (Exception ex) { rollbackFailures.Add(\"Journal final: \" + ex.Message); }"
+ },
+ {
+  "k": "Journal: {0}",
+  "ctx": "OptimizationTransaction.cs: catch (Exception journalError) { rollbackFailures.Add(\"Journal: \" + journalError.Message); }"
+ },
+ {
+  "k": "A transação precisa conter ações.",
+  "ctx": "OptimizationTransaction.cs: if (plan.Length == 0) throw new ArgumentException(\"A transação precisa conter ações.\", nameof(steps));"
+ },
+ {
+  "k": "Não foi possível persistir o snapshot antes das alterações: {0}",
+  "ctx": "OptimizationTransaction.cs: return FailedBeforeMutation(null, \"Não foi possível persistir o snapshot antes das alterações: \" + ex.Message);"
+ },
+ {
+  "k": "Transações com snapshot exigem verificação da restauração em cada ação.",
+  "ctx": "OptimizationTransaction.cs: return FailedBeforeMutation(null, \"Transações com snapshot exigem verificação da restauração em cada ação.\");"
+ },
+ {
+  "k": "Não foi possível capturar o estado anterior: {0}",
+  "ctx": "OptimizationTransaction.cs: return FailedBeforeMutation(plan[index].Id, \"Não foi possível capturar o estado anterior: \" + ex.Message);"
+ },
+ {
+  "k": "A transação não aceita IDs de ação duplicados.",
+  "ctx": "OptimizationTransaction.cs: throw new ArgumentException(\"A transação não aceita IDs de ação duplicados.\", nameof(steps));"
+ },
+ {
+  "k": "A releitura não confirmou a restauração do estado anterior.",
+  "ctx": "OptimizationTransaction.cs: throw new InvalidOperationException(\"A releitura não confirmou a restauração do estado anterior.\");"
+ },
+ {
+  "k": "A releitura não confirmou o estado esperado.",
+  "ctx": "OptimizationTransaction.cs: throw new InvalidOperationException(\"A releitura não confirmou o estado esperado.\");"
+ },
+ {
+  "k": "o Windows recusou (0x{0}); é preciso rodar como administrador",
+  "ctx": "Optimizer.cs: if (!purged) error = $\"o Windows recusou (0x{status:X8}); é preciso rodar como administrador\";"
+ },
+ {
+  "k": "Hyper-V",
+  "ctx": "PcDiagnostics.cs: !n.Adapter.Contains(\"Hyper-V\", StringComparison.OrdinalIgnoreCase);"
+ },
+ {
+  "k": "1) Atualize o driver de vídeo e o do chipset pelo site do fabricante. 2) Se usa XMP/EXPO ou overclock, teste sem. 3) Rode o \"Diagnóstico de Memória do Windows\" (menu Iniciar). 4) Confira a temperatura da CPU e da GPU em jogo.",
+  "ctx": "PcDiagnostics.cs: \"1) Atualize o driver de vídeo e o do chipset pelo site do fabricante. 2) Se usa XMP/EXPO ou overclock, teste sem. 3) Rode o \\\"Diagnóstico d"
+ },
+ {
+  "k": "1) Clique no botão abaixo (abre Acessibilidade › Teclado). 2) Abra \"Teclas de Aderência\" e desligue o \"Atalho de teclado\". 3) Faça o mesmo em \"Teclas de Filtragem\".",
+  "ctx": "PcDiagnostics.cs: \"1) Clique no botão abaixo (abre Acessibilidade › Teclado). 2) Abra \\\"Teclas de Aderência\\\" e desligue o \\\"Atalho de teclado\\\". 3) Faça o me"
+ },
+ {
+  "k": "1) Clique no botão abaixo (abre Acessibilidade › Teclado). 2) Desligue \"Teclas de Filtragem\".",
+  "ctx": "PcDiagnostics.cs: \"1) Clique no botão abaixo (abre Acessibilidade › Teclado). 2) Desligue \\\"Teclas de Filtragem\\\".\","
+ },
+ {
+  "k": "1) Clique no botão abaixo (abre as Propriedades do Mouse na aba Opções de ponteiro). 2) Desmarque \"Aprimorar precisão do ponteiro\". 3) Clique em OK.",
+  "ctx": "PcDiagnostics.cs: \"1) Clique no botão abaixo (abre as Propriedades do Mouse na aba Opções de ponteiro). 2) Desmarque \\\"Aprimorar precisão do ponteiro\\\". 3) Cl"
+ },
+ {
+  "k": "Abra o Gerenciador de Dispositivos (clique direito no Iniciar). Os itens com triângulo amarelo precisam de driver: instale pelo site do fabricante da placa-mãe (ou do notebook).",
+  "ctx": "PcDiagnostics.cs: \"Abra o Gerenciador de Dispositivos (clique direito no Iniciar). Os itens com triângulo amarelo precisam de driver: instale pelo site do fab"
+ },
+ {
+  "k": "Aceleração do mouse desligada e nenhum atalho de acessibilidade que abra janela no meio do jogo.",
+  "ctx": "PcDiagnostics.cs: \"Aceleração do mouse desligada e nenhum atalho de acessibilidade que abra janela no meio do jogo.\","
+ },
+ {
+  "k": "Atualize pelo site oficial: NVIDIA App / nvidia.com/drivers, AMD Software / amd.com/support, ou Intel Assistente de Driver e Suporte. Escolha a instalação limpa se o instalador oferecer.",
+  "ctx": "PcDiagnostics.cs: \"Atualize pelo site oficial: NVIDIA App / nvidia.com/drivers, AMD Software / amd.com/support, ou Intel Assistente de Driver e Suporte. Escol"
+ },
+ {
+  "k": "Baixe o driver de rede no site do fabricante da placa-mãe (ou do notebook), na página do seu modelo, e instale.",
+  "ctx": "PcDiagnostics.cs: \"Baixe o driver de rede no site do fabricante da placa-mãe (ou do notebook), na página do seu modelo, e instale.\");"
+ },
+ {
+  "k": "Confira no BIOS/UEFI se o perfil XMP/EXPO está ligado.",
+  "ctx": "PcDiagnostics.cs: \"Confira no BIOS/UEFI se o perfil XMP/EXPO está ligado.\");"
+ },
+ {
+  "k": "Desligue os que você não precisa na aba Inicialização (é reversível).",
+  "ctx": "PcDiagnostics.cs: \"Desligue os que você não precisa na aba Inicialização (é reversível).\");"
+ },
+ {
+  "k": "Entre no BIOS/UEFI (tecla Del ou F2 ao ligar o PC), ative o perfil XMP (ou EXPO/DOCP), salve e reinicie.",
+  "ctx": "PcDiagnostics.cs: \"Entre no BIOS/UEFI (tecla Del ou F2 ao ligar o PC), ative o perfil XMP (ou EXPO/DOCP), salve e reinicie.\");"
+ },
+ {
+  "k": "Instale o driver pelo site oficial: NVIDIA (nvidia.com/drivers), AMD (amd.com/support) ou Intel (intel.com, Assistente de Driver e Suporte). Em notebook, o site do fabricante do notebook também serve.",
+  "ctx": "PcDiagnostics.cs: \"Instale o driver pelo site oficial: NVIDIA (nvidia.com/drivers), AMD (amd.com/support) ou Intel (intel.com, Assistente de Driver e Suporte)"
+ },
+ {
+  "k": "Na BIOS/UEFI (Del ou F2 ao ligar): ative o TPM (Intel PTT ou AMD fTPM) e o Secure Boot (o disco precisa estar em GPT/UEFI). Se não souber, procure o manual da placa-mãe.",
+  "ctx": "PcDiagnostics.cs: \"Na BIOS/UEFI (Del ou F2 ao ligar): ative o TPM (Intel PTT ou AMD fTPM) e o Secure Boot (o disco precisa estar em GPT/UEFI). Se não souber, "
+ },
+ {
+  "k": "O Windows está ignorando toques rápidos ou repetidos no teclado. Em jogo isso parece tecla \"falhando\" ou atrasada.",
+  "ctx": "PcDiagnostics.cs: \"O Windows está ignorando toques rápidos ou repetidos no teclado. Em jogo isso parece tecla \\\"falhando\\\" ou atrasada.\","
+ },
+ {
+  "k": "O Windows está usando o Adaptador de Vídeo Básico da Microsoft: sem o driver da placa, os jogos rodam muito mal ou nem abrem.",
+  "ctx": "PcDiagnostics.cs: \"O Windows está usando o Adaptador de Vídeo Básico da Microsoft: sem o driver da placa, os jogos rodam muito mal ou nem abrem.\","
+ },
+ {
+  "k": "O Windows não deixou ler o log de eventos agora. Nada foi concluído sobre telas azuis.",
+  "ctx": "PcDiagnostics.cs: \"O Windows não deixou ler o log de eventos agora. Nada foi concluído sobre telas azuis.\","
+ },
+ {
+  "k": "Se não foi queda de luz nem você segurando o botão: confira a temperatura, a fonte e se o PC trava em jogo. Um nobreak ou filtro de linha ajuda com quedas de energia.",
+  "ctx": "PcDiagnostics.cs: \"Se não foi queda de luz nem você segurando o botão: confira a temperatura, a fonte e se o PC trava em jogo. Um nobreak ou filtro de linha a"
+ },
+ {
+  "k": "Volte overclock e XMP/EXPO ao padrão por uns dias e veja se o erro some. Confira se a placa de vídeo e os pentes estão bem encaixados e atualize a BIOS pelo site da placa-mãe.",
+  "ctx": "PcDiagnostics.cs: \"Volte overclock e XMP/EXPO ao padrão por uns dias e veja se o erro some. Confira se a placa de vídeo e os pentes estão bem encaixados e atu"
+ },
+ {
+  "k": "\"Aprimorar precisão do ponteiro\" está ligado: o mesmo movimento do mouse anda distâncias diferentes conforme a velocidade, o que atrapalha a memória muscular da mira (jogos sem raw input sentem mais).",
+  "ctx": "PcDiagnostics.cs: \"\\\"Aprimorar precisão do ponteiro\\\" está ligado: o mesmo movimento do mouse anda distâncias diferentes conforme a velocidade, o que atrapalh"
+ },
+ {
+  "k": "1) Clique no botão abaixo (abre Vídeo avançado). 2) Em \"Escolher uma taxa de atualização\", selecione {0} Hz. 3) Se não aparecer, use cabo DisplayPort (ou HDMI 2.0+) e atualize o driver de vídeo.",
+  "ctx": "PcDiagnostics.cs: $\"1) Clique no botão abaixo (abre Vídeo avançado). 2) Em \\\"Escolher uma taxa de atualização\\\", selecione {m.MaxHz} Hz. 3) Se não aparecer, u"
+ },
+ {
+  "k": "A RAM roda a {0} MT/s, mas o kit é de {1} MT/s. Sem o perfil XMP (Intel) ou EXPO (AMD) ligado, você perde velocidade de memória — e FPS — de graça.",
+  "ctx": "PcDiagnostics.cs: $\"A RAM roda a {running} MT/s, mas o kit é de {part} MT/s. Sem o perfil XMP (Intel) ou EXPO (AMD) ligado, você perde velocidade de memória —"
+ },
+ {
+  "k": "A RAM roda a {0} de {1} MT/s. Pode ser o perfil XMP/EXPO desligado na BIOS.",
+  "ctx": "PcDiagnostics.cs: $\"A RAM roda a {running} de {rated} MT/s. Pode ser o perfil XMP/EXPO desligado na BIOS.\","
+ },
+ {
+  "k": "Apertar {0} abre uma janela do Windows por cima do jogo e tira você da partida.",
+  "ctx": "PcDiagnostics.cs: $\"Apertar {string.Join(\" ou \", hotkeys)} abre uma janela do Windows por cima do jogo e tira você da partida.\","
+ },
+ {
+  "k": " ou ",
+  "ctx": "PcDiagnostics.cs: $\"Apertar {string.Join(\" ou \", hotkeys)} abre uma janela do Windows por cima do jogo e tira você da partida.\","
+ },
+ {
+  "k": "Nenhuma tela azul, desligamento inesperado ou erro de hardware nos últimos {0} de histórico{1}",
+  "ctx": "PcDiagnostics.cs: $\"Nenhuma tela azul, desligamento inesperado ou erro de hardware nos últimos {period} de histórico\" +"
+ },
+ {
+  "k": "O PC desligou sem o Windows encerrar {0} nos últimos {1}. Pode ser queda de energia, botão segurado, fonte fraca ou travamento.",
+  "ctx": "PcDiagnostics.cs: $\"O PC desligou sem o Windows encerrar {(s.UnexpectedShutdowns == 1 ? \"1 vez\" : $\"{s.UnexpectedShutdowns} vezes\")} nos últimos {period}. Pod"
+ },
+ {
+  "k": "{0} vezes",
+  "ctx": "PcDiagnostics.cs: $\"O PC desligou sem o Windows encerrar {(s.UnexpectedShutdowns == 1 ? \"1 vez\" : $\"{s.UnexpectedShutdowns} vezes\")} nos últimos {period}. Pod"
+ },
+ {
+  "k": "1 vez",
+  "ctx": "PcDiagnostics.cs: $\"O PC desligou sem o Windows encerrar {(s.UnexpectedShutdowns == 1 ? \"1 vez\" : $\"{s.UnexpectedShutdowns} vezes\")} nos últimos {period}. Pod"
+ },
+ {
+  "k": "O Windows anotou {0} de hardware (WHEA: processador, memória ou PCIe) nos últimos {1}. Overclock/XMP instável e placa mal encaixada são causas comuns.",
+  "ctx": "PcDiagnostics.cs: $\"O Windows anotou {(s.HardwareErrors == 1 ? \"1 erro\" : $\"{s.HardwareErrors} erros\")} de hardware (WHEA: processador, memória ou PCIe) nos ú"
+ },
+ {
+  "k": "{0} erros",
+  "ctx": "PcDiagnostics.cs: $\"O Windows anotou {(s.HardwareErrors == 1 ? \"1 erro\" : $\"{s.HardwareErrors} erros\")} de hardware (WHEA: processador, memória ou PCIe) nos ú"
+ },
+ {
+  "k": "1 erro",
+  "ctx": "PcDiagnostics.cs: $\"O Windows anotou {(s.HardwareErrors == 1 ? \"1 erro\" : $\"{s.HardwareErrors} erros\")} de hardware (WHEA: processador, memória ou PCIe) nos ú"
+ },
+ {
+  "k": "O Windows registrou {0} nos últimos {1}. Costuma ser driver (vídeo, chipset), memória instável ou temperatura — é um indício, não prova de peça com defeito.",
+  "ctx": "PcDiagnostics.cs: $\"O Windows registrou {(s.BlueScreens == 1 ? \"1 tela azul\" : $\"{s.BlueScreens} telas azuis\")} nos últimos {period}. Costuma ser driver (víde"
+ },
+ {
+  "k": "{0} telas azuis",
+  "ctx": "PcDiagnostics.cs: $\"O Windows registrou {(s.BlueScreens == 1 ? \"1 tela azul\" : $\"{s.BlueScreens} telas azuis\")} nos últimos {period}. Costuma ser driver (víde"
+ },
+ {
+  "k": "1 tela azul",
+  "ctx": "PcDiagnostics.cs: $\"O Windows registrou {(s.BlueScreens == 1 ? \"1 tela azul\" : $\"{s.BlueScreens} telas azuis\")} nos últimos {period}. Costuma ser driver (víde"
+ },
+ {
+  "k": "O monitor está em {0} Hz, mas aceita {1} Hz em {2} x {3}. Você vê menos quadros do que o monitor consegue mostrar.",
+  "ctx": "PcDiagnostics.cs: $\"O monitor está em {m.CurrentHz} Hz, mas aceita {m.MaxHz} Hz em {m.Width} x {m.Height}. Você vê menos quadros do que o monitor consegue mos"
+ },
+ {
+  "k": "{0} programas abrem junto com o Windows, deixando o boot mais lento e gastando recursos em segundo plano enquanto você joga.",
+  "ctx": "PcDiagnostics.cs: $\"{enabledStartupCount} programas abrem junto com o Windows, deixando o boot mais lento e gastando recursos em segundo plano enquanto você j"
+ },
+ {
+  "k": "{0}: driver{1} de {2}, com mais de 6 meses. Drivers novos trazem correções e desempenho para jogos recentes.",
+  "ctx": "PcDiagnostics.cs: $\"{g.Name}: driver{version} de {Day(date)}, com mais de 6 meses. Drivers novos trazem correções e desempenho para jogos recentes.\","
+ },
+ {
+  "k": "{0}: driver{1}{2}",
+  "ctx": "PcDiagnostics.cs: $\"{g.Name}: driver{version}\" + (g.Date is { } d ? $\" de {Day(d)}.\" : \" (data não informada).\"),"
+ },
+ {
+  "k": " de {0}.",
+  "ctx": "PcDiagnostics.cs: $\"{g.Name}: driver{version}\" + (g.Date is { } d ? $\" de {Day(d)}.\" : \" (data não informada).\"),"
+ },
+ {
+  "k": " (data não informada).",
+  "ctx": "PcDiagnostics.cs: $\"{g.Name}: driver{version}\" + (g.Date is { } d ? $\" de {Day(d)}.\" : \" (data não informada).\"),"
+ },
+ {
+  "k": "{0} Hz em {1} x {2}{3}",
+  "ctx": "PcDiagnostics.cs: $\"{m.CurrentHz} Hz em {m.Width} x {m.Height}\" + (m.MaxHz > 0 ? \", o máximo que ele aceita nessa resolução.\" : \".\"),"
+ },
+ {
+  "k": ", o máximo que ele aceita nessa resolução.",
+  "ctx": "PcDiagnostics.cs: $\"{m.CurrentHz} Hz em {m.Width} x {m.Height}\" + (m.MaxHz > 0 ? \", o máximo que ele aceita nessa resolução.\" : \".\"),"
+ },
+ {
+  "k": "{0} ({1}) com driver do fabricante ({2}{3}).",
+  "ctx": "PcDiagnostics.cs: $\"{n.Adapter} ({kind}) com driver do fabricante ({n.Provider.Trim()}{(string.IsNullOrWhiteSpace(n.Version) ? \"\" : \" \" + n.Version!.Trim())})"
+ },
+ {
+  "k": "{0} ({1}) usa o driver padrão da Microsoft. O do fabricante costuma ter menos quedas e mais opções de energia e desempenho.",
+  "ctx": "PcDiagnostics.cs: $\"{n.Adapter} ({kind}) usa o driver padrão da Microsoft. O do fabricante costuma ter menos quedas e mais opções de energia e desempenho.\","
+ },
+ {
+  "k": " {0} estão sem driver.",
+  "ctx": "PcDiagnostics.cs: $\"{names}.\" + (noDriver > 0 ? (noDriver == 1 ? \" 1 está sem driver.\" : $\" {noDriver} estão sem driver.\") : \" O Windows marcou erro neles.\"),"
+ },
+ {
+  "k": " 1 está sem driver.",
+  "ctx": "PcDiagnostics.cs: $\"{names}.\" + (noDriver > 0 ? (noDriver == 1 ? \" 1 está sem driver.\" : $\" {noDriver} estão sem driver.\") : \" O Windows marcou erro neles.\"),"
+ },
+ {
+  "k": " O Windows marcou erro neles.",
+  "ctx": "PcDiagnostics.cs: $\"{names}.\" + (noDriver > 0 ? (noDriver == 1 ? \" 1 está sem driver.\" : $\" {noDriver} estão sem driver.\") : \" O Windows marcou erro neles.\"),"
+ },
+ {
+  "k": "TPM 2.0 ativo",
+  "ctx": "PcDiagnostics.cs: (s.TpmMajorVersion is 2 ? \"TPM 2.0 ativo\" : \"TPM não lido\") + (s.SecureBoot == true ? \" e Secure Boot ligado.\" : \", Secure Boot não lido.\"),"
+ },
+ {
+  "k": "TPM não lido",
+  "ctx": "PcDiagnostics.cs: (s.TpmMajorVersion is 2 ? \"TPM 2.0 ativo\" : \"TPM não lido\") + (s.SecureBoot == true ? \" e Secure Boot ligado.\" : \", Secure Boot não lido.\"),"
+ },
+ {
+  "k": " e Secure Boot ligado.",
+  "ctx": "PcDiagnostics.cs: (s.TpmMajorVersion is 2 ? \"TPM 2.0 ativo\" : \"TPM não lido\") + (s.SecureBoot == true ? \" e Secure Boot ligado.\" : \", Secure Boot não lido.\"),"
+ },
+ {
+  "k": ", Secure Boot não lido.",
+  "ctx": "PcDiagnostics.cs: (s.TpmMajorVersion is 2 ? \"TPM 2.0 ativo\" : \"TPM não lido\") + (s.SecureBoot == true ? \" e Secure Boot ligado.\" : \", Secure Boot não lido.\"),"
+ },
+ {
+  "k": " (histórico curto: o Windows guarda pouco tempo neste PC).",
+  "ctx": "PcDiagnostics.cs: (shortHistory ? \" (histórico curto: o Windows guarda pouco tempo neste PC).\" : \".\"),"
+ },
+ {
+  "k": "Mova os pentes para os slots de canais diferentes recomendados no manual da placa (normalmente A2 e B2).",
+  "ctx": "PcDiagnostics.cs: : \"Mova os pentes para os slots de canais diferentes recomendados no manual da placa (normalmente A2 e B2).\");"
+ },
+ {
+  "k": "Os pentes estão no mesmo canal, então a RAM não roda em dual-channel. Em jogos isso custa FPS.",
+  "ctx": "PcDiagnostics.cs: : \"Os pentes estão no mesmo canal, então a RAM não roda em dual-channel. Em jogos isso custa FPS.\","
+ },
+ {
+  "k": "Instale um segundo pente IGUAL (mesma capacidade e velocidade) no slot do outro canal — veja o manual da placa, normalmente os slots 2 e 4 — para ativar o dual-channel.",
+  "ctx": "PcDiagnostics.cs: ? \"Instale um segundo pente IGUAL (mesma capacidade e velocidade) no slot do outro canal — veja o manual da placa, normalmente os slots 2 e "
+ },
+ {
+  "k": "Só um pente de memória está instalado. Em jogos isso costuma custar 10–20% de FPS — a banda da memória vira gargalo (ainda mais com gráficos integrados).",
+  "ctx": "PcDiagnostics.cs: ? \"Só um pente de memória está instalado. Em jogos isso costuma custar 10–20% de FPS — a banda da memória vira gargalo (ainda mais com gráfi"
+ },
+ {
+  "k": "Microsoft",
+  "ctx": "PcDiagnostics.cs: bool generic = n.Provider.Trim().Equals(\"Microsoft\", StringComparison.OrdinalIgnoreCase) &&"
+ },
+ {
+  "k": "TPM 1.2 (o pedido é 2.0)",
+  "ctx": "PcDiagnostics.cs: else if (s.TpmMajorVersion is 1) missing.Add(\"TPM 1.2 (o pedido é 2.0)\");"
+ },
+ {
+  "k": "{0} dias",
+  "ctx": "PcDiagnostics.cs: if (coverage.TotalHours >= 48) return $\"{(int)coverage.TotalDays} dias\";"
+ },
+ {
+  "k": "segurar o Shift direito 8 segundos (Teclas de Filtragem)",
+  "ctx": "PcDiagnostics.cs: if (i.FilterHotkey == true && i.FilterKeys != true) hotkeys.Add(\"segurar o Shift direito 8 segundos (Teclas de Filtragem)\");"
+ },
+ {
+  "k": "Shift 5 vezes (Teclas de Aderência)",
+  "ctx": "PcDiagnostics.cs: if (i.StickyHotkey == true) hotkeys.Add(\"Shift 5 vezes (Teclas de Aderência)\");"
+ },
+ {
+  "k": "Secure Boot desligado",
+  "ctx": "PcDiagnostics.cs: if (s.SecureBoot == false) missing.Add(\"Secure Boot desligado\");"
+ },
+ {
+  "k": "TPM não encontrado",
+  "ctx": "PcDiagnostics.cs: if (s.TpmMajorVersion is 0) missing.Add(\"TPM não encontrado\");"
+ },
+ {
+  "k": "{0} dispositivos com problema",
+  "ctx": "PcDiagnostics.cs: real.Count == 1 ? \"1 dispositivo com problema\" : $\"{real.Count} dispositivos com problema\","
+ },
+ {
+  "k": "1 dispositivo com problema",
+  "ctx": "PcDiagnostics.cs: real.Count == 1 ? \"1 dispositivo com problema\" : $\"{real.Count} dispositivos com problema\","
+ },
+ {
+  "k": "{0} horas",
+  "ctx": "PcDiagnostics.cs: return hours == 1 ? \"1 hora\" : $\"{hours} horas\";"
+ },
+ {
+  "k": "1 hora",
+  "ctx": "PcDiagnostics.cs: return hours == 1 ? \"1 hora\" : $\"{hours} horas\";"
+ },
+ {
+  "k": "{0} telas azuis no histórico",
+  "ctx": "PcDiagnostics.cs: s.BlueScreens == 1 ? \"1 tela azul no histórico\" : $\"{s.BlueScreens} telas azuis no histórico\","
+ },
+ {
+  "k": "1 tela azul no histórico",
+  "ctx": "PcDiagnostics.cs: s.BlueScreens == 1 ? \"1 tela azul no histórico\" : $\"{s.BlueScreens} telas azuis no histórico\","
+ },
+ {
+  "k": "{0} erros de hardware registrados",
+  "ctx": "PcDiagnostics.cs: s.HardwareErrors == 1 ? \"1 erro de hardware registrado\" : $\"{s.HardwareErrors} erros de hardware registrados\","
+ },
+ {
+  "k": "1 erro de hardware registrado",
+  "ctx": "PcDiagnostics.cs: s.HardwareErrors == 1 ? \"1 erro de hardware registrado\" : $\"{s.HardwareErrors} erros de hardware registrados\","
+ },
+ {
+  "k": "{0} desligamentos inesperados",
+  "ctx": "PcDiagnostics.cs: s.UnexpectedShutdowns == 1 ? \"1 desligamento inesperado\" : $\"{s.UnexpectedShutdowns} desligamentos inesperados\","
+ },
+ {
+  "k": "1 desligamento inesperado",
+  "ctx": "PcDiagnostics.cs: s.UnexpectedShutdowns == 1 ? \"1 desligamento inesperado\" : $\"{s.UnexpectedShutdowns} desligamentos inesperados\","
+ },
+ {
+  "k": "{0}. O VALORANT (Vanguard) e outros anti-cheats pedem TPM 2.0 e Secure Boot no Windows 11. Não muda o FPS.",
+  "ctx": "PcDiagnostics.cs: string.Join(\" e \", missing) + \". O VALORANT (Vanguard) e outros anti-cheats pedem TPM 2.0 e Secure Boot no Windows 11. Não muda o FPS.\","
+ },
+ {
+  "k": "cabo",
+  "ctx": "PcDiagnostics.cs: var kind = n.Wireless ? \"Wi-Fi\" : \"cabo\";"
+ },
+ {
+  "k": " e mais {0}",
+  "ctx": "PcDiagnostics.cs: var names = string.Join(\", \", real.Select(d => d.Name).Distinct().Take(3)) + (real.Count > 3 ? $\" e mais {real.Count - 3}\" : \"\");"
+ },
+ {
+  "k": "Dispositivos",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"devices-ok\", \"Dispositivos\", \"Nenhum dispositivo com erro no Gerenciador de Dispositivos.\","
+ },
+ {
+  "k": "Nenhum dispositivo com erro no Gerenciador de Dispositivos.",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"devices-ok\", \"Dispositivos\", \"Nenhum dispositivo com erro no Gerenciador de Dispositivos.\","
+ },
+ {
+  "k": "Driver de vídeo",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"gpu-driver-ok\", \"Driver de vídeo\","
+ },
+ {
+  "k": "Placa de vídeo sem driver",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"gpu-no-driver\", \"Placa de vídeo sem driver\","
+ },
+ {
+  "k": "Driver de vídeo desatualizado",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"gpu-old-driver\", \"Driver de vídeo desatualizado\","
+ },
+ {
+  "k": "Mouse e teclado",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"input-ok\", \"Mouse e teclado\","
+ },
+ {
+  "k": "Atalhos de acessibilidade ativos",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"keyboard-accessibility-hotkeys\", \"Atalhos de acessibilidade ativos\","
+ },
+ {
+  "k": "Teclas de Filtragem ligadas",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"keyboard-filter-keys\", \"Teclas de Filtragem ligadas\","
+ },
+ {
+  "k": "Monitor abaixo da taxa máxima",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"monitor-low-hz\", \"Monitor abaixo da taxa máxima\","
+ },
+ {
+  "k": "Monitor",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"monitor-ok\", \"Monitor\","
+ },
+ {
+  "k": "Aceleração do mouse ligada",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"mouse-acceleration\", \"Aceleração do mouse ligada\","
+ },
+ {
+  "k": "Mouse",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"mouse-ok\", \"Mouse\", \"Aceleração do mouse desligada (mira 1:1).\","
+ },
+ {
+  "k": "Aceleração do mouse desligada (mira 1:1).",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"mouse-ok\", \"Mouse\", \"Aceleração do mouse desligada (mira 1:1).\","
+ },
+ {
+  "k": "Placa de rede com driver genérico",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"network-generic-driver\", \"Placa de rede com driver genérico\","
+ },
+ {
+  "k": "Memória abaixo da velocidade nominal",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"ram-below-rated\", \"Memória abaixo da velocidade nominal\","
+ },
+ {
+  "k": "RAM em canal único (single-channel)",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"ram-single-channel\", \"RAM em canal único (single-channel)\","
+ },
+ {
+  "k": "Memória abaixo da velocidade (XMP/EXPO desligado)",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"ram-xmp-off\", \"Memória abaixo da velocidade (XMP/EXPO desligado)\","
+ },
+ {
+  "k": "TPM e Secure Boot",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"security-ok\", \"TPM e Secure Boot\","
+ },
+ {
+  "k": "TPM / Secure Boot",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"security-tpm-secureboot\", \"TPM / Secure Boot\","
+ },
+ {
+  "k": "Estabilidade",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"stability-ok\", \"Estabilidade\","
+ },
+ {
+  "k": "Estabilidade: histórico não lido",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"stability-unread\", \"Estabilidade: histórico não lido\","
+ },
+ {
+  "k": "Muitos programas na inicialização",
+  "ctx": "PcDiagnostics.cs: yield return new DiagnosticFinding(\"startup-heavy\", \"Muitos programas na inicialização\","
+ },
+ {
+  "k": "Básico",
+  "ctx": "PcDiagnosticsCollector.cs: !name.Contains(\"Básico\", StringComparison.OrdinalIgnoreCase) && !name.Contains(\"Basic\", StringComparison.OrdinalIgnoreCase))"
+ },
+ {
+  "k": "Basic",
+  "ctx": "PcDiagnosticsCollector.cs: !name.Contains(\"Básico\", StringComparison.OrdinalIgnoreCase) && !name.Contains(\"Basic\", StringComparison.OrdinalIgnoreCase))"
+ },
+ {
+  "k": "Basic Display",
+  "ctx": "PcDiagnosticsCollector.cs: bool basic = name.Contains(\"Basic Display\", StringComparison.OrdinalIgnoreCase) ||"
+ },
+ {
+  "k": "Present",
+  "ctx": "PcDiagnosticsCollector.cs: if (d[\"Present\"] is bool present && !present) continue;"
+ },
+ {
+  "k": "Flags",
+  "ctx": "PcDiagnosticsCollector.cs: if (int.TryParse(sticky?.GetValue(\"Flags\")?.ToString(), out var f)) stickyHotkey = (f & 0x4) != 0; // SKF_HOTKEYACTIVE"
+ },
+ {
+  "k": "UEFISecureBootEnabled",
+  "ctx": "PcDiagnosticsCollector.cs: if (key?.GetValue(\"UEFISecureBootEnabled\") is int v) secureBoot = v == 1;"
+ },
+ {
+  "k": "Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting'] and EventID=1001",
+  "ctx": "PcDiagnosticsCollector.cs: int blue = Count(Recent(\"Provider[@Name='Microsoft-Windows-WER-SystemErrorReporting'] and EventID=1001\"));"
+ },
+ {
+  "k": "Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41",
+  "ctx": "PcDiagnosticsCollector.cs: int shutdowns = Count(Recent(\"Provider[@Name='Microsoft-Windows-Kernel-Power'] and EventID=41\"));"
+ },
+ {
+  "k": "Provider[@Name='Microsoft-Windows-WHEA-Logger'] and (Level=1 or Level=2)",
+  "ctx": "PcDiagnosticsCollector.cs: int whea = Count(Recent(\"Provider[@Name='Microsoft-Windows-WHEA-Logger'] and (Level=1 or Level=2)\"));"
+ },
+ {
+  "k": "Dispositivo desconhecido",
+  "ctx": "PcDiagnosticsCollector.cs: list.Add(new DeviceProblem(string.IsNullOrWhiteSpace(name) ? \"Dispositivo desconhecido\" : name.Trim(), code));"
+ },
+ {
+  "k": "Capacity",
+  "ctx": "PcDiagnosticsCollector.cs: list.Add(new MemoryModuleReading(ToLong(\"Capacity\"), ToInt(\"ConfiguredClockSpeed\"), ToInt(\"Speed\"),"
+ },
+ {
+  "k": "Video Básico",
+  "ctx": "PcDiagnosticsCollector.cs: name.Contains(\"Video Básico\", StringComparison.OrdinalIgnoreCase);"
+ },
+ {
+  "k": "Vídeo Básico",
+  "ctx": "PcDiagnosticsCollector.cs: name.Contains(\"Vídeo Básico\", StringComparison.OrdinalIgnoreCase) ||"
+ },
+ {
+  "k": "System",
+  "ctx": "PcDiagnosticsCollector.cs: using (var reader = new EventLogReader(new EventLogQuery(\"System\", PathType.LogName) { ReverseDirection = false }))"
+ },
+ {
+  "k": "benchmark-antes.bhse",
+  "ctx": "PerfBaselineStore.cs: private const string FileName = \"benchmark-antes.bhse\";"
+ },
+ {
+  "k": "cpu",
+  "ctx": "PerfSnapshot.cs: if (l(\"t\") is not { } t || d(\"cpu\") is not { } cpu || n(\"ramUsed\") is not { } ru || n(\"ramTotal\") is not { } rt"
+ },
+ {
+  "k": "proc",
+  "ctx": "PerfSnapshot.cs: || n(\"proc\") is not { } p || d(\"timer\") is not { } tr || d(\"jitter50\") is not { } j50 || d(\"jitter99\") is not { } j99)"
+ },
+ {
+  "k": "timer",
+  "ctx": "PerfSnapshot.cs: || n(\"proc\") is not { } p || d(\"timer\") is not { } tr || d(\"jitter50\") is not { } j50 || d(\"jitter99\") is not { } j99)"
+ },
+ {
+  "k": "jitter50",
+  "ctx": "PerfSnapshot.cs: || n(\"proc\") is not { } p || d(\"timer\") is not { } tr || d(\"jitter50\") is not { } j50 || d(\"jitter99\") is not { } j99)"
+ },
+ {
+  "k": "jitter99",
+  "ctx": "PerfSnapshot.cs: || n(\"proc\") is not { } p || d(\"timer\") is not { } tr || d(\"jitter50\") is not { } j50 || d(\"jitter99\") is not { } j99)"
+ },
+ {
+  "k": "Estado de hibernação inválido.",
+  "ctx": "PowerCommands.cs: if (value is not (\"on\" or \"off\")) throw new InvalidOperationException(\"Estado de hibernação inválido.\");"
+ },
+ {
+  "k": "O Windows não informou o estado da hibernação.",
+  "ctx": "PowerCommands.cs: null => throw new InvalidOperationException(\"O Windows não informou o estado da hibernação.\"),"
+ },
+ {
+  "k": "O Windows não informou o plano de energia ativo.",
+  "ctx": "PowerCommands.cs: return SchemeGuid.IsMatch(scheme) ? scheme : throw new InvalidOperationException(\"O Windows não informou o plano de energia ativo.\");"
+ },
+ {
+  "k": "reduced",
+  "ctx": "PowerCommands.cs: var type = hiberFileType switch { 1 => \"reduced\", 2 => \"full\", _ => null };"
+ },
+ {
+  "k": "on",
+  "ctx": "PowerCommands.cs: { } => \"on\","
+ },
+ {
+  "k": "A pasta alternativa {0} já existe; nada foi gravado.",
+  "ctx": "ProtectedFolders.cs: if (fs.Exists(path)) throw new IOException($\"A pasta alternativa {path} já existe; nada foi gravado.\", ex);"
+ },
+ {
+  "k": "Nenhuma pasta pedida.",
+  "ctx": "ProtectedFolders.cs: if (segments is null || segments.Count == 0) throw new ArgumentException(\"Nenhuma pasta pedida.\", nameof(segments));"
+ },
+ {
+  "k": "^BlackHole(-[0-9a-f]{32})?$",
+  "ctx": "ProtectedFolders.cs: new(\"^BlackHole(-[0-9a-f]{32})?$\", System.Text.RegularExpressions.RegexOptions.CultureInvariant);"
+ },
+ {
+  "k": "Logs",
+  "ctx": "ProtectedFolders.cs: public const string LogsFolderName = \"Logs\";"
+ },
+ {
+  "k": "Restauracao",
+  "ctx": "ProtectedFolders.cs: public const string RestoreFolderName = \"Restauracao\";"
+ },
+ {
+  "k": "Inicializacao",
+  "ctx": "ProtectedFolders.cs: public const string StartupBackupFolderName = \"Inicializacao\";"
+ },
+ {
+  "k": "Nome de pasta inválido: {0}",
+  "ctx": "ProtectedFolders.cs: throw new ArgumentException(\"Nome de pasta inválido: \" + segment, nameof(segments));"
+ },
+ {
+  "k": "A pasta {0} apareceu com dono estranho ou como redirecionamento durante a criação; nada foi gravado.",
+  "ctx": "ProtectedFolders.cs: throw new IOException($\"A pasta {path} apareceu com dono estranho ou como redirecionamento durante a criação; nada foi gravado.\");"
+ },
+ {
+  "k": "O perfil do usuário {0} não está carregado; a leitura fica para depois.",
+  "ctx": "RegistryReadRules.cs: : throw new InvalidOperationException(\"O perfil do usuário \" + sid + \" não está carregado; a leitura fica para depois.\");"
+ },
+ {
+  "k": "Caminho de relatório inválido.",
+  "ctx": "ReportOpener.cs: throw new ArgumentException(\"Caminho de relatório inválido.\", nameof(filePath));"
+ },
+ {
+  "k": "O PC reinicia sozinho em {0}. Clique em Adiar para ganhar mais tempo.",
+  "ctx": "RestartPromptWindow.xaml.cs: CountdownText.Text = $\"O PC reinicia sozinho em {RestartPrompt.FormatCountdown(_secondsLeft)}. Clique em Adiar para ganhar mais tempo.\";"
+ },
+ {
+  "k": "REINICIAR AGORA",
+  "ctx": "RestartPromptWindow.xaml: <Button Content>"
+ },
+ {
+  "k": "ADIAR 10 MIN",
+  "ctx": "RestartPromptWindow.xaml: <Button Content>"
+ },
+ {
+  "k": "SALVE ANTES · ABERTOS AGORA",
+  "ctx": "RestartPromptWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Reinício necessário",
+  "ctx": "RestartPromptWindow.xaml: <Window Title>"
+ },
+ {
+  "k": "Outra restauração já estava em andamento; tente desinstalar de novo em instantes.",
+  "ctx": "RestoreAllAdapter.cs: ? new UninstallRestoreOutcome(false, \"Outra restauração já estava em andamento; tente desinstalar de novo em instantes.\", -1)"
+ },
+ {
+  "k": "Desinstalação do Hermes Optimizer.",
+  "ctx": "RestoreAllAdapter.cs: var result = RestoreRuntime.RestoreAll(\"Desinstalação do Hermes Optimizer.\");"
+ },
+ {
+  "k": "Configuração de energia fora do catálogo.",
+  "ctx": "RestoreAllowList.cs: ? null : \"Configuração de energia fora do catálogo.\";"
+ },
+ {
+  "k": "Configuração de paginação fora do formato do aplicativo.",
+  "ctx": "RestoreAllowList.cs: ? null : \"Configuração de paginação fora do formato do aplicativo.\","
+ },
+ {
+  "k": "Estado de inicialização fora do formato.",
+  "ctx": "RestoreAllowList.cs: ? null : \"Estado de inicialização fora do formato.\";"
+ },
+ {
+  "k": "Plano de energia fora do formato do aplicativo.",
+  "ctx": "RestoreAllowList.cs: ? null : \"Plano de energia fora do formato do aplicativo.\","
+ },
+ {
+  "k": "Preferência de jogo fora do formato do aplicativo.",
+  "ctx": "RestoreAllowList.cs: ? null : \"Preferência de jogo fora do formato do aplicativo.\";"
+ },
+ {
+  "k": "Quarentena fora da pasta do aplicativo.",
+  "ctx": "RestoreAllowList.cs: ? null : \"Quarentena fora da pasta do aplicativo.\";"
+ },
+ {
+  "k": "Recurso do Windows que o aplicativo não altera.",
+  "ctx": "RestoreAllowList.cs: ? null : \"Recurso do Windows que o aplicativo não altera.\","
+ },
+ {
+  "k": "Servidores DNS fora do formato IPv4.",
+  "ctx": "RestoreAllowList.cs: ? null : \"Servidores DNS fora do formato IPv4.\";"
+ },
+ {
+  "k": "Serviço ou tipo de início fora do catálogo.",
+  "ctx": "RestoreAllowList.cs: ? null : \"Serviço ou tipo de início fora do catálogo.\";"
+ },
+ {
+  "k": "Tarefa agendada que o aplicativo não altera.",
+  "ctx": "RestoreAllowList.cs: ? null : \"Tarefa agendada que o aplicativo não altera.\","
+ },
+ {
+  "k": "Valor da placa de rede fora do catálogo.",
+  "ctx": "RestoreAllowList.cs: ? null : \"Valor da placa de rede fora do catálogo.\";"
+ },
+ {
+  "k": "Valor da placa de vídeo fora do catálogo.",
+  "ctx": "RestoreAllowList.cs: ? null : \"Valor da placa de vídeo fora do catálogo.\";"
+ },
+ {
+  "k": "Valor de inicialização (BCD) que o aplicativo não altera.",
+  "ctx": "RestoreAllowList.cs: ? null : \"Valor de inicialização (BCD) que o aplicativo não altera.\","
+ },
+ {
+  "k": "Valor de rede fora do catálogo.",
+  "ctx": "RestoreAllowList.cs: ? null : \"Valor de rede fora do catálogo.\";"
+ },
+ {
+  "k": "Valor binário inválido.",
+  "ctx": "RestoreAllowList.cs: ChangeDataKinds.Binary when !IsHex(value.Data) => \"Valor binário inválido.\","
+ },
+ {
+  "k": "Número DWORD inválido.",
+  "ctx": "RestoreAllowList.cs: ChangeDataKinds.DWord when !int.TryParse(value.Data, out _) => \"Número DWORD inválido.\","
+ }
+]

@@ -147,8 +147,8 @@
         </DrawingImage.Drawing>
     </DrawingImage>
 
-    <FontFamily x:Key="Display">Segoe UI Variable Display, Segoe UI</FontFamily>
-    <FontFamily x:Key="Mono">Cascadia Mono, Consolas</FontFamily>
+    <FontFamily x:Key="Display">Segoe UI Variable Display, Segoe UI, Nirmala UI, Yu Gothic UI, Malgun Gothic</FontFamily>
+    <FontFamily x:Key="Mono">Cascadia Mono, Consolas, Nirmala UI, Yu Gothic UI, Malgun Gothic</FontFamily>
     <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <!-- Controles nativos -->

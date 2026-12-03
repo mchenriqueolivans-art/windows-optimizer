@@ -4,7 +4,7 @@
         xmlns:local="clr-namespace:ResetExplode"
         Title="Ative o Hermes Optimizer" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ShowInTaskbar="True" ResizeMode="NoResize" WindowStartupLocation="CenterScreen"
-        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        FontFamily="Segoe UI Variable Text, Segoe UI, Nirmala UI, Yu Gothic UI, Malgun Gothic" FontSize="13"
         SizeToContent="WidthAndHeight" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
     <Grid x:Name="Body" Margin="28">
         <Border Margin="-22" CornerRadius="48" Background="{StaticResource VioletGlow}" Opacity="0.4" IsHitTestVisible="False"/>

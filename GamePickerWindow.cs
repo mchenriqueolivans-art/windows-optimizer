@@ -28,7 +28,7 @@ public static class GamePickerWindow
             WindowStyle = WindowStyle.None, AllowsTransparency = true, Background = Brushes.Transparent,
             ShowInTaskbar = false, ResizeMode = ResizeMode.NoResize, SizeToContent = SizeToContent.WidthAndHeight,
             Title = "Escolha o jogo", UseLayoutRounding = true,
-            FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI"), FontSize = 13,
+            FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI, Nirmala UI, Yu Gothic UI, Malgun Gothic"), FontSize = 13,
         };
         TextOptions.SetTextFormattingMode(window, TextFormattingMode.Display);
         if (owner is { IsLoaded: true }) { window.Owner = owner; window.WindowStartupLocation = WindowStartupLocation.CenterOwner; }

@@ -1,0 +1,962 @@
+[
+ {
+  "k": "ESTADO DA PLACA",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Discos",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Saúde e temperatura",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Bateria e consumo",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Leva cerca de 30 s e usa uns 100 MB.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "INICIALIZAÇÃO",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Programas com o Windows",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Programas que abrem com o Windows",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "MODO TESTE",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "HERMES OPTIMIZER",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Escolha seu plano",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Todo plano libera o app inteiro. Só muda o tempo de acesso: quanto mais tempo, menor o valor por mês.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "SEU PLANO",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "PAGAR COM",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Total hoje",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Pagamento pelo Mercado Pago no site blackholecup.com.br. O Hermes não vê nem guarda dados de cartão.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "IR PARA OTIMIZAÇÕES",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Agora não",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Escolha a etapa",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Um módulo liberado por vez: o 2 libera depois do reinício e o 2º reinício libera o Modo de Jogo.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Salva o estado atual e prepara o Windows",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Aplica a otimização depois do reinício",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "ABRIR MODO GAMER",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Apaga as sobras que programas deixam na pasta Temp. Seus arquivos, fotos e jogos não são tocados.",
+  "ctx": "Maintenance.cs: \"Apaga as sobras que programas deixam na pasta Temp. Seus arquivos, fotos e jogos não são tocados.\", \"Ico.Trash\"),"
+ },
+ {
+  "k": "Esquece endereços de sites guardados. Ajuda quando uma página ou jogo online não conecta.",
+  "ctx": "Maintenance.cs: \"Esquece endereços de sites guardados. Ajuda quando uma página ou jogo online não conecta.\", \"Ico.Globe\"),"
+ },
+ {
+  "k": "Refaz o Diagnóstico: memória, disco, temperatura e o que mais pode estar pesando. Só olha, não muda nada.",
+  "ctx": "Maintenance.cs: \"Refaz o Diagnóstico: memória, disco, temperatura e o que mais pode estar pesando. Só olha, não muda nada.\", \"Ico.Activity\"),"
+ },
+ {
+  "k": "Vê se TPM, Secure Boot e o resto continuam ligados, para os jogos não bloquearem. Só olha, não muda nada.",
+  "ctx": "Maintenance.cs: \"Vê se TPM, Secure Boot e o resto continuam ligados, para os jogos não bloquearem. Só olha, não muda nada.\", \"Ico.ShieldCheck\"),"
+ },
+ {
+  "k": "{0} KB",
+  "ctx": "Maintenance.cs: : $\"{Math.Max(1, bytes / 1024)} KB\";"
+ },
+ {
+  "k": "Todo dia às {0}h",
+  "ctx": "Maintenance.cs: MaintenanceFrequency.Daily => $\"Todo dia às {s.Hour}h\","
+ },
+ {
+  "k": "Todo mês, no dia 1 às {0}h",
+  "ctx": "Maintenance.cs: MaintenanceFrequency.Monthly => $\"Todo mês, no dia 1 às {s.Hour}h\","
+ },
+ {
+  "k": "A cada 10 dias às {0}h",
+  "ctx": "Maintenance.cs: MaintenanceFrequency.TenDays => $\"A cada 10 dias às {s.Hour}h\","
+ },
+ {
+  "k": "Tarde",
+  "ctx": "Maintenance.cs: MaintenanceSettings.Afternoon => \"Tarde\","
+ },
+ {
+  "k": "Manhã",
+  "ctx": "Maintenance.cs: MaintenanceSettings.Morning => \"Manhã\","
+ },
+ {
+  "k": "Noite",
+  "ctx": "Maintenance.cs: MaintenanceSettings.Night => \"Noite\","
+ },
+ {
+  "k": "Toda semana, {0} às {1}h",
+  "ctx": "Maintenance.cs: _ => $\"Toda semana, {DayName(s.Day)} às {s.Hour}h\","
+ },
+ {
+  "k": "Hoje às {0}",
+  "ctx": "Maintenance.cs: if (at.Date == now.Date) return \"Hoje às \" + time;"
+ },
+ {
+  "k": "Hoje às {0}h",
+  "ctx": "Maintenance.cs: if (at.Date == now.Date) return $\"Hoje às {at.Hour}h\";"
+ },
+ {
+  "k": "Ontem às {0}",
+  "ctx": "Maintenance.cs: if (at.Date == now.Date.AddDays(-1)) return \"Ontem às \" + time;"
+ },
+ {
+  "k": "Amanhã às {0}h",
+  "ctx": "Maintenance.cs: if (at.Date == now.Date.AddDays(1)) return $\"Amanhã às {at.Hour}h\";"
+ },
+ {
+  "k": "Conferir o Anti-Cheat",
+  "ctx": "Maintenance.cs: new MaintenanceTaskInfo(MaintenanceTask.AntiCheatCheck, \"Conferir o Anti-Cheat\","
+ },
+ {
+  "k": "Limpar arquivos temporários",
+  "ctx": "Maintenance.cs: new MaintenanceTaskInfo(MaintenanceTask.CleanTemp, \"Limpar arquivos temporários\","
+ },
+ {
+  "k": "Renovar o cache de internet (DNS)",
+  "ctx": "Maintenance.cs: new MaintenanceTaskInfo(MaintenanceTask.FlushDns, \"Renovar o cache de internet (DNS)\","
+ },
+ {
+  "k": "Checar a saúde do PC",
+  "ctx": "Maintenance.cs: new MaintenanceTaskInfo(MaintenanceTask.HealthCheck, \"Checar a saúde do PC\","
+ },
+ {
+  "k": "domingo",
+  "ctx": "Maintenance.cs: private static readonly string[] DayNames = { \"domingo\", \"segunda\", \"terça\", \"quarta\", \"quinta\", \"sexta\", \"sábado\" };"
+ },
+ {
+  "k": "segunda",
+  "ctx": "Maintenance.cs: private static readonly string[] DayNames = { \"domingo\", \"segunda\", \"terça\", \"quarta\", \"quinta\", \"sexta\", \"sábado\" };"
+ },
+ {
+  "k": "terça",
+  "ctx": "Maintenance.cs: private static readonly string[] DayNames = { \"domingo\", \"segunda\", \"terça\", \"quarta\", \"quinta\", \"sexta\", \"sábado\" };"
+ },
+ {
+  "k": "quarta",
+  "ctx": "Maintenance.cs: private static readonly string[] DayNames = { \"domingo\", \"segunda\", \"terça\", \"quarta\", \"quinta\", \"sexta\", \"sábado\" };"
+ },
+ {
+  "k": "quinta",
+  "ctx": "Maintenance.cs: private static readonly string[] DayNames = { \"domingo\", \"segunda\", \"terça\", \"quarta\", \"quinta\", \"sexta\", \"sábado\" };"
+ },
+ {
+  "k": "sexta",
+  "ctx": "Maintenance.cs: private static readonly string[] DayNames = { \"domingo\", \"segunda\", \"terça\", \"quarta\", \"quinta\", \"sexta\", \"sábado\" };"
+ },
+ {
+  "k": "sábado",
+  "ctx": "Maintenance.cs: private static readonly string[] DayNames = { \"domingo\", \"segunda\", \"terça\", \"quarta\", \"quinta\", \"sexta\", \"sábado\" };"
+ },
+ {
+  "k": "Dom",
+  "ctx": "Maintenance.cs: private static readonly string[] DayShort = { \"Dom\", \"Seg\", \"Ter\", \"Qua\", \"Qui\", \"Sex\", \"Sáb\" };"
+ },
+ {
+  "k": "Seg",
+  "ctx": "Maintenance.cs: private static readonly string[] DayShort = { \"Dom\", \"Seg\", \"Ter\", \"Qua\", \"Qui\", \"Sex\", \"Sáb\" };"
+ },
+ {
+  "k": "Ter",
+  "ctx": "Maintenance.cs: private static readonly string[] DayShort = { \"Dom\", \"Seg\", \"Ter\", \"Qua\", \"Qui\", \"Sex\", \"Sáb\" };"
+ },
+ {
+  "k": "Qua",
+  "ctx": "Maintenance.cs: private static readonly string[] DayShort = { \"Dom\", \"Seg\", \"Ter\", \"Qua\", \"Qui\", \"Sex\", \"Sáb\" };"
+ },
+ {
+  "k": "Qui",
+  "ctx": "Maintenance.cs: private static readonly string[] DayShort = { \"Dom\", \"Seg\", \"Ter\", \"Qua\", \"Qui\", \"Sex\", \"Sáb\" };"
+ },
+ {
+  "k": "Sex",
+  "ctx": "Maintenance.cs: private static readonly string[] DayShort = { \"Dom\", \"Seg\", \"Ter\", \"Qua\", \"Qui\", \"Sex\", \"Sáb\" };"
+ },
+ {
+  "k": "Sáb",
+  "ctx": "Maintenance.cs: private static readonly string[] DayShort = { \"Dom\", \"Seg\", \"Ter\", \"Qua\", \"Qui\", \"Sex\", \"Sáb\" };"
+ },
+ {
+  "k": "{0}, {1} às {2}h",
+  "ctx": "Maintenance.cs: return $\"{DayShortName(at.DayOfWeek)}, {ShortDate.Day(at, (DateTimeOffset)now)} às {at.Hour}h\";"
+ },
+ {
+  "k": "{0} às {1}",
+  "ctx": "Maintenance.cs: return $\"{ShortDate.Day(at, (DateTimeOffset)now)} às {time}\";"
+ },
+ {
+  "k": "H:mm",
+  "ctx": "Maintenance.cs: string time = at.ToString(\"H:mm\");"
+ },
+ {
+  "k": "{0} de {1} {2}",
+  "ctx": "Maintenance.cs: var text = run.Steps.Count == 0 ? \"Nada para fazer\" : $\"{ok} de {run.Steps.Count} {(run.Steps.Count == 1 ? \"feita\" : \"feitas\")}\";"
+ },
+ {
+  "k": "Nada para fazer",
+  "ctx": "Maintenance.cs: var text = run.Steps.Count == 0 ? \"Nada para fazer\" : $\"{ok} de {run.Steps.Count} {(run.Steps.Count == 1 ? \"feita\" : \"feitas\")}\";"
+ },
+ {
+  "k": "feita",
+  "ctx": "Maintenance.cs: var text = run.Steps.Count == 0 ? \"Nada para fazer\" : $\"{ok} de {run.Steps.Count} {(run.Steps.Count == 1 ? \"feita\" : \"feitas\")}\";"
+ },
+ {
+  "k": "feitas",
+  "ctx": "Maintenance.cs: var text = run.Steps.Count == 0 ? \"Nada para fazer\" : $\"{ok} de {run.Steps.Count} {(run.Steps.Count == 1 ? \"feita\" : \"feitas\")}\";"
+ },
+ {
+  "k": "Roteador",
+  "ctx": "NetworkTest.cs: (\"Roteador\", gw), (\"Internet · Cloudflare\", IPAddress.Parse(\"1.1.1.1\")), (\"Internet · Google\", IPAddress.Parse(\"8.8.8.8\")),"
+ },
+ {
+  "k": "Internet · Cloudflare",
+  "ctx": "NetworkTest.cs: (\"Roteador\", gw), (\"Internet · Cloudflare\", IPAddress.Parse(\"1.1.1.1\")), (\"Internet · Google\", IPAddress.Parse(\"8.8.8.8\")),"
+ },
+ {
+  "k": "Internet · Google",
+  "ctx": "NetworkTest.cs: (\"Roteador\", gw), (\"Internet · Cloudflare\", IPAddress.Parse(\"1.1.1.1\")), (\"Internet · Google\", IPAddress.Parse(\"8.8.8.8\")),"
+ },
+ {
+  "k": "Latência baixa, sem perda de pacotes e sem sinais de bufferbloat. Se o jogo ainda engasga, o problema provavelmente não é a conexão: veja o Gargalo e as temperaturas.",
+  "ctx": "NetworkTest.cs: : \"Latência baixa, sem perda de pacotes e sem sinais de bufferbloat. Se o jogo ainda engasga, o problema provavelmente não é a conexão: veja"
+ },
+ {
+  "k": "média {0} ms · mín {1} · máx {2} · jitter {3} ms · perda {4}%",
+  "ctx": "NetworkTest.cs: : $\"média {Avg:0.#} ms · mín {Min:0.#} · máx {Max:0.#} · jitter {Jitter:0.#} ms · perda {LossPct:0.#}%\";"
+ },
+ {
+  "k": "{0} · testado às {1}",
+  "ctx": "NetworkTest.cs: Meta = $\"{AdapterType(nic.NetworkInterfaceType)} · testado às {DateTime.Now:HH:mm:ss}\","
+ },
+ {
+  "k": "Ethernet (cabo)",
+  "ctx": "NetworkTest.cs: NetworkInterfaceType.Ethernet or NetworkInterfaceType.GigabitEthernet or NetworkInterfaceType.FastEthernetT => \"Ethernet (cabo)\","
+ },
+ {
+  "k": "Wi-Fi",
+  "ctx": "NetworkTest.cs: NetworkInterfaceType.Wireless80211 => \"Wi-Fi\","
+ },
+ {
+  "k": "O Windows não encontrou uma conexão ativa com acesso ao roteador. Verifique o cabo, o Wi-Fi ou o adaptador.",
+  "ctx": "NetworkTest.cs: Reasons = \"O Windows não encontrou uma conexão ativa com acesso ao roteador. Verifique o cabo, o Wi-Fi ou o adaptador.\","
+ },
+ {
+  "k": "Diagnóstico de rede",
+  "ctx": "NetworkTest.cs: Title = \"Diagnóstico de rede\","
+ },
+ {
+  "k": "Sem conexão",
+  "ctx": "NetworkTest.cs: Title = \"Sem conexão\", Meta = \"Nenhum adaptador conectado com gateway\", Verdict = DiskVerdict.Critical, Label = \"SEM REDE\","
+ },
+ {
+  "k": "Nenhum adaptador conectado com gateway",
+  "ctx": "NetworkTest.cs: Title = \"Sem conexão\", Meta = \"Nenhum adaptador conectado com gateway\", Verdict = DiskVerdict.Critical, Label = \"SEM REDE\","
+ },
+ {
+  "k": "SEM REDE",
+  "ctx": "NetworkTest.cs: Title = \"Sem conexão\", Meta = \"Nenhum adaptador conectado com gateway\", Verdict = DiskVerdict.Critical, Label = \"SEM REDE\","
+ },
+ {
+  "k": "O roteador não responde a ping (alguns modelos bloqueiam). Isso por si só não é problema.",
+  "ctx": "NetworkTest.cs: if (!gwS.Answered) warn.Add(\"O roteador não responde a ping (alguns modelos bloqueiam). Isso por si só não é problema.\");"
+ },
+ {
+  "k": "Resolução de DNS",
+  "ctx": "NetworkTest.cs: if (dnsMs != null) m.Add(new(\"Resolução de DNS\", $\"{dnsMs:0} ms\"));"
+ },
+ {
+  "k": "O DNS demorou {0} ms. Trocar para 1.1.1.1 ou 8.8.8.8 pode acelerar o carregamento de sites.",
+  "ctx": "NetworkTest.cs: if (dnsMs > 150) warn.Add($\"O DNS demorou {dnsMs:0} ms. Trocar para 1.1.1.1 ou 8.8.8.8 pode acelerar o carregamento de sites.\");"
+ },
+ {
+  "k": "Download baixo ({0} Mbps) para jogos, streaming e atualizações.",
+  "ctx": "NetworkTest.cs: if (down is < 10) warn.Add($\"Download baixo ({down:0.#} Mbps) para jogos, streaming e atualizações.\");"
+ },
+ {
+  "k": "A rede local está instável (roteador: {0} ms, perda {1}%, jitter {2} ms). Se for Wi-Fi, aproxime-se do roteador ou use cabo.",
+  "ctx": "NetworkTest.cs: if (lanBad) warn.Add($\"A rede local está instável (roteador: {gwS.Avg:0} ms, perda {gwS.LossPct:0.#}%, jitter {gwS.Jitter:0} ms). Se for Wi-"
+ },
+ {
+  "k": "{0} ms (durante o download)",
+  "ctx": "NetworkTest.cs: if (loadedMs != null) m.Add(new(\"Latência sob carga\", $\"{loadedMs:0} ms (durante o download)\"));"
+ },
+ {
+  "k": "Latência sob carga",
+  "ctx": "NetworkTest.cs: if (loadedMs != null) m.Add(new(\"Latência sob carga\", $\"{loadedMs:0} ms (durante o download)\"));"
+ },
+ {
+  "k": "Nenhum dos servidores da internet respondeu: sem acesso à internet ou ping bloqueado pela rede.",
+  "ctx": "NetworkTest.cs: if (net.Count == 0) { bad = true; warn.Add(\"Nenhum dos servidores da internet respondeu: sem acesso à internet ou ping bloqueado pela rede.\""
+ },
+ {
+  "k": "Latência alta até a internet ({0} ms).{1}",
+  "ctx": "NetworkTest.cs: if (netAvg > 80) warn.Add($\"Latência alta até a internet ({netAvg:0} ms).{(lanBad ? \"\" : \" O roteador responde bem, então o atraso vem do pr"
+ },
+ {
+  "k": " O roteador responde bem, então o atraso vem do provedor.",
+  "ctx": "NetworkTest.cs: if (netAvg > 80) warn.Add($\"Latência alta até a internet ({netAvg:0} ms).{(lanBad ? \"\" : \" O roteador responde bem, então o atraso vem do pr"
+ },
+ {
+  "k": "Não foi possível medir a velocidade (speed.cloudflare.com inacessível ou bloqueado).",
+  "ctx": "NetworkTest.cs: if (netErr != null && down == null) warn.Add(\"Não foi possível medir a velocidade (speed.cloudflare.com inacessível ou bloqueado).\");"
+ },
+ {
+  "k": "O jitter está alto ({0} ms): a latência oscila, o que causa engasgos em jogos online.",
+  "ctx": "NetworkTest.cs: if (netJit > 20) warn.Add($\"O jitter está alto ({netJit:0} ms): a latência oscila, o que causa engasgos em jogos online.\");"
+ },
+ {
+  "k": "Há perda de pacotes até a internet ({0}%). {1}",
+  "ctx": "NetworkTest.cs: if (netLoss > 1) warn.Add($\"Há perda de pacotes até a internet ({netLoss:0.#}%). {(lanBad ? \"Provavelmente vem da rede local.\" : \"Como o rot"
+ },
+ {
+  "k": "Provavelmente vem da rede local.",
+  "ctx": "NetworkTest.cs: if (netLoss > 1) warn.Add($\"Há perda de pacotes até a internet ({netLoss:0.#}%). {(lanBad ? \"Provavelmente vem da rede local.\" : \"Como o rot"
+ },
+ {
+  "k": "Como o roteador está bem, o problema deve estar na linha ou no provedor.",
+  "ctx": "NetworkTest.cs: if (netLoss > 1) warn.Add($\"Há perda de pacotes até a internet ({netLoss:0.#}%). {(lanBad ? \"Provavelmente vem da rede local.\" : \"Como o rot"
+ },
+ {
+  "k": "{0} · {1} · link {2}",
+  "ctx": "NetworkTest.cs: m.Add(new(\"Adaptador\", $\"{nic.Name} · {AdapterType(nic.NetworkInterfaceType)} · link {link}\"));"
+ },
+ {
+  "k": "Adaptador",
+  "ctx": "NetworkTest.cs: m.Add(new(\"Adaptador\", $\"{nic.Name} · {AdapterType(nic.NetworkInterfaceType)} · link {link}\"));"
+ },
+ {
+  "k": "Download",
+  "ctx": "NetworkTest.cs: m.Add(new(\"Download\", down != null ? $\"{down:0.#} Mbps\" : \"—\"));"
+ },
+ {
+  "k": "IP / Gateway / DNS",
+  "ctx": "NetworkTest.cs: m.Add(new(\"IP / Gateway / DNS\", $\"{ip} / {gw} / {dns}\"));"
+ },
+ {
+  "k": "Upload",
+  "ctx": "NetworkTest.cs: m.Add(new(\"Upload\", up != null ? $\"{up:0.#} Mbps\" : \"—\"));"
+ },
+ {
+  "k": "Medindo a velocidade de download (≈ 8 s)…",
+  "ctx": "NetworkTest.cs: progress(\"Medindo a velocidade de download (≈ 8 s)…\", 0.36);"
+ },
+ {
+  "k": "Medindo a velocidade de upload (≈ 6 s)…",
+  "ctx": "NetworkTest.cs: progress(\"Medindo a velocidade de upload (≈ 6 s)…\", 0.66);"
+ },
+ {
+  "k": "Medindo latência e perda de pacotes (≈ 7 s)…",
+  "ctx": "NetworkTest.cs: progress(\"Medindo latência e perda de pacotes (≈ 7 s)…\", 0.08);"
+ },
+ {
+  "k": "Procurando a conexão ativa…",
+  "ctx": "NetworkTest.cs: progress(\"Procurando a conexão ativa…\", 0.02);"
+ },
+ {
+  "k": "Testando o DNS…",
+  "ctx": "NetworkTest.cs: progress(\"Testando o DNS…\", 0.30);"
+ },
+ {
+  "k": "não responde",
+  "ctx": "NetworkTest.cs: public string Text => !Answered ? \"não responde\""
+ },
+ {
+  "k": "ESTÁVEL",
+  "ctx": "NetworkTest.cs: string label = verdict switch { DiskVerdict.Critical => \"RUIM\", DiskVerdict.Warning => \"ATENÇÃO\", _ => \"ESTÁVEL\" };"
+ },
+ {
+  "k": "{0} Mbps",
+  "ctx": "NetworkTest.cs: string link = nic.Speed > 0 ? $\"{nic.Speed / 1_000_000.0:0} Mbps\" : \"—\";"
+ },
+ {
+  "k": "O roteador não responde",
+  "ctx": "NetworkTest.cs: var verdict = bad ? DiskVerdict.Critical : warn.Any(w => !w.StartsWith(\"O roteador não responde\")) ? DiskVerdict.Warning : DiskVerdict.Good;"
+ },
+ {
+  "k": "A latência sobe para {0} ms quando a conexão está cheia (bufferbloat). Ative SQM/QoS no roteador ou limite a velocidade a ~90%.",
+  "ctx": "NetworkTest.cs: warn.Add($\"A latência sobe para {loadedMs:0} ms quando a conexão está cheia (bufferbloat). Ative SQM/QoS no roteador ou limite a velocidade "
+ },
+ {
+  "k": "Confirme a limpeza antes de apagar o arquivo.",
+  "ctx": "NexCleanQuarantineEngine.cs: \"Confirme a limpeza antes de apagar o arquivo.\")).ToArray(), Array.Empty<string>());"
+ },
+ {
+  "k": "Confirme antes de esvaziar a quarentena antiga.",
+  "ctx": "NexCleanQuarantineEngine.cs: \"Confirme antes de esvaziar a quarentena antiga.\")).ToArray(), Array.Empty<string>());"
+ },
+ {
+  "k": "{0} arquivo(s) temporário(s) apagados ({1} MB); temporários não voltam.",
+  "ctx": "NexCleanQuarantineEngine.cs: $\"{deleted.Count} arquivo(s) temporário(s) apagados ({bytes / 1048576.0:0.0} MB); temporários não voltam.\");"
+ },
+ {
+  "k": "Quarantined",
+  "ctx": "NexCleanQuarantineEngine.cs: (entry.Status == \"Quarantined\" || entry.Status == \"Pending\") &&"
+ },
+ {
+  "k": "Skipped",
+  "ctx": "NexCleanQuarantineEngine.cs: : new ManifestEntry(candidate.Id, candidate.LocationId, candidate.Name, candidate.Path, \"\", candidate.Bytes, \"Skipped\", \"O arquivo mudou ou "
+ },
+ {
+  "k": "O arquivo mudou ou não está mais elegível.",
+  "ctx": "NexCleanQuarantineEngine.cs: : new ManifestEntry(candidate.Id, candidate.LocationId, candidate.Name, candidate.Path, \"\", candidate.Bytes, \"Skipped\", \"O arquivo mudou ou "
+ },
+ {
+  "k": "Snapshot de quarentena não encontrado ou inválido.",
+  "ctx": "NexCleanQuarantineEngine.cs: ?? throw new InvalidOperationException(\"Snapshot de quarentena não encontrado ou inválido.\");"
+ },
+ {
+  "k": "Quarentena antiga {0} não foi esvaziada: {1}",
+  "ctx": "NexCleanQuarantineEngine.cs: AddWarning(warnings, \"Quarentena antiga \" + manifest.Id + \" não foi esvaziada: \" + ex.Message);"
+ },
+ {
+  "k": "Quarentena antiga não esvaziada: {0}",
+  "ctx": "NexCleanQuarantineEngine.cs: AddWarning(warnings, \"Quarentena antiga não esvaziada: \" + ex.Message);"
+ },
+ {
+  "k": "Temporários não limpos: {0}",
+  "ctx": "NexCleanQuarantineEngine.cs: AddWarning(warnings, \"Temporários não limpos: \" + ex.Message);"
+ },
+ {
+  "k": "Item ignorado durante a leitura: {0} ({1})",
+  "ctx": "NexCleanQuarantineEngine.cs: AddWarning(warnings, $\"Item ignorado durante a leitura: {entry.Name} ({ex.Message})\");"
+ },
+ {
+  "k": "Pasta ignorada durante a leitura: {0} ({1})",
+  "ctx": "NexCleanQuarantineEngine.cs: AddWarning(warnings, $\"Pasta ignorada durante a leitura: {directoryPath} ({ex.Message})\");"
+ },
+ {
+  "k": "files",
+  "ctx": "NexCleanQuarantineEngine.cs: IsWithin(Path.Combine(runDirectory, \"files\"), entry.QuarantinePath) && File.Exists(entry.QuarantinePath)).ToArray();"
+ },
+ {
+  "k": "Quarentena antiga não pôde ser esvaziada: {0}",
+  "ctx": "NexCleanQuarantineEngine.cs: catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { warnings.Add(\"Quarentena antiga não pôde ser esvaziada: \" + e"
+ },
+ {
+  "k": "Temporário antigo da quarentena apagado (temporários não voltam).",
+  "ctx": "NexCleanQuarantineEngine.cs: const string Purged = \"Temporário antigo da quarentena apagado (temporários não voltam).\";"
+ },
+ {
+  "k": "Ignorado.",
+  "ctx": "NexCleanQuarantineEngine.cs: entry.CandidateId, entry.Name, NexCleanActionStatus.Skipped, entry.Error ?? \"Ignorado.\")).ToArray(), Array.Empty<string>());"
+ },
+ {
+  "k": "Elegível para limpeza; nenhum arquivo foi apagado.",
+  "ctx": "NexCleanQuarantineEngine.cs: entry.Status == \"Pending\" ? \"Elegível para limpeza; nenhum arquivo foi apagado.\" : entry.Error!)).ToArray(), Array.Empty<string>());"
+ },
+ {
+  "k": "Nada guardado nesta entrada.",
+  "ctx": "NexCleanQuarantineEngine.cs: new NexCleanActionResult(entry.CandidateId, entry.Name, NexCleanActionStatus.Skipped, \"Nada guardado nesta entrada.\")).ToList();"
+ },
+ {
+  "k": "limpeza-temporarios-{0}",
+  "ctx": "NexCleanQuarantineEngine.cs: recorder.RecordNonRestorable(\"limpeza-temporarios-\" + now.UtcDateTime.ToString(\"yyyyMMdd-HHmmss\"), \"Arquivos temporários apagados\","
+ },
+ {
+  "k": "Arquivos temporários apagados",
+  "ctx": "NexCleanQuarantineEngine.cs: recorder.RecordNonRestorable(\"limpeza-temporarios-\" + now.UtcDateTime.ToString(\"yyyyMMdd-HHmmss\"), \"Arquivos temporários apagados\","
+ },
+ {
+  "k": "Temporário apagado.",
+  "ctx": "NexCleanQuarantineEngine.cs: results.Add(new NexCleanActionResult(entry.CandidateId, entry.Name, NexCleanActionStatus.Deleted, \"Temporário apagado.\"));"
+ },
+ {
+  "k": "ID de snapshot inválido.",
+  "ctx": "NexCleanQuarantineEngine.cs: return new NexCleanRun(null, false, Array.Empty<NexCleanActionResult>(), new[] { \"ID de snapshot inválido.\" });"
+ },
+ {
+  "k": "Snapshot de quarentena não encontrado.",
+  "ctx": "NexCleanQuarantineEngine.cs: return new NexCleanRun(snapshotId, false, Array.Empty<NexCleanActionResult>(), new[] { \"Snapshot de quarentena não encontrado.\" });"
+ },
+ {
+  "k": "O arquivo mudou desde a leitura; nada foi feito nele.",
+  "ctx": "NexCleanQuarantineEngine.cs: throw new IOException(\"O arquivo mudou desde a leitura; nada foi feito nele.\");"
+ },
+ {
+  "k": "A pasta da quarentena antiga não existe mais.",
+  "ctx": "NexCleanQuarantineEngine.cs: using var root = OpenQuarantineRoot() ?? throw new IOException(\"A pasta da quarentena antiga não existe mais.\");"
+ },
+ {
+  "k": "Limpeza · arquivos em quarentena",
+  "ctx": "NexCleanQuarantineEngine.cs: var change = new PlannedChange(\"clean\", \"Limpeza · arquivos em quarentena\","
+ },
+ {
+  "k": "Cache DNS local limpo. O Windows o reconstruirá conforme necessário; isso não garante menor ping.",
+  "ctx": "NexDnsOptimizationEngine.cs: \"Cache DNS local limpo. O Windows o reconstruirá conforme necessário; isso não garante menor ping.\");"
+ },
+ {
+  "k": "Confirmação explícita necessária para alterar DNS IPv4.",
+  "ctx": "NexDnsOptimizationEngine.cs: \"Confirmação explícita necessária para alterar DNS IPv4.\");"
+ },
+ {
+  "k": "Confirmação explícita necessária para limpar o cache DNS.",
+  "ctx": "NexDnsOptimizationEngine.cs: \"Confirmação explícita necessária para limpar o cache DNS.\");"
+ },
+ {
+  "k": "Confirmação explícita necessária para restaurar o snapshot de DNS.",
+  "ctx": "NexDnsOptimizationEngine.cs: \"Confirmação explícita necessária para restaurar o snapshot de DNS.\");"
+ },
+ {
+  "k": "Modo Teste ativo: o cache DNS não foi alterado.",
+  "ctx": "NexDnsOptimizationEngine.cs: \"Modo Teste ativo: o cache DNS não foi alterado.\");"
+ },
+ {
+  "k": "Não foi possível limpar o cache DNS: {0}",
+  "ctx": "NexDnsOptimizationEngine.cs: \"Não foi possível limpar o cache DNS: \" + ex.Message);"
+ },
+ {
+  "k": "O Windows não confirmou a limpeza do cache DNS.",
+  "ctx": "NexDnsOptimizationEngine.cs: \"O Windows não confirmou a limpeza do cache DNS.\");"
+ },
+ {
+  "k": "Prévia de restauração; nenhum adaptador foi alterado.",
+  "ctx": "NexDnsOptimizationEngine.cs: \"Prévia de restauração; nenhum adaptador foi alterado.\");"
+ },
+ {
+  "k": "Prévia: o cache DNS local seria limpo. Nenhum comando foi executado.",
+  "ctx": "NexDnsOptimizationEngine.cs: \"Prévia: o cache DNS local seria limpo. Nenhum comando foi executado.\");"
+ },
+ {
+  "k": "DNS IPv4 · {0}",
+  "ctx": "NexDnsOptimizationEngine.cs: \"dns\", \"DNS IPv4 · \" + adapter.InterfaceAlias,"
+ },
+ {
+  "k": "dns",
+  "ctx": "NexDnsOptimizationEngine.cs: \"dns\", \"DNS IPv4 · \" + adapter.InterfaceAlias,"
+ },
+ {
+  "k": "Prévia: DNS IPv4 seria definido para {0}. Nenhum adaptador foi alterado.",
+  "ctx": "NexDnsOptimizationEngine.cs: $\"Prévia: DNS IPv4 seria definido para {string.Join(\", \", servers)}. Nenhum adaptador foi alterado.\");"
+ },
+ {
+  "k": "set-dns-{0}",
+  "ctx": "NexDnsOptimizationEngine.cs: $\"set-dns-{providerId}\","
+ },
+ {
+  "k": "Nenhuma alteração foi feita.",
+  "ctx": "NexDnsOptimizationEngine.cs: : \"Nenhuma alteração foi feita.\";"
+ },
+ {
+  "k": "A restauração precisa ser conferida manualmente.",
+  "ctx": "NexDnsOptimizationEngine.cs: ? \"A restauração precisa ser conferida manualmente.\""
+ },
+ {
+  "k": "As alterações tentadas foram restauradas e verificadas.",
+  "ctx": "NexDnsOptimizationEngine.cs: ? \"As alterações tentadas foram restauradas e verificadas.\""
+ },
+ {
+  "k": "Snapshot DNS sem adaptadores.",
+  "ctx": "NexDnsOptimizationEngine.cs: ?? throw new InvalidOperationException(\"Snapshot DNS sem adaptadores.\")));"
+ },
+ {
+  "k": "O adaptador {0} não existe mais neste PC.",
+  "ctx": "NexDnsOptimizationEngine.cs: ?? throw new TargetUnavailableException($\"O adaptador {interfaceAlias} não existe mais neste PC.\");"
+ },
+ {
+  "k": "Snapshot DNS inválido: {0}",
+  "ctx": "NexDnsOptimizationEngine.cs: catch (Exception ex) { return Failed(\"restore\", \"Snapshot DNS inválido: \" + ex.Message); }"
+ },
+ {
+  "k": "Nenhum adaptador IPv4 ativo com gateway foi encontrado.",
+  "ctx": "NexDnsOptimizationEngine.cs: if (adapters.Count == 0) throw new InvalidOperationException(\"Nenhum adaptador IPv4 ativo com gateway foi encontrado.\");"
+ },
+ {
+  "k": "Ação DNS não concluída. {0} {1}",
+  "ctx": "NexDnsOptimizationEngine.cs: result.Succeeded ? \"DNS IPv4 aplicado e verificado.\" : $\"Ação DNS não concluída. {result.Failure} {recovery}\");"
+ },
+ {
+  "k": "DNS IPv4 aplicado e verificado.",
+  "ctx": "NexDnsOptimizationEngine.cs: result.Succeeded ? \"DNS IPv4 aplicado e verificado.\" : $\"Ação DNS não concluída. {result.Failure} {recovery}\");"
+ },
+ {
+  "k": "Snapshot DNS ausente, incompleto ou incompatível; nenhuma alteração foi feita.",
+  "ctx": "NexDnsOptimizationEngine.cs: return Failed(\"restore\", \"Snapshot DNS ausente, incompleto ou incompatível; nenhuma alteração foi feita.\");"
+ },
+ {
+  "k": "Provedor DNS não reconhecido; nenhuma alteração foi feita.",
+  "ctx": "NexDnsOptimizationEngine.cs: return Failed(providerId, \"Provedor DNS não reconhecido; nenhuma alteração foi feita.\");"
+ },
+ {
+  "k": "restore",
+  "ctx": "NexDnsOptimizationEngine.cs: return new NexDnsRun(NexDnsRunStatus.ConfirmationRequired, \"restore\", snapshotId, null,"
+ },
+ {
+  "k": "Apenas servidores DNS IPv4 são aceitos.",
+  "ctx": "NexDnsOptimizationEngine.cs: throw new ArgumentException(\"Apenas servidores DNS IPv4 são aceitos.\", nameof(serverAddresses));"
+ },
+ {
+  "k": "Nome de adaptador inválido.",
+  "ctx": "NexDnsOptimizationEngine.cs: throw new ArgumentException(\"Nome de adaptador inválido.\", nameof(interfaceAlias));"
+ },
+ {
+  "k": "Nomes de adaptador duplicados; não é seguro continuar.",
+  "ctx": "NexDnsOptimizationEngine.cs: throw new InvalidOperationException(\"Nomes de adaptador duplicados; não é seguro continuar.\");"
+ },
+ {
+  "k": "Um adaptador retornou nome vazio; não é seguro continuar.",
+  "ctx": "NexDnsOptimizationEngine.cs: throw new InvalidOperationException(\"Um adaptador retornou nome vazio; não é seguro continuar.\");"
+ },
+ {
+  "k": "Endereço DNS IPv4 inválido no adaptador {0}.",
+  "ctx": "NexDnsOptimizationEngine.cs: throw new InvalidOperationException($\"Endereço DNS IPv4 inválido no adaptador {adapter.InterfaceAlias}.\");"
+ },
+ {
+  "k": "A limpeza do cache DNS excedeu 15 segundos.",
+  "ctx": "NexDnsOptimizationEngine.cs: throw new TimeoutException(\"A limpeza do cache DNS excedeu 15 segundos.\");"
+ },
+ {
+  "k": "Exclusão no Defender",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"allow-hermes-defender-exclusion\", \"Exclusão no Defender\", NexActionRisk.High, NexMigrationDisposition.Excluded, false, true, false"
+ },
+ {
+  "k": "Verificar dependências gamer",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"check-gamer-dependencies\", \"Verificar dependências gamer\", NexActionRisk.Low, NexMigrationDisposition.ObserveOnly, true),"
+ },
+ {
+  "k": "Desativar histórico de atividades",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"disable-activity-history\", \"Desativar histórico de atividades\", NexActionRisk.Low, NexMigrationDisposition.NotMigrated, true),"
+ },
+ {
+  "k": "Desativar identificador de publicidade",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"disable-advertising-id\", \"Desativar identificador de publicidade\", NexActionRisk.Low, NexMigrationDisposition.NotMigrated, true),"
+ },
+ {
+  "k": "Desativar aplicativos em segundo plano",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"disable-background-apps\", \"Desativar aplicativos em segundo plano\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, tru"
+ },
+ {
+  "k": "Desativar recursos de consumidor",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"disable-consumer-features\", \"Desativar recursos de consumidor\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, true, t"
+ },
+ {
+  "k": "Desativar Modo de Jogo",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"disable-game-mode\", \"Desativar Modo de Jogo\", NexActionRisk.Low, NexMigrationDisposition.AlreadyCovered, true),"
+ },
+ {
+  "k": "Desativar hibernação",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"disable-hibernation\", \"Desativar hibernação\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, true, true),"
+ },
+ {
+  "k": "Desativar localização",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"disable-location-tracking\", \"Desativar localização\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, true),"
+ },
+ {
+  "k": "Alterar ECN da rede",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"disable-network-ecn\", \"Alterar ECN da rede\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, true, true, true),"
+ },
+ {
+  "k": "Desativar notificações do Windows",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"disable-notification-toasts\", \"Desativar notificações do Windows\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, true"
+ },
+ {
+  "k": "Desativar economia de energia PCIe",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"disable-pcie-link-state-power-management\", \"Desativar economia de energia PCIe\", NexActionRisk.Medium, NexMigrationDisposition.Not"
+ },
+ {
+  "k": "Desativar Recall",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"disable-recall-user\", \"Desativar Recall\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, true),"
+ },
+ {
+  "k": "Desativar limpeza automática do Sensor de Armazenamento",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"disable-storage-sense-auto-cleanup\", \"Desativar limpeza automática do Sensor de Armazenamento\", NexActionRisk.Medium, NexMigration"
+ },
+ {
+  "k": "Desativar experiências personalizadas",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"disable-tailored-experiences\", \"Desativar experiências personalizadas\", NexActionRisk.Low, NexMigrationDisposition.NotMigrated, tr"
+ },
+ {
+  "k": "Desativar suspensão seletiva USB",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"disable-usb-selective-suspend\", \"Desativar suspensão seletiva USB\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, tru"
+ },
+ {
+  "k": "Desativar componentes profundos da Xbox Game Bar",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"disable-xbox-game-bar-deep\", \"Desativar componentes profundos da Xbox Game Bar\", NexActionRisk.Medium, NexMigrationDisposition.Not"
+ },
+ {
+  "k": "Analisar componentes do Windows",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"dism-analyze-component-store\", \"Analisar componentes do Windows\", NexActionRisk.Low, NexMigrationDisposition.ObserveOnly, true, tr"
+ },
+ {
+  "k": "Verificar DirectPlay",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"dism-check-directplay\", \"Verificar DirectPlay\", NexActionRisk.Low, NexMigrationDisposition.ObserveOnly, true, true),"
+ },
+ {
+  "k": "Verificar recurso .NET Framework 3.5",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"dism-check-netfx3\", \"Verificar recurso .NET Framework 3.5\", NexActionRisk.Low, NexMigrationDisposition.ObserveOnly, true, true),"
+ },
+ {
+  "k": "Ativar DirectPlay legado",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"dism-enable-directplay\", \"Ativar DirectPlay legado\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, false, true),"
+ },
+ {
+  "k": "Limpar componentes do Windows",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"dism-start-component-cleanup\", \"Limpar componentes do Windows\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, false, "
+ },
+ {
+  "k": "Duplicar plano Ultimate Performance",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"duplicate-ultimate-performance-power-plan\", \"Duplicar plano Ultimate Performance\", NexActionRisk.High, NexMigrationDisposition.Not"
+ },
+ {
+  "k": "Ativar captura Game DVR",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"enable-game-dvr\", \"Ativar captura Game DVR\", NexActionRisk.Low, NexMigrationDisposition.AlreadyCovered, true),"
+ },
+ {
+  "k": "Alterar RSS da rede",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"enable-network-rss\", \"Alterar RSS da rede\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, true, true, true),"
+ },
+ {
+  "k": "Limpar cache DNS",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"flush-dns-cache\", \"Limpar cache DNS\", NexActionRisk.Low, NexMigrationDisposition.ManualOnly, false, true),"
+ },
+ {
+  "k": "Listar planos de energia",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"list-power-plans\", \"Listar planos de energia\", NexActionRisk.Low, NexMigrationDisposition.ObserveOnly, true),"
+ },
+ {
+  "k": "Abrir opções de desempenho do Windows",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"open-performance-options\", \"Abrir opções de desempenho do Windows\", NexActionRisk.Low, NexMigrationDisposition.ObserveOnly, true),"
+ },
+ {
+  "k": "Restaurar pilha IP",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"reset-ip-stack\", \"Restaurar pilha IP\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, false, true, true),"
+ },
+ {
+  "k": "Plano Equilibrado",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-balanced-power-plan\", \"Plano Equilibrado\", NexActionRisk.Low, NexMigrationDisposition.NotMigrated, true),"
+ },
+ {
+  "k": "Reduzir tempo limite do boot",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-boot-timeout-fast\", \"Reduzir tempo limite do boot\", NexActionRisk.High, NexMigrationDisposition.NotMigrated, true, true, true)"
+ },
+ {
+  "k": "Alterar serviço DiagTrack",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-diagtrack-service-manual\", \"Alterar serviço DiagTrack\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, true, true)"
+ },
+ {
+  "k": "Impedir desligamento da tela",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-display-timeout-never\", \"Impedir desligamento da tela\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, true),"
+ },
+ {
+  "k": "DNS AdGuard",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-dns-adguard\", \"DNS AdGuard\", NexActionRisk.Medium, NexMigrationDisposition.AlreadyCovered, true, true),"
+ },
+ {
+  "k": "DNS Cloudflare",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-dns-cloudflare\", \"DNS Cloudflare\", NexActionRisk.Medium, NexMigrationDisposition.AlreadyCovered, true, true),"
+ },
+ {
+  "k": "DNS Google",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-dns-google\", \"DNS Google\", NexActionRisk.Medium, NexMigrationDisposition.AlreadyCovered, true, true),"
+ },
+ {
+  "k": "DNS OpenDNS",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-dns-opendns\", \"DNS OpenDNS\", NexActionRisk.Medium, NexMigrationDisposition.AlreadyCovered, true, true),"
+ },
+ {
+  "k": "DNS Quad9",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-dns-quad9\", \"DNS Quad9\", NexActionRisk.Medium, NexMigrationDisposition.AlreadyCovered, true, true),"
+ },
+ {
+  "k": "Elevar prioridade do processo do jogo",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-fate-trigger-cpu-priority-high\", \"Elevar prioridade do processo do jogo\", NexActionRisk.High, NexMigrationDisposition.Excluded"
+ },
+ {
+  "k": "Alterar serviço de Fax",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-fax-service-manual\", \"Alterar serviço de Fax\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, true, true),"
+ },
+ {
+  "k": "Alterar serviço MapsBroker",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-mapsbroker-service-manual\", \"Alterar serviço MapsBroker\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, true, tru"
+ },
+ {
+  "k": "Aplicar pacote MMCSS gamer",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-mmcss-gamer-pack\", \"Aplicar pacote MMCSS gamer\", NexActionRisk.High, NexMigrationDisposition.NotMigrated, true, true),"
+ },
+ {
+  "k": "Alterar ajuste automático de rede",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-network-autotuning-normal\", \"Alterar ajuste automático de rede\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, tr"
+ },
+ {
+  "k": "Alterar serviço Phone Service",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-phonesvc-service-manual\", \"Alterar serviço Phone Service\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, true, tr"
+ },
+ {
+  "k": "Plano Economia de Energia",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-power-saver-power-plan\", \"Plano Economia de Energia\", NexActionRisk.Low, NexMigrationDisposition.NotMigrated, true),"
+ },
+ {
+  "k": "Alterar serviço Retail Demo",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-retaildemo-service-manual\", \"Alterar serviço Retail Demo\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, true, tr"
+ },
+ {
+  "k": "Usar efeitos visuais personalizados",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-visual-effects-custom\", \"Usar efeitos visuais personalizados\", NexActionRisk.Low, NexMigrationDisposition.AlreadyCovered, true"
+ },
+ {
+  "k": "Aplicar efeitos visuais mínimos",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-visual-effects-gamer-minimal\", \"Aplicar efeitos visuais mínimos\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, t"
+ },
+ {
+  "k": "Alterar serviço Wallet",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-walletservice-manual\", \"Alterar serviço Wallet\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, true, true),"
+ },
+ {
+  "k": "Alterar serviço de Relatório de Erros",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-wersvc-service-manual\", \"Alterar serviço de Relatório de Erros\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, tr"
+ },
+ {
+  "k": "Ativar tema escuro",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-windows-dark-mode\", \"Ativar tema escuro\", NexActionRisk.Low, NexMigrationDisposition.NotMigrated, true),"
+ },
+ {
+  "k": "Alterar serviço de Compartilhamento do Windows Media",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-wmpnetworksvc-service-manual\", \"Alterar serviço de Compartilhamento do Windows Media\", NexActionRisk.Medium, NexMigrationDispo"
+ },
+ {
+  "k": "Alterar serviço Xbox Live Auth Manager",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-xbl-auth-manager-manual\", \"Alterar serviço Xbox Live Auth Manager\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated,"
+ },
+ {
+  "k": "Alterar serviço Xbox Live Game Save",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-xbl-game-save-manual\", \"Alterar serviço Xbox Live Game Save\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, true,"
+ },
+ {
+  "k": "Alterar serviço Xbox Networking",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"set-xbox-net-api-svc-manual\", \"Alterar serviço Xbox Networking\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, true, "
+ },
+ {
+  "k": "Restaurar Winsock",
+  "ctx": "NexOptimizationCatalog.cs: Advanced(\"winsock-reset\", \"Restaurar Winsock\", NexActionRisk.Medium, NexMigrationDisposition.NotMigrated, false, true, true),"
+ },
+ {
+  "k": "advanced-{0}",
+  "ctx": "NexOptimizationCatalog.cs: new(\"advanced-\" + sourceActionId, \"advanced::\" + sourceActionId, title, risk, disposition,"
+ },
+ {
+  "k": "advisor",
+  "ctx": "NexOptimizationCatalog.cs: new(\"advisor\", \"advisor::advisor_pro_analyze\", \"Recomendações locais\", NexActionRisk.Low, NexMigrationDisposition.ObserveOnly, true, false, "
+ },
+ {
+  "k": "Recomendações locais",
+  "ctx": "NexOptimizationCatalog.cs: new(\"advisor\", \"advisor::advisor_pro_analyze\", \"Recomendações locais\", NexActionRisk.Low, NexMigrationDisposition.ObserveOnly, true, false, "
+ },
+ {
+  "k": "Consultoria de IA externa",
+  "ctx": "NexOptimizationCatalog.cs: new(\"advisor-ai\", \"advisor_ai_engine::advisor_ai_engine_analyze\", \"Consultoria de IA externa\", NexActionRisk.High, NexMigrationDisposition.E"
+ },
+ {
+  "k": "Diagnóstico Anti-Cheat",
+  "ctx": "NexOptimizationCatalog.cs: new(\"anti-cheat\", \"anti_cheat::anti_cheat_engine_read\", \"Diagnóstico Anti-Cheat\", NexActionRisk.Low, NexMigrationDisposition.ObserveOnly, tr"
+ },
+ {
+  "k": "Integridade de memória",
+  "ctx": "NexOptimizationCatalog.cs: new(\"anti-cheat-memory-integrity\", \"anti_cheat::anti_cheat_enable_memory_integrity\", \"Integridade de memória\", NexActionRisk.High, NexMigrat"
+ },
+ {
+  "k": "benchmark",
+  "ctx": "NexOptimizationCatalog.cs: new(\"benchmark\", \"benchmark::benchmark_engine_run\", \"Benchmark de desempenho\", NexActionRisk.Low, NexMigrationDisposition.ObserveOnly, true,"
+ },
+ {
+  "k": "Benchmark de desempenho",
+  "ctx": "NexOptimizationCatalog.cs: new(\"benchmark\", \"benchmark::benchmark_engine_run\", \"Benchmark de desempenho\", NexActionRisk.Low, NexMigrationDisposition.ObserveOnly, true,"
+ },
+ {
+  "k": "Limpeza com quarentena",
+  "ctx": "NexOptimizationCatalog.cs: new(\"clean\", \"clean::clean_engine_apply\", \"Limpeza com quarentena\", NexActionRisk.Medium, NexMigrationDisposition.ManualOnly, true, false, f"
+ },
+ {
+  "k": "diagnostic",
+  "ctx": "NexOptimizationCatalog.cs: new(\"diagnostic\", \"diagnostic::diagnostic_engine_read\", \"Diagnóstico local\", NexActionRisk.Low, NexMigrationDisposition.ObserveOnly, true, f"
+ },
+ {
+  "k": "Diagnóstico local",
+  "ctx": "NexOptimizationCatalog.cs: new(\"diagnostic\", \"diagnostic::diagnostic_engine_read\", \"Diagnóstico local\", NexActionRisk.Low, NexMigrationDisposition.ObserveOnly, true, f"
+ },
+ {
+  "k": "gamedvr",
+  "ctx": "NexOptimizationCatalog.cs: new(\"gamedvr\", \"advanced::disable-game-dvr\", \"Desativar captura Game DVR\", NexActionRisk.Low, NexMigrationDisposition.Default, true, false, "
+ },
+ {
+  "k": "Desativar captura Game DVR",
+  "ctx": "NexOptimizationCatalog.cs: new(\"gamedvr\", \"advanced::disable-game-dvr\", \"Desativar captura Game DVR\", NexActionRisk.Low, NexMigrationDisposition.Default, true, false, "
+ },
+ {
+  "k": "gamemode",
+  "ctx": "NexOptimizationCatalog.cs: new(\"gamemode\", \"advanced::enable-game-mode\", \"Ativar Modo de Jogo\", NexActionRisk.Low, NexMigrationDisposition.Default, true, false, false)"
+ },
+ {
+  "k": "Ativar Modo de Jogo",
+  "ctx": "NexOptimizationCatalog.cs: new(\"gamemode\", \"advanced::enable-game-mode\", \"Ativar Modo de Jogo\", NexActionRisk.Low, NexMigrationDisposition.Default, true, false, false)"
+ },
+ {
+  "k": "Dependências gamer",
+  "ctx": "NexOptimizationCatalog.cs: new(\"gamer-dependencies\", \"gamer_dependencies::gamer_dependency_install_verified\", \"Dependências gamer\", NexActionRisk.Medium, NexMigrationD"
+ },
+ {
+  "k": "Preparar processos para jogar",
+  "ctx": "NexOptimizationCatalog.cs: new(\"gamer-processes\", \"gamer::gamer_engine_apply\", \"Preparar processos para jogar\", NexActionRisk.Medium, NexMigrationDisposition.ManualOnl"
+ },
+ {
+  "k": "hags",
+  "ctx": "NexOptimizationCatalog.cs: new(\"hags\", \"reset::hags\", \"Agendamento de GPU por hardware\", NexActionRisk.Medium, NexMigrationDisposition.ReusedFromReset, true, true, tru"
+ },
+ {
+  "k": "Agendamento de GPU por hardware",
+  "ctx": "NexOptimizationCatalog.cs: new(\"hags\", \"reset::hags\", \"Agendamento de GPU por hardware\", NexActionRisk.Medium, NexMigrationDisposition.ReusedFromReset, true, true, tru"
+ },
+ {
+  "k": "licensing",
+  "ctx": "NexOptimizationCatalog.cs: new(\"licensing\", \"licensing::nex_device_identity\", \"Identidade e licenciamento remoto\", NexActionRisk.High, NexMigrationDisposition.Excluded"
+ }
+]

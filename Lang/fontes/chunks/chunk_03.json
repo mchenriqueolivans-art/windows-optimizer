@@ -1,0 +1,962 @@
+[
+ {
+  "k": "unreal",
+  "ctx": "GameLauncher.cs: case \"unreal\":"
+ },
+ {
+  "k": "Falhou: {0}",
+  "ctx": "GameLauncher.cs: catch (Exception ex) { status(\"Falhou: \" + ex.Message); }"
+ },
+ {
+  "k": "Acompanhamento cancelado.",
+  "ctx": "GameLauncher.cs: catch (OperationCanceledException) { status(\"Acompanhamento cancelado.\"); }"
+ },
+ {
+  "k": "borderless",
+  "ctx": "GameLauncher.cs: else if (p.WinMode == \"borderless\") a.Add(\"-popupwindow\");"
+ },
+ {
+  "k": "window",
+  "ctx": "GameLauncher.cs: else if (p.WinMode == \"window\") a.Add(\"-screen-fullscreen 0\");"
+ },
+ {
+  "k": "above",
+  "ctx": "GameLauncher.cs: game.PriorityClass = p.Priority switch { \"high\" => ProcessPriorityClass.High, \"above\" => ProcessPriorityClass.AboveNormal, _ => ProcessPrior"
+ },
+ {
+  "k": "Não foi possível restaurar todas as preferências temporárias do jogo. O app tentará novamente ao abrir: {0}",
+  "ctx": "GameLauncher.cs: if (failures.Count > 0) status(\"Não foi possível restaurar todas as preferências temporárias do jogo. O app tentará novamente ao abrir: \" + "
+ },
+ {
+  "k": "Não detectei o processo do jogo (ele pode ter demorado a abrir). Os ajustes continuam aplicados.",
+  "ctx": "GameLauncher.cs: if (game == null) { status(\"Não detectei o processo do jogo (ele pode ter demorado a abrir). Os ajustes continuam aplicados.\"); return; }"
+ },
+ {
+  "k": "full",
+  "ctx": "GameLauncher.cs: if (p.WinMode == \"full\") a.Add(\"-screen-fullscreen 1\");"
+ },
+ {
+  "k": "Plano de energia da sessão de jogo",
+  "ctx": "GameLauncher.cs: recorder.Run(new[] { new PlannedChange(\"game-session-power\", \"Plano de energia da sessão de jogo\", WindowsTweaks.ActivePowerSchemeTarget, kn"
+ },
+ {
+  "k": "Aplicando o perfil…",
+  "ctx": "GameLauncher.cs: status(\"Aplicando o perfil…\");"
+ },
+ {
+  "k": "Abrindo {0}…",
+  "ctx": "GameLauncher.cs: status($\"Abrindo {Path.GetFileName(h.Path)}…\");"
+ },
+ {
+  "k": "Iniciando {0}…",
+  "ctx": "GameLauncher.cs: status($\"Iniciando {g.Name}…\");"
+ },
+ {
+  "k": "{0} em execução{1}.",
+  "ctx": "GameLauncher.cs: status($\"{g.Name} em execução\" + (p.Priority != \"normal\" ? $\" · prioridade {(p.Priority == \"high\" ? \"alta\" : \"acima do normal\")}\" : \"\") + \"."
+ },
+ {
+  "k": " · prioridade {0}",
+  "ctx": "GameLauncher.cs: status($\"{g.Name} em execução\" + (p.Priority != \"normal\" ? $\" · prioridade {(p.Priority == \"high\" ? \"alta\" : \"acima do normal\")}\" : \"\") + \"."
+ },
+ {
+  "k": "alta",
+  "ctx": "GameLauncher.cs: status($\"{g.Name} em execução\" + (p.Priority != \"normal\" ? $\" · prioridade {(p.Priority == \"high\" ? \"alta\" : \"acima do normal\")}\" : \"\") + \"."
+ },
+ {
+  "k": "acima do normal",
+  "ctx": "GameLauncher.cs: status($\"{g.Name} em execução\" + (p.Priority != \"normal\" ? $\" · prioridade {(p.Priority == \"high\" ? \"alta\" : \"acima do normal\")}\" : \"\") + \"."
+ },
+ {
+  "k": "{0} encerrado. Ajustes temporários desfeitos.",
+  "ctx": "GameLauncher.cs: status($\"{g.Name} encerrado. Ajustes temporários desfeitos.\");"
+ },
+ {
+  "k": "O backup da preferência do jogo está inválido.",
+  "ctx": "GameLauncher.cs: throw new InvalidOperationException(\"O backup da preferência do jogo está inválido.\");"
+ },
+ {
+  "k": "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}",
+  "ctx": "GameLauncher.cs: var m = Regex.Match(PowerCfg(\"/getactivescheme\"), @\"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}\");"
+ },
+ {
+  "k": "unins",
+  "ctx": "GameLauncher.cs: { \"unins\", \"crash\", \"redist\", \"vc_\", \"vcredist\", \"dxsetup\", \"dotnet\", \"easyanticheat\", \"beservice\", \"cef\", \"setup\", \"uninstall\", \"launcher_h"
+ },
+ {
+  "k": "crash",
+  "ctx": "GameLauncher.cs: { \"unins\", \"crash\", \"redist\", \"vc_\", \"vcredist\", \"dxsetup\", \"dotnet\", \"easyanticheat\", \"beservice\", \"cef\", \"setup\", \"uninstall\", \"launcher_h"
+ },
+ {
+  "k": "redist",
+  "ctx": "GameLauncher.cs: { \"unins\", \"crash\", \"redist\", \"vc_\", \"vcredist\", \"dxsetup\", \"dotnet\", \"easyanticheat\", \"beservice\", \"cef\", \"setup\", \"uninstall\", \"launcher_h"
+ },
+ {
+  "k": "vcredist",
+  "ctx": "GameLauncher.cs: { \"unins\", \"crash\", \"redist\", \"vc_\", \"vcredist\", \"dxsetup\", \"dotnet\", \"easyanticheat\", \"beservice\", \"cef\", \"setup\", \"uninstall\", \"launcher_h"
+ },
+ {
+  "k": "dxsetup",
+  "ctx": "GameLauncher.cs: { \"unins\", \"crash\", \"redist\", \"vc_\", \"vcredist\", \"dxsetup\", \"dotnet\", \"easyanticheat\", \"beservice\", \"cef\", \"setup\", \"uninstall\", \"launcher_h"
+ },
+ {
+  "k": "dotnet",
+  "ctx": "GameLauncher.cs: { \"unins\", \"crash\", \"redist\", \"vc_\", \"vcredist\", \"dxsetup\", \"dotnet\", \"easyanticheat\", \"beservice\", \"cef\", \"setup\", \"uninstall\", \"launcher_h"
+ },
+ {
+  "k": "cef",
+  "ctx": "GameLauncher.cs: { \"unins\", \"crash\", \"redist\", \"vc_\", \"vcredist\", \"dxsetup\", \"dotnet\", \"easyanticheat\", \"beservice\", \"cef\", \"setup\", \"uninstall\", \"launcher_h"
+ },
+ {
+  "k": "setup",
+  "ctx": "GameLauncher.cs: { \"unins\", \"crash\", \"redist\", \"vc_\", \"vcredist\", \"dxsetup\", \"dotnet\", \"easyanticheat\", \"beservice\", \"cef\", \"setup\", \"uninstall\", \"launcher_h"
+ },
+ {
+  "k": "uninstall",
+  "ctx": "GameLauncher.cs: { \"unins\", \"crash\", \"redist\", \"vc_\", \"vcredist\", \"dxsetup\", \"dotnet\", \"easyanticheat\", \"beservice\", \"cef\", \"setup\", \"uninstall\", \"launcher_h"
+ },
+ {
+  "k": "notification",
+  "ctx": "GameLauncher.cs: { \"unins\", \"crash\", \"redist\", \"vc_\", \"vcredist\", \"dxsetup\", \"dotnet\", \"easyanticheat\", \"beservice\", \"cef\", \"setup\", \"uninstall\", \"launcher_h"
+ },
+ {
+  "k": "Padrão de processo vazio: {0}",
+  "ctx": "GameModeCatalog.cs: if (name.Length == 0) throw new ArgumentException(\"Padrão de processo vazio: \" + raw, nameof(raw));"
+ },
+ {
+  "k": "Bate-papo e voz (fora de chamada)",
+  "ctx": "GameModeCatalog.cs: new(\"comunicador\", \"Bate-papo e voz (fora de chamada)\","
+ },
+ {
+  "k": "Ferramenta de programação",
+  "ctx": "GameModeCatalog.cs: new(\"dev\", \"Ferramenta de programação\","
+ },
+ {
+  "k": "Emulador Android (com o hipervisor)",
+  "ctx": "GameModeCatalog.cs: new(\"emulador\", \"Emulador Android (com o hipervisor)\")"
+ },
+ {
+  "k": "Epic Games (com Epic Online Services)",
+  "ctx": "GameModeCatalog.cs: new(\"epic\", \"Epic Games (com Epic Online Services)\")"
+ },
+ {
+  "k": "Controle de hardware (ventoinhas, RGB, monitoramento)",
+  "ctx": "GameModeCatalog.cs: new(\"hardware\", \"Controle de hardware (ventoinhas, RGB, monitoramento)\","
+ },
+ {
+  "k": "Instalação, atualização de firmware e gravação em andamento",
+  "ctx": "GameModeCatalog.cs: new(\"instalacao\", \"Instalação, atualização de firmware e gravação em andamento\","
+ },
+ {
+  "k": "Minecraft (com o Java dele)",
+  "ctx": "GameModeCatalog.cs: new(\"minecraft\", \"Minecraft (com o Java dele)\")"
+ },
+ {
+  "k": "Outro navegador (não é o principal)",
+  "ctx": "GameModeCatalog.cs: new(\"navegador\", \"Outro navegador (não é o principal)\","
+ },
+ {
+  "k": "Rede, VPN e redutores de ping",
+  "ctx": "GameModeCatalog.cs: new(\"rede\", \"Rede, VPN e redutores de ping\","
+ },
+ {
+  "k": "Acesso remoto e transmissão do jogo",
+  "ctx": "GameModeCatalog.cs: new(\"remoto\", \"Acesso remoto e transmissão do jogo\","
+ },
+ {
+  "k": "Riot Client (com Vanguard)",
+  "ctx": "GameModeCatalog.cs: new(\"riot\", \"Riot Client (com Vanguard)\")"
+ },
+ {
+  "k": "Programa de segundo plano",
+  "ctx": "GameModeCatalog.cs: new(\"segundo-plano\", \"Programa de segundo plano\","
+ },
+ {
+  "k": "Segurança (antivírus e proteção)",
+  "ctx": "GameModeCatalog.cs: new(\"seguranca\", \"Segurança (antivírus e proteção)\","
+ },
+ {
+  "k": "Placa de vídeo (driver e serviços do fabricante)",
+  "ctx": "GameModeCatalog.cs: new(\"video\", \"Placa de vídeo (driver e serviços do fabricante)\","
+ },
+ {
+  "k": "Tela de máquina virtual",
+  "ctx": "GameModeCatalog.cs: new(\"vm-frontend\", \"Tela de máquina virtual\","
+ },
+ {
+  "k": "Componente do Windows instalado fora da pasta do sistema",
+  "ctx": "GameModeCatalog.cs: new(\"windows-apps\", \"Componente do Windows instalado fora da pasta do sistema\","
+ },
+ {
+  "k": "com.docker.dev-envs",
+  "ctx": "GameModeCatalog.cs: new(VmProduct.DockerDesktop, new ProcList(\"docker desktop\", \"com.docker.backend\", \"com.docker.build\", \"com.docker.dev-envs\", \"com.docker.ext"
+ },
+ {
+  "k": "Pedido de encerrar enviado, mas o processo continua aberto.",
+  "ctx": "GameModeExecutor.cs: : Item(d, GameModeOutcome.Failed, \"Pedido de encerrar enviado, mas o processo continua aberto.\") with { Forced = true };"
+ },
+ {
+  "k": "Sem resposta.",
+  "ctx": "GameModeExecutor.cs: ? new GameModeStepResult(id, step.Label, GameModeStepState.Failed, \"Sem resposta.\", 0)"
+ },
+ {
+  "k": " {0}: feito.",
+  "ctx": "GameModeExecutor.cs: GameModeStepState.Done => $\" {s.Label}: feito.\","
+ },
+ {
+  "k": " {0}: não deu certo.",
+  "ctx": "GameModeExecutor.cs: GameModeStepState.Failed => $\" {s.Label}: não deu certo.\","
+ },
+ {
+  "k": " {0}: ainda não ligado.",
+  "ctx": "GameModeExecutor.cs: _ => $\" {s.Label}: ainda não ligado.\","
+ },
+ {
+  "k": "{0} sem máquina ligada.",
+  "ctx": "GameModeExecutor.cs: case VmProbe.Idle: return VmItem(vm.Product, GameModeOutcome.AlreadyClosed, $\"{label} sem máquina ligada.\", 0);"
+ },
+ {
+  "k": "{0} não está instalado.",
+  "ctx": "GameModeExecutor.cs: case VmProbe.NotInstalled: return VmItem(vm.Product, GameModeOutcome.Skipped, $\"{label} não está instalado.\", 0);"
+ },
+ {
+  "k": "Não foi possível confirmar se o {0} está ligado; nada foi feito.",
+  "ctx": "GameModeExecutor.cs: case VmProbe.Unknown: return VmItem(vm.Product, GameModeOutcome.Skipped, $\"Não foi possível confirmar se o {label} está ligado; nada foi fei"
+ },
+ {
+  "k": "Não foi possível encerrar.",
+  "ctx": "GameModeExecutor.cs: if (!_closer.ForceClose(d.Process)) return Item(d, GameModeOutcome.Failed, \"Não foi possível encerrar.\");"
+ },
+ {
+  "k": "Não aceitou o pedido de fechar. Não foi forçado.",
+  "ctx": "GameModeExecutor.cs: if (!asked && !d.AllowForce) return Item(d, GameModeOutcome.AskedStillOpen, \"Não aceitou o pedido de fechar. Não foi forçado.\");"
+ },
+ {
+  "k": "Fora das listas que podem ser encerradas.",
+  "ctx": "GameModeExecutor.cs: if (!d.AllowForce) return Item(d, GameModeOutcome.Skipped, \"Fora das listas que podem ser encerradas.\");"
+ },
+ {
+  "k": "Já estava fechado.",
+  "ctx": "GameModeExecutor.cs: if (!state.Exists) return Item(d, GameModeOutcome.AlreadyClosed, \"Já estava fechado.\");"
+ },
+ {
+  "k": "O número do processo agora pertence a outro programa; nada foi feito.",
+  "ctx": "GameModeExecutor.cs: if (!state.SameIdentity) return Item(d, GameModeOutcome.Skipped, \"O número do processo agora pertence a outro programa; nada foi feito.\");"
+ },
+ {
+  "k": "Fechou pelo pedido normal.",
+  "ctx": "GameModeExecutor.cs: if (_closer.WaitForExit(d.Process, remaining)) return Item(d, GameModeOutcome.Closed, \"Fechou pelo pedido normal.\", d.Process.MemoryBytes);"
+ },
+ {
+  "k": "{0} já estavam fechados",
+  "ctx": "GameModeExecutor.cs: if (already > 0) parts.Add(already == 1 ? \"1 já estava fechado\" : $\"{already} já estavam fechados\");"
+ },
+ {
+  "k": "1 já estava fechado",
+  "ctx": "GameModeExecutor.cs: if (already > 0) parts.Add(already == 1 ? \"1 já estava fechado\" : $\"{already} já estavam fechados\");"
+ },
+ {
+  "k": "0 MB",
+  "ctx": "GameModeExecutor.cs: if (bytes <= 0) return \"0 MB\";"
+ },
+ {
+  "k": "Cancelado antes de encerrar.",
+  "ctx": "GameModeExecutor.cs: if (ct.IsCancellationRequested) return Item(d, GameModeOutcome.Skipped, \"Cancelado antes de encerrar.\");"
+ },
+ {
+  "k": "Cancelado antes da vez dele.",
+  "ctx": "GameModeExecutor.cs: if (ct.IsCancellationRequested) { items.Add(VmItem(vm.Product, GameModeOutcome.Skipped, \"Cancelado antes da vez dele.\", 0)); continue; }"
+ },
+ {
+  "k": "Cancelado.",
+  "ctx": "GameModeExecutor.cs: if (ct.IsCancellationRequested) { results.Add(new GameModeStepResult(id, step.Label, GameModeStepState.Failed, \"Cancelado.\", 0)); continue; "
+ },
+ {
+  "k": "{0} falharam",
+  "ctx": "GameModeExecutor.cs: if (failed > 0) parts.Add(failed == 1 ? \"1 falhou\" : $\"{failed} falharam\");"
+ },
+ {
+  "k": "1 falhou",
+  "ctx": "GameModeExecutor.cs: if (failed > 0) parts.Add(failed == 1 ? \"1 falhou\" : $\"{failed} falharam\");"
+ },
+ {
+  "k": " Memória liberada (estimativa): {0}.",
+  "ctx": "GameModeExecutor.cs: if (freed > 0) text += $\" Memória liberada (estimativa): {FormatBytes(freed)}.\";"
+ },
+ {
+  "k": "{0} continuam abertos (podem estar perguntando se deseja salvar)",
+  "ctx": "GameModeExecutor.cs: if (open > 0) parts.Add(open == 1 ? \"1 continua aberto (pode estar perguntando se deseja salvar)\" : $\"{open} continuam abertos (podem estar "
+ },
+ {
+  "k": "1 continua aberto (pode estar perguntando se deseja salvar)",
+  "ctx": "GameModeExecutor.cs: if (open > 0) parts.Add(open == 1 ? \"1 continua aberto (pode estar perguntando se deseja salvar)\" : $\"{open} continuam abertos (podem estar "
+ },
+ {
+  "k": "{0} ignorados",
+  "ctx": "GameModeExecutor.cs: if (skipped > 0) parts.Add(skipped == 1 ? \"1 ignorado\" : $\"{skipped} ignorados\");"
+ },
+ {
+  "k": "1 ignorado",
+  "ctx": "GameModeExecutor.cs: if (skipped > 0) parts.Add(skipped == 1 ? \"1 ignorado\" : $\"{skipped} ignorados\");"
+ },
+ {
+  "k": "Abriu uma janela depois do plano; não foi encerrado.",
+  "ctx": "GameModeExecutor.cs: if (state.HasVisibleWindow) return Item(d, GameModeOutcome.Skipped, \"Abriu uma janela depois do plano; não foi encerrado.\");"
+ },
+ {
+  "k": "{0} máquinas virtuais desligadas",
+  "ctx": "GameModeExecutor.cs: if (vms > 0) parts.Add(vms == 1 ? \"1 máquina virtual desligada\" : $\"{vms} máquinas virtuais desligadas\");"
+ },
+ {
+  "k": "1 máquina virtual desligada",
+  "ctx": "GameModeExecutor.cs: if (vms > 0) parts.Add(vms == 1 ? \"1 máquina virtual desligada\" : $\"{vms} máquinas virtuais desligadas\");"
+ },
+ {
+  "k": "O Docker Desktop não desligou; o WSL fica ligado para não derrubá-lo.",
+  "ctx": "GameModeExecutor.cs: items.Add(VmItem(vm.Product, GameModeOutcome.Skipped, \"O Docker Desktop não desligou; o WSL fica ligado para não derrubá-lo.\", 0));"
+ },
+ {
+  "k": "pt-BR",
+  "ctx": "GameModeExecutor.cs: private static readonly CultureInfo PtBr = CultureInfo.GetCultureInfo(\"pt-BR\");"
+ },
+ {
+  "k": "Etapa ainda não ligada.",
+  "ctx": "GameModeExecutor.cs: results.Add(new GameModeStepResult(id, label, GameModeStepState.NotConfigured, \"Etapa ainda não ligada.\", 0));"
+ },
+ {
+  "k": "Processo sem janela encerrado.",
+  "ctx": "GameModeExecutor.cs: return Force(d, \"Processo sem janela encerrado.\");"
+ },
+ {
+  "k": "Parou de responder e foi encerrado.",
+  "ctx": "GameModeExecutor.cs: return Force(d, state.HasVisibleWindow ? \"Parou de responder e foi encerrado.\" : \"Saiu da tela sem fechar e foi encerrado.\");"
+ },
+ {
+  "k": "Saiu da tela sem fechar e foi encerrado.",
+  "ctx": "GameModeExecutor.cs: return Force(d, state.HasVisibleWindow ? \"Parou de responder e foi encerrado.\" : \"Saiu da tela sem fechar e foi encerrado.\");"
+ },
+ {
+  "k": "Continua com a janela aberta e respondendo (pode estar perguntando se deseja salvar). Não foi forçado.",
+  "ctx": "GameModeExecutor.cs: return Item(d, GameModeOutcome.AskedStillOpen, \"Continua com a janela aberta e respondendo (pode estar perguntando se deseja salvar). Não fo"
+ },
+ {
+  "k": "Recebeu o pedido e continua aberto (pode estar perguntando se deseja salvar). Não foi forçado.",
+  "ctx": "GameModeExecutor.cs: return Item(d, GameModeOutcome.AskedStillOpen, \"Recebeu o pedido e continua aberto (pode estar perguntando se deseja salvar). Não foi forçad"
+ },
+ {
+  "k": "{0} não desligou: {1}. Nada foi encerrado à força.",
+  "ctx": "GameModeExecutor.cs: return VmItem(vm.Product, GameModeOutcome.Failed, $\"{label} não desligou: {r?.Detail ?? \"sem resposta\"}. Nada foi encerrado à força.\", 0);"
+ },
+ {
+  "k": "sem resposta",
+  "ctx": "GameModeExecutor.cs: return VmItem(vm.Product, GameModeOutcome.Failed, $\"{label} não desligou: {r?.Detail ?? \"sem resposta\"}. Nada foi encerrado à força.\", 0);"
+ },
+ {
+  "k": "Nenhum plano para executar.",
+  "ctx": "GameModeExecutor.cs: return new GameModeResult(items, steps0, steps0.Sum(s => s.FreedBytes), Summarize(items, steps0, \"Nenhum plano para executar.\"));"
+ },
+ {
+  "k": "{0} desligado de forma limpa ({1} máquina(s)).",
+  "ctx": "GameModeExecutor.cs: string detail = r.MachinesAffected > 0 ? $\"{label} desligado de forma limpa ({r.MachinesAffected} máquina(s)).\" : $\"{label} desligado de for"
+ },
+ {
+  "k": "{0} desligado de forma limpa.",
+  "ctx": "GameModeExecutor.cs: string detail = r.MachinesAffected > 0 ? $\"{label} desligado de forma limpa ({r.MachinesAffected} máquina(s)).\" : $\"{label} desligado de for"
+ },
+ {
+  "k": "processo",
+  "ctx": "GameModeExecutor.cs: string name = string.IsNullOrWhiteSpace(d.Process.Name) ? \"processo\" : d.Process.Name.Trim();"
+ },
+ {
+  "k": "Modo de Jogo: {0}.",
+  "ctx": "GameModeExecutor.cs: string text = lead ?? (parts.Count == 0 ? \"Modo de Jogo: nada precisou ser fechado.\" : \"Modo de Jogo: \" + string.Join(\", \", parts) + \".\");"
+ },
+ {
+  "k": "Modo de Jogo: nada precisou ser fechado.",
+  "ctx": "GameModeExecutor.cs: string text = lead ?? (parts.Count == 0 ? \"Modo de Jogo: nada precisou ser fechado.\" : \"Modo de Jogo: \" + string.Join(\", \", parts) + \".\");"
+ },
+ {
+  "k": "Limpar o cache de DNS",
+  "ctx": "GameModeModels.cs: (FlushDns, \"Limpar o cache de DNS\"),"
+ },
+ {
+  "k": "Liberar memória",
+  "ctx": "GameModeModels.cs: (FreeMemory, \"Liberar memória\"),"
+ },
+ {
+  "k": "Usa o nome de um processo do Windows, mas roda fora da pasta do sistema. Recebe só o pedido normal de fechar; confira com o antivírus.",
+  "ctx": "GameModePlanner.cs: \"Usa o nome de um processo do Windows, mas roda fora da pasta do sistema. Recebe só o pedido normal de fechar; confira com o antivírus.\") { "
+ },
+ {
+  "k": "{0} parece estar em execução; será desligado de forma limpa, nunca encerrado à força.",
+  "ctx": "GameModePlanner.cs: .Select(p => new VmPlanItem(p, $\"{GameModeCatalog.VmLabel(p)} parece estar em execução; será desligado de forma limpa, nunca encerrado à for"
+ },
+ {
+  "k": "Não foi possível saber se é um servidor local; fica aberto.",
+  "ctx": "GameModePlanner.cs: : \"Não foi possível saber se é um servidor local; fica aberto.\");"
+ },
+ {
+  "k": " Atenção: {0} processos usam nome do Windows fora da pasta do sistema; eles nunca são forçados. Confira com o antivírus.",
+  "ctx": "GameModePlanner.cs: : $\" Atenção: {suspicious} processos usam nome do Windows fora da pasta do sistema; eles nunca são forçados. Confira com o antivírus.\";"
+ },
+ {
+  "k": "Modo de Jogo para {0}: {1}.",
+  "ctx": "GameModePlanner.cs: : $\"Modo de Jogo para {name}: {string.Join(\"; \", parts)}.\";"
+ },
+ {
+  "k": "Não foi possível saber se há chamada de voz; fica aberto.",
+  "ctx": "GameModePlanner.cs: : Keep(p, GameModeRules.CommunicatorUnknown, \"Não foi possível saber se há chamada de voz; fica aberto.\");"
+ },
+ {
+  "k": "Não foi possível saber se o Discord está em chamada; fica aberto.",
+  "ctx": "GameModePlanner.cs: : Keep(p, GameModeRules.DiscordUnknown, \"Não foi possível saber se o Discord está em chamada; fica aberto.\");"
+ },
+ {
+  "k": "Usa o nome de um processo do Windows, mas roda fora da pasta do sistema. Sem janela, não é encerrado; confira com o antivírus.",
+  "ctx": "GameModePlanner.cs: : Keep(p, GameModeRules.Impostor, \"Usa o nome de um processo do Windows, mas roda fora da pasta do sistema. Sem janela, não é encerrado; con"
+ },
+ {
+  "k": "{0} sem janela: é uma máquina virtual, só fecha pelo próprio emulador.",
+  "ctx": "GameModePlanner.cs: : Keep(p, GameModeRules.NotListed, $\"{family.Label} sem janela: é uma máquina virtual, só fecha pelo próprio emulador.\");"
+ },
+ {
+  "k": "Atualizador sem janela: pode estar atualizando; fica aberto.",
+  "ctx": "GameModePlanner.cs: : Keep(p, GameModeRules.UpdaterBusy, \"Atualizador sem janela: pode estar atualizando; fica aberto.\");"
+ },
+ {
+  "k": "Outro jogo em segundo plano: {0}.",
+  "ctx": "GameModePlanner.cs: : new ProcessDecision(p, GameModeAction.CloseWindowless, GameModeRules.OtherGame, $\"Outro jogo em segundo plano: {known.Title}.\") { AllowFor"
+ },
+ {
+  "k": " Atenção: 1 processo usa nome do Windows fora da pasta do sistema; ele nunca é forçado. Confira com o antivírus.",
+  "ctx": "GameModePlanner.cs: ? \" Atenção: 1 processo usa nome do Windows fora da pasta do sistema; ele nunca é forçado. Confira com o antivírus.\""
+ },
+ {
+  "k": "Não foi possível confirmar de quem é o processo.",
+  "ctx": "GameModePlanner.cs: ? \"Não foi possível confirmar de quem é o processo.\" : \"Pertence ao sistema ou a outro usuário.\");"
+ },
+ {
+  "k": "Pertence ao sistema ou a outro usuário.",
+  "ctx": "GameModePlanner.cs: ? \"Não foi possível confirmar de quem é o processo.\" : \"Pertence ao sistema ou a outro usuário.\");"
+ },
+ {
+  "k": "Tem uma porta de rede em escuta (servidor local); fica aberto.",
+  "ctx": "GameModePlanner.cs: ? \"Tem uma porta de rede em escuta (servidor local); fica aberto.\""
+ },
+ {
+  "k": "Modo de Jogo para {0}: nada precisa ser fechado.",
+  "ctx": "GameModePlanner.cs: ? $\"Modo de Jogo para {name}: nada precisa ser fechado.\""
+ },
+ {
+  "k": "Há uma chamada de voz aberta num comunicador; fica aberto.",
+  "ctx": "GameModePlanner.cs: ? Keep(p, GameModeRules.CommunicatorCall, \"Há uma chamada de voz aberta num comunicador; fica aberto.\")"
+ },
+ {
+  "k": "Discord em chamada de voz.",
+  "ctx": "GameModePlanner.cs: ? Keep(p, GameModeRules.DiscordCall, \"Discord em chamada de voz.\")"
+ },
+ {
+  "k": "Outro jogo aberto: {0}.",
+  "ctx": "GameModePlanner.cs: ? new ProcessDecision(p, GameModeAction.AskToClose, GameModeRules.OtherGame, $\"Outro jogo aberto: {known.Title}.\") { AllowForce = true }"
+ },
+ {
+  "k": "{0}: recebe o pedido normal de fechar e nunca é forçado.",
+  "ctx": "GameModePlanner.cs: ? new ProcessDecision(p, GameModeAction.AskToClose, GameModeRules.OtherLauncher, $\"{family.Label}: recebe o pedido normal de fechar e nunca "
+ },
+ {
+  "k": "Atualizador: recebe só o pedido normal de fechar; nunca é encerrado no meio de uma atualização.",
+  "ctx": "GameModePlanner.cs: ? new ProcessDecision(p, GameModeAction.AskToClose, GameModeRules.UpdaterBusy, \"Atualizador: recebe só o pedido normal de fechar; nunca é en"
+ },
+ {
+  "k": "navegador",
+  "ctx": "GameModePlanner.cs: GameModeCatalog.Closable.First(g => g.Id == \"navegador\").Names.Matches(name, path);"
+ },
+ {
+  "k": "jogo escolhido",
+  "ctx": "GameModePlanner.cs: _gameLabel = string.IsNullOrWhiteSpace(input.Game!.Name) ? \"jogo escolhido\" : input.Game.Name.Trim();"
+ },
+ {
+  "k": "atualizador",
+  "ctx": "GameModePlanner.cs: bool force = group.Id is \"atualizador\" or \"comunicador\" or \"navegador\";"
+ },
+ {
+  "k": "comunicador",
+  "ctx": "GameModePlanner.cs: bool force = group.Id is \"atualizador\" or \"comunicador\" or \"navegador\";"
+ },
+ {
+  "k": "explorer",
+  "ctx": "GameModePlanner.cs: bool shell = GameModeCatalog.Normalize(ancestor.Name) == \"explorer\" && GameModeCatalog.IsUnder(ancestor.ExePath, _in.WindowsDirectory);"
+ },
+ {
+  "k": "Não foi possível descobrir o navegador principal; os navegadores ficam abertos.",
+  "ctx": "GameModePlanner.cs: if (!_browserKnown) return Keep(p, GameModeRules.BrowserUnknown, \"Não foi possível descobrir o navegador principal; os navegadores ficam abe"
+ },
+ {
+  "k": "Serviço do {0}, sem máquina ligada.",
+  "ctx": "GameModePlanner.cs: if (!_vmEvidence.Contains(vm.Product)) return Keep(p, GameModeRules.VmIdle, $\"Serviço do {label}, sem máquina ligada.\");"
+ },
+ {
+  "k": "OBS sem janela ou auxiliar dele: fica aberto.",
+  "ctx": "GameModePlanner.cs: if (!p.HasVisibleWindow || !GameModeCatalog.ObsMain.Matches(name, path)) return Keep(p, GameModeRules.ObsHelper, \"OBS sem janela ou auxiliar"
+ },
+ {
+  "k": "É o navegador principal.",
+  "ctx": "GameModePlanner.cs: if (GameModeCatalog.SamePath(path, _in.DefaultBrowserExe)) return Keep(p, GameModeRules.Browser, \"É o navegador principal.\");"
+ },
+ {
+  "k": "Roda num terminal aberto; fica aberto.",
+  "ctx": "GameModePlanner.cs: if (InOpenConsole(p)) return Keep(p, GameModeRules.DevConsole, \"Roda num terminal aberto; fica aberto.\");"
+ },
+ {
+  "k": "Processo de outro jogo ({0}), com pouca memória livre.",
+  "ctx": "GameModePlanner.cs: if (LowMemory) return new ProcessDecision(p, GameModeAction.CloseWindowless, GameModeRules.OtherGame, $\"Processo de outro jogo ({other.Name}"
+ },
+ {
+  "k": "{0}: precisa ficar aberto com o {1}.",
+  "ctx": "GameModePlanner.cs: if (_families.Contains(family)) return Keep(p, GameModeRules.GameLauncher, $\"{family.Label}: precisa ficar aberto com o {_gameLabel}.\");"
+ },
+ {
+  "k": "Não foi possível saber a loja do jogo escolhido; os launchers ficam abertos.",
+  "ctx": "GameModePlanner.cs: if (_families.Count == 0) return Keep(p, GameModeRules.UnknownStore, \"Não foi possível saber a loja do jogo escolhido; os launchers ficam ab"
+ },
+ {
+  "k": "É o {0} (jogo escolhido).",
+  "ctx": "GameModePlanner.cs: if (_game.Contains(p.Pid)) return Keep(p, GameModeRules.Game, $\"É o {_gameLabel} (jogo escolhido).\");"
+ },
+ {
+  "k": "Abriu o {0} ou foi aberto por ele.",
+  "ctx": "GameModePlanner.cs: if (_gameTree.Contains(p.Pid)) return Keep(p, GameModeRules.GameTree, $\"Abriu o {_gameLabel} ou foi aberto por ele.\");"
+ },
+ {
+  "k": "Não foi possível saber se o OBS está ao vivo ou gravando; fica aberto.",
+  "ctx": "GameModePlanner.cs: if (_in.ObsBusy == DetectionState.Unknown) return Keep(p, GameModeRules.ObsUnknown, \"Não foi possível saber se o OBS está ao vivo ou gravand"
+ },
+ {
+  "k": "OBS ao vivo ou gravando.",
+  "ctx": "GameModePlanner.cs: if (_in.ObsBusy == DetectionState.Yes) return Keep(p, GameModeRules.ObsBusy, \"OBS ao vivo ou gravando.\");"
+ },
+ {
+  "k": "O jogo escolhido é um emulador e usa o hipervisor; {0} não é desligado.",
+  "ctx": "GameModePlanner.cs: if (_keepsHypervisor) return Keep(p, GameModeRules.HypervisorOfGame, $\"O jogo escolhido é um emulador e usa o hipervisor; {label} não é desl"
+ },
+ {
+  "k": "Java: o {0} roda nele.",
+  "ctx": "GameModePlanner.cs: if (_keepsJava && GameModeCatalog.Java.Matches(name, path)) return Keep(p, GameModeRules.GameJava, $\"Java: o {_gameLabel} roda nele.\");"
+ },
+ {
+  "k": "Foi aberto por um programa que fica aberto.",
+  "ctx": "GameModePlanner.cs: if (_keptTree.Contains(p.Pid)) return Keep(p, GameModeRules.KeptTree, \"Foi aberto por um programa que fica aberto.\");"
+ },
+ {
+  "k": "É o próprio aplicativo, quem o abriu ou algo aberto por ele.",
+  "ctx": "GameModePlanner.cs: if (_self.Contains(p.Pid)) return Keep(p, GameModeRules.App, \"É o próprio aplicativo, quem o abriu ou algo aberto por ele.\");"
+ },
+ {
+  "k": "pedir o fechamento de {0} programas",
+  "ctx": "GameModePlanner.cs: if (ask > 0) parts.Add(ask == 1 ? \"pedir o fechamento de 1 programa\" : $\"pedir o fechamento de {ask} programas\");"
+ },
+ {
+  "k": "pedir o fechamento de 1 programa",
+  "ctx": "GameModePlanner.cs: if (ask > 0) parts.Add(ask == 1 ? \"pedir o fechamento de 1 programa\" : $\"pedir o fechamento de {ask} programas\");"
+ },
+ {
+  "k": "encerrar {0} processos sem janela",
+  "ctx": "GameModePlanner.cs: if (close > 0) parts.Add(close == 1 ? \"encerrar 1 processo sem janela\" : $\"encerrar {close} processos sem janela\");"
+ },
+ {
+  "k": "encerrar 1 processo sem janela",
+  "ctx": "GameModePlanner.cs: if (close > 0) parts.Add(close == 1 ? \"encerrar 1 processo sem janela\" : $\"encerrar {close} processos sem janela\");"
+ },
+ {
+  "k": "O nome do processo não confere com o arquivo executável.",
+  "ctx": "GameModePlanner.cs: if (fileName != name) return Keep(p, GameModeRules.Identity, \"O nome do processo não confere com o arquivo executável.\");"
+ },
+ {
+  "k": "dev",
+  "ctx": "GameModePlanner.cs: if (group.Id == \"dev\")"
+ },
+ {
+  "k": "{0} sem janela: fica aberta.",
+  "ctx": "GameModePlanner.cs: if (group.Id == \"vm-frontend\") return Keep(p, GameModeRules.NotListed, $\"{group.Label} sem janela: fica aberta.\");"
+ },
+ {
+  "k": "Protegido: {0}.",
+  "ctx": "GameModePlanner.cs: if (guard != null) return Keep(p, GameModeRules.ProtectedPrefix + guard.Id, $\"Protegido: {guard.Label}.\");"
+ },
+ {
+  "k": " Memória livre baixa: programas de segundo plano também entram.",
+  "ctx": "GameModePlanner.cs: if (lowMemory) text += \" Memória livre baixa: programas de segundo plano também entram.\";"
+ },
+ {
+  "k": "{0}: recebe o pedido normal de fechar.",
+  "ctx": "GameModePlanner.cs: if (p.HasVisibleWindow) return new ProcessDecision(p, GameModeAction.AskToClose, rule, $\"{group.Label}: recebe o pedido normal de fechar.\") "
+ },
+ {
+  "k": "Processo do sistema ou sem nome legível.",
+  "ctx": "GameModePlanner.cs: if (p.Pid <= 4 || name.Length == 0) return Keep(p, GameModeRules.Unreadable, \"Processo do sistema ou sem nome legível.\");"
+ },
+ {
+  "k": "Pertence a outra sessão ou a um serviço do Windows.",
+  "ctx": "GameModePlanner.cs: if (p.SessionId != _in.CurrentSessionId) return Keep(p, GameModeRules.OtherSession, \"Pertence a outra sessão ou a um serviço do Windows.\");"
+ },
+ {
+  "k": "Não foi possível ler o caminho do executável.",
+  "ctx": "GameModePlanner.cs: if (path == null) return Keep(p, GameModeRules.NoPath, \"Não foi possível ler o caminho do executável.\");"
+ },
+ {
+  "k": "Processo do Windows.",
+  "ctx": "GameModePlanner.cs: if (underWindows) return Keep(p, GameModeRules.System, \"Processo do Windows.\");"
+ },
+ {
+  "k": "Componente instalado na pasta do Windows.",
+  "ctx": "GameModePlanner.cs: if (underWindows) return Keep(p, GameModeRules.Windows, \"Componente instalado na pasta do Windows.\");"
+ },
+ {
+  "k": "desligar de forma limpa: {0}",
+  "ctx": "GameModePlanner.cs: if (vms.Count > 0) parts.Add(\"desligar de forma limpa: \" + string.Join(\", \", vms.Select(v => GameModeCatalog.VmLabel(v.Product))));"
+ },
+ {
+  "k": "Não foi possível identificar a sessão do usuário. Nada será fechado.",
+  "ctx": "GameModePlanner.cs: input.CurrentSessionId < 0 ? \"Não foi possível identificar a sessão do usuário. Nada será fechado.\" :"
+ },
+ {
+  "k": "Escolha um jogo para o Modo de Jogo.",
+  "ctx": "GameModePlanner.cs: input.Game == null ? \"Escolha um jogo para o Modo de Jogo.\" :"
+ },
+ {
+  "k": "Não foi possível identificar o próprio aplicativo. Nada será fechado.",
+  "ctx": "GameModePlanner.cs: input.SelfPid <= 4 ? \"Não foi possível identificar o próprio aplicativo. Nada será fechado.\" :"
+ },
+ {
+  "k": "A lista de programas veio inconsistente. Nada será fechado.",
+  "ctx": "GameModePlanner.cs: processes.GroupBy(p => p.Pid).Any(g => g.Count() > 1) ? \"A lista de programas veio inconsistente. Nada será fechado.\" :"
+ },
+ {
+  "k": "lista:",
+  "ctx": "GameModePlanner.cs: public const string ClosablePrefix = \"lista:\";"
+ },
+ {
+  "k": "jogo",
+  "ctx": "GameModePlanner.cs: public const string Game = \"jogo\";"
+ },
+ {
+  "k": "impostor",
+  "ctx": "GameModePlanner.cs: public const string Impostor = \"impostor\";"
+ },
+ {
+  "k": "protegido:",
+  "ctx": "GameModePlanner.cs: public const string ProtectedPrefix = \"protegido:\";"
+ },
+ {
+  "k": "sistema",
+  "ctx": "GameModePlanner.cs: public const string System = \"sistema\";"
+ },
+ {
+  "k": "ilegivel",
+  "ctx": "GameModePlanner.cs: public const string Unreadable = \"ilegivel\";"
+ },
+ {
+  "k": "janela",
+  "ctx": "GameModePlanner.cs: public const string Window = \"janela\";"
+ },
+ {
+  "k": "windows",
+  "ctx": "GameModePlanner.cs: public const string Windows = \"windows\";"
+ },
+ {
+  "k": "Nenhum programa para avaliar.",
+  "ctx": "GameModePlanner.cs: return GameModePlan.Empty(\"Nenhum programa para avaliar.\");"
+ },
+ {
+  "k": "Sem janela e fora das listas conhecidas: fica aberto.",
+  "ctx": "GameModePlanner.cs: return Keep(p, GameModeRules.NotListed, \"Sem janela e fora das listas conhecidas: fica aberto.\");"
+ },
+ {
+  "k": "Processo sem janela na pasta de outro jogo ({0}); só é encerrado com pouca memória livre.",
+  "ctx": "GameModePlanner.cs: return Keep(p, GameModeRules.NotListed, $\"Processo sem janela na pasta de outro jogo ({other.Name}); só é encerrado com pouca memória livre."
+ },
+ {
+  "k": "{0} Recebe só o pedido normal na janela e nunca é forçado.",
+  "ctx": "GameModePlanner.cs: return new ProcessDecision(p, GameModeAction.AskToClose, GameModeRules.OtherLauncher, $\"{why} Recebe só o pedido normal na janela e nunca é "
+ },
+ {
+  "k": "OBS parado: recebe o pedido normal de fechar.",
+  "ctx": "GameModePlanner.cs: return new ProcessDecision(p, GameModeAction.AskToClose, GameModeRules.Window, \"OBS parado: recebe o pedido normal de fechar.\");"
+ },
+ {
+  "k": "Programa com janela aberta: recebe o pedido normal de fechar e nunca é forçado.",
+  "ctx": "GameModePlanner.cs: return new ProcessDecision(p, GameModeAction.AskToClose, GameModeRules.Window, \"Programa com janela aberta: recebe o pedido normal de fechar"
+ },
+ {
+  "k": "{0} sem janela.",
+  "ctx": "GameModePlanner.cs: return new ProcessDecision(p, GameModeAction.CloseWindowless, rule, $\"{group.Label} sem janela.\") { AllowForce = true };"
+ },
+ {
+  "k": "Pertence ao {0}: o desligamento é limpo, pelo próprio produto.",
+  "ctx": "GameModePlanner.cs: return new ProcessDecision(p, GameModeAction.VmShutdown, GameModeRules.Vm, $\"Pertence ao {label}: o desligamento é limpo, pelo próprio produ"
+ },
+ {
+  "k": "o jogo escolhido",
+  "ctx": "GameModePlanner.cs: string name = string.IsNullOrWhiteSpace(game.Name) ? \"o jogo escolhido\" : game.Name.Trim();"
+ },
+ {
+  "k": "{0}: launcher de outra loja.",
+  "ctx": "GameModePlanner.cs: string why = $\"{family.Label}: launcher de outra loja.\";"
+ },
+ {
+  "k": "Não foi possível identificar o executável do jogo escolhido. Nada será fechado.",
+  "ctx": "GameModePlanner.cs: string.IsNullOrWhiteSpace(input.Game.ExePath) && string.IsNullOrWhiteSpace(input.Game.InstallDir) ? \"Não foi possível identificar o executáv"
+ },
+ {
+  "k": "Não foi possível identificar a pasta do Windows. Nada será fechado.",
+  "ctx": "GameModePlanner.cs: string.IsNullOrWhiteSpace(input.WindowsDirectory) ? \"Não foi possível identificar a pasta do Windows. Nada será fechado.\" :"
+ },
+ {
+  "k": " {0} processos ficam abertos.",
+  "ctx": "GameModePlanner.cs: text += kept == 1 ? \" 1 processo fica aberto.\" : $\" {kept.ToString(PtBr)} processos ficam abertos.\";"
+ },
+ {
+  "k": " 1 processo fica aberto.",
+  "ctx": "GameModePlanner.cs: text += kept == 1 ? \" 1 processo fica aberto.\" : $\" {kept.ToString(PtBr)} processos ficam abertos.\";"
+ },
+ {
+  "k": "Oracle",
+  "ctx": "GameModeWindows.cs: ?? Verified(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), \"Oracle\", \"VirtualBox\"), \"VBoxManage.exe\");"
+ },
+ {
+  "k": "Docker",
+  "ctx": "GameModeWindows.cs: Verified(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), \"Docker\", \"Docker\", \"resources\", \"bin\"), \"docker.ex"
+ },
+ {
+  "k": "resources",
+  "ctx": "GameModeWindows.cs: Verified(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), \"Docker\", \"Docker\", \"resources\", \"bin\"), \"docker.ex"
+ },
+ {
+  "k": "bin",
+  "ctx": "GameModeWindows.cs: Verified(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), \"Docker\", \"Docker\", \"resources\", \"bin\"), \"docker.ex"
+ },
+ {
+  "k": "controlvm",
+  "ctx": "GameModeWindows.cs: if (Run(exe, timeout, \"controlvm\", id.ToString(\"D\"), \"savestate\").ExitCode == 0) ok++;"
+ },
+ {
+  "k": "savestate",
+  "ctx": "GameModeWindows.cs: if (Run(exe, timeout, \"controlvm\", id.ToString(\"D\"), \"savestate\").ExitCode == 0) ok++;"
+ },
+ {
+  "k": "suspend",
+  "ctx": "GameModeWindows.cs: if (Run(exe, timeout, \"suspend\", vmx).ExitCode == 0) ok++;"
+ },
+ {
+  "k": "Docker Desktop não encontrado.",
+  "ctx": "GameModeWindows.cs: if (exe == null) return new VmShutdownResult(false, 0, \"Docker Desktop não encontrado.\");"
+ },
+ {
+  "k": "VBoxManage não encontrado.",
+  "ctx": "GameModeWindows.cs: if (exe == null) return new VmShutdownResult(false, 0, \"VBoxManage não encontrado.\");"
+ },
+ {
+  "k": "vmrun não encontrado.",
+  "ctx": "GameModeWindows.cs: if (exe == null) return new VmShutdownResult(false, 0, \"vmrun não encontrado.\");"
+ },
+ {
+  "k": "Docker Desktop",
+  "ctx": "GameModeWindows.cs: return AnyRunning(\"Docker Desktop\", \"com.docker.backend\") ? VmProbe.Running : VmProbe.Idle;"
+ },
+ {
+  "k": "VBoxHeadless",
+  "ctx": "GameModeWindows.cs: return AnyRunning(\"VirtualBoxVM\", \"VBoxHeadless\") ? VmProbe.Running : VmProbe.Idle;"
+ },
+ {
+  "k": "vmmemwsl",
+  "ctx": "GameModeWindows.cs: return AnyRunning(\"vmmemwsl\", \"wslhost\", \"wslrelay\") ? VmProbe.Running : AnyRunning(\"vmmem\") ? VmProbe.Unknown : VmProbe.Idle;"
+ },
+ {
+  "k": "wslhost",
+  "ctx": "GameModeWindows.cs: return AnyRunning(\"vmmemwsl\", \"wslhost\", \"wslrelay\") ? VmProbe.Running : AnyRunning(\"vmmem\") ? VmProbe.Unknown : VmProbe.Idle;"
+ },
+ {
+  "k": "wslrelay",
+  "ctx": "GameModeWindows.cs: return AnyRunning(\"vmmemwsl\", \"wslhost\", \"wslrelay\") ? VmProbe.Running : AnyRunning(\"vmmem\") ? VmProbe.Unknown : VmProbe.Idle;"
+ },
+ {
+  "k": "vmmem",
+  "ctx": "GameModeWindows.cs: return AnyRunning(\"vmmemwsl\", \"wslhost\", \"wslrelay\") ? VmProbe.Running : AnyRunning(\"vmmem\") ? VmProbe.Unknown : VmProbe.Idle;"
+ },
+ {
+  "k": "vmwp",
+  "ctx": "GameModeWindows.cs: return AnyRunning(\"vmwp\") ? VmProbe.Running : VmProbe.Idle;"
+ },
+ {
+  "k": "Produto desconhecido.",
+  "ctx": "GameModeWindows.cs: return new VmShutdownResult(false, 0, \"Produto desconhecido.\");"
+ },
+ {
+  "k": "{0} máquina(s) não salvaram o estado.",
+  "ctx": "GameModeWindows.cs: return new VmShutdownResult(list.ExitCode == 0 && ok == total, ok, ok == total ? \"Estado salvo.\" : $\"{total - ok} máquina(s) não salvaram o "
+ },
+ {
+  "k": "Estado salvo.",
+  "ctx": "GameModeWindows.cs: return new VmShutdownResult(list.ExitCode == 0 && ok == total, ok, ok == total ? \"Estado salvo.\" : $\"{total - ok} máquina(s) não salvaram o "
+ },
+ {
+  "k": "{0} máquina(s) não suspenderam.",
+  "ctx": "GameModeWindows.cs: return new VmShutdownResult(list.ExitCode == 0 && ok == total, ok, ok == total ? \"Máquinas suspensas.\" : $\"{total - ok} máquina(s) não suspe"
+ },
+ {
+  "k": "Máquinas suspensas.",
+  "ctx": "GameModeWindows.cs: return new VmShutdownResult(list.ExitCode == 0 && ok == total, ok, ok == total ? \"Máquinas suspensas.\" : $\"{total - ok} máquina(s) não suspe"
+ },
+ {
+  "k": "{0} máquina(s) do Hyper-V recusaram salvar o estado.",
+  "ctx": "GameModeWindows.cs: return new VmShutdownResult(ok == total, ok, ok == total ? \"Pedido de salvar o estado aceito.\" : $\"{total - ok} máquina(s) do Hyper-V recusa"
+ },
+ {
+  "k": "Pedido de salvar o estado aceito.",
+  "ctx": "GameModeWindows.cs: return new VmShutdownResult(ok == total, ok, ok == total ? \"Pedido de salvar o estado aceito.\" : $\"{total - ok} máquina(s) do Hyper-V recusa"
+ },
+ {
+  "k": "Esta versão do Docker Desktop não aceitou o pedido de parar.",
+  "ctx": "GameModeWindows.cs: return new VmShutdownResult(r.ExitCode == 0, 0, r.ExitCode == 0 ? \"\" : \"Esta versão do Docker Desktop não aceitou o pedido de parar.\");"
+ },
+ {
+  "k": "wsl --shutdown não confirmou.",
+  "ctx": "GameModeWindows.cs: return new VmShutdownResult(r.ExitCode == 0, 0, r.ExitCode == 0 ? \"\" : \"wsl --shutdown não confirmou.\");"
+ },
+ {
+  "k": "list",
+  "ctx": "GameModeWindows.cs: var list = Run(exe, timeout, \"list\", \"runningvms\");"
+ },
+ {
+  "k": "runningvms",
+  "ctx": "GameModeWindows.cs: var list = Run(exe, timeout, \"list\", \"runningvms\");"
+ },
+ {
+  "k": "desktop",
+  "ctx": "GameModeWindows.cs: var r = Run(exe, timeout, \"desktop\", \"stop\");"
+ },
+ {
+  "k": "stop",
+  "ctx": "GameModeWindows.cs: var r = Run(exe, timeout, \"desktop\", \"stop\");"
+ },
+ {
+  "k": "Ele, o launcher e o anti-cheat dele ficam abertos.",
+  "ctx": "GamePickerWindow.cs: : \"Ele, o launcher e o anti-cheat dele ficam abertos.\","
+ },
+ {
+  "k": "Nenhum jogo encontrado. Abra o jogo e tente de novo.",
+  "ctx": "GamePickerWindow.cs: ? \"Nenhum jogo encontrado. Abra o jogo e tente de novo.\""
+ },
+ {
+  "k": "Segoe UI Variable Text, Segoe UI",
+  "ctx": "GamePickerWindow.cs: FontFamily = new FontFamily(\"Segoe UI Variable Text, Segoe UI\"), FontSize = 13,"
+ },
+ {
+  "k": "Fg",
+  "ctx": "GamePickerWindow.cs: Foreground = Res<Brush>(\"Fg\"),"
+ },
+ {
+  "k": "Muted",
+  "ctx": "GamePickerWindow.cs: Foreground = Res<Brush>(\"Muted\"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 16),"
+ },
+ {
+  "k": "Cancelar",
+  "ctx": "GamePickerWindow.cs: System.Windows.Automation.AutomationProperties.SetName(cancel, games.Count == 0 ? \"OK\" : \"Cancelar\");"
+ },
+ {
+  "k": "Jogo {0}",
+  "ctx": "GamePickerWindow.cs: System.Windows.Automation.AutomationProperties.SetName(row, \"Jogo \" + game.Name);"
+ },
+ {
+  "k": "Display",
+  "ctx": "GamePickerWindow.cs: Text = \"Escolha o jogo\", FontFamily = Res<FontFamily>(\"Display\"), FontSize = 20, FontWeight = FontWeights.SemiBold,"
+ },
+ {
+  "k": "Escolha o jogo",
+  "ctx": "GamePickerWindow.cs: Title = \"Escolha o jogo\", UseLayoutRounding = true,"
+ },
+ {
+  "k": "Icons",
+  "ctx": "GamePickerWindow.cs: grid.Children.Add(Icon(game, Res<FontFamily>(\"Icons\"), Res<Brush>(\"VioletSoft\")));"
+ },
+ {
+  "k": "Faint",
+  "ctx": "GamePickerWindow.cs: names.Children.Add(new TextBlock { Text = game.Store, Foreground = Res<Brush>(\"Faint\"), FontSize = 11.5, FontWeight = FontWeights.Normal });"
+ },
+ {
+  "k": "Pill",
+  "ctx": "GamePickerWindow.cs: var pill = new Border { Style = Res<Style>(\"Pill\"), VerticalAlignment = VerticalAlignment.Center };"
+ },
+ {
+  "k": "A aplicação falhou e a restauração ficou pendente.",
+  "ctx": "GamePreferenceRestoreService.cs: catch (Exception restoreError) { throw new AggregateException(\"A aplicação falhou e a restauração ficou pendente.\", applyError, restoreError"
+ },
+ {
+  "k": "Otimizações de tela cheia do jogo",
+  "ctx": "GamePreferenceRestoreService.cs: new PlannedChange(\"game-preferences\", \"Otimizações de tela cheia do jogo\","
+ },
+ {
+  "k": "Preferência de GPU do jogo",
+  "ctx": "GamePreferenceRestoreService.cs: new PlannedChange(\"game-preferences\", \"Preferência de GPU do jogo\","
+ },
+ {
+  "k": "Este executável já possui uma sessão temporária de preferências.",
+  "ctx": "GamePreferenceRestoreService.cs: throw new InvalidOperationException(\"Este executável já possui uma sessão temporária de preferências.\");"
+ },
+ {
+  "k": "Feche {0} primeiro para usar o Modo de Jogo. No fim ele reinicia o driver de vídeo (a tela pisca 1 ou 2 segundos), e com isso aberto o jogo pode cair e a captura do OBS pode parar.",
+  "ctx": "GpuDriverReset.cs: $\"Feche {Join(mustClose)} primeiro para usar o Modo de Jogo. No fim ele reinicia o driver de vídeo \" +"
+ },
+ {
+  "k": "Riot Client",
+  "ctx": "GpuDriverReset.cs: if (names.Overlaps(Riot)) list.Add(\"Riot Client\");"
+ },
+ {
+  "k": "obs64",
+  "ctx": "GpuDriverReset.cs: private static readonly string[] Obs = { \"obs64\", \"obs32\", \"obs\" };"
+ },
+ {
+  "k": "obs32",
+  "ctx": "GpuDriverReset.cs: private static readonly string[] Obs = { \"obs64\", \"obs32\", \"obs\" };"
+ },
+ {
+  "k": "obs",
+  "ctx": "GpuDriverReset.cs: private static readonly string[] Obs = { \"obs64\", \"obs32\", \"obs\" };"
+ },
+ {
+  "k": "riotclientservices",
+  "ctx": "GpuDriverReset.cs: private static readonly string[] Riot = { \"riotclientservices\", \"riotclientux\", \"riotclientuxrender\" };"
+ },
+ {
+  "k": "riotclientux",
+  "ctx": "GpuDriverReset.cs: private static readonly string[] Riot = { \"riotclientservices\", \"riotclientux\", \"riotclientuxrender\" };"
+ },
+ {
+  "k": "riotclientuxrender",
+  "ctx": "GpuDriverReset.cs: private static readonly string[] Riot = { \"riotclientservices\", \"riotclientux\", \"riotclientuxrender\" };"
+ },
+ {
+  "k": "DirectX 12 Ultimate (12_2)",
+  "ctx": "GpuInfoCollector.cs: \"12_2\" => \"DirectX 12 Ultimate (12_2)\","
+ },
+ {
+  "k": "PCIe 1.1",
+  "ctx": "GpuInfoCollector.cs: 1 => \"PCIe 1.1\", 2 => \"PCIe 2.0\", 3 => \"PCIe 3.0\", 4 => \"PCIe 4.0\", 5 => \"PCIe 5.0\", 6 => \"PCIe 6.0\","
+ },
+ {
+  "k": "PCIe 2.0",
+  "ctx": "GpuInfoCollector.cs: 1 => \"PCIe 1.1\", 2 => \"PCIe 2.0\", 3 => \"PCIe 3.0\", 4 => \"PCIe 4.0\", 5 => \"PCIe 5.0\", 6 => \"PCIe 6.0\","
+ },
+ {
+  "k": "PCIe 3.0",
+  "ctx": "GpuInfoCollector.cs: 1 => \"PCIe 1.1\", 2 => \"PCIe 2.0\", 3 => \"PCIe 3.0\", 4 => \"PCIe 4.0\", 5 => \"PCIe 5.0\", 6 => \"PCIe 6.0\","
+ },
+ {
+  "k": "PCIe 4.0",
+  "ctx": "GpuInfoCollector.cs: 1 => \"PCIe 1.1\", 2 => \"PCIe 2.0\", 3 => \"PCIe 3.0\", 4 => \"PCIe 4.0\", 5 => \"PCIe 5.0\", 6 => \"PCIe 6.0\","
+ },
+ {
+  "k": "PCIe 5.0",
+  "ctx": "GpuInfoCollector.cs: 1 => \"PCIe 1.1\", 2 => \"PCIe 2.0\", 3 => \"PCIe 3.0\", 4 => \"PCIe 4.0\", 5 => \"PCIe 5.0\", 6 => \"PCIe 6.0\","
+ }
+]

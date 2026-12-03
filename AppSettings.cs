@@ -85,6 +85,9 @@ public sealed class AppSettings
     // Aparência
     public bool LightTheme { get; set; }
 
+    /// <summary>Idioma da interface (Configurações > Aplicativo): pt, en, es, hi, ja ou ko.</summary>
+    public string Language { get; set; } = "pt";
+
     /// <summary>Ligado pela Etapa 2 (Otimizar): o app segura o timer do sistema em 0,5 ms enquanto roda. Desligado no Desfazer.</summary>
     public bool HighTimerResolution { get; set; }
 

@@ -48,6 +48,17 @@ public partial class MainWindow
             var ms = await DashNetwork.PingAsync();
             DashPingValue.Text = ms is int v ? $"{v} ms" : "Indisp.";
             DashPingSub.Text = ms is int w ? DashNetwork.PingWord(w) : "Sem resposta da internet";
+            // Cor pelo resultado (pedido do dono, 3 Dez 2026): até 60 ms verde, até 100 ms amarelo, acima ou sem resposta vermelho.
+            var (accent, wash) = ms switch
+            {
+                <= 60 => (Res("Ok"), Res("OkWash")),
+                <= 100 => (Res("Warn"), Res("WarnWash")),
+                _ => (Res("Danger"), Res("DangerWash")),
+            };
+            DashPingValue.Foreground = accent;
+            DashPingSub.Foreground = accent;
+            DashPingIcon.Foreground = accent;
+            DashPingWash.Background = wash;
         }
         catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Faixa do Dashboard: " + ex.Message); }
         finally { _extrasBusy = false; }

@@ -1,0 +1,174 @@
+[
+ {
+  "k": "Ponto de restauração indisponível: {0}",
+  "ctx": "WindowsTweakSystem.cs: return new(RestorePointResult.Unavailable, \"Ponto de restauração indisponível: \" + ex.Message);"
+ },
+ {
+  "k": "Arquivo de paginação em formato que o aplicativo não altera: {0}",
+  "ctx": "WindowsTweakSystem.cs: throw new InvalidOperationException(\"Arquivo de paginação em formato que o aplicativo não altera: \" + name);"
+ },
+ {
+  "k": "{0} não terminou no tempo limite.",
+  "ctx": "WindowsTweakSystem.cs: throw new TimeoutException(Path.GetFileName(info.FileName) + \" não terminou no tempo limite.\");"
+ },
+ {
+  "k": "yyyy-MM-dd",
+  "ctx": "WindowsTweakSystem.cs: var folder = Path.Combine(logs, now.ToLocalTime().ToString(\"yyyy-MM-dd\"));"
+ },
+ {
+  "k": "epl",
+  "ctx": "WindowsTweakSystem.cs: var result = WindowsProcessRunner.Run(SystemTools.StartInfo(\"wevtutil.exe\", new[] { \"epl\", RequireLog(log), destination }), TimeSpan.FromMin"
+ },
+ {
+  "k": "gli",
+  "ctx": "WindowsTweakSystem.cs: var result = WindowsProcessRunner.Run(SystemTools.StartInfo(\"wevtutil.exe\", new[] { \"gli\", RequireLog(log) }), TimeSpan.FromSeconds(30));"
+ },
+ {
+  "k": "A aparência pode atualizar após sair e entrar na conta.",
+  "ctx": "WindowsTweaks.cs: \"A aparência pode atualizar após sair e entrar na conta.\","
+ },
+ {
+  "k": "A própria placa de vídeo gerencia sua fila de trabalho, em vez da CPU.",
+  "ctx": "WindowsTweaks.cs: \"A própria placa de vídeo gerencia sua fila de trabalho, em vez da CPU.\","
+ },
+ {
+  "k": "Desativa as sombras de lista do Explorer.",
+  "ctx": "WindowsTweaks.cs: \"Desativa as sombras de lista do Explorer.\","
+ },
+ {
+  "k": "Desativa os efeitos de transparência do Windows.",
+  "ctx": "WindowsTweaks.cs: \"Desativa os efeitos de transparência do Windows.\","
+ },
+ {
+  "k": "Necessário para o Frame Generation do DLSS 3/4. Pode reduzir latência. Requer GPU e driver compatíveis.",
+  "ctx": "WindowsTweaks.cs: \"Necessário para o Frame Generation do DLSS 3/4. Pode reduzir latência. Requer GPU e driver compatíveis.\","
+ },
+ {
+  "k": "Reduz o custo visual; o resultado depende do computador.",
+  "ctx": "WindowsTweaks.cs: \"Reduz o custo visual; o resultado depende do computador.\","
+ },
+ {
+  "k": "Hive não reconhecido no snapshot do Registro.",
+  "ctx": "WindowsTweaks.cs: : throw new InvalidOperationException(\"Hive não reconhecido no snapshot do Registro.\");"
+ },
+ {
+  "k": "Snapshot do Registro inválido.",
+  "ctx": "WindowsTweaks.cs: ?? throw new InvalidOperationException(\"Snapshot do Registro inválido.\");"
+ },
+ {
+  "k": "Ativa as duas chaves nativas usadas pelo Windows para reconhecer o Modo de Jogo.",
+  "ctx": "WindowsTweaks.cs: Description = \"Ativa as duas chaves nativas usadas pelo Windows para reconhecer o Modo de Jogo.\","
+ },
+ {
+  "k": "Desativa animações de janela, barra de tarefas e seleção suave do Explorer.",
+  "ctx": "WindowsTweaks.cs: Description = \"Desativa animações de janela, barra de tarefas e seleção suave do Explorer.\","
+ },
+ {
+  "k": "Desliga a captura contínua do Xbox Game Bar, que grava os últimos minutos de jogo o tempo todo.",
+  "ctx": "WindowsTweaks.cs: Description = \"Desliga a captura contínua do Xbox Game Bar, que grava os últimos minutos de jogo o tempo todo.\","
+ },
+ {
+  "k": "Desmarca \"Aprimorar precisão do ponteiro\": o cursor anda sempre a mesma distância para o mesmo movimento.",
+  "ctx": "WindowsTweaks.cs: Description = \"Desmarca \\\"Aprimorar precisão do ponteiro\\\": o cursor anda sempre a mesma distância para o mesmo movimento.\","
+ },
+ {
+  "k": "Faz jogos DirectX 10/11 em janela ou \"sem bordas\" usarem o modelo de apresentação moderno (flip).",
+  "ctx": "WindowsTweaks.cs: Description = \"Faz jogos DirectX 10/11 em janela ou \\\"sem bordas\\\" usarem o modelo de apresentação moderno (flip).\","
+ },
+ {
+  "k": "Mantém a CPU pronta para subir o clock na hora, sem economia agressiva de energia.",
+  "ctx": "WindowsTweaks.cs: Description = \"Mantém a CPU pronta para subir o clock na hora, sem economia agressiva de energia.\","
+ },
+ {
+  "k": "Remove o atraso artificial aplicado pelo Windows aos programas após o logon.",
+  "ctx": "WindowsTweaks.cs: Description = \"Remove o atraso artificial aplicado pelo Windows aos programas após o logon.\","
+ },
+ {
+  "k": "Deixa a interface mais direta e reduz trabalho visual em computadores modestos.",
+  "ctx": "WindowsTweaks.cs: Effect = \"Deixa a interface mais direta e reduz trabalho visual em computadores modestos.\","
+ },
+ {
+  "k": "Menor latência e suporte a VRR/G-Sync em janela. Recurso do Windows 11.",
+  "ctx": "WindowsTweaks.cs: Effect = \"Menor latência e suporte a VRR/G-Sync em janela. Recurso do Windows 11.\","
+ },
+ {
+  "k": "Menos engasgos e 1% low melhor em alguns jogos. Em notebooks gasta mais bateria.",
+  "ctx": "WindowsTweaks.cs: Effect = \"Menos engasgos e 1% low melhor em alguns jogos. Em notebooks gasta mais bateria.\","
+ },
+ {
+  "k": "Não muda FPS, mas deixa a mira consistente em jogos de tiro.",
+  "ctx": "WindowsTweaks.cs: Effect = \"Não muda FPS, mas deixa a mira consistente em jogos de tiro.\","
+ },
+ {
+  "k": "Os aplicativos de inicialização começam mais cedo; não reduz o tempo da BIOS nem do boot do Windows.",
+  "ctx": "WindowsTweaks.cs: Effect = \"Os aplicativos de inicialização começam mais cedo; não reduz o tempo da BIOS nem do boot do Windows.\","
+ },
+ {
+  "k": "Prioriza a experiência de jogo e reduz interferências do Windows durante a partida.",
+  "ctx": "WindowsTweaks.cs: Effect = \"Prioriza a experiência de jogo e reduz interferências do Windows durante a partida.\","
+ },
+ {
+  "k": "Recupera alguns FPS e reduz uso de GPU/disco. Você perde o \"gravar o que aconteceu\" do Game Bar.",
+  "ctx": "WindowsTweaks.cs: Effect = \"Recupera alguns FPS e reduz uso de GPU/disco. Você perde o \\\"gravar o que aconteceu\\\" do Game Bar.\","
+ },
+ {
+  "k": "Desativar gravação em segundo plano (Game DVR)",
+  "ctx": "WindowsTweaks.cs: Id = \"gamedvr\", Title = \"Desativar gravação em segundo plano (Game DVR)\","
+ },
+ {
+  "k": "NEX · Reduzir animações do Windows",
+  "ctx": "WindowsTweaks.cs: Id = \"nex-animations\", Title = \"NEX · Reduzir animações do Windows\","
+ },
+ {
+  "k": "NEX · Remover atraso de inicialização",
+  "ctx": "WindowsTweaks.cs: Id = \"nex-startup-delay\", Title = \"NEX · Remover atraso de inicialização\","
+ },
+ {
+  "k": "Plano de energia: Alto desempenho",
+  "ctx": "WindowsTweaks.cs: Id = \"power\", Title = \"Plano de energia: Alto desempenho\","
+ },
+ {
+  "k": "Agendamento de GPU acelerado por hardware",
+  "ctx": "WindowsTweaks.cs: RegTweak(\"hags\", \"Agendamento de GPU acelerado por hardware\","
+ },
+ {
+  "k": "NEX · Reduzir sombras do Explorer",
+  "ctx": "WindowsTweaks.cs: RegTweak(\"nex-shadows\", \"NEX · Reduzir sombras do Explorer\","
+ },
+ {
+  "k": "NEX · Desativar transparências",
+  "ctx": "WindowsTweaks.cs: RegTweak(\"nex-transparency\", \"NEX · Desativar transparências\","
+ },
+ {
+  "k": "nex-animations.selection",
+  "ctx": "WindowsTweaks.cs: SetDword(s, \"nex-animations.selection\", Registry.CurrentUser, @\"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\", \"ListviewAlpha"
+ },
+ {
+  "k": "nex-animations.taskbar",
+  "ctx": "WindowsTweaks.cs: SetDword(s, \"nex-animations.taskbar\", Registry.CurrentUser, @\"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\", \"TaskbarAnimatio"
+ },
+ {
+  "k": "nex-animations.min",
+  "ctx": "WindowsTweaks.cs: SetString(s, \"nex-animations.min\", Registry.CurrentUser, @\"Control Panel\\Desktop\\WindowMetrics\", \"MinAnimate\", \"0\");"
+ },
+ {
+  "k": "Tipo de Registro não suportado para restauração: {0}.",
+  "ctx": "WindowsTweaks.cs: else throw new InvalidOperationException($\"Tipo de Registro não suportado para restauração: {value.Kind}.\");"
+ },
+ {
+  "k": "mouse.{0}",
+  "ctx": "WindowsTweaks.cs: if (!s.TweakBackup.ContainsKey($\"mouse.{n}\"))"
+ },
+ {
+  "k": "{0}: o estado original não foi confirmado; backup mantido.",
+  "ctx": "WindowsTweaks.cs: if (!t.VerifyRestore(s)) failures.Add(t.Title + \": o estado original não foi confirmado; backup mantido.\");"
+ },
+ {
+  "k": "REQUER REINICIAR",
+  "ctx": "WindowsTweaks.cs: public string Badge => NeedsRestart ? \"REQUER REINICIAR\" : \"\";"
+ },
+ {
+  "k": "O plano de energia guardado por uma versão antiga estava fora do formato e foi descartado; o plano atual ficou.",
+  "ctx": "WindowsTweaks.cs: s.PendingRestoreNotes.Add(\"O plano de energia guardado por uma versão antiga estava fora do formato e foi descartado; o plano atual ficou.\")"
+ }
+]

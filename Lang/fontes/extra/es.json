@@ -1,0 +1,11 @@
+{
+ "Inicialização": "Inicio",
+ "{0} de {1} feitas": "{0} de {1} hechas",
+ "{0} de 1 feita": "{0} de 1 hecha",
+ "{0} liberados": "{0} liberados",
+ "TPM 2.0 ativo e Secure Boot ligado.": "TPM 2.0 activo y Secure Boot activado.",
+ "TPM 2.0 ativo, Secure Boot não lido.": "TPM 2.0 activo, Secure Boot no leído.",
+ "TPM não lido e Secure Boot ligado.": "TPM no leído y Secure Boot activado.",
+ "TPM não lido, Secure Boot não lido.": "TPM no leído, Secure Boot no leído.",
+ "O Windows não informou o uso da GPU neste PC.": "Windows no informó el uso de la GPU en este PC."
+}

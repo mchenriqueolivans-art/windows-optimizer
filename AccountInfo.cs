@@ -67,16 +67,33 @@ public sealed record AccountView(
     }
 }
 
-/// <summary>Short dates used across the interface: "5 Jan", "30 Nov 2027".</summary>
+/// <summary>
+/// Short dates used across the interface, in the interface language: "5 Jan" / "30 Nov 2027" (pt), "Jan 5" (en),
+/// "5 ene" (es), "5 जन॰" (hi), "1月5日" (ja), "1월 5일" (ko). Month names follow the CLDR short forms.
+/// </summary>
 public static class ShortDate
 {
     private static readonly string[] Months = { "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez" };
+    private static readonly string[] EnMonths = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+    private static readonly string[] EsMonths = { "ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic" };
+    private static readonly string[] HiMonths = { "जन॰", "फ़र॰", "मार्च", "अप्रैल", "मई", "जून", "जुल॰", "अग॰", "सित॰", "अक्टू॰", "नव॰", "दिस॰" };
 
-    public static string Day(DateTimeOffset date, DateTimeOffset? today = null)
+    public static string Day(DateTimeOffset date, DateTimeOffset? today = null) => Day(date, today, Loc.Current);
+
+    public static string Day(DateTimeOffset date, DateTimeOffset? today, string language)
     {
         var reference = today ?? DateTimeOffset.Now;
-        var text = $"{date.Day} {Months[date.Month - 1]}";
-        return date.Year == reference.Year ? text : $"{text} {date.Year}";
+        bool sameYear = date.Year == reference.Year;
+        int d = date.Day, m = date.Month, y = date.Year;
+        return language switch
+        {
+            "en" => sameYear ? $"{EnMonths[m - 1]} {d}" : $"{EnMonths[m - 1]} {d}, {y}",
+            "es" => sameYear ? $"{d} {EsMonths[m - 1]}" : $"{d} {EsMonths[m - 1]} {y}",
+            "hi" => sameYear ? $"{d} {HiMonths[m - 1]}" : $"{d} {HiMonths[m - 1]} {y}",
+            "ja" => sameYear ? $"{m}月{d}日" : $"{y}年{m}月{d}日",
+            "ko" => sameYear ? $"{m}월 {d}일" : $"{y}년 {m}월 {d}일",
+            _ => sameYear ? $"{d} {Months[m - 1]}" : $"{d} {Months[m - 1]} {y}",
+        };
     }
 }
 

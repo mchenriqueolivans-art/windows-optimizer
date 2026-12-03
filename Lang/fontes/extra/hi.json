@@ -1,0 +1,11 @@
+{
+ "Inicialização": "स्टार्टअप",
+ "{0} de {1} feitas": "{1} में से {0} पूरे",
+ "{0} de 1 feita": "1 में से {0} पूरा",
+ "{0} liberados": "{0} खाली किए गए",
+ "TPM 2.0 ativo e Secure Boot ligado.": "TPM 2.0 सक्रिय है और Secure Boot चालू है।",
+ "TPM 2.0 ativo, Secure Boot não lido.": "TPM 2.0 सक्रिय है, Secure Boot पढ़ा नहीं जा सका।",
+ "TPM não lido e Secure Boot ligado.": "TPM पढ़ा नहीं जा सका और Secure Boot चालू है।",
+ "TPM não lido, Secure Boot não lido.": "TPM पढ़ा नहीं जा सका, Secure Boot पढ़ा नहीं जा सका।",
+ "O Windows não informou o uso da GPU neste PC.": "Windows ने इस PC पर GPU का उपयोग नहीं बताया।"
+}

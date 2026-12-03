@@ -338,7 +338,14 @@ public static class PcDiagnostics
                 Scored: false);
         else
             yield return new DiagnosticFinding("security-ok", "TPM e Secure Boot",
-                (s.TpmMajorVersion is 2 ? "TPM 2.0 ativo" : "TPM não lido") + (s.SecureBoot == true ? " e Secure Boot ligado." : ", Secure Boot não lido."),
+                // Frases inteiras (não coladas) para o tradutor da interface reconhecer.
+                (s.TpmMajorVersion is 2, s.SecureBoot == true) switch
+                {
+                    (true, true) => "TPM 2.0 ativo e Secure Boot ligado.",
+                    (true, false) => "TPM 2.0 ativo, Secure Boot não lido.",
+                    (false, true) => "TPM não lido e Secure Boot ligado.",
+                    _ => "TPM não lido, Secure Boot não lido.",
+                },
                 DiagnosticSeverity.Good, DiagnosticFix.None);
     }
 

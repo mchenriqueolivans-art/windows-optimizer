@@ -1,0 +1,962 @@
+[
+ {
+  "k": "Card",
+  "ctx": "MainWindow.Plans.cs: _payMethod = (sender as FrameworkElement)?.Tag as string == \"Card\" ? PaymentMethodChoice.Card : PaymentMethodChoice.Pix;"
+ },
+ {
+  "k": "Válido até {0}. Escolha abaixo para renovar ou subir de plano.",
+  "ctx": "MainWindow.Plans.cs: sub = _account.ValidUntil is { } until ? $\"Válido até {ShortDate.Day(until.ToLocalTime())}. Escolha abaixo para renovar ou subir de plano.\" "
+ },
+ {
+  "k": "Escolha abaixo para renovar ou subir de plano.",
+  "ctx": "MainWindow.Plans.cs: sub = _account.ValidUntil is { } until ? $\"Válido até {ShortDate.Day(until.ToLocalTime())}. Escolha abaixo para renovar ou subir de plano.\" "
+ },
+ {
+  "k": "Assinatura ativa",
+  "ctx": "MainWindow.Plans.cs: title = \"Assinatura ativa\"; sub = \"Pagamento confirmado neste PC. Escolha abaixo para renovar ou subir de plano.\"; pill = \"ATIVO\"; break;"
+ },
+ {
+  "k": "Pagamento confirmado neste PC. Escolha abaixo para renovar ou subir de plano.",
+  "ctx": "MainWindow.Plans.cs: title = \"Assinatura ativa\"; sub = \"Pagamento confirmado neste PC. Escolha abaixo para renovar ou subir de plano.\"; pill = \"ATIVO\"; break;"
+ },
+ {
+  "k": "Assinatura vencendo",
+  "ctx": "MainWindow.Plans.cs: title = \"Assinatura vencendo\"; sub = \"Renove para não perder o acesso.\"; pill = \"RENOVAR\"; break;"
+ },
+ {
+  "k": "Renove para não perder o acesso.",
+  "ctx": "MainWindow.Plans.cs: title = \"Assinatura vencendo\"; sub = \"Renove para não perder o acesso.\"; pill = \"RENOVAR\"; break;"
+ },
+ {
+  "k": "Liberação de teste",
+  "ctx": "MainWindow.Plans.cs: title = \"Liberação de teste\"; sub = \"Este PC está liberado só para teste (sem pagamento). Escolha um plano para ativar de verdade.\"; pill = "
+ },
+ {
+  "k": "Este PC está liberado só para teste (sem pagamento). Escolha um plano para ativar de verdade.",
+  "ctx": "MainWindow.Plans.cs: title = \"Liberação de teste\"; sub = \"Este PC está liberado só para teste (sem pagamento). Escolha um plano para ativar de verdade.\"; pill = "
+ },
+ {
+  "k": "Nenhum plano ativo",
+  "ctx": "MainWindow.Plans.cs: title = \"Nenhum plano ativo\"; sub = \"Escolha um plano abaixo. Pix aprova na hora.\"; pill = \"SEM PLANO\"; break;"
+ },
+ {
+  "k": "Escolha um plano abaixo. Pix aprova na hora.",
+  "ctx": "MainWindow.Plans.cs: title = \"Nenhum plano ativo\"; sub = \"Escolha um plano abaixo. Pix aprova na hora.\"; pill = \"SEM PLANO\"; break;"
+ },
+ {
+  "k": "SEM PLANO",
+  "ctx": "MainWindow.Plans.cs: title = \"Nenhum plano ativo\"; sub = \"Escolha um plano abaixo. Pix aprova na hora.\"; pill = \"SEM PLANO\"; break;"
+ },
+ {
+  "k": "MELHOR VALOR",
+  "ctx": "MainWindow.Plans.cs: title.Children.Add(Badge(\"MELHOR VALOR\", blue, Brushes.White));"
+ },
+ {
+  "k": "{0} PROGRAMAS · {1} ATIVADOS · {2} DESATIVADOS",
+  "ctx": "MainWindow.Startup.cs: : $\"{list.Count} PROGRAMAS · {on} ATIVADOS · {list.Count - on} DESATIVADOS\";"
+ },
+ {
+  "k": "{0}: {1}. Vale na próxima inicialização do Windows.",
+  "ctx": "MainWindow.Startup.cs: StartupResult.Text = $\"{item.Name}: {(turnOn ? \"ativado\" : \"desativado\")}. Vale na próxima inicialização do Windows.\";"
+ },
+ {
+  "k": "ativado",
+  "ctx": "MainWindow.Startup.cs: StartupResult.Text = $\"{item.Name}: {(turnOn ? \"ativado\" : \"desativado\")}. Vale na próxima inicialização do Windows.\";"
+ },
+ {
+  "k": "desativado",
+  "ctx": "MainWindow.Startup.cs: StartupResult.Text = $\"{item.Name}: {(turnOn ? \"ativado\" : \"desativado\")}. Vale na próxima inicialização do Windows.\";"
+ },
+ {
+  "k": "NENHUM PROGRAMA NA INICIALIZAÇÃO",
+  "ctx": "MainWindow.Startup.cs: StartupSummary.Text = list.Count == 0 ? \"NENHUM PROGRAMA NA INICIALIZAÇÃO\""
+ },
+ {
+  "k": "Não foi possível listar: {0}",
+  "ctx": "MainWindow.Startup.cs: catch (Exception ex) { StartupResult.Text = $\"Não foi possível listar: {ex.Message}\"; return; }"
+ },
+ {
+  "k": "{0}: falhou ({1}).",
+  "ctx": "MainWindow.Startup.cs: catch (Exception ex) { StartupResult.Text = $\"{item.Name}: falhou ({ex.Message}).\"; }"
+ },
+ {
+  "k": "CONCLUIR ASSIM MESMO",
+  "ctx": "MainWindow.Workflow.cs: \"CONCLUIR ASSIM MESMO\", \"TENTAR DEPOIS\"))"
+ },
+ {
+  "k": "TENTAR DEPOIS",
+  "ctx": "MainWindow.Workflow.cs: \"CONCLUIR ASSIM MESMO\", \"TENTAR DEPOIS\"))"
+ },
+ {
+  "k": "Estes itens falharam de novo ({0} tentativas):\n{1}\n\nO resto foi aplicado e tudo continua reversível. Concluir libera o Modo de Jogo depois do reinício.",
+  "ctx": "MainWindow.Workflow.cs: $\"Estes itens falharam de novo ({repeated.FinishRepeatedAttempts} tentativas):\\n{list}\\n\\n\" +"
+ },
+ {
+  "k": " Relatório não salvo.",
+  "ctx": "MainWindow.Workflow.cs: (reportFailure is null ? \"\" : \" Relatório não salvo.\");"
+ },
+ {
+  "k": "A restauração não foi confirmada: {0}",
+  "ctx": "MainWindow.Workflow.cs: : \"A restauração não foi confirmada: \" + string.Join(\"; \","
+ },
+ {
+  "k": "A restauração teve falhas: {0}",
+  "ctx": "MainWindow.Workflow.cs: : \"A restauração teve falhas: \" + string.Join(\"; \", transaction.RollbackFailures);"
+ },
+ {
+  "k": "Etapa 1 (Preparar) concluída. Reinicie para liberar a etapa 2 (Otimizar). São 2 reinícios no total: um aqui e o último depois de otimizar.",
+  "ctx": "MainWindow.Workflow.cs: : \"Etapa 1 (Preparar) concluída. Reinicie para liberar a etapa 2 (Otimizar). São 2 reinícios no total: um aqui e o último depois de otimizar"
+ },
+ {
+  "k": "O diário de alterações não está disponível; abra o Hermes Optimizer como administrador. Nada foi alterado.",
+  "ctx": "MainWindow.Workflow.cs: : throw new InvalidOperationException(\"O diário de alterações não está disponível; abra o Hermes Optimizer como administrador. Nada foi alte"
+ },
+ {
+  "k": "As ações já executadas foram restauradas.",
+  "ctx": "MainWindow.Workflow.cs: ? \"As ações já executadas foram restauradas.\""
+ },
+ {
+  "k": "Os estados capturados foram restaurados e verificados.",
+  "ctx": "MainWindow.Workflow.cs: ? \"Os estados capturados foram restaurados e verificados.\""
+ },
+ {
+  "k": "Otimização concluída. Este é o 2º e último reinício: ele faz os ajustes valerem e libera o Modo de Jogo. Depois dele não pede mais.",
+  "ctx": "MainWindow.Workflow.cs: ? \"Otimização concluída. Este é o 2º e último reinício: ele faz os ajustes valerem e libera o Modo de Jogo. Depois dele não pede mais.\""
+ },
+ {
+  "k": "Preparação inválida. Rode a etapa 1 de novo.",
+  "ctx": "MainWindow.Workflow.cs: ? \"Preparação inválida. Rode a etapa 1 de novo.\" :"
+ },
+ {
+  "k": "Aplicação bloqueada: {0}",
+  "ctx": "MainWindow.Workflow.cs: SetWorkflowStatus(\"Aplicação bloqueada: \" + loadFailure);"
+ },
+ {
+  "k": "Modo teste: ciclo reiniciado. Pode testar de novo pela etapa 1.",
+  "ctx": "MainWindow.Workflow.cs: SetWorkflowStatus(\"Modo teste: ciclo reiniciado. Pode testar de novo pela etapa 1.\");"
+ },
+ {
+  "k": "Não foi possível reiniciar pelo aplicativo: {0} Reinicie pelo menu Iniciar.",
+  "ctx": "MainWindow.Workflow.cs: SetWorkflowStatus(\"Não foi possível reiniciar pelo aplicativo: \" + ex.Message + \" Reinicie pelo menu Iniciar.\");"
+ },
+ {
+  "k": "Não foi possível verificar a inicialização: {0}",
+  "ctx": "MainWindow.Workflow.cs: SetWorkflowStatus(\"Não foi possível verificar a inicialização: \" + ex.Message);"
+ },
+ {
+  "k": "Preparação bloqueada: {0}",
+  "ctx": "MainWindow.Workflow.cs: SetWorkflowStatus(\"Preparação bloqueada: \" + loadFailure);"
+ },
+ {
+  "k": "Modo teste acelerado (a de verdade leva cerca de {0} min). Nada é aplicado.",
+  "ctx": "MainWindow.Workflow.cs: SetWorkflowStatus($\"Modo teste acelerado (a de verdade leva cerca de {Math.Ceiling(total.TotalMinutes):0} min). Nada é aplicado.\");"
+ },
+ {
+  "k": "Modo teste: em {0} s o ciclo volta à etapa 1 para testar de novo.",
+  "ctx": "MainWindow.Workflow.cs: SetWorkflowStatus($\"Modo teste: em {TestModeResetDelay.TotalSeconds:0} s o ciclo volta à etapa 1 para testar de novo.\");"
+ },
+ {
+  "k": "Trava segura: {0}",
+  "ctx": "MainWindow.Workflow.cs: SetWorkflowStatus(_settings.LoadFailure is { } loadFailure ? \"Trava segura: \" + loadFailure :"
+ },
+ {
+  "k": "Concluído assim mesmo pela pessoa depois de {0} tentativas, sem: {1}.",
+  "ctx": "MainWindow.Workflow.cs: acceptedNote = \"Concluído assim mesmo pela pessoa depois de \" + repeated.FinishRepeatedAttempts +"
+ },
+ {
+  "k": "Etapa 2 · Otimizar",
+  "ctx": "MainWindow.Workflow.cs: if (!GlassDialog.Ask(this, \"Etapa 2 · Otimizar\", \"Os valores originais são salvos antes. Tudo pode ser desfeito.\", \"OTIMIZAR\")) return;"
+ },
+ {
+  "k": "Os valores originais são salvos antes. Tudo pode ser desfeito.",
+  "ctx": "MainWindow.Workflow.cs: if (!GlassDialog.Ask(this, \"Etapa 2 · Otimizar\", \"Os valores originais são salvos antes. Tudo pode ser desfeito.\", \"OTIMIZAR\")) return;"
+ },
+ {
+  "k": "Relatório: {0}",
+  "ctx": "MainWindow.Workflow.cs: if ((failed > 0 || acceptedNote is not null) && reportFailure is null) noteTip = \"Relatório: \" + ReportTextPath(report);"
+ },
+ {
+  "k": "Concluir assim mesmo?",
+  "ctx": "MainWindow.Workflow.cs: if (GlassDialog.Ask(this, \"Concluir assim mesmo?\","
+ },
+ {
+  "k": "Identificação da inicialização indisponível.",
+  "ctx": "MainWindow.Workflow.cs: if (string.IsNullOrWhiteSpace(boot)) throw new InvalidOperationException(\"Identificação da inicialização indisponível.\");"
+ },
+ {
+  "k": "snapshots",
+  "ctx": "MainWindow.Workflow.cs: new(Path.Combine(AppSettings.Folder, \"reports\", \"snapshots\"));"
+ },
+ {
+  "k": "Concluído com itens não aplicados (no relatório). Reinicie o PC.",
+  "ctx": "MainWindow.Workflow.cs: note = \"Concluído com itens não aplicados (no relatório). Reinicie o PC.\";"
+ },
+ {
+  "k": "Relatório não salvo. Reinicie o PC.",
+  "ctx": "MainWindow.Workflow.cs: note = \"Relatório não salvo. Reinicie o PC.\";"
+ },
+ {
+  "k": "Tente de novo no botão 2; se os mesmos itens falharem, dá para concluir assim mesmo.{0}",
+  "ctx": "MainWindow.Workflow.cs: note = \"Tente de novo no botão 2; se os mesmos itens falharem, dá para concluir assim mesmo.\" +"
+ },
+ {
+  "k": "{0}{1}Reinicie o PC.",
+  "ctx": "MainWindow.Workflow.cs: note = (failed > 0 ? NotAppliedText(failed) + \" \" : \"\") + (reportFailure is null ? \"\" : \"Relatório não salvo. \") + \"Reinicie o PC.\";"
+ },
+ {
+  "k": "Relatório não salvo. ",
+  "ctx": "MainWindow.Workflow.cs: note = (failed > 0 ? NotAppliedText(failed) + \" \" : \"\") + (reportFailure is null ? \"\" : \"Relatório não salvo. \") + \"Reinicie o PC.\";"
+ },
+ {
+  "k": "Reinício não confirmado. Reinicie o PC.",
+  "ctx": "MainWindow.Workflow.cs: page.Stage == OptimizationStage.RestartUnconfirmed ? \"Reinício não confirmado. Reinicie o PC.\" :"
+ },
+ {
+  "k": "{0} itens não aplicados.",
+  "ctx": "MainWindow.Workflow.cs: private static string NotAppliedText(int failed) => failed == 1 ? \"1 item não aplicado.\" : $\"{failed} itens não aplicados.\";"
+ },
+ {
+  "k": "1 item não aplicado.",
+  "ctx": "MainWindow.Workflow.cs: private static string NotAppliedText(int failed) => failed == 1 ? \"1 item não aplicado.\" : $\"{failed} itens não aplicados.\";"
+ },
+ {
+  "k": "reports",
+  "ctx": "MainWindow.Workflow.cs: private static string ReportsFolder => Path.Combine(AppSettings.Folder, \"reports\");"
+ },
+ {
+  "k": "Fluxo não concluído: {0} Para desfazer: Conta › Desfazer otimização.",
+  "ctx": "MainWindow.Workflow.cs: resultStatus = \"Fluxo não concluído: \" + ex.Message + \" Para desfazer: Conta › Desfazer otimização.\";"
+ },
+ {
+  "k": "Preparação não concluída: {0}",
+  "ctx": "MainWindow.Workflow.cs: resultStatus = \"Preparação não concluída: \" + ex.Message;"
+ },
+ {
+  "k": "Conclua a preparação verificada e reinicie o Windows primeiro.",
+  "ctx": "MainWindow.Workflow.cs: throw new InvalidOperationException(\"Conclua a preparação verificada e reinicie o Windows primeiro.\");"
+ },
+ {
+  "k": "Snapshot da preparação ausente ou inválido; rode Preparar PC novamente.",
+  "ctx": "MainWindow.Workflow.cs: throw new InvalidOperationException(\"Snapshot da preparação ausente ou inválido; rode Preparar PC novamente.\");"
+ },
+ {
+  "k": "Falha em {0}: {1} {2} Relatório: {3}.",
+  "ctx": "MainWindow.Workflow.cs: throw new InvalidOperationException($\"Falha em {transaction.FailedActionId}: {transaction.Failure} {rollback} Relatório: {report}.\");"
+ },
+ {
+  "k": "{0} {1} Relatório: {2}.",
+  "ctx": "MainWindow.Workflow.cs: throw new InvalidOperationException((result.Failure ?? \"Preparação não concluída.\") + \" \" + recovery + \" Relatório: \" + report + \".\");"
+ },
+ {
+  "k": "Preparação não concluída.",
+  "ctx": "MainWindow.Workflow.cs: throw new InvalidOperationException((result.Failure ?? \"Preparação não concluída.\") + \" \" + recovery + \" Relatório: \" + report + \".\");"
+ },
+ {
+  "k": "\n• e mais {0}",
+  "ctx": "MainWindow.Workflow.cs: var list = string.Join(\"\\n\", titles.Take(10).Select(title => \"• \" + title)) + (titles.Count > 10 ? $\"\\n• e mais {titles.Count - 10}\" : \"\");"
+ },
+ {
+  "k": "Hub",
+  "ctx": "MainWindow.xaml.cs: !d.Name.Contains(\"Hub\", StringComparison.OrdinalIgnoreCase)) ?? l.FirstOrDefault();"
+ },
+ {
+  "k": "Algumas preferências de jogos não voltaram e continuam salvas para nova tentativa:\n{0}",
+  "ctx": "MainWindow.xaml.cs: \"Algumas preferências de jogos não voltaram e continuam salvas para nova tentativa:\\n\" +"
+ },
+ {
+  "k": "Esta ação altera o Windows. O Hermes Optimizer vai reabrir como administrador (o Windows pede a confirmação); depois é só clicar de novo.",
+  "ctx": "MainWindow.xaml.cs: \"Esta ação altera o Windows. O Hermes Optimizer vai reabrir como administrador (o Windows pede a confirmação); \" +"
+ },
+ {
+  "k": "REABRIR COMO ADM",
+  "ctx": "MainWindow.xaml.cs: \"depois é só clicar de novo.\", \"REABRIR COMO ADM\", \"AGORA NÃO\"))"
+ },
+ {
+  "k": "{0} · {1} livres de {2}{3}",
+  "ctx": "MainWindow.xaml.cs: $\"{d.Title} · {DriveCard.Fmt(d.Free)} livres de {DriveCard.Fmt(d.Total)}\" + (d.Disk.Length > 0 ? $\"\\n{d.Disk}\" : \"\"), \"\");"
+ },
+ {
+  "k": "O Windows não aceitou a mudança (pode exigir administrador).",
+  "ctx": "MainWindow.xaml.cs: : \"O Windows não aceitou a mudança (pode exigir administrador).\";"
+ },
+ {
+  "k": "Simulação: seria desativado; nenhuma alteração foi aplicada.",
+  "ctx": "MainWindow.xaml.cs: : \"Simulação: seria desativado; nenhuma alteração foi aplicada.\";"
+ },
+ {
+  "k": "Simulação: seria ativado; nenhuma alteração foi aplicada.",
+  "ctx": "MainWindow.xaml.cs: ? \"Simulação: seria ativado; nenhuma alteração foi aplicada.\""
+ },
+ {
+  "k": "Aplicado.",
+  "ctx": "MainWindow.xaml.cs: ? (turnOn ? \"Aplicado.\" : \"Desligado.\") + (t.NeedsRestart ? \" Reinicie o PC para valer.\" : \"\")"
+ },
+ {
+  "k": "Desligado.",
+  "ctx": "MainWindow.xaml.cs: ? (turnOn ? \"Aplicado.\" : \"Desligado.\") + (t.NeedsRestart ? \" Reinicie o PC para valer.\" : \"\")"
+ },
+ {
+  "k": " Reinicie o PC para valer.",
+  "ctx": "MainWindow.xaml.cs: ? (turnOn ? \"Aplicado.\" : \"Desligado.\") + (t.NeedsRestart ? \" Reinicie o PC para valer.\" : \"\")"
+ },
+ {
+  "k": "{0} unidades · {1} livres de {2}",
+  "ctx": "MainWindow.xaml.cs: DrivesSummary.Text = $\"{_drives.Count} unidades · {DriveCard.Fmt(free)} livres de {DriveCard.Fmt(total)}\";"
+ },
+ {
+  "k": "Uma etapa está em andamento. Saia depois que ela terminar.",
+  "ctx": "MainWindow.xaml.cs: GlassDialog.Tell(this, \"Aguarde terminar\", \"Uma etapa está em andamento. Saia depois que ela terminar.\");"
+ },
+ {
+  "k": "Continua sem administrador",
+  "ctx": "MainWindow.xaml.cs: GlassDialog.Tell(this, \"Continua sem administrador\", \"O Windows não liberou a elevação. Nada foi alterado.\");"
+ },
+ {
+  "k": "O Windows não liberou a elevação. Nada foi alterado.",
+  "ctx": "MainWindow.xaml.cs: GlassDialog.Tell(this, \"Continua sem administrador\", \"O Windows não liberou a elevação. Nada foi alterado.\");"
+ },
+ {
+  "k": "Restauração pendente",
+  "ctx": "MainWindow.xaml.cs: GlassDialog.Tell(this, \"Restauração pendente\","
+ },
+ {
+  "k": "Sensores indisponíveis: {0}",
+  "ctx": "MainWindow.xaml.cs: System.Diagnostics.Debug.WriteLine(\"Sensores indisponíveis: \" + ex.Message);"
+ },
+ {
+  "k": "{0} · {1} categorias",
+  "ctx": "MainWindow.xaml.cs: SystemSub.Text = $\"{Environment.MachineName} · {info.Count} categorias\";"
+ },
+ {
+  "k": "Visão geral",
+  "ctx": "MainWindow.xaml.cs: TitlePage.Text = \"Visão geral\";"
+ },
+ {
+  "k": "Conta",
+  "ctx": "MainWindow.xaml.cs: TitlePage.Text = ReferenceEquals(item, NavAccount) ? \"Conta\""
+ },
+ {
+  "k": "Dispositivo USB conectado",
+  "ctx": "MainWindow.xaml.cs: Toast(\"Dispositivo USB conectado\", a.Name + (a.Maker != null && !a.Name.Contains(a.Maker) ? $\" · {a.Maker}\" : \"\"), \"\");"
+ },
+ {
+  "k": "Dispositivo USB desconectado",
+  "ctx": "MainWindow.xaml.cs: Toast(\"Dispositivo USB desconectado\", r.Name, \"\");"
+ },
+ {
+  "k": "{0} pode ser desconectada.",
+  "ctx": "MainWindow.xaml.cs: Toast(\"Unidade removida\", old != null ? $\"{old.Title} pode ser desconectada.\" : $\"{l} removida.\", \"\");"
+ },
+ {
+  "k": "{0} removida.",
+  "ctx": "MainWindow.xaml.cs: Toast(\"Unidade removida\", old != null ? $\"{old.Title} pode ser desconectada.\" : $\"{l} removida.\", \"\");"
+ },
+ {
+  "k": "Unidade removida",
+  "ctx": "MainWindow.xaml.cs: Toast(\"Unidade removida\", old != null ? $\"{old.Title} pode ser desconectada.\" : $\"{l} removida.\", \"\");"
+ },
+ {
+  "k": "Unidade conectada",
+  "ctx": "MainWindow.xaml.cs: Toast(d.Removable ? \"Pendrive conectado\" : \"Unidade conectada\","
+ },
+ {
+  "k": "Abertura da janela",
+  "ctx": "MainWindow.xaml.cs: catch (Exception ex) { App.ReportUnexpected(ex, \"Abertura da janela\"); }"
+ },
+ {
+  "k": "Meu PC",
+  "ctx": "MainWindow.xaml.cs: catch (Exception ex) { App.ReportUnexpected(ex, \"Meu PC\"); }"
+ },
+ {
+  "k": "Bandeja indisponível: {0}",
+  "ctx": "MainWindow.xaml.cs: catch (Exception ex) { System.Diagnostics.Debug.WriteLine(\"Bandeja indisponível: \" + ex); }"
+ },
+ {
+  "k": "Nome da CPU não lido: {0}",
+  "ctx": "MainWindow.xaml.cs: catch (Exception ex) { System.Diagnostics.Debug.WriteLine(\"Nome da CPU não lido: \" + ex.Message); }"
+ },
+ {
+  "k": "Sensores não lidos: {0}",
+  "ctx": "MainWindow.xaml.cs: catch (Exception ex) { System.Diagnostics.Debug.WriteLine(\"Sensores não lidos: \" + ex.Message); }"
+ },
+ {
+  "k": "Unidades não lidas: {0}",
+  "ctx": "MainWindow.xaml.cs: catch (Exception ex) { System.Diagnostics.Debug.WriteLine(\"Unidades não lidas: \" + ex.Message); return; }"
+ },
+ {
+  "k": "Não foi possível ler as informações do sistema: {0}",
+  "ctx": "MainWindow.xaml.cs: catch (Exception ex) { SystemSub.Text = $\"Não foi possível ler as informações do sistema: {ex.Message}\"; }"
+ },
+ {
+  "k": "Precisa de administrador",
+  "ctx": "MainWindow.xaml.cs: if (!GlassDialog.Ask(this, \"Precisa de administrador\","
+ },
+ {
+  "k": "Game preference restore pending: {0}",
+  "ctx": "MainWindow.xaml.cs: if (restoreFailures.Count > 0) System.Diagnostics.Debug.WriteLine(\"Game preference restore pending: \" + string.Join(\"; \", restoreFailures));"
+ },
+ {
+  "k": "Composite",
+  "ctx": "MainWindow.xaml.cs: l.FirstOrDefault(d => !d.Name.Contains(\"Composite\", StringComparison.OrdinalIgnoreCase) &&"
+ },
+ {
+  "k": "Armazenamento",
+  "ctx": "MainWindow.xaml.cs: private InfoNode? StorageNode => _systemInfo.FirstOrDefault(c => c.Header == \"Armazenamento\");"
+ },
+ {
+  "k": "Mass Storage",
+  "ctx": "MainWindow.xaml.cs: static bool Storage(UsbDevice d) => d.Name.Contains(\"Mass Storage\", StringComparison.OrdinalIgnoreCase) ||"
+ },
+ {
+  "k": "Aguarde terminar",
+  "ctx": "MainWindow.xaml.cs: try { GlassDialog.Tell(this, \"Aguarde terminar\", \"Uma etapa está em andamento. Feche depois que ela terminar.\"); }"
+ },
+ {
+  "k": "Uma etapa está em andamento. Feche depois que ela terminar.",
+  "ctx": "MainWindow.xaml.cs: try { GlassDialog.Tell(this, \"Aguarde terminar\", \"Uma etapa está em andamento. Feche depois que ela terminar.\"); }"
+ },
+ {
+  "k": "Gpu",
+  "ctx": "MainWindow.xaml.cs: var chip = new RadioButton { Content = g.Name, GroupName = \"Gpu\", Style = (Style)FindResource(\"Chip\"), IsChecked = i == 0 };"
+ },
+ {
+  "k": "Ainda não traduzido",
+  "ctx": "MainWindow.xaml: <Border ToolTip>"
+ },
+ {
+  "k": "MEDIR AGORA (ANTES)",
+  "ctx": "MainWindow.xaml: <Button Content>"
+ },
+ {
+  "k": "MEDIR DE NOVO (DEPOIS)",
+  "ctx": "MainWindow.xaml: <Button Content>"
+ },
+ {
+  "k": "Começar de novo",
+  "ctx": "MainWindow.xaml: <Button Content>"
+ },
+ {
+  "k": "ENTRAR COM DISCORD",
+  "ctx": "MainWindow.xaml: <Button Content>"
+ },
+ {
+  "k": "GERENCIAR ASSINATURA",
+  "ctx": "MainWindow.xaml: <Button Content>"
+ },
+ {
+  "k": "Abrir o Modo Gamer",
+  "ctx": "MainWindow.xaml: <Button ToolTip>"
+ },
+ {
+  "k": "Analisar de novo",
+  "ctx": "MainWindow.xaml: <Button ToolTip>"
+ },
+ {
+  "k": "Trocar jogo",
+  "ctx": "MainWindow.xaml: <Button ToolTip>"
+ },
+ {
+  "k": "Números de série ficam de fora.",
+  "ctx": "MainWindow.xaml: <Button ToolTip>"
+ },
+ {
+  "k": "Minimizar",
+  "ctx": "MainWindow.xaml: <Button ToolTip>"
+ },
+ {
+  "k": "Maximizar",
+  "ctx": "MainWindow.xaml: <Button ToolTip>"
+ },
+ {
+  "k": "Fechar",
+  "ctx": "MainWindow.xaml: <Button ToolTip>"
+ },
+ {
+  "k": "Fechar (Esc)",
+  "ctx": "MainWindow.xaml: <Button ToolTip>"
+ },
+ {
+  "k": "Ativar ou desativar",
+  "ctx": "MainWindow.xaml: <CheckBox ToolTip>"
+ },
+ {
+  "k": "Dashboard",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Diagnóstico",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Anti-Cheat",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Manutenção",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Otimizações",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Modo Gamer",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Restauração",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Libera depois das 2 etapas",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "VISÃO GERAL",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Dashboard Hermes",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Status central do PC, lido agora neste computador. Nada muda sem a sua confirmação.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "SAÚDE GERAL",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "A linha aparece quando houver 2 medições.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "DISCO PRINCIPAL (C:)",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Computador:",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Sistema:",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Versão:",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Arquitetura:",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Tempo ligado:",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Monitor:",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "HARDWARE DETALHADO",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "MEMÓRIA RAM",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "DISCO PRINCIPAL",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "PLACA-MÃE",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "RECOMENDAÇÕES HERMES",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "WI-FI",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Abre a etapa atual da otimização",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Hermes Optimizer  •  Tudo o que muda no Windows pede confirmação  •  E pode ser desfeito em Restauração",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "DIAGNÓSTICO",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Recomendações do Hermes",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Pontos de atenção que custam desempenho, lidos no seu PC — do mais grave ao mais leve.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Nenhum ponto de atenção encontrado — seu PC está em ordem.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "CONFERIDO NESTE PC",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "COMPATIBILIDADE COMPETITIVA",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Problemas com anti-cheat nos jogos? Ative as funções principais.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Compatibilidade com os anti-cheats dos jogos competitivos",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "HERMES DIZ",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Lendo o PC…",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "ANTI-CHEATS DOS JOGOS",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "PC SEMPRE EM DIA",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Manutenção Programada",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Escolha quando e o que fazer. O Hermes cuida sozinho no horário marcado, sem desfazer suas otimizações e sem tocar nos seus arquivos.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Automática",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Ainda não rodou.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Quando fazer",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "COM QUE FREQUÊNCIA",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Todo dia",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Para quem usa muito",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Toda semana",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Recomendado",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "A cada 10 dias",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Meio-termo",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Todo mês",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Para quem usa pouco",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "EM QUAL DIA",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Conta 10 dias a partir de quando você ligou (ou mudou o horário).",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Sempre no dia 1 de cada mês.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "EM QUE HORÁRIO",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "PC desligado nessa hora? Sem problema: o Hermes faz assim que você ligar. Para isso ele abre junto com o Windows, escondido no ícone perto do relógio.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "O que fazer",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Ligue só o que quiser. Na dúvida, deixe tudo ligado.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Seguro: nada aqui desfaz otimização, desinstala programa ou apaga arquivo seu.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Última manutenção feita",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Nada ainda. A primeira aparece aqui depois do horário marcado.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Desempenho",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Meça o PC, aplique a otimização e meça de novo — a diferença é real, medida na hora, nunca estimada.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "1 · ANTES",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Feche os programas pesados e meça o PC como ele está agora.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "MEDIDO (ANTES)",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "2 · DEPOIS",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Rode a otimização na aba Otimizações (pode pedir reinício — a medição do 'antes' fica guardada) e meça de novo.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Medindo o PC… leva alguns segundos.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Números medidos no seu PC. O que não melhorou aparece como está — sem maquiagem.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "HERMES PERFORMANCE",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Preparar e otimizar",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Duas etapas em ordem, com um reinício entre elas. Tudo é salvo antes e pode ser desfeito em Restauração.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "STATUS ATUAL",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "DNS DO JOGADOR",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Escolha seu provedor DNS",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Clique num provedor para aplicar. Não precisa refazer a preparação do PC.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Usa o mais rápido",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "ETAPA 1",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Preparar PC",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Prepara a base do Windows antes da otimização.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Restauração e leitura do PC",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Limpeza e componentes de jogos",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Visual, privacidade e notificações",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Energia, DNS e integridade",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "ETAPA 2",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Conclui a otimização depois do reinício.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Jogos e prioridade",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Vídeo e energia fina",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Rede e serviços",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Boot, logs e conferência final",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "CONFIGURAÇÕES",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Conta e assinatura",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Seu perfil, o plano, os pagamentos e, no fim, desfazer e desinstalar.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "E-mail",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Nome da conta",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Discord",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Plano",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Validade",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Pagamento",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Idioma",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Idioma da interface.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Português",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "English",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Em breve",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Español",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "DESFAZER E RESTAURAR",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "ESTE PC",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "INDISPONÍVEL",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Tudo o que o Hermes alterou volta ao original. O app continua instalado.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Desinstalar o Hermes Optimizer",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "EM BREVE",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "MEU PC",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Tudo sobre este computador",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Sistema, placa de vídeo, discos, energia e rede — lidos do Windows, sem alterar nada.",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Precisa passar suas informações para uma IA ou um técnico? Baixe:",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "DISCOS FÍSICOS",
+  "ctx": "MainWindow.xaml: <TextBlock Text>"
+ }
+]

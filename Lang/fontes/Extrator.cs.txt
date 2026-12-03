@@ -1,0 +1,135 @@
+﻿using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using System.Xml;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+
+// Extrai todos os textos (literais, interpolações e concatenações) do app em modelos com {0}, {1}...
+var root = args[0];
+var output = args[1];
+var entries = new Dictionary<string, (string Ctx, int Count)>(StringComparer.Ordinal);
+
+string[] dataFiles = { "GameModeCatalog.cs", "GameLibrary.cs", "KnownGames.cs", "CatalogTargets.cs", "GpuSpecDb.cs", "GameProcessFinder.cs", "RestoreAllowList.cs" };
+var ptMarker = new Regex(@"[ãõçáéíóúâêôà]|\b(de|do|da|dos|das|não|sem|com|para|Jogo|jogo|Memória|ger\.)\b");
+
+void Add(string template, string ctx)
+{
+    if (!Keep(template)) return;
+    var file = ctx.Split(':')[0];
+    if (file == "ReportBuilder.cs") return; // vai para arquivo, não para a tela
+    if (template.Contains('\\') || template.Contains('*') || template.Contains("::") || Regex.IsMatch(template, @"#[0-9A-Fa-f]{6}|^<|^\.")) return;
+    if (dataFiles.Contains(file) && !ptMarker.IsMatch(template)) return;
+    if (!template.Contains(' ') && Regex.IsMatch(template, @"[_/,=]|^[A-Za-z]+[A-Z]$|^[0-9A-F-]{20,}$")) return; // nomes de API, flags
+    entries[template] = entries.TryGetValue(template, out var e) ? (e.Ctx, e.Count + 1) : (ctx, 1);
+}
+
+static bool Keep(string t)
+{
+    var literal = Regex.Replace(t, @"\{\d+\}", " ");
+    if (!Regex.IsMatch(literal, @"\p{L}{2,}")) return false;
+    if (Regex.IsMatch(t, @"\\\\|HKEY_|HKLM|HKCU|https?://|\.(dll|exe|sys|json|ini|cfg|log|txt|ps1|xml|png|ico)\b|Win32_|SELECT |^\s*-{1,2}[a-z]|pack://|\bMSFT_|root\\", RegexOptions.IgnoreCase)) return false;
+    if (Regex.IsMatch(t, @"^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$")) return false; // Ico.Trash, Namespace.Member
+    if (Regex.IsMatch(t, @"^[a-z]+[A-Z][A-Za-z0-9]*$")) return false;        // camelCase
+    if (Regex.IsMatch(t, @"^[A-Z][a-z0-9]+([A-Z][a-z0-9]+)+$")) return false; // PascalCase
+    if (Regex.IsMatch(t, @"^[a-z0-9]+([-_][a-z0-9]+)+$")) return false;        // ids-like-this
+    if (Regex.IsMatch(t, @"^Page[A-Z]|^Nav[A-Z]|^Ico\.")) return false;
+    return true;
+}
+
+static string Esc(string text) => text.Replace("{", "{{").Replace("}", "}}");
+
+foreach (var file in Directory.GetFiles(root, "*.cs", SearchOption.TopDirectoryOnly))
+{
+    if (file.EndsWith(".g.cs") || file.EndsWith(".g.i.cs")) continue;
+    var name = Path.GetFileName(file);
+    var tree = CSharpSyntaxTree.ParseText(File.ReadAllText(file));
+    var consumed = new HashSet<SyntaxNode>();
+    var nodes = tree.GetRoot().DescendantNodes().ToList();
+
+    string Ctx(SyntaxNode n)
+    {
+        var line = n.GetLocation().GetLineSpan().StartLinePosition.Line;
+        var text = tree.GetText().Lines[line].ToString().Trim();
+        return name + ": " + (text.Length > 140 ? text[..140] : text);
+    }
+
+    // 1) Cadeias "a" + x + "b" (a de fora).
+    foreach (var bin in nodes.OfType<BinaryExpressionSyntax>().Where(b => b.IsKind(SyntaxKind.AddExpression)))
+    {
+        if (bin.Parent is BinaryExpressionSyntax p && p.IsKind(SyntaxKind.AddExpression)) continue;
+        if (bin.Parent is ParenthesizedExpressionSyntax { Parent: BinaryExpressionSyntax pp } && pp.IsKind(SyntaxKind.AddExpression)) continue;
+        var parts = new List<ExpressionSyntax>();
+        void Flatten(ExpressionSyntax e)
+        {
+            if (e is BinaryExpressionSyntax b && b.IsKind(SyntaxKind.AddExpression)) { Flatten(b.Left); Flatten(b.Right); }
+            else parts.Add(e);
+        }
+        Flatten(bin);
+        if (!parts.Any(p => p is LiteralExpressionSyntax l && l.IsKind(SyntaxKind.StringLiteralExpression) || p is InterpolatedStringExpressionSyntax)) continue;
+        var sb = new StringBuilder();
+        int hole = 0;
+        foreach (var part in parts)
+        {
+            if (part is LiteralExpressionSyntax lit && lit.IsKind(SyntaxKind.StringLiteralExpression))
+            { sb.Append(Esc(lit.Token.ValueText)); consumed.Add(lit); }
+            else if (part is InterpolatedStringExpressionSyntax interp)
+            {
+                foreach (var c in interp.Contents)
+                    if (c is InterpolatedStringTextSyntax txt) sb.Append(Esc(txt.TextToken.ValueText));
+                    else sb.Append('{').Append(hole++).Append('}');
+                consumed.Add(interp);
+            }
+            else sb.Append('{').Append(hole++).Append('}');
+        }
+        Add(sb.ToString(), Ctx(bin));
+    }
+
+    // 2) Interpolações soltas.
+    foreach (var interp in nodes.OfType<InterpolatedStringExpressionSyntax>())
+    {
+        if (consumed.Contains(interp)) continue;
+        var sb = new StringBuilder();
+        int hole = 0;
+        foreach (var c in interp.Contents)
+            if (c is InterpolatedStringTextSyntax txt) sb.Append(Esc(txt.TextToken.ValueText));
+            else sb.Append('{').Append(hole++).Append('}');
+        Add(sb.ToString(), Ctx(interp));
+    }
+
+    // 3) Literais soltos (inclusive os de dentro de ternários nas lacunas). string.Format já usa {0}.
+    foreach (var lit in nodes.OfType<LiteralExpressionSyntax>().Where(l => l.IsKind(SyntaxKind.StringLiteralExpression)))
+    {
+        if (consumed.Contains(lit)) continue;
+        var v = lit.Token.ValueText;
+        bool isFormat = lit.Parent?.Parent is InvocationExpressionSyntax inv && inv.ToString().StartsWith("string.Format");
+        Add(isFormat ? v : Regex.IsMatch(v, @"\{\d+\}") ? v : Esc(v), Ctx(lit));
+    }
+}
+
+foreach (var file in Directory.GetFiles(root, "*.xaml", SearchOption.TopDirectoryOnly))
+{
+    var name = Path.GetFileName(file);
+    var doc = new XmlDocument { PreserveWhitespace = false };
+    doc.Load(file);
+    foreach (XmlElement el in doc.SelectNodes("//*")!)
+    {
+        foreach (XmlAttribute a in el.Attributes)
+        {
+            var local = a.LocalName;
+            if (local is not ("Text" or "Content" or "ToolTip" or "Header" or "Title" or "Tag" or "Value")) continue;
+            if (a.Value.StartsWith("{")) continue;
+            if (local is "Tag" or "Value" && !Regex.IsMatch(a.Value, @"\s")) continue;
+            Add(Esc(a.Value), name + ": <" + el.LocalName + " " + local + ">");
+        }
+        foreach (XmlNode child in el.ChildNodes)
+            if (child is XmlText t && t.Value!.Trim().Length > 0 && el.LocalName is "TextBlock" or "Run" or "Bold" or "Span" or "Italic")
+                Add(Esc(Regex.Replace(t.Value.Trim(), @"\s+", " ")), name + ": <" + el.LocalName + ">");
+    }
+}
+
+var list = entries.OrderBy(e => e.Value.Ctx, StringComparer.Ordinal)
+    .Select(e => new { k = e.Key, ctx = e.Value.Ctx }).ToList();
+File.WriteAllText(output, JsonSerializer.Serialize(list, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+Console.WriteLine($"{list.Count} textos; {list.Sum(e => e.k.Split(' ').Length)} palavras");

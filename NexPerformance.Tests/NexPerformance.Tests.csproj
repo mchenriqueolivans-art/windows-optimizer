@@ -22,6 +22,7 @@
     <Compile Include="../WindowsTweaks.cs" Link="WindowsTweaks.cs" />
     <Compile Include="../AppSettings.cs" Link="AppSettings.cs" />
     <Compile Include="../AccountInfo.cs" Link="AccountInfo.cs" />
+    <Compile Include="../Loc.cs" Link="Loc.cs" />
     <Compile Include="../GameModeCatalog.cs" Link="GameModeCatalog.cs" />
     <Compile Include="../GameModeModels.cs" Link="GameModeModels.cs" />
     <Compile Include="../GpuDriverReset.cs" Link="GpuDriverReset.cs" />

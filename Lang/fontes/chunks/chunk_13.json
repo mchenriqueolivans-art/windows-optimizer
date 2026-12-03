@@ -1,0 +1,150 @@
+[
+ {
+  "k": "ABERTO",
+  "ctx": "pill: game is currently running/open"
+ },
+ {
+  "k": "APLICAR",
+  "ctx": "button: apply new DNS"
+ },
+ {
+  "k": "APLICATIVO",
+  "ctx": "settings section title: App"
+ },
+ {
+  "k": "ASSINATURA",
+  "ctx": "panel title: Subscription"
+ },
+ {
+  "k": "ATIVADO",
+  "ctx": "status pill: enabled"
+ },
+ {
+  "k": "ATIVAR",
+  "ctx": "button: turn on Game Mode"
+ },
+ {
+  "k": "ATIVO",
+  "ctx": "status pill: active/on"
+ },
+ {
+  "k": "ATUALIZAR",
+  "ctx": "button: refresh disk list"
+ },
+ {
+  "k": "BARRAMENTO",
+  "ctx": "GPU info section: bus (PCIe)"
+ },
+ {
+  "k": "BLOQUEADO",
+  "ctx": "status pill: blocked"
+ },
+ {
+  "k": "CANCELAR",
+  "ctx": "button: cancel"
+ },
+ {
+  "k": "CONECTADO",
+  "ctx": "account status pill: connected"
+ },
+ {
+  "k": "CONTINUAR",
+  "ctx": "button: continue"
+ },
+ {
+  "k": "CORRIGIR",
+  "ctx": "button: fix automatically"
+ },
+ {
+  "k": "DESATIVADO",
+  "ctx": "status pill: disabled"
+ },
+ {
+  "k": "DESFAZER",
+  "ctx": "button: undo"
+ },
+ {
+  "k": "DESGASTADA",
+  "ctx": "battery status pill: worn out"
+ },
+ {
+  "k": "DESINSTALAR",
+  "ctx": "button: uninstall"
+ },
+ {
+  "k": "ENERGIA",
+  "ctx": "GPU info section: power"
+ },
+ {
+  "k": "ERRO",
+  "ctx": "section title: error"
+ },
+ {
+  "k": "FECHAR",
+  "ctx": "button: close"
+ },
+ {
+  "k": "INSTALAR",
+  "ctx": "button: install the app"
+ },
+ {
+  "k": "MANUAL",
+  "ctx": "history pill: run manually (vs AUTOMÁTICA)"
+ },
+ {
+  "k": "NOTA",
+  "ctx": "label above a 0-100 score"
+ },
+ {
+  "k": "OTIMIZAR",
+  "ctx": "button: optimize"
+ },
+ {
+  "k": "PERFIL",
+  "ctx": "panel title: user profile"
+ },
+ {
+  "k": "PREPARAR",
+  "ctx": "button: prepare the PC (step 1)"
+ },
+ {
+  "k": "RELIGAR",
+  "ctx": "button: turn Windows Update back on"
+ },
+ {
+  "k": "RENOVAR",
+  "ctx": "pill: renew subscription"
+ },
+ {
+  "k": "RUIM",
+  "ctx": "network quality pill: bad"
+ },
+ {
+  "k": "SIM",
+  "ctx": "answer: yes (S.M.A.R.T. failure predicted)"
+ },
+ {
+  "k": "SISTEMA",
+  "ctx": "panel title: system"
+ },
+ {
+  "k": "TECNOLOGIAS",
+  "ctx": "GPU info section: technologies (APIs)"
+ },
+ {
+  "k": "TEMPERATURA",
+  "ctx": "dashboard tile label: temperature"
+ },
+ {
+  "k": "TESTAR",
+  "ctx": "button: run network test"
+ },
+ {
+  "k": "TESTE",
+  "ctx": "pill: test license"
+ },
+ {
+  "k": "Data",
+  "ctx": "row label in BIOS info: release date (calendar date, NOT data)"
+ }
+]

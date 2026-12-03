@@ -1,0 +1,12 @@
+{
+ "{0} de {1} feitas": "{1}개 중 {0}개 완료",
+ "{0} de 1 feita": "1개 중 {0}개 완료",
+ "{0} liberados": "{0} 확보",
+ "TPM 2.0 ativo e Secure Boot ligado.": "TPM 2.0이 활성화되어 있고 Secure Boot가 켜져 있습니다.",
+ "TPM 2.0 ativo, Secure Boot não lido.": "TPM 2.0이 활성화되어 있고, Secure Boot는 읽지 못했습니다.",
+ "TPM não lido e Secure Boot ligado.": "TPM은 읽지 못했고, Secure Boot는 켜져 있습니다.",
+ "TPM não lido, Secure Boot não lido.": "TPM과 Secure Boot를 읽지 못했습니다.",
+ "Ativo": "활성",
+ "ATIVO": "활성",
+ "O Windows não informou o uso da GPU neste PC.": "이 PC에서는 Windows가 GPU 사용량을 알려 주지 않았습니다."
+}

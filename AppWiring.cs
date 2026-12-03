@@ -323,8 +323,8 @@ public static class AppGoneCleanup
     /// <c>--uninstall --quiet</c>: tira a tarefa, a entrada de "Adicionar ou remover programas" e a própria pasta.
     /// </summary>
     /// <param name="installedCopyExists">
-    /// BlackHole.exe em Arquivos de Programas. Se ele existe, o que sumiu foi outra cÃ³pia (ex.: a baixada, aberta
-    /// com "SÃ³ abrir" e apagada depois): restaurar pode, desinstalar a instalada nÃ£o.
+    /// BlackHole.exe em Arquivos de Programas. Se ele existe, o que sumiu foi outra cópia (ex.: a baixada, aberta
+    /// com "Só abrir" e apagada depois): restaurar pode, desinstalar a instalada não.
     /// </param>
     public static bool ShouldUninstall(AppPresence presence, RestoreResult result, bool installedCopyExists) =>
         presence == AppPresence.Removed && !installedCopyExists && result.Succeeded &&

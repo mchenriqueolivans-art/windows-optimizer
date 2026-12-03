@@ -167,7 +167,7 @@ public sealed class AccretionView : Viewbox
         _percent = CentreText(new TextBlock
         {
             FontSize = 34, FontWeight = FontWeights.SemiBold, Foreground = Frozen(new SolidColorBrush(Color.FromRgb(0x1E, 0x3A, 0x8A))),
-            FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"), Visibility = Visibility.Collapsed,
+            FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI, Nirmala UI, Yu Gothic UI, Malgun Gothic"), Visibility = Visibility.Collapsed,
         });
         _doneMark = CentreText(new TextBlock
         {

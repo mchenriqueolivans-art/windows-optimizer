@@ -428,12 +428,13 @@ public sealed class WindowsDeferredDeleter : IDeferredDeleter
 
 /// <summary>
 /// Perguntas e avisos do instalador no vidro do app (<see cref="GlassDialog"/>). Sem aplicativo WPF rodando
-/// (nÃ£o deveria acontecer: o App chama o instalador jÃ¡ com os recursos carregados), cai na caixa do Windows.
+/// (não deveria acontecer: o App chama o instalador já com os recursos carregados), cai na caixa do Windows.
 /// </summary>
 public sealed class GlassSetupPrompt : ISetupPrompt
 {
     public bool Confirm(string message)
     {
+        message = Loc.T(message);
         if (Application.Current is null)
             return MessageBox.Show(message, SetupPaths.ProductName, MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
         var (title, text) = Split(message);
@@ -442,16 +443,17 @@ public sealed class GlassSetupPrompt : ISetupPrompt
 
     public void Inform(string message, bool isError)
     {
+        message = Loc.T(message);
         if (Application.Current is null)
         {
             MessageBox.Show(message, SetupPaths.ProductName, MessageBoxButton.OK, isError ? MessageBoxImage.Warning : MessageBoxImage.Information);
             return;
         }
         var (title, text) = Split(message);
-        GlassDialog.Tell(null, isError ? "AtenÃ§Ã£o" : SetupPaths.ProductName, title + (text.Length > 0 ? "\n\n" + text : ""));
+        GlassDialog.Tell(null, isError ? "Atenção" : SetupPaths.ProductName, title + (text.Length > 0 ? "\n\n" + text : ""));
     }
 
-    /// <summary>A primeira linha vira o tÃ­tulo quando Ã© uma pergunta curta ("Desinstalar o BLACK HOLE?").</summary>
+    /// <summary>A primeira linha vira o título quando é uma pergunta curta ("Desinstalar o BLACK HOLE?").</summary>
     private static (string Title, string Text) Split(string message)
     {
         var text = (message ?? "").Trim();

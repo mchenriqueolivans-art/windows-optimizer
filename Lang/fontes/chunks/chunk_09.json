@@ -1,0 +1,962 @@
+[
+ {
+  "k": "Número QWORD inválido.",
+  "ctx": "RestoreAllowList.cs: ChangeDataKinds.QWord when !long.TryParse(value.Data, out _) => \"Número QWORD inválido.\","
+ },
+ {
+  "k": "Tipo de alteração que o restaurador não aceita.",
+  "ctx": "RestoreAllowList.cs: _ => \"Tipo de alteração que o restaurador não aceita.\","
+ },
+ {
+  "k": "Tipo de valor do Registro não aceito.",
+  "ctx": "RestoreAllowList.cs: if (!RegistryDataKinds.Contains(value.DataKind ?? \"\", StringComparer.OrdinalIgnoreCase)) return \"Tipo de valor do Registro não aceito.\";"
+ },
+ {
+  "k": "Valor IFEO que o aplicativo não altera.",
+  "ctx": "RestoreAllowList.cs: if (!string.Equals(target.Name, \"CpuPriorityClass\", StringComparison.OrdinalIgnoreCase)) return \"Valor IFEO que o aplicativo não altera.\";"
+ },
+ {
+  "k": "Valor do Registro grande demais.",
+  "ctx": "RestoreAllowList.cs: if ((value.Data?.Length ?? 0) > 16384) return \"Valor do Registro grande demais.\";"
+ },
+ {
+  "k": "Alvo com caracteres não permitidos.",
+  "ctx": "RestoreAllowList.cs: if (HasControl(target.Location) || HasControl(target.Name)) return \"Alvo com caracteres não permitidos.\";"
+ },
+ {
+  "k": "Comando de inicialização fora do formato.",
+  "ctx": "RestoreAllowList.cs: if (end <= 1) return \"Comando de inicialização fora do formato.\";"
+ },
+ {
+  "k": "Comando de inicialização sem executável.",
+  "ctx": "RestoreAllowList.cs: if (exe <= 0) return \"Comando de inicialização sem executável.\";"
+ },
+ {
+  "k": "Item de inicialização sem nome válido.",
+  "ctx": "RestoreAllowList.cs: if (string.IsNullOrEmpty(target.Name) || target.Name.Length > 260) return \"Item de inicialização sem nome válido.\";"
+ },
+ {
+  "k": "Política do Registro fora do catálogo.",
+  "ctx": "RestoreAllowList.cs: if (target.Kind == ChangeKind.PolicyValue) return \"Política do Registro fora do catálogo.\";"
+ },
+ {
+  "k": "Prioridade fora do intervalo permitido.",
+  "ctx": "RestoreAllowList.cs: return !value.Exists || IsDword(value) && int.Parse(value.Data!) is >= 1 and <= 6 ? null : \"Prioridade fora do intervalo permitido.\";"
+ },
+ {
+  "k": "Adaptador de rede sem nome válido.",
+  "ctx": "RestoreAllowList.cs: return \"Adaptador de rede sem nome válido.\";"
+ },
+ {
+  "k": "Chave do Registro fora do catálogo do aplicativo.",
+  "ctx": "RestoreAllowList.cs: return \"Chave do Registro fora do catálogo do aplicativo.\";"
+ },
+ {
+  "k": "Comando de inicialização de todos os usuários com pasta gravável por usuários nos argumentos.",
+  "ctx": "RestoreAllowList.cs: return \"Comando de inicialização de todos os usuários com pasta gravável por usuários nos argumentos.\";"
+ },
+ {
+  "k": "Comando de inicialização de todos os usuários fora de Arquivos de Programas e do Windows.",
+  "ctx": "RestoreAllowList.cs: return \"Comando de inicialização de todos os usuários fora de Arquivos de Programas e do Windows.\";"
+ },
+ {
+  "k": "Comando de inicialização de todos os usuários num programa em pasta que usuários comuns gravam ({0}).",
+  "ctx": "RestoreAllowList.cs: return \"Comando de inicialização de todos os usuários num programa em pasta que usuários comuns gravam (\" + current + \").\";"
+ },
+ {
+  "k": "Comando de inicialização de todos os usuários que o aplicativo não removeu.",
+  "ctx": "RestoreAllowList.cs: return \"Comando de inicialização de todos os usuários que o aplicativo não removeu.\";"
+ },
+ {
+  "k": "Comando de inicialização que abre um painel, HTA ou script (.cpl, .hta, .js, .vbs...); não volta para todos os usuários.",
+  "ctx": "RestoreAllowList.cs: return \"Comando de inicialização que abre um painel, HTA ou script (.cpl, .hta, .js, .vbs...); não volta para todos os usuários.\";"
+ },
+ {
+  "k": "Comando de inicialização que executa scripts; não volta para todos os usuários.",
+  "ctx": "RestoreAllowList.cs: return \"Comando de inicialização que executa scripts; não volta para todos os usuários.\";"
+ },
+ {
+  "k": "Executável fora da regra de prioridade do aplicativo.",
+  "ctx": "RestoreAllowList.cs: return \"Executável fora da regra de prioridade do aplicativo.\";"
+ },
+ {
+  "k": "Local de inicialização que o aplicativo não altera.",
+  "ctx": "RestoreAllowList.cs: return \"Local de inicialização que o aplicativo não altera.\";"
+ },
+ {
+  "k": "Hibernação fora do formato.",
+  "ctx": "RestoreAllowList.cs: return target.Name is null && value.Exists && value.Data is \"on\" or \"off\" ? null : \"Hibernação fora do formato.\";"
+ },
+ {
+  "k": "Não foi possível ler o valor atual ({0}). Nada foi alterado; fica no diário e será tentado de novo.",
+  "ctx": "RestoreEngine.cs: \"Não foi possível ler o valor atual (\" + ex.Message + \"). Nada foi alterado; fica no diário e será tentado de novo.\");"
+ },
+ {
+  "k": "{0} Guardado para depois ({1} de {2} tentativas antes de arquivar como obsoleto).",
+  "ctx": "RestoreEngine.cs: $\"{ex.Message} Guardado para depois ({runs} de {MaxUnavailableRuns} tentativas antes de arquivar como obsoleto).\");"
+ },
+ {
+  "k": "{0} Indisponível em {1} restaurações seguidas: arquivado como obsoleto, não será mais tentado.",
+  "ctx": "RestoreEngine.cs: $\"{ex.Message} Indisponível em {runs} restaurações seguidas: arquivado como obsoleto, não será mais tentado.\");"
+ },
+ {
+  "k": "um valor não confirmado",
+  "ctx": "RestoreEngine.cs: $\"{item.Entry.Applied?.Describe() ?? \"um valor não confirmado\"}; o original era {item.Entry.Before.Describe()}. Nada foi alterado.\");"
+ },
+ {
+  "k": "Valor original restaurado e conferido.",
+  "ctx": "RestoreEngine.cs: : \"Valor original restaurado e conferido.\", current);"
+ },
+ {
+  "k": "restauração completa",
+  "ctx": "RestoreEngine.cs: : \"restauração completa\";"
+ },
+ {
+  "k": "- {0}: voltou de {1} para {2}",
+  "ctx": "RestoreEngine.cs: : $\"- {Label(item)}: voltou de {item.Current?.Describe() ?? \"valor aplicado\"} para {item.Entry.Before.Describe()}\");"
+ },
+ {
+  "k": "valor aplicado",
+  "ctx": "RestoreEngine.cs: : $\"- {Label(item)}: voltou de {item.Current?.Describe() ?? \"valor aplicado\"} para {item.Entry.Before.Describe()}\");"
+ },
+ {
+  "k": "restauração incompleta — {0} item(ns) não puderam voltar e serão tentados de novo",
+  "ctx": "RestoreEngine.cs: : Failed.Count > 0 ? $\"restauração incompleta — {Failed.Count} item(ns) não puderam voltar e serão tentados de novo\""
+ },
+ {
+  "k": "nenhuma alteração registrada; nada a restaurar",
+  "ctx": "RestoreEngine.cs: : Items.Count == 0 ? \"nenhuma alteração registrada; nada a restaurar\""
+ },
+ {
+  "k": "valores restaurados, mas o diário não pôde ser atualizado",
+  "ctx": "RestoreEngine.cs: : JournalFailure is not null ? \"valores restaurados, mas o diário não pôde ser atualizado\""
+ },
+ {
+  "k": "restauração incompleta — {0} registro(s) recusado(s) pela lista permitida",
+  "ctx": "RestoreEngine.cs: : Rejected.Count > 0 ? $\"restauração incompleta — {Rejected.Count} registro(s) recusado(s) pela lista permitida\""
+ },
+ {
+  "k": "restauração incompleta — {0} alvo(s) indisponível(is) agora, guardado(s) para depois",
+  "ctx": "RestoreEngine.cs: : Unavailable.Count > 0 ? $\"restauração incompleta — {Unavailable.Count} alvo(s) indisponível(is) agora, guardado(s) para depois\""
+ },
+ {
+  "k": "restauração incompleta — {0} valor(es) não puderam ser lidos e serão tentados de novo",
+  "ctx": "RestoreEngine.cs: : Unreadable.Count > 0 ? $\"restauração incompleta — {Unreadable.Count} valor(es) não puderam ser lidos e serão tentados de novo\""
+ },
+ {
+  "k": "Quarentena antiga esvaziada: os temporários guardados foram apagados (não voltam).",
+  "ctx": "RestoreEngine.cs: ? \"Quarentena antiga esvaziada: os temporários guardados foram apagados (não voltam).\""
+ },
+ {
+  "k": "- {0}: já estava no valor original {1}",
+  "ctx": "RestoreEngine.cs: ? $\"- {Label(item)}: já estava no valor original {item.Entry.Before.Describe()}\""
+ },
+ {
+  "k": "não foi possível ler o diário; nada foi alterado",
+  "ctx": "RestoreEngine.cs: JournalFailure is not null && Items.Count == 0 ? \"não foi possível ler o diário; nada foi alterado\""
+ },
+ {
+  "k": "Já estava no valor original.",
+  "ctx": "RestoreEngine.cs: RestoreOutcome.AlreadyOriginal, \"Já estava no valor original.\", current);"
+ },
+ {
+  "k": "Alterado fora do aplicativo; mantido como está.",
+  "ctx": "RestoreEngine.cs: RestoreOutcome.Kept, \"Alterado fora do aplicativo; mantido como está.\", current);"
+ },
+ {
+  "k": "Sem volta por natureza.",
+  "ctx": "RestoreEngine.cs: entry.Applied is { Exists: true, Data.Length: > 0 } applied ? applied.Data : \"Sem volta por natureza.\");"
+ },
+ {
+  "k": "- {0}: {1} Nada foi gravado; o registro ficou guardado para inspeção.",
+  "ctx": "RestoreEngine.cs: foreach (var item in Rejected) text.AppendLine($\"- {Label(item)}: {item.Detail} Nada foi gravado; o registro ficou guardado para inspeção.\")"
+ },
+ {
+  "k": "Diário arquivado em: {0}",
+  "ctx": "RestoreEngine.cs: if (ArchivePath is not null) text.AppendLine(\"Diário arquivado em: \" + ArchivePath);"
+ },
+ {
+  "k": "Diário: {0}",
+  "ctx": "RestoreEngine.cs: if (JournalFailure is not null) text.AppendLine(\"Diário: \" + JournalFailure);"
+ },
+ {
+  "k": "Os valores foram tratados, mas o diário não pôde ser atualizado: {0}",
+  "ctx": "RestoreEngine.cs: journalFailure = \"Os valores foram tratados, mas o diário não pôde ser atualizado: \" + ex.Message;"
+ },
+ {
+  "k": "A releitura não confirmou o valor original.",
+  "ctx": "RestoreEngine.cs: return Failure(entry, \"A releitura não confirmou o valor original.\", current);"
+ },
+ {
+  "k": "Leitura falhou: {0}",
+  "ctx": "RestoreEngine.cs: return new RestoreItem(entry with { Note = \"Leitura falhou: \" + ex.Message }, RestoreOutcome.Unreadable,"
+ },
+ {
+  "k": "Recusado: {0}",
+  "ctx": "RestoreEngine.cs: return new RestoreItem(entry with { Status = ChangeStatus.Failed, Note = \"Recusado: \" + rejection },"
+ },
+ {
+  "k": "Alterado fora do aplicativo; mantido.",
+  "ctx": "RestoreEngine.cs: return new RestoreItem(entry with { Status = ChangeStatus.Kept, Note = \"Alterado fora do aplicativo; mantido.\" },"
+ },
+ {
+  "k": "Obsoleto: {0}",
+  "ctx": "RestoreEngine.cs: return new RestoreItem(entry with { Status = ChangeStatus.Obsolete, UnavailableRuns = runs, Note = \"Obsoleto: \" + ex.Message },"
+ },
+ {
+  "k": "Indisponível: {0}",
+  "ctx": "RestoreEngine.cs: return new RestoreItem(entry with { UnavailableRuns = runs, Note = \"Indisponível: \" + ex.Message },"
+ },
+ {
+  "k": "Já arquivado como obsoleto; não é mais tentado.",
+  "ctx": "RestoreEngine.cs: return new RestoreItem(entry, RestoreOutcome.Obsolete, \"Já arquivado como obsoleto; não é mais tentado.\");"
+ },
+ {
+  "k": "Atenção: o diário principal estava ilegível; foi usada a cópia de recuperação.{0}",
+  "ctx": "RestoreEngine.cs: text.AppendLine(\"Atenção: o diário principal estava ilegível; foi usada a cópia de recuperação.\" + (JournalNote is null ? \"\" : \" \" + Journal"
+ },
+ {
+  "k": "Hermes Optimizer — RELATÓRIO DE RESTAURAÇÃO",
+  "ctx": "RestoreEngine.cs: text.AppendLine(\"Hermes Optimizer — RELATÓRIO DE RESTAURAÇÃO\");"
+ },
+ {
+  "k": "Motivo: {0}",
+  "ctx": "RestoreEngine.cs: text.AppendLine(\"Motivo: \" + Reason);"
+ },
+ {
+  "k": "Resultado: {0}",
+  "ctx": "RestoreEngine.cs: text.AppendLine(\"Resultado: \" + Verdict());"
+ },
+ {
+  "k": "- {0}: valor atual {1}; o aplicativo tinha colocado {2}; o original era {3}. Nada foi alterado.",
+  "ctx": "RestoreEngine.cs: text.AppendLine($\"- {Label(item)}: valor atual {item.Current?.Describe() ?? \"desconhecido\"}; o aplicativo tinha colocado \" +"
+ },
+ {
+  "k": "desconhecido",
+  "ctx": "RestoreEngine.cs: text.AppendLine($\"- {Label(item)}: valor atual {item.Current?.Describe() ?? \"desconhecido\"}; o aplicativo tinha colocado \" +"
+ },
+ {
+  "k": "Data: {0} {1} {2} {3} (UTC)",
+  "ctx": "RestoreEngine.cs: text.AppendLine($\"Data: {utc.Day} {Months[utc.Month - 1]} {utc.Year} {utc:HH:mm} (UTC)\");"
+ },
+ {
+  "k": "FALHARAM ({0})",
+  "ctx": "RestoreEngine.cs: text.AppendLine($\"FALHARAM ({Failed.Count})\");"
+ },
+ {
+  "k": "INDISPONÍVEIS — GUARDADOS PARA DEPOIS ({0})",
+  "ctx": "RestoreEngine.cs: text.AppendLine($\"INDISPONÍVEIS — GUARDADOS PARA DEPOIS ({Unavailable.Count})\");"
+ },
+ {
+  "k": "MANTIDOS — ALTERADOS FORA DO APLICATIVO ({0})",
+  "ctx": "RestoreEngine.cs: text.AppendLine($\"MANTIDOS — ALTERADOS FORA DO APLICATIVO ({Kept.Count})\");"
+ },
+ {
+  "k": "NÃO LIDOS — TENTADOS DE NOVO DEPOIS ({0})",
+  "ctx": "RestoreEngine.cs: text.AppendLine($\"NÃO LIDOS — TENTADOS DE NOVO DEPOIS ({Unreadable.Count})\");"
+ },
+ {
+  "k": "NÃO RESTAURÁVEIS — EXCEÇÕES DECLARADAS ({0})",
+  "ctx": "RestoreEngine.cs: text.AppendLine($\"NÃO RESTAURÁVEIS — EXCEÇÕES DECLARADAS ({NotRestorable.Count})\");"
+ },
+ {
+  "k": "OBSOLETOS — ARQUIVADOS SEM RESTAURAR ({0})",
+  "ctx": "RestoreEngine.cs: text.AppendLine($\"OBSOLETOS — ARQUIVADOS SEM RESTAURAR ({Obsolete.Count})\");"
+ },
+ {
+  "k": "RECUSADOS — FORA DA LISTA PERMITIDA ({0})",
+  "ctx": "RestoreEngine.cs: text.AppendLine($\"RECUSADOS — FORA DA LISTA PERMITIDA ({Rejected.Count})\");"
+ },
+ {
+  "k": "RESTAURADOS ({0})",
+  "ctx": "RestoreEngine.cs: text.AppendLine($\"RESTAURADOS ({Restored.Count})\");"
+ },
+ {
+  "k": "O diário de alterações não pôde ser preparado; nada será alterado até isso ser resolvido. {0}",
+  "ctx": "RestoreRuntime.cs: \"O diário de alterações não pôde ser preparado; nada será alterado até isso ser resolvido. \" + ex.Message);"
+ },
+ {
+  "k": "Advanced Micro Devices",
+  "ctx": "RestoreRuntime.cs: (key.GetValue(\"ProviderName\") as string ?? \"\").Contains(\"Advanced Micro Devices\", StringComparison.OrdinalIgnoreCase)),"
+ },
+ {
+  "k": "Os arquivos do app não foram conferidos na abertura; o restaurador não foi copiado.",
+  "ctx": "RestoreRuntime.cs: ?? throw new InvalidOperationException(\"Os arquivos do app não foram conferidos na abertura; o restaurador não foi copiado.\");"
+ },
+ {
+  "k": "Abra o Hermes Optimizer como administrador; nada foi alterado.",
+  "ctx": "RestoreRuntime.cs: ChangeRecorder.Ambient = ChangeRecorder.Blocked(\"Abra o Hermes Optimizer como administrador; nada foi alterado.\");"
+ },
+ {
+  "k": "Leitura inicial não concluída (será refeita na próxima abertura): {0}",
+  "ctx": "RestoreRuntime.cs: Log(\"Leitura inicial não concluída (será refeita na próxima abertura): \" + ex.Message);"
+ },
+ {
+  "k": "Religar (padrões do Windows): {0}",
+  "ctx": "RestoreRuntime.cs: Log(\"Religar (padrões do Windows): \" + ex.Message);"
+ },
+ {
+  "k": "sim",
+  "ctx": "RestoreRuntime.cs: [\"64 bits\"] = Environment.Is64BitOperatingSystem ? \"sim\" : \"não\","
+ },
+ {
+  "k": "não",
+  "ctx": "RestoreRuntime.cs: [\"64 bits\"] = Environment.Is64BitOperatingSystem ? \"sim\" : \"não\","
+ },
+ {
+  "k": "Processadores lógicos",
+  "ctx": "RestoreRuntime.cs: [\"Processadores lógicos\"] = Environment.ProcessorCount.ToString(),"
+ },
+ {
+  "k": "Windows",
+  "ctx": "RestoreRuntime.cs: [\"Windows\"] = Environment.OSVersion.VersionString,"
+ },
+ {
+  "k": "Depois da restauração (relatório/tarefa): {0}",
+  "ctx": "RestoreRuntime.cs: catch (Exception ex) { Log(\"Depois da restauração (relatório/tarefa): \" + ex.Message); }"
+ },
+ {
+  "k": "Relatório do Religar não gravado: {0}",
+  "ctx": "RestoreRuntime.cs: catch (Exception ex) { Log(\"Relatório do Religar não gravado: \" + ex.Message); }"
+ },
+ {
+  "k": "Processador",
+  "ctx": "RestoreRuntime.cs: if (cpu?.GetValue(\"ProcessorNameString\") is string name) summary[\"Processador\"] = name.Trim();"
+ },
+ {
+  "k": "Build",
+  "ctx": "RestoreRuntime.cs: if (version?.GetValue(\"CurrentBuild\") is string build) summary[\"Build\"] = build;"
+ },
+ {
+  "k": "Versão do Windows",
+  "ctx": "RestoreRuntime.cs: if (version?.GetValue(\"DisplayVersion\") is string display) summary[\"Versão do Windows\"] = display;"
+ },
+ {
+  "k": "o diário de alterações não está disponível (abra o Hermes Optimizer como administrador).",
+  "ctx": "RestoreRuntime.cs: problem = \"o diário de alterações não está disponível (abra o Hermes Optimizer como administrador).\";"
+ },
+ {
+  "k": "relogio-assinatura.bhse",
+  "ctx": "RestoreRuntime.cs: public const string ClockFileName = \"relogio-assinatura.bhse\";"
+ },
+ {
+  "k": "maquina-desconhecida-{0}",
+  "ctx": "RestoreRuntime.cs: return \"maquina-desconhecida-\" + Guid.NewGuid().ToString(\"N\");"
+ },
+ {
+  "k": "A pasta de restauração não é a esperada; nada foi gravado.",
+  "ctx": "RestoreRuntime.cs: throw new IOException(\"A pasta de restauração não é a esperada; nada foi gravado.\");"
+ },
+ {
+  "k": "Esta versão não traz os hashes das DLLs que acompanham o exe; o restaurador não foi copiado.",
+  "ctx": "RestoreRuntime.cs: throw new InvalidOperationException(\"Esta versão não traz os hashes das DLLs que acompanham o exe; o restaurador não foi copiado.\");"
+ },
+ {
+  "k": "Religar o Windows Update (pedido na conta).",
+  "ctx": "RestoreRuntime.cs: var result = Engine().Run(\"Religar o Windows Update (pedido na conta).\", WindowsUpdateRestoreScope.Matches);"
+ },
+ {
+  "k": "Administradores",
+  "ctx": "RestoreStorage.cs: new FolderAccessRule(AdministratorsSid, \"Administradores\", FolderRights.FullControl, AppliesToChildren: true),"
+ },
+ {
+  "k": "chave-maquina.bin",
+  "ctx": "RestoreStorage.cs: public const string KeyFileName = \"chave-maquina.bin\";"
+ },
+ {
+  "k": "relatorios",
+  "ctx": "RestoreStorage.cs: public const string ReportsFolderName = \"relatorios\";"
+ },
+ {
+  "k": "restaurador",
+  "ctx": "RestoreStorage.cs: public const string RestorerFolderName = \"restaurador\";"
+ },
+ {
+  "k": "o arquivo da chave da máquina não pertence a Administradores/SYSTEM; nada foi usado",
+  "ctx": "RestoreStorage.cs: throw new UntrustedDataException(\"o arquivo da chave da máquina não pertence a Administradores/SYSTEM; nada foi usado\");"
+ },
+ {
+  "k": "Actions",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Actions\", new XAttribute(\"Context\", \"Author\"),"
+ },
+ {
+  "k": "Context",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Actions\", new XAttribute(\"Context\", \"Author\"),"
+ },
+ {
+  "k": "Arguments",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Arguments\", Arguments)))));"
+ },
+ {
+  "k": "Author",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Author\", \"Hermes Optimizer\"),"
+ },
+ {
+  "k": "Command",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Command\", Command),"
+ },
+ {
+  "k": "Delay",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Delay\", \"PT1M\"))),"
+ },
+ {
+  "k": "PT1M",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Delay\", \"PT1M\"))),"
+ },
+ {
+  "k": "Description",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Description\", \"Desfaz as configurações do Windows alteradas pelo Hermes Optimizer quando o aplicativo é removido ou a assinatura vence. R"
+ },
+ {
+  "k": "Desfaz as configurações do Windows alteradas pelo Hermes Optimizer quando o aplicativo é removido ou a assinatura vence. Roda no logon, decide e sai.",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Description\", \"Desfaz as configurações do Windows alteradas pelo Hermes Optimizer quando o aplicativo é removido ou a assinatura vence. R"
+ },
+ {
+  "k": "false",
+  "ctx": "RestoreTaskPlanner.cs: E(\"DisallowStartIfOnBatteries\", \"false\"),"
+ },
+ {
+  "k": "true",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Enabled\", \"true\"),"
+ },
+ {
+  "k": "Exec",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Exec\","
+ },
+ {
+  "k": "PT30M",
+  "ctx": "RestoreTaskPlanner.cs: E(\"ExecutionTimeLimit\", \"PT30M\"),"
+ },
+ {
+  "k": "Hidden",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Hidden\", \"false\"),"
+ },
+ {
+  "k": "Principal",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Principal\", new XAttribute(\"id\", \"Author\"),"
+ },
+ {
+  "k": "id",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Principal\", new XAttribute(\"id\", \"Author\"),"
+ },
+ {
+  "k": "Principals",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Principals\","
+ },
+ {
+  "k": "Priority",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Priority\", \"7\")),"
+ },
+ {
+  "k": "Settings",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Settings\","
+ },
+ {
+  "k": "Task",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Task\", new XAttribute(\"version\", \"1.2\"),"
+ },
+ {
+  "k": "version",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Task\", new XAttribute(\"version\", \"1.2\"),"
+ },
+ {
+  "k": "Triggers",
+  "ctx": "RestoreTaskPlanner.cs: E(\"Triggers\","
+ },
+ {
+  "k": "Caminho do restaurador inválido.",
+  "ctx": "RestoreTaskPlanner.cs: throw new ArgumentException(\"Caminho do restaurador inválido.\", nameof(restorerExecutablePath));"
+ },
+ {
+  "k": "SID de usuário inválido.",
+  "ctx": "RestoreTaskPlanner.cs: throw new ArgumentException(\"SID de usuário inválido.\", nameof(userSid));"
+ },
+ {
+  "k": "O restaurador não foi atualizado: a cópia de {0} não confere com o arquivo aberto pelo app (trocado durante a cópia?).",
+  "ctx": "RestorerDeployment.cs: $\"O restaurador não foi atualizado: a cópia de {Path.GetFileName(item.Source)} não confere com o arquivo aberto pelo app (trocado durante a "
+ },
+ {
+  "k": "O restaurador não foi atualizado: {0} não foi conferido na abertura do app.",
+  "ctx": "RestorerDeployment.cs: : throw new InvalidOperationException($\"O restaurador não foi atualizado: {name} não foi conferido na abertura do app.\");"
+ },
+ {
+  "k": "Executável do aplicativo não encontrado.",
+  "ctx": "RestorerDeployment.cs: throw new InvalidOperationException(\"Executável do aplicativo não encontrado.\");"
+ },
+ {
+  "k": "O restaurador não foi atualizado: {0}",
+  "ctx": "RestorerDeployment.cs: throw new InvalidOperationException(\"O restaurador não foi atualizado: \" + problem);"
+ },
+ {
+  "k": "O restaurador precisa ficar fora da pasta do aplicativo.",
+  "ctx": "RestorerDeployment.cs: throw new InvalidOperationException(\"O restaurador precisa ficar fora da pasta do aplicativo.\");"
+ },
+ {
+  "k": "O diário de alterações não está disponível; nada foi alterado.",
+  "ctx": "RuntimeGuards.cs: public const string NoJournalMessage = \"O diário de alterações não está disponível; nada foi alterado.\";"
+ },
+ {
+  "k": "Modo de teste: nada é alterado no Windows.",
+  "ctx": "RuntimeGuards.cs: public const string TestModeMessage = \"Modo de teste: nada é alterado no Windows.\";"
+ },
+ {
+  "k": "Não foi possível conferir o arquivo antes de apagar.",
+  "ctx": "SafeFileDelete.cs: if (!GetFileInformationByHandle(handle, out var info)) throw new IOException(\"Não foi possível conferir o arquivo antes de apagar.\");"
+ },
+ {
+  "k": "A pasta permitida não pôde ser aberta.",
+  "ctx": "SafeFileDelete.cs: if (handle.IsInvalid) throw new IOException(\"A pasta permitida não pôde ser aberta.\");"
+ },
+ {
+  "k": "Não foi possível abrir o arquivo para apagar: {0}",
+  "ctx": "SafeFileDelete.cs: if (handle.IsInvalid) throw new IOException(\"Não foi possível abrir o arquivo para apagar: \" + new Win32Exception(Marshal.GetLastWin32Error("
+ },
+ {
+  "k": "O arquivo tem outros nomes (link físico); nada foi apagado.",
+  "ctx": "SafeFileDelete.cs: if (info.NumberOfLinks != 1) throw new IOException(\"O arquivo tem outros nomes (link físico); nada foi apagado.\");"
+ },
+ {
+  "k": "Não foi possível ler o caminho real do arquivo.",
+  "ctx": "SafeFileDelete.cs: if (length == 0 || length >= buffer.Length) throw new IOException(\"Não foi possível ler o caminho real do arquivo.\");"
+ },
+ {
+  "k": "Arquivo em rede; nada foi apagado.",
+  "ctx": "SafeFileDelete.cs: if (text.StartsWith(@\"\\\\?\\UNC\\\", StringComparison.Ordinal)) throw new IOException(\"Arquivo em rede; nada foi apagado.\");"
+ },
+ {
+  "k": "A pasta permitida passa por um redirecionamento (o caminho real é {0}); nada foi apagado.",
+  "ctx": "SafeFileDelete.cs: throw new IOException(\"A pasta permitida passa por um redirecionamento (o caminho real é \" + real + \"); nada foi apagado.\");"
+ },
+ {
+  "k": "A pasta permitida é um redirecionamento; nada foi apagado.",
+  "ctx": "SafeFileDelete.cs: throw new IOException(\"A pasta permitida é um redirecionamento; nada foi apagado.\");"
+ },
+ {
+  "k": "O Windows não apagou o arquivo: {0}",
+  "ctx": "SafeFileDelete.cs: throw new IOException(\"O Windows não apagou o arquivo: \" + new Win32Exception(Marshal.GetLastWin32Error()).Message);"
+ },
+ {
+  "k": "O arquivo real está fora da pasta permitida; nada foi apagado.",
+  "ctx": "SafeFileDelete.cs: throw new IOException(\"O arquivo real está fora da pasta permitida; nada foi apagado.\");"
+ },
+ {
+  "k": "É uma pasta ou um redirecionamento; nada foi apagado.",
+  "ctx": "SafeFileDelete.cs: throw new IOException(\"É uma pasta ou um redirecionamento; nada foi apagado.\");"
+ },
+ {
+  "k": "Dados não selados.",
+  "ctx": "SecureEnvelope.cs: LooksSealed(sealedData) ? sealedData.Slice(HeaderSize, NonceSize).ToArray() : throw new ArgumentException(\"Dados não selados.\");"
+ },
+ {
+  "k": "arquivo sem selo de autenticidade",
+  "ctx": "SecureEnvelope.cs: if (sealedData is null || !LooksSealed(sealedData)) throw new UntrustedDataException(\"arquivo sem selo de autenticidade\");"
+ },
+ {
+  "k": "versão de formato desconhecida ({0})",
+  "ctx": "SecureEnvelope.cs: if (sealedData[4] != FormatVersion) throw new UntrustedDataException($\"versão de formato desconhecida ({sealedData[4]})\");"
+ },
+ {
+  "k": "a chave da máquina tem tamanho inválido",
+  "ctx": "SecureEnvelope.cs: if (secret is not { Length: >= 32 }) throw new UntrustedDataException(\"a chave da máquina tem tamanho inválido\");"
+ },
+ {
+  "k": "a chave da máquina não pôde ser lida",
+  "ctx": "SecureEnvelope.cs: throw new UntrustedDataException(\"a chave da máquina não pôde ser lida\", ex);"
+ },
+ {
+  "k": "assinatura HMAC não confere (arquivo alterado ou de outra chave)",
+  "ctx": "SecureEnvelope.cs: throw new UntrustedDataException(\"assinatura HMAC não confere (arquivo alterado ou de outra chave)\");"
+ },
+ {
+  "k": "conteúdo cifrado não confere",
+  "ctx": "SecureEnvelope.cs: throw new UntrustedDataException(\"conteúdo cifrado não confere\", ex);"
+ },
+ {
+  "k": "Falta o driver PawnIO, que lê a temperatura e o consumo da CPU. Ele é gratuito, assinado e usado também pelo LibreHardwareMonitor e pelo FanControl. Depois de instalar, feche e abra o Hermes Optimizer.",
+  "ctx": "SensorMonitor.cs: \"Falta o driver PawnIO, que lê a temperatura e o consumo da CPU. Ele é gratuito, assinado e usado também \" +"
+ },
+ {
+  "k": "O Hermes Optimizer não está rodando como administrador, e o Windows só libera os sensores internos da CPU nesse modo. Feche e abra de novo aceitando o pedido de administrador.",
+  "ctx": "SensorMonitor.cs: \"O Hermes Optimizer não está rodando como administrador, e o Windows só libera os sensores internos da CPU \" +"
+ },
+ {
+  "k": "O PawnIO está instalado, mas a leitura falhou. Se acabou de instalar, reinicie o PC. Se continuar, confira se o antivírus não bloqueou o driver ou se a CPU é muito antiga/recente para a biblioteca de sensores.",
+  "ctx": "SensorMonitor.cs: \"O PawnIO está instalado, mas a leitura falhou. Se acabou de instalar, reinicie o PC. Se continuar, \" +"
+ },
+ {
+  "k": "CPU Total",
+  "ctx": "SensorMonitor.cs: && r.Name == \"CPU Total\")?.RawValue;"
+ },
+ {
+  "k": "Package",
+  "ctx": "SensorMonitor.cs: var main = temps.FirstOrDefault(r => r.Name.Contains(\"Package\") || r.Name.Contains(\"Tctl\") || r.Name.Contains(\"Tdie\"));"
+ },
+ {
+  "k": "Tctl",
+  "ctx": "SensorMonitor.cs: var main = temps.FirstOrDefault(r => r.Name.Contains(\"Package\") || r.Name.Contains(\"Tctl\") || r.Name.Contains(\"Tdie\"));"
+ },
+ {
+  "k": "Tdie",
+  "ctx": "SensorMonitor.cs: var main = temps.FirstOrDefault(r => r.Name.Contains(\"Package\") || r.Name.Contains(\"Tctl\") || r.Name.Contains(\"Tdie\"));"
+ },
+ {
+  "k": "Clock",
+  "ctx": "SensorRow.cs: SensorType.Clock => \"Clock\","
+ },
+ {
+  "k": "Controle",
+  "ctx": "SensorRow.cs: SensorType.Control => \"Controle\","
+ },
+ {
+  "k": "Corrente",
+  "ctx": "SensorRow.cs: SensorType.Current => \"Corrente\","
+ },
+ {
+  "k": "Dados",
+  "ctx": "SensorRow.cs: SensorType.Data or SensorType.SmallData => \"Dados\","
+ },
+ {
+  "k": "{0} mWh",
+  "ctx": "SensorRow.cs: SensorType.Energy => $\"{v:0.#} mWh\","
+ },
+ {
+  "k": "Fator",
+  "ctx": "SensorRow.cs: SensorType.Factor => \"Fator\","
+ },
+ {
+  "k": "Ventoinhas",
+  "ctx": "SensorRow.cs: SensorType.Fan => \"Ventoinhas\","
+ },
+ {
+  "k": "{0} RPM",
+  "ctx": "SensorRow.cs: SensorType.Fan => $\"{v:0} RPM\","
+ },
+ {
+  "k": "Fluxo",
+  "ctx": "SensorRow.cs: SensorType.Flow => \"Fluxo\","
+ },
+ {
+  "k": "Frequência",
+  "ctx": "SensorRow.cs: SensorType.Frequency => \"Frequência\","
+ },
+ {
+  "k": "{0} Hz",
+  "ctx": "SensorRow.cs: SensorType.Frequency => $\"{v:0.#} Hz\","
+ },
+ {
+  "k": "Umidade",
+  "ctx": "SensorRow.cs: SensorType.Humidity => \"Umidade\","
+ },
+ {
+  "k": "Nível",
+  "ctx": "SensorRow.cs: SensorType.Level => \"Nível\","
+ },
+ {
+  "k": "Carga",
+  "ctx": "SensorRow.cs: SensorType.Load => \"Carga\","
+ },
+ {
+  "k": "Consumo",
+  "ctx": "SensorRow.cs: SensorType.Power => \"Consumo\","
+ },
+ {
+  "k": "Taxa",
+  "ctx": "SensorRow.cs: SensorType.Throughput => \"Taxa\","
+ },
+ {
+  "k": "{0} MB/s",
+  "ctx": "SensorRow.cs: SensorType.Throughput => $\"{v / 1048576f:0.##} MB/s\","
+ },
+ {
+  "k": "Desinstalar o Hermes Optimizer?\n\nAntes de remover, tudo o que ele alterou no Windows volta ao original.",
+  "ctx": "SetupCommands.cs: \"Desinstalar o Hermes Optimizer?\\n\\nAntes de remover, tudo o que ele alterou no Windows volta ao original.\"))"
+ },
+ {
+  "k": "Use --install ou --uninstall, não os dois.",
+  "ctx": "SetupCommands.cs: return new SetupCommand(SetupAction.Invalid, quiet, \"Use --install ou --uninstall, não os dois.\");"
+ },
+ {
+  "k": "Opção desconhecida: {0}",
+  "ctx": "SetupCommands.cs: return new SetupCommand(SetupAction.Invalid, quiet, $\"Opção desconhecida: {unknown}\");"
+ },
+ {
+  "k": "O Hermes Optimizer está aberto rodando uma etapa e não fechou em 2 minutos; nada foi alterado. Espere a etapa terminar, feche o programa e tente de novo.",
+  "ctx": "SetupContracts.cs: \"O Hermes Optimizer está aberto rodando uma etapa e não fechou em 2 minutos; nada foi alterado. \" +"
+ },
+ {
+  "k": "Programa",
+  "ctx": "SetupPaths.cs: RequireLocalAbsolute(executable, \"Programa\");"
+ },
+ {
+  "k": "{0}: caminho completo e local exigido, recebido '{1}'.",
+  "ctx": "SetupPaths.cs: if (!IsLocalAbsolute(path)) throw new ArgumentException($\"{what}: caminho completo e local exigido, recebido '{path}'.\");"
+ },
+ {
+  "k": "Caminho com aspas não é aceito.",
+  "ctx": "SetupPaths.cs: if (path.Contains('\"')) throw new ArgumentException(\"Caminho com aspas não é aceito.\", nameof(path));"
+ },
+ {
+  "k": "BLACK HOLE",
+  "ctx": "SetupPaths.cs: public const string InstallFolderName = \"BLACK HOLE\";"
+ },
+ {
+  "k": "BLACK HOLE.lnk",
+  "ctx": "SetupPaths.cs: public const string LegacyShortcutFileName = \"BLACK HOLE.lnk\";"
+ },
+ {
+  "k": "Hermes Optimizer.lnk",
+  "ctx": "SetupPaths.cs: public const string ShortcutFileName = \"Hermes Optimizer.lnk\";"
+ },
+ {
+  "k": "Nome de programa do sistema inválido: '{0}'.",
+  "ctx": "SetupPaths.cs: throw new ArgumentException($\"Nome de programa do sistema inválido: '{fileName}'.\", nameof(fileName));"
+ },
+ {
+  "k": "Opção inválida: '{0}'.",
+  "ctx": "SetupPaths.cs: throw new ArgumentException($\"Opção inválida: '{flag}'.\", nameof(flags));"
+ },
+ {
+  "k": "Não foi possível criar a entrada de desinstalação.",
+  "ctx": "SetupWindows.cs: ?? throw new InvalidOperationException(\"Não foi possível criar a entrada de desinstalação.\");"
+ },
+ {
+  "k": "Caminho do executável desconhecido.",
+  "ctx": "SetupWindows.cs: CurrentExecutable = Environment.ProcessPath ?? throw new InvalidOperationException(\"Caminho do executável desconhecido.\"),"
+ },
+ {
+  "k": "AtenÃ§Ã£o",
+  "ctx": "SetupWindows.cs: GlassDialog.Tell(null, isError ? \"AtenÃ§Ã£o\" : SetupPaths.ProductName, title + (text.Length > 0 ? \"\\n\\n\" + text : \"\"));"
+ },
+ {
+  "k": "Destino",
+  "ctx": "SetupWindows.cs: SetupPaths.RequireLocalAbsolute(destination, \"Destino\");"
+ },
+ {
+  "k": "Atalho",
+  "ctx": "SetupWindows.cs: SetupPaths.RequireLocalAbsolute(shortcut.LinkPath, \"Atalho\");"
+ },
+ {
+  "k": "Destino do atalho",
+  "ctx": "SetupWindows.cs: SetupPaths.RequireLocalAbsolute(shortcut.TargetPath, \"Destino do atalho\");"
+ },
+ {
+  "k": "Origem",
+  "ctx": "SetupWindows.cs: SetupPaths.RequireLocalAbsolute(source, \"Origem\");"
+ },
+ {
+  "k": "Nome de arquivo inválido.",
+  "ctx": "SetupWindows.cs: if (fileName != Path.GetFileName(fileName)) throw new ArgumentException(\"Nome de arquivo inválido.\", nameof(fileName));"
+ },
+ {
+  "k": "Pasta",
+  "ctx": "SetupWindows.cs: public void CreateDirectory(string path) => Directory.CreateDirectory(SetupPaths.RequireLocalAbsolute(path, \"Pasta\"));"
+ },
+ {
+  "k": "Nome de chave inválido.",
+  "ctx": "SetupWindows.cs: throw new ArgumentException(\"Nome de chave inválido.\", nameof(keyName));"
+ },
+ {
+  "k": "Nome de tarefa inválido.",
+  "ctx": "SetupWindows.cs: throw new ArgumentException(\"Nome de tarefa inválido.\", nameof(taskName));"
+ },
+ {
+  "k": "Não foi possível criar o relatório em {0}",
+  "ctx": "SetupWindows.cs: throw new IOException(\"Não foi possível criar o relatório em \" + folder);"
+ },
+ {
+  "k": "schtasks não removeu a tarefa \"{0}\" (código {1}).",
+  "ctx": "SetupWindows.cs: throw new InvalidOperationException($\"schtasks não removeu a tarefa \\\"{taskName}\\\" (código {code}).\");"
+ },
+ {
+  "k": "schtasks não respondeu.",
+  "ctx": "SetupWindows.cs: throw new TimeoutException(\"schtasks não respondeu.\");"
+ },
+ {
+  "k": "MoveFileEx: {0}",
+  "ctx": "SetupWindows.cs: throw new Win32Exception(Marshal.GetLastWin32Error(), \"MoveFileEx: \" + path);"
+ },
+ {
+  "k": "O instalador parou com erro:\n\n{0}",
+  "ctx": "SetupWindows.cs: try { new GlassSetupPrompt().Inform(\"O instalador parou com erro:\\n\\n\" + ex.Message, true); }"
+ },
+ {
+  "k": "schtasks não iniciou.",
+  "ctx": "SetupWindows.cs: using var process = Process.Start(start) ?? throw new InvalidOperationException(\"schtasks não iniciou.\");"
+ },
+ {
+  "k": "Documentos",
+  "ctx": "SetupWindows.cs: var folder = SetupPaths.RequireLocalAbsolute(directory, \"Documentos\");"
+ },
+ {
+  "k": "Arquivo",
+  "ctx": "SetupWindows.cs: var info = new FileInfo(SetupPaths.RequireLocalAbsolute(path, \"Arquivo\"));"
+ },
+ {
+  "k": "System32",
+  "ctx": "SetupWindows.cs: var system = SetupPaths.RequireLocalAbsolute(Environment.GetFolderPath(Environment.SpecialFolder.System), \"System32\");"
+ },
+ {
+  "k": "{0}.novo-{1}",
+  "ctx": "SetupWindows.cs: var temporary = destination + \".novo-\" + Guid.NewGuid().ToString(\"N\");"
+ },
+ {
+  "k": "Chave Run não encontrada.",
+  "ctx": "StartupManager.cs: ?? throw new InvalidOperationException(\"Chave Run não encontrada.\");"
+ },
+ {
+  "k": "Este item não consta no diário como removido pelo Hermes Optimizer; nada foi gravado.",
+  "ctx": "StartupManager.cs: ?? throw new InvalidOperationException(\"Este item não consta no diário como removido pelo Hermes Optimizer; nada foi gravado.\");"
+ },
+ {
+  "k": "Inicialização · {0}",
+  "ctx": "StartupManager.cs: Journaled(\"Inicialização · \" + e.Name, new[] { ApprovedTarget(e.Machine, ApprovedKind(e), ApprovedName(e)) }, restoring: false, () =>"
+ },
+ {
+  "k": "Folder",
+  "ctx": "StartupManager.cs: Kind = \"Folder\", FilePath = file,"
+ },
+ {
+  "k": "Pasta Inicializar · todos os usuários",
+  "ctx": "StartupManager.cs: ReadFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), true, \"Pasta Inicializar · todos os usuários\");"
+ },
+ {
+  "k": "Pasta Inicializar · usuário",
+  "ctx": "StartupManager.cs: ReadFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.Startup), false, \"Pasta Inicializar · usuário\");"
+ },
+ {
+  "k": "Run",
+  "ctx": "StartupManager.cs: ReadRun(list, RegistryHive.CurrentUser, RegistryView.Default, \"Run\", false, \"Registro · usuário\");"
+ },
+ {
+  "k": "Registro · usuário",
+  "ctx": "StartupManager.cs: ReadRun(list, RegistryHive.CurrentUser, RegistryView.Default, \"Run\", false, \"Registro · usuário\");"
+ },
+ {
+  "k": "Run32",
+  "ctx": "StartupManager.cs: ReadRun(list, RegistryHive.LocalMachine, RegistryView.Registry32, \"Run32\", true, \"Registro · todos os usuários (32 bits)\");"
+ },
+ {
+  "k": "Registro · todos os usuários (32 bits)",
+  "ctx": "StartupManager.cs: ReadRun(list, RegistryHive.LocalMachine, RegistryView.Registry32, \"Run32\", true, \"Registro · todos os usuários (32 bits)\");"
+ },
+ {
+  "k": "Registro · todos os usuários",
+  "ctx": "StartupManager.cs: ReadRun(list, RegistryHive.LocalMachine, RegistryView.Registry64, \"Run\", true, \"Registro · todos os usuários\");"
+ },
+ {
+  "k": "A cópia do atalho não existe mais.",
+  "ctx": "StartupManager.cs: catch (FileNotFoundException) { throw new InvalidOperationException(\"A cópia do atalho não existe mais.\"); }"
+ },
+ {
+  "k": "{0} Nada foi movido.",
+  "ctx": "StartupManager.cs: catch (IOException ex) { throw new InvalidOperationException(ex.Message + \" Nada foi movido.\", ex); }"
+ },
+ {
+  "k": "Startup",
+  "ctx": "StartupManager.cs: public static string BackupFolder => Path.Combine(AppSettings.Folder, \"Startup\");"
+ },
+ {
+  "k": "ARQUIVO NÃO EXISTE",
+  "ctx": "StartupManager.cs: public string State => FileMissing ? \"ARQUIVO NÃO EXISTE\" : Enabled ? \"ATIVADO\" : \"DESATIVADO\";"
+ },
+ {
+  "k": "Item removido com dados inválidos; nada foi gravado.",
+  "ctx": "StartupManager.cs: throw new InvalidOperationException(\"Item removido com dados inválidos; nada foi gravado.\");"
+ },
+ {
+  "k": "Já existe outro programa com esse nome na inicialização; nada foi sobrescrito.",
+  "ctx": "StartupManager.cs: throw new InvalidOperationException(\"Já existe outro programa com esse nome na inicialização; nada foi sobrescrito.\");"
+ },
+ {
+  "k": "O atalho não está na pasta Inicializar; nada foi movido.",
+  "ctx": "StartupManager.cs: throw new InvalidOperationException(\"O atalho não está na pasta Inicializar; nada foi movido.\");"
+ },
+ {
+  "k": "A cópia do atalho não está na pasta de cópias do Hermes Optimizer.",
+  "ctx": "StartupRestoreRules.cs: : \"A cópia do atalho não está na pasta de cópias do Hermes Optimizer.\";"
+ },
+ {
+  "k": "A cópia deste atalho (todos os usuários) não está na pasta protegida do Hermes Optimizer; por segurança ele não volta sozinho.",
+  "ctx": "StartupRestoreRules.cs: ? \"A cópia deste atalho (todos os usuários) não está na pasta protegida do Hermes Optimizer; por segurança ele não volta sozinho.\""
+ },
+ {
+  "k": "{0} é grande demais para ser um atalho; nada foi movido.",
+  "ctx": "StartupRestoreRules.cs: if (input.Length > MaximumBytes) throw new IOException($\"{sourceName} é grande demais para ser um atalho; nada foi movido.\");"
+ },
+ {
+  "k": "Tipo de item da pasta Inicializar inválido.",
+  "ctx": "StartupRestoreRules.cs: if (kind != \"Folder\") return \"Tipo de item da pasta Inicializar inválido.\";"
+ },
+ {
+  "k": "Cópia do atalho sem caminho.",
+  "ctx": "StartupRestoreRules.cs: if (string.IsNullOrWhiteSpace(storedOriginal) || string.IsNullOrWhiteSpace(storedBackup)) return \"Cópia do atalho sem caminho.\";"
+ },
+ {
+  "k": "Nome de atalho inválido.",
+  "ctx": "StartupRestoreRules.cs: return \"Nome de atalho inválido.\";"
+ },
+ {
+  "k": "O caminho original não é a pasta Inicializar; nada foi gravado.",
+  "ctx": "StartupRestoreRules.cs: return \"O caminho original não é a pasta Inicializar; nada foi gravado.\";"
+ },
+ {
+  "k": "Nome de serviço inválido.",
+  "ctx": "StateAccessors.cs: : throw new ArgumentException(\"Nome de serviço inválido.\", nameof(serviceName));"
+ },
+ {
+  "k": "O perfil do usuário {0} não está carregado agora (a pessoa não está conectada); o valor não pôde ser lido.",
+  "ctx": "StateAccessors.cs: ? $\"O perfil do usuário {sid} não está carregado agora (a pessoa não está conectada); o valor não pôde ser lido.\""
+ },
+ {
+  "k": "O adaptador {0} não existe neste PC agora.",
+  "ctx": "StateAccessors.cs: ?? throw new TargetUnavailableException($\"O adaptador {target.Location} não existe neste PC agora.\");"
+ },
+ {
+  "k": "Tipo de início desconhecido ({0}) no serviço {1}.",
+  "ctx": "StateAccessors.cs: _ => throw new InvalidOperationException($\"Tipo de início desconhecido ({config.Start}) no serviço {target.Location}.\"),"
+ },
+ {
+  "k": "Caminho do Registro vazio.",
+  "ctx": "StateAccessors.cs: if (string.IsNullOrEmpty(location)) return \"Caminho do Registro vazio.\";"
+ },
+ {
+  "k": "auto",
+  "ctx": "StateAccessors.cs: public const string Auto = \"auto\";"
+ },
+ {
+  "k": "boot",
+  "ctx": "StateAccessors.cs: public const string Boot = \"boot\";"
+ },
+ {
+  "k": "demand",
+  "ctx": "StateAccessors.cs: public const string Demand = \"demand\";"
+ },
+ {
+  "k": "disabled",
+  "ctx": "StateAccessors.cs: public const string Disabled = \"disabled\";"
+ },
+ {
+  "k": "system",
+  "ctx": "StateAccessors.cs: public const string System = \"system\";"
+ },
+ {
+  "k": "config",
+  "ctx": "StateAccessors.cs: startInfo.ArgumentList.Add(\"config\");"
+ },
+ {
+  "k": "A preferência de jogo não está no Registro do usuário.",
+  "ctx": "StateAccessors.cs: throw new InvalidOperationException(\"A preferência de jogo não está no Registro do usuário.\");"
+ },
+ {
+  "k": "A quarentena antiga só pode ser esvaziada.",
+  "ctx": "StateAccessors.cs: throw new InvalidOperationException(\"A quarentena antiga só pode ser esvaziada.\");"
+ },
+ {
+  "k": "O Windows recusou a mudança do serviço {0} (código {1}).",
+  "ctx": "StateAccessors.cs: throw new InvalidOperationException($\"O Windows recusou a mudança do serviço {service} (código {exitCode}).\");"
+ },
+ {
+  "k": "O serviço {0} não existia antes; não há tipo de início para restaurar.",
+  "ctx": "StateAccessors.cs: throw new InvalidOperationException($\"O serviço {service} não existia antes; não há tipo de início para restaurar.\");"
+ }
+]

@@ -55,7 +55,7 @@ public sealed class TrayIcon : IDisposable
         data.uFlags = NIF_MESSAGE | NIF_ICON | NIF_TIP;
         data.uCallbackMessage = TrayCallback;
         data.hIcon = _hIcon;
-        data.szTip = TrayBehavior.Tooltip;
+        data.szTip = Loc.T(TrayBehavior.Tooltip);
         Shell_NotifyIcon(NIM_ADD, ref data);
     }
 
@@ -66,6 +66,8 @@ public sealed class TrayIcon : IDisposable
     public void ShowBalloon(string title, string body)
     {
         if (_disposed) return;
+        title = Loc.T(title);
+        body = Loc.T(body);
         var data = BaseData();
         data.uFlags = NIF_INFO;
         data.szInfoTitle = title.Length > 63 ? title[..63] : title;

@@ -1,0 +1,962 @@
+[
+ {
+  "k": "Tipo de início não aceito para o serviço {0}.",
+  "ctx": "StateAccessors.cs: throw new InvalidOperationException($\"Tipo de início não aceito para o serviço {service}.\");"
+ },
+ {
+  "k": "Recibo da assinatura ilegível; nada foi restaurado.",
+  "ctx": "SubscriptionReceipt.cs: catch (JsonException) { return new(SubscriptionVerdict.Invalid, \"Recibo da assinatura ilegível; nada foi restaurado.\"); }"
+ },
+ {
+  "k": "A chave pública embutida não é P-256.",
+  "ctx": "SubscriptionReceipt.cs: failure = \"A chave pública embutida não é P-256.\";"
+ },
+ {
+  "k": "Assinatura do recibo não confere.",
+  "ctx": "SubscriptionReceipt.cs: failure = \"Assinatura do recibo não confere.\";"
+ },
+ {
+  "k": "Recibo ou chave pública em formato inválido.",
+  "ctx": "SubscriptionReceipt.cs: failure = \"Recibo ou chave pública em formato inválido.\";"
+ },
+ {
+  "k": "yyyy-MM-ddTHH:mm:ssZ",
+  "ctx": "SubscriptionReceipt.cs: issuedAtUtc.UtcDateTime.ToString(\"yyyy-MM-ddTHH:mm:ssZ\") + \"\\n\" +"
+ },
+ {
+  "k": "BLACKHOLE-RECIBO-v2",
+  "ctx": "SubscriptionReceipt.cs: public const string BoundPayloadPrefix = \"BLACKHOLE-RECIBO-v2\";"
+ },
+ {
+  "k": "conta-assinatura.bhse",
+  "ctx": "SubscriptionReceipt.cs: public const string FileName = \"conta-assinatura.bhse\";"
+ },
+ {
+  "k": "BLACKHOLE-RECIBO-v1",
+  "ctx": "SubscriptionReceipt.cs: public const string PayloadPrefix = \"BLACKHOLE-RECIBO-v1\";"
+ },
+ {
+  "k": "PLACEHOLDER-SEM-CHAVE-REAL-A-VERIFICACAO-NUNCA-RESTAURA",
+  "ctx": "SubscriptionReceipt.cs: public const string Placeholder = \"PLACEHOLDER-SEM-CHAVE-REAL-A-VERIFICACAO-NUNCA-RESTAURA\";"
+ },
+ {
+  "k": "Verificação da assinatura desligada: o app ainda usa a chave pública provisória.",
+  "ctx": "SubscriptionReceipt.cs: return new(SubscriptionVerdict.Disabled, \"Verificação da assinatura desligada: o app ainda usa a chave pública provisória.\");"
+ },
+ {
+  "k": "Assinatura vencida há mais de 3 dias.",
+  "ctx": "SubscriptionReceipt.cs: return new(SubscriptionVerdict.Expired, \"Assinatura vencida há mais de 3 dias.\", receipt, state);"
+ },
+ {
+  "k": "Assinatura vencida, dentro da tolerância de 3 dias.",
+  "ctx": "SubscriptionReceipt.cs: return new(SubscriptionVerdict.InGrace, \"Assinatura vencida, dentro da tolerância de 3 dias.\", receipt, state);"
+ },
+ {
+  "k": "Recibo da assinatura incompleto; nada foi restaurado.",
+  "ctx": "SubscriptionReceipt.cs: return new(SubscriptionVerdict.Invalid, \"Recibo da assinatura incompleto; nada foi restaurado.\", receipt);"
+ },
+ {
+  "k": "Recibo de outra conta; nada foi restaurado.",
+  "ctx": "SubscriptionReceipt.cs: return new(SubscriptionVerdict.Invalid, \"Recibo de outra conta; nada foi restaurado.\", receipt);"
+ },
+ {
+  "k": "Recibo emitido para outro PC; nada foi restaurado.",
+  "ctx": "SubscriptionReceipt.cs: return new(SubscriptionVerdict.Invalid, \"Recibo emitido para outro PC; nada foi restaurado.\", receipt);"
+ },
+ {
+  "k": "{0} Nada foi restaurado.",
+  "ctx": "SubscriptionReceipt.cs: return new(SubscriptionVerdict.Invalid, failure + \" Nada foi restaurado.\", receipt);"
+ },
+ {
+  "k": "Recibo da assinatura não encontrado; nada foi restaurado.",
+  "ctx": "SubscriptionReceipt.cs: return new(SubscriptionVerdict.Missing, \"Recibo da assinatura não encontrado; nada foi restaurado.\");"
+ },
+ {
+  "k": "Assinatura válida.",
+  "ctx": "SubscriptionReceipt.cs: return new(SubscriptionVerdict.Valid, \"Assinatura válida.\", receipt, state);"
+ },
+ {
+  "k": "Id de conta inválido.",
+  "ctx": "SubscriptionReceipt.cs: throw new ArgumentException(\"Id de conta inválido.\", nameof(accountId));"
+ },
+ {
+  "k": "SO-DIMM",
+  "ctx": "SystemInfoCollector.cs: 8 => \"DIMM\", 12 => \"SO-DIMM\", 13 => \"Micro-DIMM\", 15 => \"FB-DIMM\", 9 => \"RIMM\", 11 => \"SRIMM\", 6 => \"Proprietário\", 0 => \"—\","
+ },
+ {
+  "k": "Micro-DIMM",
+  "ctx": "SystemInfoCollector.cs: 8 => \"DIMM\", 12 => \"SO-DIMM\", 13 => \"Micro-DIMM\", 15 => \"FB-DIMM\", 9 => \"RIMM\", 11 => \"SRIMM\", 6 => \"Proprietário\", 0 => \"—\","
+ },
+ {
+  "k": "FB-DIMM",
+  "ctx": "SystemInfoCollector.cs: 8 => \"DIMM\", 12 => \"SO-DIMM\", 13 => \"Micro-DIMM\", 15 => \"FB-DIMM\", 9 => \"RIMM\", 11 => \"SRIMM\", 6 => \"Proprietário\", 0 => \"—\","
+ },
+ {
+  "k": "Proprietário",
+  "ctx": "SystemInfoCollector.cs: 8 => \"DIMM\", 12 => \"SO-DIMM\", 13 => \"Micro-DIMM\", 15 => \"FB-DIMM\", 9 => \"RIMM\", 11 => \"SRIMM\", 6 => \"Proprietário\", 0 => \"—\","
+ },
+ {
+  "k": "Memória RAM",
+  "ctx": "SystemInfoCollector.cs: Safe(roots, \"Memória RAM\", CollectRam);"
+ },
+ {
+  "k": "Placa de vídeo",
+  "ctx": "SystemInfoCollector.cs: Safe(roots, \"Placa de vídeo\", CollectGpu);"
+ },
+ {
+  "k": "Placa-mãe e BIOS",
+  "ctx": "SystemInfoCollector.cs: Safe(roots, \"Placa-mãe e BIOS\", CollectBoard);"
+ },
+ {
+  "k": "Sistema operacional",
+  "ctx": "SystemInfoCollector.cs: Safe(roots, \"Sistema operacional\", CollectOs);"
+ },
+ {
+  "k": "Desconhecido",
+  "ctx": "SystemInfoCollector.cs: _ => \"Desconhecido\""
+ },
+ {
+  "k": "Outro",
+  "ctx": "SystemInfoCollector.cs: _ => \"Outro\""
+ },
+ {
+  "k": "SMBIOSBIOSVersion",
+  "ctx": "SystemInfoCollector.cs: bios.Add(\"Versão\", S(b, \"SMBIOSBIOSVersion\"));"
+ },
+ {
+  "k": "Nº de série",
+  "ctx": "SystemInfoCollector.cs: board.Add(\"Nº de série\", S(b, \"SerialNumber\"));"
+ },
+ {
+  "k": "Erro ao ler",
+  "ctx": "SystemInfoCollector.cs: catch (Exception ex) { node.Add(\"Erro ao ler\", ex.Message); }"
+ },
+ {
+  "k": "{0} canais (dual channel ou mais)",
+  "ctx": "SystemInfoCollector.cs: chText = distinct >= 2 ? $\"{distinct} canais (dual channel ou mais)\" : \"Canal único: os módulos estão no mesmo canal. Mude para os slots rec"
+ },
+ {
+  "k": "Canal único: os módulos estão no mesmo canal. Mude para os slots recomendados no manual da placa.",
+  "ctx": "SystemInfoCollector.cs: chText = distinct >= 2 ? $\"{distinct} canais (dual channel ou mais)\" : \"Canal único: os módulos estão no mesmo canal. Mude para os slots rec"
+ },
+ {
+  "k": "Cache L2",
+  "ctx": "SystemInfoCollector.cs: cpu.Add(\"Cache L2\", S(c, \"L2CacheSize\") + \" KB\");"
+ },
+ {
+  "k": "Cache L3",
+  "ctx": "SystemInfoCollector.cs: cpu.Add(\"Cache L3\", S(c, \"L3CacheSize\") + \" KB\");"
+ },
+ {
+  "k": "Clock base/máx. declarado",
+  "ctx": "SystemInfoCollector.cs: cpu.Add(\"Clock base/máx. declarado\", S(c, \"MaxClockSpeed\") + \" MHz\");"
+ },
+ {
+  "k": "Núcleos físicos",
+  "ctx": "SystemInfoCollector.cs: cpu.Add(\"Núcleos físicos\", S(c, \"NumberOfCores\"));"
+ },
+ {
+  "k": "Soquete",
+  "ctx": "SystemInfoCollector.cs: cpu.Add(\"Soquete\", S(c, \"SocketDesignation\"));"
+ },
+ {
+  "k": "Threads (lógicos)",
+  "ctx": "SystemInfoCollector.cs: cpu.Add(\"Threads (lógicos)\", S(c, \"NumberOfLogicalProcessors\"));"
+ },
+ {
+  "k": "Virtualização habilitada",
+  "ctx": "SystemInfoCollector.cs: cpu.Add(\"Virtualização habilitada\", S(c, \"VirtualizationFirmwareEnabled\"));"
+ },
+ {
+  "k": "Não deu para identificar pelos nomes dos slots ({0}). Veja o manual da placa.",
+  "ctx": "SystemInfoCollector.cs: else chText = $\"Não deu para identificar pelos nomes dos slots ({string.Join(\", \", mods.Select(m => m.Loc))}). Veja o manual da placa.\";"
+ },
+ {
+  "k": "Memória (WMI, limitada a 4 GB)",
+  "ctx": "SystemInfoCollector.cs: gpu.Add(\"Memória (WMI, limitada a 4 GB)\", Bytes(g[\"AdapterRAM\"]));"
+ },
+ {
+  "k": "{0}x{1} @ {2} Hz",
+  "ctx": "SystemInfoCollector.cs: gpu.Add(\"Resolução atual\", $\"{S(g, \"CurrentHorizontalResolution\")}x{S(g, \"CurrentVerticalResolution\")} @ {S(g, \"CurrentRefreshRate\")} Hz\");"
+ },
+ {
+  "k": "Resolução atual",
+  "ctx": "SystemInfoCollector.cs: gpu.Add(\"Resolução atual\", $\"{S(g, \"CurrentHorizontalResolution\")}x{S(g, \"CurrentVerticalResolution\")} @ {S(g, \"CurrentRefreshRate\")} Hz\");"
+ },
+ {
+  "k": "Não foi possível ler a velocidade em uso.",
+  "ctx": "SystemInfoCollector.cs: if (conf <= 0) profile = \"Não foi possível ler a velocidade em uso.\";"
+ },
+ {
+  "k": "Capacidade máxima suportada pela placa",
+  "ctx": "SystemInfoCollector.cs: if (maxBytes > 0) sum.Add(\"Capacidade máxima suportada pela placa\", Bytes(maxBytes));"
+ },
+ {
+  "k": "Canal único (1 módulo). Com 2 módulos iguais a RAM roda em dual channel e fica bem mais rápida.",
+  "ctx": "SystemInfoCollector.cs: if (mods.Count == 1) chText = \"Canal único (1 módulo). Com 2 módulos iguais a RAM roda em dual channel e fica bem mais rápida.\";"
+ },
+ {
+  "k": "Tensão em uso",
+  "ctx": "SystemInfoCollector.cs: if (volts.Count > 0) sum.Add(\"Tensão em uso\", string.Join(\" / \", volts));"
+ },
+ {
+  "k": "Attributes",
+  "ctx": "SystemInfoCollector.cs: int attr = Convert.ToInt32(m[\"Attributes\"] ?? 0);"
+ },
+ {
+  "k": "Nome do computador",
+  "ctx": "SystemInfoCollector.cs: n.Add(\"Nome do computador\", Environment.MachineName);"
+ },
+ {
+  "k": "Total instalado",
+  "ctx": "SystemInfoCollector.cs: n.Add(\"Total instalado\", Bytes(total));"
+ },
+ {
+  "k": "Versão",
+  "ctx": "SystemInfoCollector.cs: n.Add(\"Versão\", S(os, \"Version\"));"
+ },
+ {
+  "k": "Sem como estimar (o part number não traz a velocidade). Confira na BIOS.",
+  "ctx": "SystemInfoCollector.cs: profile = \"Sem como estimar (o part number não traz a velocidade). Confira na BIOS.\";"
+ },
+ {
+  "k": "Provavelmente ATIVO: roda a {0} MT/s (part number indica {1} MT/s).",
+  "ctx": "SystemInfoCollector.cs: profile = $\"Provavelmente ATIVO: roda a {conf} MT/s (part number indica {label} MT/s).\";"
+ },
+ {
+  "k": "Provavelmente DESLIGADO: a RAM roda a {0} MT/s, mas o part number indica {1} MT/s. Ative EXPO/XMP na BIOS.",
+  "ctx": "SystemInfoCollector.cs: profile = $\"Provavelmente DESLIGADO: a RAM roda a {conf} MT/s, mas o part number indica {label} MT/s. Ative EXPO/XMP na BIOS.\";"
+ },
+ {
+  "k": "Roda abaixo da velocidade nominal ({0} de {1} MT/s). Confira EXPO/XMP na BIOS.",
+  "ctx": "SystemInfoCollector.cs: profile = $\"Roda abaixo da velocidade nominal ({conf} de {rated} MT/s). Confira EXPO/XMP na BIOS.\";"
+ },
+ {
+  "k": "Capacidade",
+  "ctx": "SystemInfoCollector.cs: slot.Add(\"Capacidade\", Bytes(m.Cap));"
+ },
+ {
+  "k": "Faixa de tensão do módulo",
+  "ctx": "SystemInfoCollector.cs: slot.Add(\"Faixa de tensão do módulo\", m.VoltRange);"
+ },
+ {
+  "k": "Formato",
+  "ctx": "SystemInfoCollector.cs: slot.Add(\"Formato\", m.Form);"
+ },
+ {
+  "k": "{0} / {1} bits",
+  "ctx": "SystemInfoCollector.cs: slot.Add(\"Largura de dados / total\", m.DataW > 0 ? $\"{m.DataW} / {m.TotalW} bits\" : \"—\");"
+ },
+ {
+  "k": "Largura de dados / total",
+  "ctx": "SystemInfoCollector.cs: slot.Add(\"Largura de dados / total\", m.DataW > 0 ? $\"{m.DataW} / {m.TotalW} bits\" : \"—\");"
+ },
+ {
+  "k": "Part number",
+  "ctx": "SystemInfoCollector.cs: slot.Add(\"Part number\", m.Part);"
+ },
+ {
+  "k": "Ranks",
+  "ctx": "SystemInfoCollector.cs: slot.Add(\"Ranks\", m.Rank);"
+ },
+ {
+  "k": "Velocidade nominal",
+  "ctx": "SystemInfoCollector.cs: slot.Add(\"Velocidade nominal\", m.Rated > 0 ? $\"{m.Rated} MT/s\" : \"—\");"
+ },
+ {
+  "k": "1 (single)",
+  "ctx": "SystemInfoCollector.cs: string rank = attr switch { 1 => \"1 (single)\", 2 => \"2 (dual)\", 3 => \"3\", 4 => \"4 (quad)\", _ => \"—\" };"
+ },
+ {
+  "k": "2 (dual)",
+  "ctx": "SystemInfoCollector.cs: string rank = attr switch { 1 => \"1 (single)\", 2 => \"2 (dual)\", 3 => \"3\", 4 => \"4 (quad)\", _ => \"—\" };"
+ },
+ {
+  "k": "4 (quad)",
+  "ctx": "SystemInfoCollector.cs: string rank = attr switch { 1 => \"1 (single)\", 2 => \"2 (dual)\", 3 => \"3\", 4 => \"4 (quad)\", _ => \"—\" };"
+ },
+ {
+  "k": "Canais (estimado)",
+  "ctx": "SystemInfoCollector.cs: sum.Add(\"Canais (estimado)\", chText);"
+ },
+ {
+  "k": "Sim (correção de erros)",
+  "ctx": "SystemInfoCollector.cs: sum.Add(\"ECC\", ecc ? \"Sim (correção de erros)\" : \"Não\");"
+ },
+ {
+  "k": "{0} de {1} ({2})",
+  "ctx": "SystemInfoCollector.cs: sum.Add(\"Em uso (no momento da leitura)\", $\"{Bytes((totKb - freeKb) * 1024)} de {Bytes(totKb * 1024)} ({(totKb - freeKb) / totKb:P0})\");"
+ },
+ {
+  "k": "Em uso (no momento da leitura)",
+  "ctx": "SystemInfoCollector.cs: sum.Add(\"Em uso (no momento da leitura)\", $\"{Bytes((totKb - freeKb) * 1024)} de {Bytes(totKb * 1024)} ({(totKb - freeKb) / totKb:P0})\");"
+ },
+ {
+  "k": "Memória virtual em uso (RAM + arquivo de paginação)",
+  "ctx": "SystemInfoCollector.cs: sum.Add(\"Memória virtual em uso (RAM + arquivo de paginação)\", $\"{Bytes((virtTot - virtFree) * 1024)} de {Bytes(virtTot * 1024)}\");"
+ },
+ {
+  "k": "{0} de {1} slots",
+  "ctx": "SystemInfoCollector.cs: sum.Add(\"Módulos instalados\", slots > 0 ? $\"{mods.Count} de {slots} slots\" : mods.Count.ToString());"
+ },
+ {
+  "k": "Módulos instalados",
+  "ctx": "SystemInfoCollector.cs: sum.Add(\"Módulos instalados\", slots > 0 ? $\"{mods.Count} de {slots} slots\" : mods.Count.ToString());"
+ },
+ {
+  "k": "Perfil EXPO/XMP (estimado)",
+  "ctx": "SystemInfoCollector.cs: sum.Add(\"Perfil EXPO/XMP (estimado)\", profile);"
+ },
+ {
+  "k": "Timings (CL, tRCD, tRP...)",
+  "ctx": "SystemInfoCollector.cs: sum.Add(\"Timings (CL, tRCD, tRP...)\", \"O Windows não expõe. Veja na BIOS ou com o CPU-Z (aba Memory/SPD).\");"
+ },
+ {
+  "k": "O Windows não expõe. Veja na BIOS ou com o CPU-Z (aba Memory/SPD).",
+  "ctx": "SystemInfoCollector.cs: sum.Add(\"Timings (CL, tRCD, tRP...)\", \"O Windows não expõe. Veja na BIOS ou com o CPU-Z (aba Memory/SPD).\");"
+ },
+ {
+  "k": "Velocidade em uso",
+  "ctx": "SystemInfoCollector.cs: sum.Add(\"Velocidade em uso\", conf > 0 ? $\"{conf} MT/s\" : \"—\");"
+ },
+ {
+  "k": "Velocidade nominal reportada pelo módulo",
+  "ctx": "SystemInfoCollector.cs: sum.Add(\"Velocidade nominal reportada pelo módulo\", rated > 0 ? $\"{rated} MT/s\" : \"—\");"
+ },
+ {
+  "k": "Placa-mãe",
+  "ctx": "SystemInfoCollector.cs: var board = n.Add(\"Placa-mãe\");"
+ },
+ {
+  "k": "Módulo — {0} / {1}",
+  "ctx": "SystemInfoCollector.cs: var slot = n.Add($\"Módulo — {m.Bank} / {m.Loc}\");"
+ },
+ {
+  "k": "Resumo",
+  "ctx": "SystemInfoCollector.cs: var sum = n.Add(\"Resumo\");"
+ },
+ {
+  "k": "Ainda não há leitura e restauração para alterações do tipo {0}.",
+  "ctx": "SystemStateAccessor.cs: : throw new NotSupportedException($\"Ainda não há leitura e restauração para alterações do tipo {target.Kind}.\");"
+ },
+ {
+  "k": "ativacao-teste.bhse",
+  "ctx": "TestActivation.cs: public const string FileName = \"ativacao-teste.bhse\";"
+ },
+ {
+  "k": "MachineId inválido.",
+  "ctx": "TestActivation.cs: throw new ArgumentException(\"MachineId inválido.\", nameof(machineId));"
+ },
+ {
+  "k": "EM ANDAMENTO",
+  "ctx": "Theme.xaml: <Setter Value>"
+ },
+ {
+  "k": "REINICIE O PC",
+  "ctx": "Theme.xaml: <Setter Value>"
+ },
+ {
+  "k": "Hermes Optimizer aviso",
+  "ctx": "ToastWindow.xaml: <Window Title>"
+ },
+ {
+  "k": "Sair",
+  "ctx": "TrayBehavior.cs: public const string ExitLabel = \"Sair\";"
+ },
+ {
+  "k": "O app ficou na bandeja. Clique no ícone para abrir de novo.",
+  "ctx": "TrayBehavior.cs: public const string HintBody = \"O app ficou na bandeja. Clique no ícone para abrir de novo.\";"
+ },
+ {
+  "k": "Hermes Optimizer continua rodando",
+  "ctx": "TrayBehavior.cs: public const string HintTitle = \"Hermes Optimizer continua rodando\";"
+ },
+ {
+  "k": "Abrir Hermes Optimizer",
+  "ctx": "TrayBehavior.cs: public const string OpenLabel = \"Abrir Hermes Optimizer\";"
+ },
+ {
+  "k": "install",
+  "ctx": "TweakAccessors.cs: \"install\", \"--id\", packageId, \"--exact\", \"--source\", \"winget\", \"--silent\","
+ },
+ {
+  "k": "winget",
+  "ctx": "TweakAccessors.cs: \"install\", \"--id\", packageId, \"--exact\", \"--source\", \"winget\", \"--silent\","
+ },
+ {
+  "k": "manual|{0}",
+  "ctx": "TweakAccessors.cs: : \"manual|\" + string.Join(\"|\", Entries.OrderBy(entry => entry.Path, StringComparer.OrdinalIgnoreCase)"
+ },
+ {
+  "k": "Valor de inicialização inválido.",
+  "ctx": "TweakAccessors.cs: : throw new InvalidOperationException(\"Valor de inicialização inválido.\");"
+ },
+ {
+  "k": "Valor do BCD que o aplicativo não altera.",
+  "ctx": "TweakAccessors.cs: : throw new InvalidOperationException(\"Valor do BCD que o aplicativo não altera.\");"
+ },
+ {
+  "k": "Valor de {0} no BCD não reconhecido.",
+  "ctx": "TweakAccessors.cs: : throw new InvalidOperationException($\"Valor de {valueName} no BCD não reconhecido.\");"
+ },
+ {
+  "k": "yes",
+  "ctx": "TweakAccessors.cs: ? new[] { \"/set\", CatalogTargets.BootEntry, name, value.Data == \"Yes\" ? \"yes\" : \"no\" }"
+ },
+ {
+  "k": "no",
+  "ctx": "TweakAccessors.cs: ? new[] { \"/set\", CatalogTargets.BootEntry, name, value.Data == \"Yes\" ? \"yes\" : \"no\" }"
+ },
+ {
+  "k": "Sysnative",
+  "ctx": "TweakAccessors.cs: Path.Combine(windowsDirectory, is64BitOs && !is64BitProcess ? \"Sysnative\" : \"System32\");"
+ },
+ {
+  "k": "Configuração de paginação fora do formato.",
+  "ctx": "TweakAccessors.cs: TryParse(text, out var value) ? value : throw new InvalidOperationException(\"Configuração de paginação fora do formato.\");"
+ },
+ {
+  "k": "No",
+  "ctx": "TweakAccessors.cs: [\"No\"] = \"No\", [\"Não\"] = \"No\", [\"Nao\"] = \"No\", [\"Nein\"] = \"No\", [\"Non\"] = \"No\", [\"False\"] = \"No\", [\"Off\"] = \"No\","
+ },
+ {
+  "k": "Nao",
+  "ctx": "TweakAccessors.cs: [\"No\"] = \"No\", [\"Não\"] = \"No\", [\"Nao\"] = \"No\", [\"Nein\"] = \"No\", [\"Non\"] = \"No\", [\"False\"] = \"No\", [\"Off\"] = \"No\","
+ },
+ {
+  "k": "Nein",
+  "ctx": "TweakAccessors.cs: [\"No\"] = \"No\", [\"Não\"] = \"No\", [\"Nao\"] = \"No\", [\"Nein\"] = \"No\", [\"Non\"] = \"No\", [\"False\"] = \"No\", [\"Off\"] = \"No\","
+ },
+ {
+  "k": "Non",
+  "ctx": "TweakAccessors.cs: [\"No\"] = \"No\", [\"Não\"] = \"No\", [\"Nao\"] = \"No\", [\"Nein\"] = \"No\", [\"Non\"] = \"No\", [\"False\"] = \"No\", [\"Off\"] = \"No\","
+ },
+ {
+  "k": "False",
+  "ctx": "TweakAccessors.cs: [\"No\"] = \"No\", [\"Não\"] = \"No\", [\"Nao\"] = \"No\", [\"Nein\"] = \"No\", [\"Non\"] = \"No\", [\"False\"] = \"No\", [\"Off\"] = \"No\","
+ },
+ {
+  "k": "Off",
+  "ctx": "TweakAccessors.cs: [\"No\"] = \"No\", [\"Não\"] = \"No\", [\"Nao\"] = \"No\", [\"Nein\"] = \"No\", [\"Non\"] = \"No\", [\"False\"] = \"No\", [\"Off\"] = \"No\","
+ },
+ {
+  "k": "Yes",
+  "ctx": "TweakAccessors.cs: [\"Yes\"] = \"Yes\", [\"Sim\"] = \"Yes\", [\"Ja\"] = \"Yes\", [\"Oui\"] = \"Yes\", [\"Sí\"] = \"Yes\", [\"Si\"] = \"Yes\", [\"True\"] = \"Yes\", [\"On\"] = \"Yes\","
+ },
+ {
+  "k": "Sim",
+  "ctx": "TweakAccessors.cs: [\"Yes\"] = \"Yes\", [\"Sim\"] = \"Yes\", [\"Ja\"] = \"Yes\", [\"Oui\"] = \"Yes\", [\"Sí\"] = \"Yes\", [\"Si\"] = \"Yes\", [\"True\"] = \"Yes\", [\"On\"] = \"Yes\","
+ },
+ {
+  "k": "Ja",
+  "ctx": "TweakAccessors.cs: [\"Yes\"] = \"Yes\", [\"Sim\"] = \"Yes\", [\"Ja\"] = \"Yes\", [\"Oui\"] = \"Yes\", [\"Sí\"] = \"Yes\", [\"Si\"] = \"Yes\", [\"True\"] = \"Yes\", [\"On\"] = \"Yes\","
+ },
+ {
+  "k": "Oui",
+  "ctx": "TweakAccessors.cs: [\"Yes\"] = \"Yes\", [\"Sim\"] = \"Yes\", [\"Ja\"] = \"Yes\", [\"Oui\"] = \"Yes\", [\"Sí\"] = \"Yes\", [\"Si\"] = \"Yes\", [\"True\"] = \"Yes\", [\"On\"] = \"Yes\","
+ },
+ {
+  "k": "Sí",
+  "ctx": "TweakAccessors.cs: [\"Yes\"] = \"Yes\", [\"Sim\"] = \"Yes\", [\"Ja\"] = \"Yes\", [\"Oui\"] = \"Yes\", [\"Sí\"] = \"Yes\", [\"Si\"] = \"Yes\", [\"True\"] = \"Yes\", [\"On\"] = \"Yes\","
+ },
+ {
+  "k": "Si",
+  "ctx": "TweakAccessors.cs: [\"Yes\"] = \"Yes\", [\"Sim\"] = \"Yes\", [\"Ja\"] = \"Yes\", [\"Oui\"] = \"Yes\", [\"Sí\"] = \"Yes\", [\"Si\"] = \"Yes\", [\"True\"] = \"Yes\", [\"On\"] = \"Yes\","
+ },
+ {
+  "k": "True",
+  "ctx": "TweakAccessors.cs: [\"Yes\"] = \"Yes\", [\"Sim\"] = \"Yes\", [\"Ja\"] = \"Yes\", [\"Oui\"] = \"Yes\", [\"Sí\"] = \"Yes\", [\"Si\"] = \"Yes\", [\"True\"] = \"Yes\", [\"On\"] = \"Yes\","
+ },
+ {
+  "k": "On",
+  "ctx": "TweakAccessors.cs: [\"Yes\"] = \"Yes\", [\"Sim\"] = \"Yes\", [\"Ja\"] = \"Yes\", [\"Oui\"] = \"Yes\", [\"Sí\"] = \"Yes\", [\"Si\"] = \"Yes\", [\"True\"] = \"Yes\", [\"On\"] = \"Yes\","
+ },
+ {
+  "k": "O DISM não informou o estado do recurso.",
+  "ctx": "TweakAccessors.cs: if (!match.Success) throw new InvalidOperationException(\"O DISM não informou o estado do recurso.\");"
+ },
+ {
+  "k": "Ready",
+  "ctx": "TweakAccessors.cs: if (!value.Exists || value.Data is not (\"Enabled\" or \"Disabled\" or \"Ready\"))"
+ },
+ {
+  "k": "O arquivo de paginação nunca é removido.",
+  "ctx": "TweakAccessors.cs: if (!value.Exists) throw new InvalidOperationException(\"O arquivo de paginação nunca é removido.\");"
+ },
+ {
+  "k": "O Windows recusou a mudança da tarefa (código {0}).",
+  "ctx": "TweakAccessors.cs: if (result.ExitCode != 0) throw new InvalidOperationException($\"O Windows recusou a mudança da tarefa (código {result.ExitCode}).\");"
+ },
+ {
+  "k": "O Windows recusou a mudança no BCD (código {0}).",
+  "ctx": "TweakAccessors.cs: if (result.ExitCode != 0) throw new InvalidOperationException($\"O Windows recusou a mudança no BCD (código {result.ExitCode}).\");"
+ },
+ {
+  "k": "bcdedit não leu a inicialização (código {0}).",
+  "ctx": "TweakAccessors.cs: if (result.ExitCode != 0) throw new InvalidOperationException($\"bcdedit não leu a inicialização (código {result.ExitCode}).\");"
+ },
+ {
+  "k": "Definição da tarefa ilegível.",
+  "ctx": "TweakAccessors.cs: if (start < 0) throw new InvalidOperationException(\"Definição da tarefa ilegível.\");"
+ },
+ {
+  "k": "Disable",
+  "ctx": "TweakAccessors.cs: if (state.StartsWith(\"Disable\", StringComparison.OrdinalIgnoreCase)) return ChangeValue.Of(\"Disabled\");"
+ },
+ {
+  "k": "Disabled",
+  "ctx": "TweakAccessors.cs: if (state.StartsWith(\"Disable\", StringComparison.OrdinalIgnoreCase)) return ChangeValue.Of(\"Disabled\");"
+ },
+ {
+  "k": "Enable",
+  "ctx": "TweakAccessors.cs: if (state.StartsWith(\"Enable\", StringComparison.OrdinalIgnoreCase)) return ChangeValue.Of(\"Enabled\");"
+ },
+ {
+  "k": "Tamanho do disco do sistema desconhecido; o arquivo de paginação fica como está.",
+  "ctx": "TweakAccessors.cs: if (total <= 0) return (null, \"Tamanho do disco do sistema desconhecido; o arquivo de paginação fica como está.\");"
+ },
+ {
+  "k": "O disco do sistema ficaria com menos de 15% livre; o arquivo de paginação continua automático.",
+  "ctx": "TweakAccessors.cs: return (null, \"O disco do sistema ficaria com menos de 15% livre; o arquivo de paginação continua automático.\");"
+ },
+ {
+  "k": "Pacote fora do catálogo.",
+  "ctx": "TweakAccessors.cs: throw new ArgumentException(\"Pacote fora do catálogo.\", nameof(packageId));"
+ },
+ {
+  "k": "Programa do sistema não permitido: {0}",
+  "ctx": "TweakAccessors.cs: throw new ArgumentException(\"Programa do sistema não permitido: \" + executable, nameof(executable));"
+ },
+ {
+  "k": "Alvo de paginação fora do formato do aplicativo.",
+  "ctx": "TweakAccessors.cs: throw new InvalidOperationException(\"Alvo de paginação fora do formato do aplicativo.\");"
+ },
+ {
+  "k": "BitLocker ligado ou não confirmado: o BCD não é alterado agora; fica guardado para outra tentativa.",
+  "ctx": "TweakAccessors.cs: throw new InvalidOperationException(\"BitLocker ligado ou não confirmado: o BCD não é alterado agora; fica guardado para outra tentativa.\");"
+ },
+ {
+  "k": "Estado de recurso do Windows inválido.",
+  "ctx": "TweakAccessors.cs: throw new InvalidOperationException(\"Estado de recurso do Windows inválido.\");"
+ },
+ {
+  "k": "Estado de tarefa agendada inválido.",
+  "ctx": "TweakAccessors.cs: throw new InvalidOperationException(\"Estado de tarefa agendada inválido.\");"
+ },
+ {
+  "k": "Estado do recurso não reconhecido: {0}",
+  "ctx": "TweakAccessors.cs: throw new InvalidOperationException(\"Estado do recurso não reconhecido: \" + state);"
+ },
+ {
+  "k": "O DISM não alterou o recurso {0} (código {1}).",
+  "ctx": "TweakAccessors.cs: throw new InvalidOperationException($\"O DISM não alterou o recurso {feature} (código {result.ExitCode}).\");"
+ },
+ {
+  "k": "O DISM não leu o recurso {0} (código {1}).",
+  "ctx": "TweakAccessors.cs: throw new InvalidOperationException($\"O DISM não leu o recurso {feature} (código {result.ExitCode}).\");"
+ },
+ {
+  "k": "O schtasks não leu a tarefa (código {0}).",
+  "ctx": "TweakAccessors.cs: throw new InvalidOperationException($\"O schtasks não leu a tarefa (código {result.ExitCode}).\");"
+ },
+ {
+  "k": "Cópias guardadas (só administradores): {0}. Logs limpos não voltam; as cópias podem ser abertas no Visualizador de Eventos.",
+  "ctx": "TweakCatalog.cs: \"Cópias guardadas (só administradores): \" + string.Join(\"; \", exported) + \". Logs limpos não voltam; as cópias podem ser abertas no Visualiz"
+ },
+ {
+  "k": "Instalado pelo winget. Componentes instalados ficam no PC (exceção declarada).",
+  "ctx": "TweakCatalog.cs: \"Instalado pelo winget. Componentes instalados ficam no PC (exceção declarada).\");"
+ },
+ {
+  "k": "Jogos",
+  "ctx": "TweakCatalog.cs: \"Jogos\", \"Prioridade\", \"Jogos instalados\", \"Vídeo\", \"Energia fina\", \"Rede\", \"Serviços\", \"Boot\","
+ },
+ {
+  "k": "Prioridade",
+  "ctx": "TweakCatalog.cs: \"Jogos\", \"Prioridade\", \"Jogos instalados\", \"Vídeo\", \"Energia fina\", \"Rede\", \"Serviços\", \"Boot\","
+ },
+ {
+  "k": "Jogos instalados",
+  "ctx": "TweakCatalog.cs: \"Jogos\", \"Prioridade\", \"Jogos instalados\", \"Vídeo\", \"Energia fina\", \"Rede\", \"Serviços\", \"Boot\","
+ },
+ {
+  "k": "Vídeo",
+  "ctx": "TweakCatalog.cs: \"Jogos\", \"Prioridade\", \"Jogos instalados\", \"Vídeo\", \"Energia fina\", \"Rede\", \"Serviços\", \"Boot\","
+ },
+ {
+  "k": "Energia fina",
+  "ctx": "TweakCatalog.cs: \"Jogos\", \"Prioridade\", \"Jogos instalados\", \"Vídeo\", \"Energia fina\", \"Rede\", \"Serviços\", \"Boot\","
+ },
+ {
+  "k": "Serviços",
+  "ctx": "TweakCatalog.cs: \"Jogos\", \"Prioridade\", \"Jogos instalados\", \"Vídeo\", \"Energia fina\", \"Rede\", \"Serviços\", \"Boot\","
+ },
+ {
+  "k": "Boot",
+  "ctx": "TweakCatalog.cs: \"Jogos\", \"Prioridade\", \"Jogos instalados\", \"Vídeo\", \"Energia fina\", \"Rede\", \"Serviços\", \"Boot\","
+ },
+ {
+  "k": "Leitura inicial",
+  "ctx": "TweakCatalog.cs: \"Leitura inicial\", \"Ponto de restauração\", \"Componentes\", \"Limpeza\", \"Visual\", \"Segundo plano e privacidade\","
+ },
+ {
+  "k": "Ponto de restauração",
+  "ctx": "TweakCatalog.cs: \"Leitura inicial\", \"Ponto de restauração\", \"Componentes\", \"Limpeza\", \"Visual\", \"Segundo plano e privacidade\","
+ },
+ {
+  "k": "Componentes",
+  "ctx": "TweakCatalog.cs: \"Leitura inicial\", \"Ponto de restauração\", \"Componentes\", \"Limpeza\", \"Visual\", \"Segundo plano e privacidade\","
+ },
+ {
+  "k": "Limpeza",
+  "ctx": "TweakCatalog.cs: \"Leitura inicial\", \"Ponto de restauração\", \"Componentes\", \"Limpeza\", \"Visual\", \"Segundo plano e privacidade\","
+ },
+ {
+  "k": "Visual",
+  "ctx": "TweakCatalog.cs: \"Leitura inicial\", \"Ponto de restauração\", \"Componentes\", \"Limpeza\", \"Visual\", \"Segundo plano e privacidade\","
+ },
+ {
+  "k": "Segundo plano e privacidade",
+  "ctx": "TweakCatalog.cs: \"Leitura inicial\", \"Ponto de restauração\", \"Componentes\", \"Limpeza\", \"Visual\", \"Segundo plano e privacidade\","
+ },
+ {
+  "k": "Logs de eventos",
+  "ctx": "TweakCatalog.cs: \"Logs de eventos\", \"Conferência\","
+ },
+ {
+  "k": "Conferência",
+  "ctx": "TweakCatalog.cs: \"Logs de eventos\", \"Conferência\","
+ },
+ {
+  "k": "WMPNetworkSvc",
+  "ctx": "TweakCatalog.cs: \"MapsBroker\", \"WMPNetworkSvc\", \"Fax\", \"RetailDemo\", \"PhoneSvc\", \"WalletService\","
+ },
+ {
+  "k": "Fax",
+  "ctx": "TweakCatalog.cs: \"MapsBroker\", \"WMPNetworkSvc\", \"Fax\", \"RetailDemo\", \"PhoneSvc\", \"WalletService\","
+ },
+ {
+  "k": "Pagefile",
+  "ctx": "TweakCatalog.cs: \"Notificações\", \"Energia\", \"Pagefile\", \"DNS\", \"Windows Update\", \"Integridade\","
+ },
+ {
+  "k": "Windows Update",
+  "ctx": "TweakCatalog.cs: \"Notificações\", \"Energia\", \"Pagefile\", \"DNS\", \"Windows Update\", \"Integridade\","
+ },
+ {
+  "k": "Plano recriado a partir do modelo do Windows; ao restaurar, o plano anterior volta a ser o ativo e este continua na lista.",
+  "ctx": "TweakCatalog.cs: \"Plano recriado a partir do modelo do Windows; ao restaurar, o plano anterior volta a ser o ativo e este continua na lista.\");"
+ },
+ {
+  "k": "As cópias passariam de 300 MB ({0}); nenhum log foi exportado nem limpo.",
+  "ctx": "TweakCatalog.cs: $\"As cópias passariam de 300 MB ({Megabytes(total)}); nenhum log foi exportado nem limpo.\")).ToArray();"
+ },
+ {
+  "k": "sfc /scannow terminou com código {0}. Reparos de arquivos do sistema não têm volta pelo aplicativo.",
+  "ctx": "TweakCatalog.cs: $\"sfc /scannow terminou com código {result.ExitCode}. Reparos de arquivos do sistema não têm volta pelo aplicativo.\");"
+ },
+ {
+  "k": "{0} arquivo(s), {1} apagados. Sem volta: o Windows baixa de novo quando precisar.",
+  "ctx": "TweakCatalog.cs: $\"{summary.Files} arquivo(s), {Megabytes(summary.Bytes)} apagados. Sem volta: o Windows baixa de novo quando precisar.\");"
+ },
+ {
+  "k": "Nada para limpar.",
+  "ctx": "TweakCatalog.cs: (summary.Detail ?? \"Nada para limpar.\") + failures)"
+ },
+ {
+  "k": "PnPCapabilities",
+  "ctx": "TweakCatalog.cs: .Select(index => Dword(CatalogTargets.NetworkClass + @\"\\\" + index, \"PnPCapabilities\", 24)).ToArray();"
+ },
+ {
+  "k": "Nenhuma placa de rede física encontrada.",
+  "ctx": "TweakCatalog.cs: : \"Nenhuma placa de rede física encontrada.\","
+ },
+ {
+  "k": "Copiado para {0}, mas o Windows não limpou o log.",
+  "ctx": "TweakCatalog.cs: : For(log, ItemOutcomeKind.Failed, \"Copiado para \" + destination + \", mas o Windows não limpou o log.\"));"
+ },
+ {
+  "k": "A leitura inicial já estava completa.",
+  "ctx": "TweakCatalog.cs: : Result(context, \"1.1\", item, ItemOutcomeKind.AlreadySet, \"A leitura inicial já estava completa.\"),"
+ },
+ {
+  "k": "O sfc terminou com código {0}.{1}",
+  "ctx": "TweakCatalog.cs: : Result(context, \"1.12\", item, ItemOutcomeKind.Failed, $\"O sfc terminou com código {result.ExitCode}.\" + note),"
+ },
+ {
+  "k": "Mudaram depois de aplicados: {0}",
+  "ctx": "TweakCatalog.cs: : Result(context, \"2.10\", item, ItemOutcomeKind.Failed, \"Mudaram depois de aplicados: \" + string.Join(\"; \", diverged)),"
+ },
+ {
+  "k": "A tarefa não existe neste Windows.",
+  "ctx": "TweakCatalog.cs: : TweakDesired.Skip(\"A tarefa não existe neste Windows.\"),"
+ },
+ {
+  "k": "Recurso não existe nesta edição do Windows.",
+  "ctx": "TweakCatalog.cs: : TweakDesired.Skip(\"Recurso não existe nesta edição do Windows.\"),"
+ },
+ {
+  "k": "A placa de rede usa Wake-on-LAN; a economia de energia dela fica como está.",
+  "ctx": "TweakCatalog.cs: : p.PhysicalNetworkIndexes.Count > 0 ? \"A placa de rede usa Wake-on-LAN; a economia de energia dela fica como está.\""
+ },
+ {
+  "k": "Só tem efeito com duas ou mais placas AMD.",
+  "ctx": "TweakCatalog.cs: : ulps.Length < 2 ? \"Só tem efeito com duas ou mais placas AMD.\" : null),"
+ },
+ {
+  "k": "A Proteção do Sistema está desligada; segue sem ponto de restauração.",
+  "ctx": "TweakCatalog.cs: ? \"A Proteção do Sistema está desligada; segue sem ponto de restauração.\" : null,"
+ },
+ {
+  "k": "A placa de vídeo ou o driver não oferecem o agendamento por hardware.",
+  "ctx": "TweakCatalog.cs: ? \"A placa de vídeo ou o driver não oferecem o agendamento por hardware.\" : null,"
+ },
+ {
+  "k": "BitLocker ligado ou não confirmado: o BCD não é alterado.",
+  "ctx": "TweakCatalog.cs: ? \"BitLocker ligado ou não confirmado: o BCD não é alterado.\" : null;"
+ },
+ {
+  "k": "Copiado para {0} e limpo.",
+  "ctx": "TweakCatalog.cs: ? For(log, ItemOutcomeKind.Applied, \"Copiado para \" + destination + \" e limpo.\")"
+ },
+ {
+  "k": "{0} valores originais guardados.",
+  "ctx": "TweakCatalog.cs: ? Result(context, \"1.1\", item, ItemOutcomeKind.Applied, $\"{added} valores originais guardados.\")"
+ },
+ {
+  "k": "Cache DNS limpo.",
+  "ctx": "TweakCatalog.cs: ? Result(context, \"1.10\", item, ItemOutcomeKind.Applied, \"Cache DNS limpo.\")"
+ },
+ {
+  "k": "Verificação concluída.{0}",
+  "ctx": "TweakCatalog.cs: ? Result(context, \"1.12\", item, ItemOutcomeKind.Applied, \"Verificação concluída.\" + note)"
+ },
+ {
+  "k": "{0} valor(es) relidos e conferidos.",
+  "ctx": "TweakCatalog.cs: ? Result(context, \"2.10\", item, ItemOutcomeKind.Applied, $\"{checkedCount} valor(es) relidos e conferidos.\")"
+ },
+ {
+  "k": "StartupDelayInMSec",
+  "ctx": "TweakCatalog.cs: Dword(Hkcu + @\"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize\", \"StartupDelayInMSec\", 0));"
+ },
+ {
+  "k": "VisualFXSetting",
+  "ctx": "TweakCatalog.cs: Dword(Hkcu + @\"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VisualEffects\", \"VisualFXSetting\", 3),"
+ },
+ {
+  "k": "GPU Priority",
+  "ctx": "TweakCatalog.cs: Dword(SystemProfile + @\"\\Tasks\\Games\", \"GPU Priority\", 8),"
+ },
+ {
+  "k": "SubscribedContent-338388Enabled",
+  "ctx": "TweakCatalog.cs: Dword(delivery, \"SubscribedContent-338388Enabled\", 0),"
+ },
+ {
+  "k": "SubscribedContent-338389Enabled",
+  "ctx": "TweakCatalog.cs: Dword(delivery, \"SubscribedContent-338389Enabled\", 0),"
+ },
+ {
+  "k": "SubscribedContent-353694Enabled",
+  "ctx": "TweakCatalog.cs: Dword(delivery, \"SubscribedContent-353694Enabled\", 0),"
+ },
+ {
+  "k": "AMD: economia ULPS desligada",
+  "ctx": "TweakCatalog.cs: Id = \"amd-ulps\", Title = \"AMD: economia ULPS desligada\", ActionId = \"2.4.amd\","
+ },
+ {
+  "k": "Cache DNS",
+  "ctx": "TweakCatalog.cs: Id = \"cache-dns\", Title = \"Cache DNS\", ActionId = \"1.10.cache-dns\","
+ },
+ {
+  "k": "1.10.cache-dns",
+  "ctx": "TweakCatalog.cs: Id = \"cache-dns\", Title = \"Cache DNS\", ActionId = \"1.10.cache-dns\","
+ },
+ {
+  "k": "Cache de download do Windows Update",
+  "ctx": "TweakCatalog.cs: Id = \"cache-windows-update\", Title = \"Cache de download do Windows Update\", ActionId = \"1.4.cache-windows-update\","
+ },
+ {
+  "k": "1.4.cache-windows-update",
+  "ctx": "TweakCatalog.cs: Id = \"cache-windows-update\", Title = \"Cache de download do Windows Update\", ActionId = \"1.4.cache-windows-update\","
+ },
+ {
+  "k": "conferencia",
+  "ctx": "TweakCatalog.cs: Id = \"conferencia\", Title = \"Conferência\", ActionId = \"2.10.conferencia\","
+ },
+ {
+  "k": "directplay",
+  "ctx": "TweakCatalog.cs: Id = \"directplay\", Title = \"DirectPlay\", ActionId = \"1.3.directplay\", Targets = new[] { legacy, directPlay },"
+ },
+ {
+  "k": "Tick dinâmico desligado",
+  "ctx": "TweakCatalog.cs: Id = \"disabledynamictick\", Title = \"Tick dinâmico desligado\", ActionId = \"2.8.boot\", Targets = new[] { dynamicTick },"
+ },
+ {
+  "k": "DNS escolhido (IPv4)",
+  "ctx": "TweakCatalog.cs: Id = \"dns\", Title = NexDnsOptimizationEngine.IsProvider(chosen) ? \"DNS escolhido (IPv4)\" : \"DNS mais rápido (IPv4)\", ActionId = \"dns\","
+ },
+ {
+  "k": "DNS mais rápido (IPv4)",
+  "ctx": "TweakCatalog.cs: Id = \"dns\", Title = NexDnsOptimizationEngine.IsProvider(chosen) ? \"DNS escolhido (IPv4)\" : \"DNS mais rápido (IPv4)\", ActionId = \"dns\","
+ },
+ {
+  "k": "hibernacao",
+  "ctx": "TweakCatalog.cs: Id = \"hibernacao\", Title = \"Hibernação\", ActionId = \"1.8.hibernacao\", Targets = new[] { hibernate },"
+ },
+ {
+  "k": "interfaces",
+  "ctx": "TweakCatalog.cs: Id = \"interfaces\", Title = \"TCP por interface\", ActionId = \"2.6.interface\","
+ },
+ {
+  "k": "TCP por interface",
+  "ctx": "TweakCatalog.cs: Id = \"interfaces\", Title = \"TCP por interface\", ActionId = \"2.6.interface\","
+ },
+ {
+  "k": "Otimização de jogos em janela",
+  "ctx": "TweakCatalog.cs: Id = \"jogos-em-janela\", Title = \"Otimização de jogos em janela\", ActionId = \"2.1.jogos-em-janela\", Targets = new[] { windowed },"
+ },
+ {
+  "k": "2.1.jogos-em-janela",
+  "ctx": "TweakCatalog.cs: Id = \"jogos-em-janela\", Title = \"Otimização de jogos em janela\", ActionId = \"2.1.jogos-em-janela\", Targets = new[] { windowed },"
+ },
+ {
+  "k": "leitura",
+  "ctx": "TweakCatalog.cs: Id = \"leitura\", Title = \"Leitura inicial\", ActionId = \"1.1.leitura\","
+ },
+ {
+  "k": "logs",
+  "ctx": "TweakCatalog.cs: Id = \"logs\", Title = \"Logs de eventos\", ActionId = \"2.9.logs\","
+ },
+ {
+  "k": "Prioridade dos jogos",
+  "ctx": "TweakCatalog.cs: Id = \"nenhum-jogo\", Title = \"Prioridade dos jogos\", ActionId = \"2.3.prioridade\","
+ },
+ {
+  "k": "netfx3",
+  "ctx": "TweakCatalog.cs: Id = \"netfx3\", Title = \".NET Framework 3.5\", ActionId = \"1.3.netfx3\", Targets = new[] { netFx },"
+ },
+ {
+  "k": "pagefile",
+  "ctx": "TweakCatalog.cs: Id = \"pagefile\", Title = \"Arquivo de paginação\", ActionId = \"1.9.pagefile\", Targets = new[] { target },"
+ },
+ {
+  "k": "2.5.placa-de-rede",
+  "ctx": "TweakCatalog.cs: Id = \"placa-de-rede\", Title = \"Economia de energia da placa de rede\", ActionId = \"2.5.placa-de-rede\","
+ },
+ {
+  "k": "prioridade-{0}",
+  "ctx": "TweakCatalog.cs: Id = \"prioridade-\" + exe.ToLowerInvariant(), Title = \"Prioridade alta · \" + exe, ActionId = \"2.3.prioridade\","
+ },
+ {
+  "k": "Prioridade alta · {0}",
+  "ctx": "TweakCatalog.cs: Id = \"prioridade-\" + exe.ToLowerInvariant(), Title = \"Prioridade alta · \" + exe, ActionId = \"2.3.prioridade\","
+ },
+ {
+  "k": "servico-{0}",
+  "ctx": "TweakCatalog.cs: Id = \"servico-\" + name.ToLowerInvariant(), Title = \"Serviço \" + name, ActionId = actionId ?? stepId + \".servicos\","
+ },
+ {
+  "k": "{0}.servicos",
+  "ctx": "TweakCatalog.cs: Id = \"servico-\" + name.ToLowerInvariant(), Title = \"Serviço \" + name, ActionId = actionId ?? stepId + \".servicos\","
+ },
+ {
+  "k": "sfc",
+  "ctx": "TweakCatalog.cs: Id = \"sfc\", Title = \"Verificação de integridade\", ActionId = \"1.12.sfc\","
+ },
+ {
+  "k": "Verificação de integridade",
+  "ctx": "TweakCatalog.cs: Id = \"sfc\", Title = \"Verificação de integridade\", ActionId = \"1.12.sfc\","
+ },
+ {
+  "k": "tarefa-{0}",
+  "ctx": "TweakCatalog.cs: Id = \"tarefa-\" + name.Replace(' ', '-').ToLowerInvariant(), Title = \"Tarefa de telemetria · \" + name, ActionId = \"1.6.tarefas\","
+ },
+ {
+  "k": "Tarefa de telemetria · {0}",
+  "ctx": "TweakCatalog.cs: Id = \"tarefa-\" + name.Replace(' ', '-').ToLowerInvariant(), Title = \"Tarefa de telemetria · \" + name, ActionId = \"1.6.tarefas\","
+ },
+ {
+  "k": "telemetria",
+  "ctx": "TweakCatalog.cs: Id = \"telemetria\", Title = \"Telemetria mínima\", ActionId = \"1.6.telemetria\", Targets = new[] { telemetry.Target },"
+ },
+ {
+  "k": "temporarios",
+  "ctx": "TweakCatalog.cs: Id = \"temporarios\", Title = \"Temporários e caches de shader\", ActionId = \"1.4.temporarios\","
+ },
+ {
+  "k": "Temporários e caches de shader",
+  "ctx": "TweakCatalog.cs: Id = \"temporarios\", Title = \"Temporários e caches de shader\", ActionId = \"1.4.temporarios\","
+ },
+ {
+  "k": "Relógio da plataforma",
+  "ctx": "TweakCatalog.cs: Id = \"useplatformclock\", Title = \"Relógio da plataforma\", ActionId = \"2.8.boot\", Targets = new[] { platformClock },"
+ },
+ {
+  "k": "Nenhum jogo instalado foi encontrado.",
+  "ctx": "TweakCatalog.cs: Precondition = _ => \"Nenhum jogo instalado foi encontrado.\","
+ },
+ {
+  "k": "Nenhuma interface de rede ativa.",
+  "ctx": "TweakCatalog.cs: Precondition = _ => \"Nenhuma interface de rede ativa.\","
+ },
+ {
+  "k": "Riot, anti-cheat, Java ou nome genérico: prioridade nunca é forçada.",
+  "ctx": "TweakCatalog.cs: Precondition = _ => \"Riot, anti-cheat, Java ou nome genérico: prioridade nunca é forçada.\","
+ },
+ {
+  "k": "Nenhum adaptador de rede ativo com gateway IPv4.",
+  "ctx": "TweakCatalog.cs: Precondition = _ => adapters.Length == 0 ? \"Nenhum adaptador de rede ativo com gateway IPv4.\" : null,"
+ },
+ {
+  "k": "Sem placa AMD.",
+  "ctx": "TweakCatalog.cs: Precondition = p => DesktopOnly(p) ?? (!p.HasGpu(\"AMD\") ? \"Sem placa AMD.\""
+ },
+ {
+  "k": "Recurso do Windows 11.",
+  "ctx": "TweakCatalog.cs: Precondition = profile => profile.WindowsBuild < 22000 ? \"Recurso do Windows 11.\" : null,"
+ },
+ {
+  "k": "SFIO Priority",
+  "ctx": "TweakCatalog.cs: Text(SystemProfile + @\"\\Tasks\\Games\", \"SFIO Priority\", \"High\"));"
+ },
+ {
+  "k": "Scheduling Category",
+  "ctx": "TweakCatalog.cs: Text(SystemProfile + @\"\\Tasks\\Games\", \"Scheduling Category\", \"High\"),"
+ },
+ {
+  "k": "High",
+  "ctx": "TweakCatalog.cs: Text(SystemProfile + @\"\\Tasks\\Games\", \"Scheduling Category\", \"High\"),"
+ },
+ {
+  "k": "A cópia falhou; o log não foi limpo. {0}",
+  "ctx": "TweakCatalog.cs: catch (Exception ex) { bytes = null; outcomes.Add(For(log, ItemOutcomeKind.Skipped, \"A cópia falhou; o log não foi limpo. \" + ex.Message)); "
+ },
+ {
+  "k": "O serviço não existe neste PC.",
+  "ctx": "TweakCatalog.cs: if (!current.Exists) return TweakDesired.Skip(\"O serviço não existe neste PC.\");"
+ },
+ {
+  "k": "directx",
+  "ctx": "TweakCatalog.cs: new RuntimePackage(\"directx\", \"DirectX (componentes legados)\", \"Microsoft.DirectX\"),"
+ },
+ {
+  "k": "DirectX (componentes legados)",
+  "ctx": "TweakCatalog.cs: new RuntimePackage(\"directx\", \"DirectX (componentes legados)\", \"Microsoft.DirectX\"),"
+ },
+ {
+  "k": "Visual C++ 2015-2022 x64",
+  "ctx": "TweakCatalog.cs: new RuntimePackage(\"vcredist-x64\", \"Visual C++ 2015-2022 x64\", \"Microsoft.VCRedist.2015+.x64\"),"
+ },
+ {
+  "k": "Microsoft.VCRedist.2015+.x64",
+  "ctx": "TweakCatalog.cs: new RuntimePackage(\"vcredist-x64\", \"Visual C++ 2015-2022 x64\", \"Microsoft.VCRedist.2015+.x64\"),"
+ },
+ {
+  "k": "Visual C++ 2015-2022 x86",
+  "ctx": "TweakCatalog.cs: new RuntimePackage(\"vcredist-x86\", \"Visual C++ 2015-2022 x86\", \"Microsoft.VCRedist.2015+.x86\"),"
+ },
+ {
+  "k": "Microsoft.VCRedist.2015+.x86",
+  "ctx": "TweakCatalog.cs: new RuntimePackage(\"vcredist-x86\", \"Visual C++ 2015-2022 x86\", \"Microsoft.VCRedist.2015+.x86\"),"
+ }
+]

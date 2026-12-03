@@ -787,6 +787,7 @@ Check(ShortDate.Day(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero), n
 GameModeChecks.Run(Check);
 DiagnosticsChecks.Run(Check);
 MaintenanceChecks.Run(Check);
+LocChecks.Run(Check);
 ActivationTests.Run(Check);
 TrayChecks.Run(Check);
 BenchmarkChecks.Run(Check);

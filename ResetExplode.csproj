@@ -54,6 +54,12 @@
     <Resource Include="Assets\optimize-bg.png" />
   </ItemGroup>
 
+  <!-- Traduções da interface (Loc.cs): português → idioma, embutidas no exe. -->
+  <ItemGroup>
+    <None Remove="Lang\*.json" />
+    <EmbeddedResource Include="Lang\*.json" WithCulture="false" LogicalName="ResetExplode.Lang.%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
     <PackageReference Include="System.Management" Version="10.0.2" />

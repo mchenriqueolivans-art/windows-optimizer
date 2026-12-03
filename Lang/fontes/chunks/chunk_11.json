@@ -1,0 +1,962 @@
+[
+ {
+  "k": "log-{0}",
+  "ctx": "TweakCatalog.cs: new(\"2.9\", \"log-\" + log.ToLowerInvariant(), \"Log de eventos · \" + log, kind, detail);"
+ },
+ {
+  "k": "Log de eventos · {0}",
+  "ctx": "TweakCatalog.cs: new(\"2.9\", \"log-\" + log.ToLowerInvariant(), \"Log de eventos · \" + log, kind, detail);"
+ },
+ {
+  "k": "A cópia falhou; o log não foi limpo.",
+  "ctx": "TweakCatalog.cs: outcomes.Add(For(log, ItemOutcomeKind.Skipped, \"A cópia falhou; o log não foi limpo.\"));"
+ },
+ {
+  "k": "As cópias passaram de 300 MB; o log foi copiado mas não foi limpo.",
+  "ctx": "TweakCatalog.cs: outcomes.Add(For(log, ItemOutcomeKind.Skipped, \"As cópias passaram de 300 MB; o log foi copiado mas não foi limpo.\"));"
+ },
+ {
+  "k": "Tamanho do log desconhecido; não foi exportado nem limpo.",
+  "ctx": "TweakCatalog.cs: outcomes.Add(For(log, ItemOutcomeKind.Skipped, \"Tamanho do log desconhecido; não foi exportado nem limpo.\"));"
+ },
+ {
+  "k": "Sem placa NVIDIA.",
+  "ctx": "TweakCatalog.cs: p => p.HasGpu(\"NVIDIA\") ? null : \"Sem placa NVIDIA.\");"
+ },
+ {
+  "k": "O Windows 11 não lê mais este valor.",
+  "ctx": "TweakCatalog.cs: p => p.WindowsBuild >= 22000 ? \"O Windows 11 não lê mais este valor.\" : null);"
+ },
+ {
+  "k": "No Windows 11 24H2 o Copilot é um app; estes valores não têm efeito.",
+  "ctx": "TweakCatalog.cs: p => p.WindowsBuild >= 26100 ? \"No Windows 11 24H2 o Copilot é um app; estes valores não têm efeito.\" : null);"
+ },
+ {
+  "k": "Notebook: este ajuste é só para PC de mesa.",
+  "ctx": "TweakCatalog.cs: profile.HasBattery ? \"Notebook: este ajuste é só para PC de mesa.\" : null;"
+ },
+ {
+  "k": "Application",
+  "ctx": "TweakCatalog.cs: public static IReadOnlyList<string> EventLogs { get; } = new[] { \"Application\", \"System\", \"Setup\" };"
+ },
+ {
+  "k": "Setup",
+  "ctx": "TweakCatalog.cs: public static IReadOnlyList<string> EventLogs { get; } = new[] { \"Application\", \"System\", \"Setup\" };"
+ },
+ {
+  "k": "Pasta das cópias indisponível; nada foi limpo. {0}",
+  "ctx": "TweakCatalog.cs: return EventLogs.Select(log => For(log, ItemOutcomeKind.Skipped, \"Pasta das cópias indisponível; nada foi limpo. \" + ex.Message)).ToArray();"
+ },
+ {
+  "k": "Já instalado.",
+  "ctx": "TweakCatalog.cs: return Result(context, \"1.3\", item, ItemOutcomeKind.AlreadySet, \"Já instalado.\");"
+ },
+ {
+  "k": "Instalado.{0}",
+  "ctx": "TweakCatalog.cs: return Result(context, \"1.3\", item, ItemOutcomeKind.Applied, \"Instalado.\" + note);"
+ },
+ {
+  "k": "O winget terminou com código {0} e o componente não aparece instalado.",
+  "ctx": "TweakCatalog.cs: return Result(context, \"1.3\", item, ItemOutcomeKind.Failed, $\"O winget terminou com código {code} e o componente não aparece instalado.\");"
+ },
+ {
+  "k": "O winget não está disponível neste PC; o componente não foi instalado.",
+  "ctx": "TweakCatalog.cs: return Result(context, \"1.3\", item, ItemOutcomeKind.Skipped, \"O winget não está disponível neste PC; o componente não foi instalado.\");"
+ },
+ {
+  "k": "Nenhum provedor DNS respondeu; o DNS ficou como estava.",
+  "ctx": "TweakCatalog.cs: return TweakDesired.Skip(\"Nenhum provedor DNS respondeu; o DNS ficou como estava.\");"
+ },
+ {
+  "k": "O Windows não criou o plano de energia; o plano atual foi mantido.",
+  "ctx": "TweakCatalog.cs: return TweakDesired.Skip(\"O Windows não criou o plano de energia; o plano atual foi mantido.\");"
+ },
+ {
+  "k": "O plano de energia ativo não é um dos planos lidos no início; nada foi alterado.",
+  "ctx": "TweakCatalog.cs: return TweakDesired.Skip(\"O plano de energia ativo não é um dos planos lidos no início; nada foi alterado.\");"
+ },
+ {
+  "k": "{0} arquivo(s), {1} apagados.{2}",
+  "ctx": "TweakCatalog.cs: return new[] { Result(context, \"1.4\", item, ItemOutcomeKind.Applied, $\"{summary.Files} arquivo(s), {Megabytes(summary.Bytes)} apagados.\" + n"
+ },
+ {
+  "k": "{0} arquivo(s) em uso; nada foi apagado.",
+  "ctx": "TweakCatalog.cs: summary.Failures > 0 ? $\"{summary.Failures} arquivo(s) em uso; nada foi apagado.\" : \"Nada para limpar.\") };"
+ },
+ {
+  "k": "{0}.evtx",
+  "ctx": "TweakCatalog.cs: var destination = Path.Combine(folder, log + \".evtx\");"
+ },
+ {
+  "k": "disabledynamictick",
+  "ctx": "TweakCatalog.cs: var dynamicTick = BootSettingAccessor.TargetFor(\"disabledynamictick\");"
+ },
+ {
+  "k": " {0} arquivo(s) em uso ficaram no lugar.",
+  "ctx": "TweakCatalog.cs: var failures = summary.Failures > 0 ? $\" {summary.Failures} arquivo(s) em uso ficaram no lugar.\" : \"\";"
+ },
+ {
+  "k": "componente-{0}",
+  "ctx": "TweakCatalog.cs: var note = context.RecordNonRestorable(\"componente-\" + package.Id, package.Title,"
+ },
+ {
+  "k": "limpeza-cache-windows-update-{0}",
+  "ctx": "TweakCatalog.cs: var note = context.RecordNonRestorable(\"limpeza-cache-windows-update-\" + Stamp(context), item.Title,"
+ },
+ {
+  "k": "logs-de-eventos-{0}",
+  "ctx": "TweakCatalog.cs: var note = context.RecordNonRestorable(\"logs-de-eventos-\" + Stamp(context), \"Logs de eventos\","
+ },
+ {
+  "k": "verificacao-integridade-{0}",
+  "ctx": "TweakCatalog.cs: var note = context.RecordNonRestorable(\"verificacao-integridade-\" + Stamp(context), \"Verificação de integridade (sfc)\","
+ },
+ {
+  "k": "Verificação de integridade (sfc)",
+  "ctx": "TweakCatalog.cs: var note = context.RecordNonRestorable(\"verificacao-integridade-\" + Stamp(context), \"Verificação de integridade (sfc)\","
+ },
+ {
+  "k": "useplatformclock",
+  "ctx": "TweakCatalog.cs: var platformClock = BootSettingAccessor.TargetFor(\"useplatformclock\");"
+ },
+ {
+  "k": "Plano Desempenho máximo",
+  "ctx": "TweakCatalog.cs: var title = profile.IsDesktop ? \"Plano Desempenho máximo\" : \"Plano Alto desempenho\";"
+ },
+ {
+  "k": "Plano Alto desempenho",
+  "ctx": "TweakCatalog.cs: var title = profile.IsDesktop ? \"Plano Desempenho máximo\" : \"Plano Alto desempenho\";"
+ },
+ {
+  "k": "DirectXUserGlobalSettings",
+  "ctx": "TweakCatalog.cs: var windowed = new ChangeTarget(ChangeKind.RegistryValue, DirectXPreferences, \"DirectXUserGlobalSettings\");"
+ },
+ {
+  "k": "Boost do processador: agressivo",
+  "ctx": "TweakCatalog.cs: yield return PowerAc(profile, \"boost-agressivo\", \"Boost do processador: agressivo\", \"2.5.boost\", \"boost-mode\", 2);"
+ },
+ {
+  "k": "Núcleos sempre acordados (Core Parking)",
+  "ctx": "TweakCatalog.cs: yield return PowerAc(profile, \"core-parking\", \"Núcleos sempre acordados (Core Parking)\", \"2.5.core-parking\", \"core-parking-min\", 100);"
+ },
+ {
+  "k": "2.5.core-parking",
+  "ctx": "TweakCatalog.cs: yield return PowerAc(profile, \"core-parking\", \"Núcleos sempre acordados (Core Parking)\", \"2.5.core-parking\", \"core-parking-min\", 100);"
+ },
+ {
+  "k": "Energia do processador: desempenho",
+  "ctx": "TweakCatalog.cs: yield return PowerAc(profile, \"epp-desempenho\", \"Energia do processador: desempenho\", \"2.5.epp\", \"epp\", 0);"
+ },
+ {
+  "k": "epp",
+  "ctx": "TweakCatalog.cs: yield return PowerAc(profile, \"epp-desempenho\", \"Energia do processador: desempenho\", \"2.5.epp\", \"epp\", 0);"
+ },
+ {
+  "k": "Economia de energia PCIe",
+  "ctx": "TweakCatalog.cs: yield return PowerAc(profile, \"pcie-aspm\", \"Economia de energia PCIe\", \"2.5.pcie\", \"pcie-aspm\", 0);"
+ },
+ {
+  "k": "Suspensão na tomada: nunca",
+  "ctx": "TweakCatalog.cs: yield return PowerAc(profile, \"suspensao-nunca\", \"Suspensão na tomada: nunca\", \"1.8.suspensao\", \"suspensao\", 0, DesktopOnly);"
+ },
+ {
+  "k": "suspensao",
+  "ctx": "TweakCatalog.cs: yield return PowerAc(profile, \"suspensao-nunca\", \"Suspensão na tomada: nunca\", \"1.8.suspensao\", \"suspensao\", 0, DesktopOnly);"
+ },
+ {
+  "k": "Tela na tomada: nunca desligar",
+  "ctx": "TweakCatalog.cs: yield return PowerAc(profile, \"tela-nunca\", \"Tela na tomada: nunca desligar\", \"1.8.tela\", \"tela\", 0, DesktopOnly);"
+ },
+ {
+  "k": "tela",
+  "ctx": "TweakCatalog.cs: yield return PowerAc(profile, \"tela-nunca\", \"Tela na tomada: nunca desligar\", \"1.8.tela\", \"tela\", 0, DesktopOnly);"
+ },
+ {
+  "k": "Suspensão seletiva de USB (tomada)",
+  "ctx": "TweakCatalog.cs: yield return PowerAc(profile, \"usb-seletiva\", \"Suspensão seletiva de USB (tomada)\", \"2.5.usb\", \"usb-seletiva\", 0);"
+ },
+ {
+  "k": "dmwappushservice",
+  "ctx": "TweakCatalog.cs: yield return Service(\"1.6\", \"dmwappushservice\", ServiceStartTypeAccessor.Demand, keepDisabled: true);"
+ },
+ {
+  "k": "Aceleração do mouse desligada",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"aceleracao-mouse\", \"Aceleração do mouse desligada\", \"2.1.aceleracao-mouse\","
+ },
+ {
+  "k": "2.1.aceleracao-mouse",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"aceleracao-mouse\", \"Aceleração do mouse desligada\", \"2.1.aceleracao-mouse\","
+ },
+ {
+  "k": "animacoes",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"animacoes\", \"Animações\", \"1.5.animacoes\","
+ },
+ {
+  "k": "Animações",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"animacoes\", \"Animações\", \"1.5.animacoes\","
+ },
+ {
+  "k": "Apps em segundo plano",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"apps-segundo-plano\", \"Apps em segundo plano\", \"1.6.apps-segundo-plano\","
+ },
+ {
+  "k": "1.6.apps-segundo-plano",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"apps-segundo-plano\", \"Apps em segundo plano\", \"1.6.apps-segundo-plano\","
+ },
+ {
+  "k": "Atraso de inicialização",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"atraso-inicializacao\", \"Atraso de inicialização\", \"1.5.atraso-inicializacao\","
+ },
+ {
+  "k": "1.5.atraso-inicializacao",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"atraso-inicializacao\", \"Atraso de inicialização\", \"1.5.atraso-inicializacao\","
+ },
+ {
+  "k": "Barra de jogo desligada",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"barra-de-jogo\", \"Barra de jogo desligada\", \"2.1.barra-de-jogo\","
+ },
+ {
+  "k": "2.1.barra-de-jogo",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"barra-de-jogo\", \"Barra de jogo desligada\", \"2.1.barra-de-jogo\","
+ },
+ {
+  "k": "busca",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"busca\", \"Sugestões na busca\", \"1.6.busca\","
+ },
+ {
+  "k": "1.5.efeitos-minimos",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"efeitos-minimos\", \"Efeitos visuais mínimos\", \"1.5.efeitos-minimos\","
+ },
+ {
+  "k": "Game DVR desligado",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"game-dvr\", \"Game DVR desligado\", \"2.1.game-dvr\","
+ },
+ {
+  "k": "2.1.game-dvr",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"game-dvr\", \"Game DVR desligado\", \"2.1.game-dvr\","
+ },
+ {
+  "k": "historico",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"historico\", \"Histórico de atividades\", \"1.6.historico\","
+ },
+ {
+  "k": "interface-{0}",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"interface-\" + guid.Trim('{', '}').ToLowerInvariant(), \"TCP da interface \" + guid, \"2.6.interface\","
+ },
+ {
+  "k": "TCP da interface {0}",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"interface-\" + guid.Trim('{', '}').ToLowerInvariant(), \"TCP da interface \" + guid, \"2.6.interface\","
+ },
+ {
+  "k": "2.1.modo-de-jogo",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"modo-de-jogo\", \"Modo de Jogo\", \"2.1.modo-de-jogo\","
+ },
+ {
+  "k": "politicas",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"politicas\", \"Políticas do Windows Update\", WindowsUpdateActionId,"
+ },
+ {
+  "k": "Políticas do Windows Update",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"politicas\", \"Políticas do Windows Update\", WindowsUpdateActionId,"
+ },
+ {
+  "k": "responsividade",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"responsividade\", \"Responsividade do sistema\", \"2.2.responsividade\","
+ },
+ {
+  "k": "1.7.seguranca-windows",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"seguranca-windows\", \"Avisos da Segurança do Windows\", \"1.7.seguranca-windows\","
+ },
+ {
+  "k": "separacao",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"separacao\", \"Separação de prioridade\", \"2.2.separacao\","
+ },
+ {
+  "k": "sombras",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"sombras\", \"Sombras\", \"1.5.sombras\", Dword(Advanced, \"ListviewShadow\", 0));"
+ },
+ {
+  "k": "Sombras",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"sombras\", \"Sombras\", \"1.5.sombras\", Dword(Advanced, \"ListviewShadow\", 0));"
+ },
+ {
+  "k": "sugestoes",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"sugestoes\", \"Sugestões e anúncios\", \"1.6.sugestoes\","
+ },
+ {
+  "k": "2.6.tcp-global",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"tcp-global\", \"Parâmetros TCP\", \"2.6.tcp-global\","
+ },
+ {
+  "k": "tdr",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"tdr\", \"Tempo de recuperação da GPU\", \"2.4.tdr\","
+ },
+ {
+  "k": "Teclas de aderência, filtro e alternância",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"teclas-acessibilidade\", \"Teclas de aderência, filtro e alternância\", \"2.1.teclas\","
+ },
+ {
+  "k": "2.1.tela-cheia",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"tela-cheia\", \"Otimizações de tela cheia\", \"2.1.tela-cheia\","
+ },
+ {
+  "k": "2.8.timer-global",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"timer-global\", \"Resolução de timer global\", \"2.8.timer-global\","
+ },
+ {
+  "k": "toasts",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"toasts\", \"Notificações do Windows\", \"1.7.toasts\","
+ },
+ {
+  "k": "Notificações do Windows",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"toasts\", \"Notificações do Windows\", \"1.7.toasts\","
+ },
+ {
+  "k": "transparencia",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"transparencia\", \"Transparência\", \"1.5.transparencia\","
+ },
+ {
+  "k": "Transparência",
+  "ctx": "TweakCatalog.cs: yield return TweakItem.Set(\"transparencia\", \"Transparência\", \"1.5.transparencia\","
+ },
+ {
+  "k": "bing",
+  "ctx": "TweakCatalog.cs: yield return WithPrecondition(TweakItem.Set(\"bing\", \"Bing na busca\", \"1.6.busca\","
+ },
+ {
+  "k": "Bing na busca",
+  "ctx": "TweakCatalog.cs: yield return WithPrecondition(TweakItem.Set(\"bing\", \"Bing na busca\", \"1.6.busca\","
+ },
+ {
+  "k": "copilot",
+  "ctx": "TweakCatalog.cs: yield return WithPrecondition(TweakItem.Set(\"copilot\", \"Botão do Copilot\", \"1.6.copilot\","
+ },
+ {
+  "k": "Debugger",
+  "ctx": "TweakSafety.cs: \"Debugger\", \"GlobalFlag\", \"VerifierDlls\", \"MitigationOptions\", \"PagingFiles\", \"ClearPageFileAtShutdown\","
+ },
+ {
+  "k": "Schedule",
+  "ctx": "TweakSafety.cs: \"Schedule\", \"EventLog\", \"RpcSs\", \"DcomLaunch\", \"TPM\", \"vmcompute\", \"HvHost\", \"CryptSvc\", \"AppIDSvc\","
+ },
+ {
+  "k": "vmcompute",
+  "ctx": "TweakSafety.cs: \"Schedule\", \"EventLog\", \"RpcSs\", \"DcomLaunch\", \"TPM\", \"vmcompute\", \"HvHost\", \"CryptSvc\", \"AppIDSvc\","
+ },
+ {
+  "k": "AppIDSvc",
+  "ctx": "TweakSafety.cs: \"Schedule\", \"EventLog\", \"RpcSs\", \"DcomLaunch\", \"TPM\", \"vmcompute\", \"HvHost\", \"CryptSvc\", \"AppIDSvc\","
+ },
+ {
+  "k": "BEService",
+  "ctx": "TweakSafety.cs: \"SgrmBroker\", \"vgc\", \"vgk\", \"EasyAntiCheat\", \"EasyAntiCheat_EOS\", \"BEService\", \"FACEIT\", \"TrustedInstaller\", \"Winmgmt\","
+ },
+ {
+  "k": "Winmgmt",
+  "ctx": "TweakSafety.cs: \"SgrmBroker\", \"vgc\", \"vgk\", \"EasyAntiCheat\", \"EasyAntiCheat_EOS\", \"BEService\", \"FACEIT\", \"TrustedInstaller\", \"Winmgmt\","
+ },
+ {
+  "k": "Sense",
+  "ctx": "TweakSafety.cs: \"WinDefend\", \"WdNisSvc\", \"WdNisDrv\", \"WdFilter\", \"WdBoot\", \"Sense\", \"SecurityHealthService\", \"wscsvc\", \"mpssvc\", \"BFE\","
+ },
+ {
+  "k": "wscsvc",
+  "ctx": "TweakSafety.cs: \"WinDefend\", \"WdNisSvc\", \"WdNisDrv\", \"WdFilter\", \"WdBoot\", \"Sense\", \"SecurityHealthService\", \"wscsvc\", \"mpssvc\", \"BFE\","
+ },
+ {
+  "k": "mpssvc",
+  "ctx": "TweakSafety.cs: \"WinDefend\", \"WdNisSvc\", \"WdNisDrv\", \"WdFilter\", \"WdBoot\", \"Sense\", \"SecurityHealthService\", \"wscsvc\", \"mpssvc\", \"BFE\","
+ },
+ {
+  "k": "battleye",
+  "ctx": "TweakSafety.cs: \"battleye\", \"beservice\", \"be_\", \"faceit\", \"anticheat\", \"anti-cheat\", \"sguard\", \"ace-\", \"xigncode\", \"gameguard\","
+ },
+ {
+  "k": "anticheat",
+  "ctx": "TweakSafety.cs: \"battleye\", \"beservice\", \"be_\", \"faceit\", \"anticheat\", \"anti-cheat\", \"sguard\", \"ace-\", \"xigncode\", \"gameguard\","
+ },
+ {
+  "k": "sguard",
+  "ctx": "TweakSafety.cs: \"battleye\", \"beservice\", \"be_\", \"faceit\", \"anticheat\", \"anti-cheat\", \"sguard\", \"ace-\", \"xigncode\", \"gameguard\","
+ },
+ {
+  "k": "ace-",
+  "ctx": "TweakSafety.cs: \"battleye\", \"beservice\", \"be_\", \"faceit\", \"anticheat\", \"anti-cheat\", \"sguard\", \"ace-\", \"xigncode\", \"gameguard\","
+ },
+ {
+  "k": "xigncode",
+  "ctx": "TweakSafety.cs: \"battleye\", \"beservice\", \"be_\", \"faceit\", \"anticheat\", \"anti-cheat\", \"sguard\", \"ace-\", \"xigncode\", \"gameguard\","
+ },
+ {
+  "k": "gameguard",
+  "ctx": "TweakSafety.cs: \"battleye\", \"beservice\", \"be_\", \"faceit\", \"anticheat\", \"anti-cheat\", \"sguard\", \"ace-\", \"xigncode\", \"gameguard\","
+ },
+ {
+  "k": "punkbuster",
+  "ctx": "TweakSafety.cs: \"punkbuster\", \"esea\", \"nprotect\", \"ricochet\", \"javelin\", \"protected_game\", \"java.exe\", \"javaw.exe\","
+ },
+ {
+  "k": "esea",
+  "ctx": "TweakSafety.cs: \"punkbuster\", \"esea\", \"nprotect\", \"ricochet\", \"javelin\", \"protected_game\", \"java.exe\", \"javaw.exe\","
+ },
+ {
+  "k": "nprotect",
+  "ctx": "TweakSafety.cs: \"punkbuster\", \"esea\", \"nprotect\", \"ricochet\", \"javelin\", \"protected_game\", \"java.exe\", \"javaw.exe\","
+ },
+ {
+  "k": "ricochet",
+  "ctx": "TweakSafety.cs: \"punkbuster\", \"esea\", \"nprotect\", \"ricochet\", \"javelin\", \"protected_game\", \"java.exe\", \"javaw.exe\","
+ },
+ {
+  "k": "javelin",
+  "ctx": "TweakSafety.cs: \"punkbuster\", \"esea\", \"nprotect\", \"ricochet\", \"javelin\", \"protected_game\", \"java.exe\", \"javaw.exe\","
+ },
+ {
+  "k": "riot",
+  "ctx": "TweakSafety.cs: \"riot\", \"valorant\", \"vanguard\", \"vgc\", \"vgk\", \"vgtray\", \"league\", \"lol\", \"easyanticheat\", \"eac\", \"eaanticheat\","
+ },
+ {
+  "k": "valorant",
+  "ctx": "TweakSafety.cs: \"riot\", \"valorant\", \"vanguard\", \"vgc\", \"vgk\", \"vgtray\", \"league\", \"lol\", \"easyanticheat\", \"eac\", \"eaanticheat\","
+ },
+ {
+  "k": "vanguard",
+  "ctx": "TweakSafety.cs: \"riot\", \"valorant\", \"vanguard\", \"vgc\", \"vgk\", \"vgtray\", \"league\", \"lol\", \"easyanticheat\", \"eac\", \"eaanticheat\","
+ },
+ {
+  "k": "vgtray",
+  "ctx": "TweakSafety.cs: \"riot\", \"valorant\", \"vanguard\", \"vgc\", \"vgk\", \"vgtray\", \"league\", \"lol\", \"easyanticheat\", \"eac\", \"eaanticheat\","
+ },
+ {
+  "k": "league",
+  "ctx": "TweakSafety.cs: \"riot\", \"valorant\", \"vanguard\", \"vgc\", \"vgk\", \"vgtray\", \"league\", \"lol\", \"easyanticheat\", \"eac\", \"eaanticheat\","
+ },
+ {
+  "k": "lol",
+  "ctx": "TweakSafety.cs: \"riot\", \"valorant\", \"vanguard\", \"vgc\", \"vgk\", \"vgtray\", \"league\", \"lol\", \"easyanticheat\", \"eac\", \"eaanticheat\","
+ },
+ {
+  "k": "eac",
+  "ctx": "TweakSafety.cs: \"riot\", \"valorant\", \"vanguard\", \"vgc\", \"vgk\", \"vgtray\", \"league\", \"lol\", \"easyanticheat\", \"eac\", \"eaanticheat\","
+ },
+ {
+  "k": "eaanticheat",
+  "ctx": "TweakSafety.cs: \"riot\", \"valorant\", \"vanguard\", \"vgc\", \"vgk\", \"vgtray\", \"league\", \"lol\", \"easyanticheat\", \"eac\", \"eaanticheat\","
+ },
+ {
+  "k": "Valor do BCD fora do catálogo: {0}",
+  "ctx": "TweakSafety.cs: ? null : \"Valor do BCD fora do catálogo: \" + target.Name;"
+ },
+ {
+  "k": "Serviço fora do catálogo: {0}",
+  "ctx": "TweakSafety.cs: if (!CatalogTargets.Services.Contains(target.Location, StringComparer.OrdinalIgnoreCase)) return \"Serviço fora do catálogo: \" + target.Locat"
+ },
+ {
+  "k": "Arquivo de paginação fora do formato.",
+  "ctx": "TweakSafety.cs: if (!desired.Exists || !PagefileValue.TryParse(desired.Data, out var pagefile)) return \"Arquivo de paginação fora do formato.\";"
+ },
+ {
+  "k": "Só a prioridade de CPU pode ser ajustada.",
+  "ctx": "TweakSafety.cs: if (!string.Equals(target.Name, \"CpuPriorityClass\", StringComparison.OrdinalIgnoreCase)) return \"Só a prioridade de CPU pode ser ajustada.\";"
+ },
+ {
+  "k": "Serviço de segurança ou de anti-cheat: {0}",
+  "ctx": "TweakSafety.cs: if (ForbiddenServices.Contains(target.Location, StringComparer.OrdinalIgnoreCase)) return \"Serviço de segurança ou de anti-cheat: \" + target"
+ },
+ {
+  "k": "Valor de segurança do Windows: {0}",
+  "ctx": "TweakSafety.cs: if (ForbiddenValueNames.Contains(target.Name ?? \"\", StringComparer.OrdinalIgnoreCase)) return \"Valor de segurança do Windows: \" + target.Nam"
+ },
+ {
+  "k": "Prioridade fora do intervalo.",
+  "ctx": "TweakSafety.cs: if (desired is { Exists: true } && desired.Data is not (\"1\" or \"2\" or \"3\" or \"5\" or \"6\")) return \"Prioridade fora do intervalo.\";"
+ },
+ {
+  "k": "Prioridade forçada proibida para {0}",
+  "ctx": "TweakSafety.cs: if (exe.Contains('\\\\') || ExcludedFromPriority(exe)) return \"Prioridade forçada proibida para \" + exe;"
+ },
+ {
+  "k": "Image File Execution Options",
+  "ctx": "TweakSafety.cs: if (target.Location.Contains(\"Image File Execution Options\", StringComparison.OrdinalIgnoreCase))"
+ },
+ {
+  "k": "Remover o arquivo de paginação é proibido.",
+  "ctx": "TweakSafety.cs: return !pagefile.Automatic && pagefile.Entries.Count == 0 ? \"Remover o arquivo de paginação é proibido.\" : null;"
+ },
+ {
+  "k": "Chave de segurança do Windows: {0}",
+  "ctx": "TweakSafety.cs: return \"Chave de segurança do Windows: \" + target.Location;"
+ },
+ {
+  "k": "IFEO fora do formato.",
+  "ctx": "TweakSafety.cs: return \"IFEO fora do formato.\";"
+ },
+ {
+  "k": "Image File Execution Options só pelo tipo de prioridade de jogo.",
+  "ctx": "TweakSafety.cs: return \"Image File Execution Options só pelo tipo de prioridade de jogo.\";"
+ },
+ {
+  "k": "Recurso de segurança ou virtualização: {0}",
+  "ctx": "TweakSafety.cs: return \"Recurso de segurança ou virtualização: \" + target.Location;"
+ },
+ {
+  "k": "Tipo de alteração que o catálogo não usa.",
+  "ctx": "TweakSafety.cs: return \"Tipo de alteração que o catálogo não usa.\";"
+ },
+ {
+  "k": "Tarefa fora do catálogo.",
+  "ctx": "TweakSafety.cs: return CatalogTargets.ScheduledTasks.Contains(target.Location, StringComparer.OrdinalIgnoreCase) ? null : \"Tarefa fora do catálogo.\";"
+ },
+ {
+  "k": "Recurso fora do catálogo.",
+  "ctx": "TweakSafety.cs: return CatalogTargets.WindowsFeatures.Contains(target.Location, StringComparer.OrdinalIgnoreCase) ? null : \"Recurso fora do catálogo.\";"
+ },
+ {
+  "k": "Defender",
+  "ctx": "TweakSafety.cs: { \"Hyper-V\", \"HypervisorPlatform\", \"VirtualMachinePlatform\", \"Defender\", \"Containers\", \"DeviceGuard\", \"IsolatedUserMode\" };"
+ },
+ {
+  "k": "Containers",
+  "ctx": "TweakSafety.cs: { \"Hyper-V\", \"HypervisorPlatform\", \"VirtualMachinePlatform\", \"Defender\", \"Containers\", \"DeviceGuard\", \"IsolatedUserMode\" };"
+ },
+ {
+  "k": "Ethernet",
+  "ctx": "TweakSimulation.cs: DnsAdapters = new[] { \"Ethernet\" },"
+ },
+ {
+  "k": "Simulação: nada foi movido.",
+  "ctx": "TweakSimulation.cs: public CleanupSummary QuarantineTemporaryFiles(ChangeRecorder recorder) => new(0, 0, 0, \"Simulação: nada foi movido.\");"
+ },
+ {
+  "k": "Simulação: ponto de restauração.",
+  "ctx": "TweakSimulation.cs: public RestorePointOutcome CreateRestorePoint(string description) => new(RestorePointResult.Created, \"Simulação: ponto de restauração.\");"
+ },
+ {
+  "k": "simulacao",
+  "ctx": "TweakSimulation.cs: public string PrepareLogFolder(DateTimeOffset now) => \"simulacao\";"
+ },
+ {
+  "k": "winget (simulação)",
+  "ctx": "TweakSimulation.cs: public string? FindWinget() => \"winget (simulação)\";"
+ },
+ {
+  "k": "etapa-{0}",
+  "ctx": "TweakSteps.cs: \"etapa-\" + step.Id,"
+ },
+ {
+  "k": "já estava",
+  "ctx": "TweakSteps.cs: ItemOutcomeKind.AlreadySet => \"já estava\","
+ },
+ {
+  "k": "aplicado",
+  "ctx": "TweakSteps.cs: ItemOutcomeKind.Applied => \"aplicado\","
+ },
+ {
+  "k": "pulado",
+  "ctx": "TweakSteps.cs: ItemOutcomeKind.Skipped => \"pulado\","
+ },
+ {
+  "k": "falhou",
+  "ctx": "TweakSteps.cs: _ => \"falhou\","
+ },
+ {
+  "k": "A releitura falhou: {0}",
+  "ctx": "TweakSteps.cs: failure = \"A releitura falhou: \" + ex.Message;"
+ },
+ {
+  "k": "O Windows não confirmou {0}.",
+  "ctx": "TweakSteps.cs: failure = $\"O Windows não confirmou {pair.Desired.Target.Describe()}.\";"
+ },
+ {
+  "k": "Nada a alterar.",
+  "ctx": "TweakSteps.cs: if (desired.Values.Count == 0) return Outcome(step, item, ItemOutcomeKind.AlreadySet, \"Nada a alterar.\");"
+ },
+ {
+  "k": "Já estava no valor do catálogo.",
+  "ctx": "TweakSteps.cs: if (diffs.Length == 0) return Outcome(step, item, ItemOutcomeKind.AlreadySet, \"Já estava no valor do catálogo.\");"
+ },
+ {
+  "k": "Item sem ação.",
+  "ctx": "TweakSteps.cs: if (item.Desired is null) return new[] { Outcome(step, item, ItemOutcomeKind.Skipped, \"Item sem ação.\") };"
+ },
+ {
+  "k": "desfazer",
+  "ctx": "TweakSteps.cs: private sealed record CapturedValue(ChangeTarget Target, ChangeValue? Value, string? Error, string ActionId = \"desfazer\", string Title = \"De"
+ },
+ {
+  "k": "Desfazer",
+  "ctx": "TweakSteps.cs: private sealed record CapturedValue(ChangeTarget Target, ChangeValue? Value, string? Error, string ActionId = \"desfazer\", string Title = \"De"
+ },
+ {
+  "k": " (o diário não registrou: {0})",
+  "ctx": "TweakSteps.cs: return \" (o diário não registrou: \" + ex.Message + \")\";"
+ },
+ {
+  "k": "Aplicado e conferido.",
+  "ctx": "TweakSteps.cs: return Outcome(step, item, ItemOutcomeKind.Applied, \"Aplicado e conferido.\") with"
+ },
+ {
+  "k": "Alvo não declarado no catálogo; nada foi alterado.",
+  "ctx": "TweakSteps.cs: return Outcome(step, item, ItemOutcomeKind.Failed, \"Alvo não declarado no catálogo; nada foi alterado.\");"
+ },
+ {
+  "k": "Não foi possível ler o estado atual: {0}",
+  "ctx": "TweakSteps.cs: return Outcome(step, item, ItemOutcomeKind.Failed, \"Não foi possível ler o estado atual: \" + ex.Message);"
+ },
+ {
+  "k": "Não foi possível ler {0}: {1}. Nada foi alterado.",
+  "ctx": "TweakSteps.cs: return Outcome(step, item, ItemOutcomeKind.Failed, $\"Não foi possível ler {value.Target.Describe()}: {ex.Message}. Nada foi alterado.\");"
+ },
+ {
+  "k": " O valor anterior foi mantido.",
+  "ctx": "TweakSteps.cs: return Outcome(step, item, ItemOutcomeKind.Failed, failure + (undo is null ? \" O valor anterior foi mantido.\" : \" \" + undo));"
+ },
+ {
+  "k": "Não voltou ao valor anterior: {0}. O diário guarda o original.",
+  "ctx": "TweakSteps.cs: return failures.Count == 0 ? null : \"Não voltou ao valor anterior: \" + string.Join(\"; \", failures) + \". O diário guarda o original.\";"
+ },
+ {
+  "k": "Hermes Optimizer — {0}",
+  "ctx": "TweakSteps.cs: text.AppendLine(\"Hermes Optimizer — \" + title);"
+ },
+ {
+  "k": "Resultado: {0} · {1} aplicado(s), {2} já estavam, {3} pulado(s), {4} falharam",
+  "ctx": "TweakSteps.cs: text.AppendLine($\"Resultado: {(failure is null ? \"concluído\" : \"interrompido — \" + failure)} · \" +"
+ },
+ {
+  "k": "interrompido — {0}",
+  "ctx": "TweakSteps.cs: text.AppendLine($\"Resultado: {(failure is null ? \"concluído\" : \"interrompido — \" + failure)} · \" +"
+ },
+ {
+  "k": "concluído",
+  "ctx": "TweakSteps.cs: text.AppendLine($\"Resultado: {(failure is null ? \"concluído\" : \"interrompido — \" + failure)} · \" +"
+ },
+ {
+  "k": "O diário de alterações recusou o registro; nada foi alterado. {0}",
+  "ctx": "TweakSteps.cs: throw new JournalUnavailableException(\"O diário de alterações recusou o registro; nada foi alterado. \" + ex.Message, ex);"
+ },
+ {
+  "k": "O Hermes Optimizer foi desinstalado, mas algumas configurações não puderam voltar agora. Um restaurador ficou no PC e tenta de novo no próximo login; quando terminar, ele se apaga.",
+  "ctx": "UninstallFlow.cs: \"O Hermes Optimizer foi desinstalado, mas algumas configurações não puderam voltar agora. \" +"
+ },
+ {
+  "k": "Diário e restaurador",
+  "ctx": "UninstallFlow.cs: RemoveDirectory(env, footprint.DataRoot, \"Diário e restaurador\", deferred, problems, lines);"
+ },
+ {
+  "k": "Restaurador",
+  "ctx": "UninstallFlow.cs: RemoveDirectory(env, footprint.RestorerDirectory, \"Restaurador\", deferred, problems, lines);"
+ },
+ {
+  "k": "Arquivos do programa",
+  "ctx": "UninstallFlow.cs: RemoveDirectory(env, layout.InstallDirectory, \"Arquivos do programa\", deferred, problems, lines);"
+ },
+ {
+  "k": "Entrada em \"Adicionar ou remover programas\": removida.",
+  "ctx": "UninstallFlow.cs: Step(problems, lines, \"Entrada em \\\"Adicionar ou remover programas\\\": removida.\", \"Entrada de desinstalação\","
+ },
+ {
+  "k": "Entrada de desinstalação",
+  "ctx": "UninstallFlow.cs: Step(problems, lines, \"Entrada em \\\"Adicionar ou remover programas\\\": removida.\", \"Entrada de desinstalação\","
+ },
+ {
+  "k": "Tarefa agendada \"{0}\": removida.",
+  "ctx": "UninstallFlow.cs: Step(problems, lines, $\"Tarefa agendada \\\"{task}\\\": removida.\", $\"Tarefa \\\"{task}\\\"\", () => env.Tasks.Remove(task));"
+ },
+ {
+  "k": "Tarefa \"{0}\"",
+  "ctx": "UninstallFlow.cs: Step(problems, lines, $\"Tarefa agendada \\\"{task}\\\": removida.\", $\"Tarefa \\\"{task}\\\"\", () => env.Tasks.Remove(task));"
+ },
+ {
+  "k": "Atalho {0}",
+  "ctx": "UninstallFlow.cs: Step(problems, lines, null, \"Atalho \" + shortcut, () => env.Files.DeleteFile(shortcut));"
+ },
+ {
+  "k": "O Hermes Optimizer foi desinstalado. Tudo o que ele alterou voltou ao original.",
+  "ctx": "UninstallFlow.cs: UninstallVerdict.Removed => \"O Hermes Optimizer foi desinstalado. Tudo o que ele alterou voltou ao original.\","
+ },
+ {
+  "k": "Algumas configurações não puderam voltar e não há restaurador pronto para terminar depois. Por isso o Hermes Optimizer continua instalado: tente desinstalar de novo mais tarde.",
+  "ctx": "UninstallFlow.cs: _ => \"Algumas configurações não puderam voltar e não há restaurador pronto para terminar depois. \" +"
+ },
+ {
+  "k": "A restauração parou com erro: {0}",
+  "ctx": "UninstallFlow.cs: catch (Exception ex) { outcome = new UninstallRestoreOutcome(false, \"A restauração parou com erro: \" + ex.Message, -1); }"
+ },
+ {
+  "k": "Não foi possível conferir se o Hermes Optimizer está aberto: {0}",
+  "ctx": "UninstallFlow.cs: catch (Exception ex) { stillOpen = -1; problems.Add(\"Não foi possível conferir se o Hermes Optimizer está aberto: \" + ex.Message); }"
+ },
+ {
+  "k": "Itens que ainda não voltaram: {0}.",
+  "ctx": "UninstallFlow.cs: if (outcome.RemainingEntries > 0) text.AppendLine($\"Itens que ainda não voltaram: {outcome.RemainingEntries}.\");"
+ },
+ {
+  "k": "Atalhos do menu Iniciar e da área de trabalho: removidos.",
+  "ctx": "UninstallFlow.cs: lines.Add(\"Atalhos do menu Iniciar e da área de trabalho: removidos.\");"
+ },
+ {
+  "k": "Nada foi removido: o Hermes Optimizer continua instalado para tentar de novo.",
+  "ctx": "UninstallFlow.cs: lines.Add(\"Nada foi removido: o Hermes Optimizer continua instalado para tentar de novo.\");"
+ },
+ {
+  "k": "O que ainda estava em uso será apagado assim que esta janela fechar.",
+  "ctx": "UninstallFlow.cs: lines.Add(\"O que ainda estava em uso será apagado assim que esta janela fechar.\");"
+ },
+ {
+  "k": "O que ainda estava em uso será apagado no próximo reinício do Windows.",
+  "ctx": "UninstallFlow.cs: lines.Add(\"O que ainda estava em uso será apagado no próximo reinício do Windows.\");"
+ },
+ {
+  "k": "Diário de alterações e restaurador: mantidos em {0}.",
+  "ctx": "UninstallFlow.cs: lines.Add($\"Diário de alterações e restaurador: mantidos em {footprint.DataRoot}.\");"
+ },
+ {
+  "k": "Tarefa agendada \"{0}\": mantida, para terminar a restauração no próximo login.",
+  "ctx": "UninstallFlow.cs: lines.Add($\"Tarefa agendada \\\"{task}\\\": mantida, para terminar a restauração no próximo login.\");"
+ },
+ {
+  "k": "{0}: removidos.",
+  "ctx": "UninstallFlow.cs: lines.Add($\"{label}: removidos.\");"
+ },
+ {
+  "k": " O relatório ficou em Documentos.",
+  "ctx": "UninstallFlow.cs: message += \" O relatório ficou em Documentos.\";"
+ },
+ {
+  "k": "Não foi possível agendar a remoção de: {0}. {1}",
+  "ctx": "UninstallFlow.cs: problems.Add(\"Não foi possível agendar a remoção de: \" + string.Join(\", \", deferred) + \". \" + scheduled.Detail);"
+ },
+ {
+  "k": "Não foi possível salvar o relatório em Documentos: {0}",
+  "ctx": "UninstallFlow.cs: problems.Add(\"Não foi possível salvar o relatório em Documentos: \" + ex.Message);"
+ },
+ {
+  "k": "{0}: pasta recusada por segurança, não foi apagada ({1}).",
+  "ctx": "UninstallFlow.cs: problems.Add($\"{label}: pasta recusada por segurança, não foi apagada ({directory}).\");"
+ },
+ {
+  "k": "Não foi possível conferir se o Hermes Optimizer está aberto; nada foi removido. Tente de novo.",
+  "ctx": "UninstallFlow.cs: stillOpen > 0 ? SetupBusy.Message : \"Não foi possível conferir se o Hermes Optimizer está aberto; nada foi removido. Tente de novo.\","
+ },
+ {
+  "k": "== Problemas ==",
+  "ctx": "UninstallFlow.cs: text.AppendLine(\"== Problemas ==\");"
+ },
+ {
+  "k": "== Remoção ==",
+  "ctx": "UninstallFlow.cs: text.AppendLine(\"== Remoção ==\");"
+ },
+ {
+  "k": "== Restauração das configurações ==",
+  "ctx": "UninstallFlow.cs: text.AppendLine(\"== Restauração das configurações ==\");"
+ },
+ {
+  "k": "Data: {0}",
+  "ctx": "UninstallFlow.cs: text.AppendLine(\"Data: \" + ShortDateTime(when));"
+ },
+ {
+  "k": "Hermes Optimizer — relatório de desinstalação",
+  "ctx": "UninstallFlow.cs: text.AppendLine(\"Hermes Optimizer — relatório de desinstalação\");"
+ },
+ {
+  "k": "(sem relatório)",
+  "ctx": "UninstallFlow.cs: text.AppendLine(string.IsNullOrWhiteSpace(outcome.ReportText) ? \"(sem relatório)\" : outcome.ReportText.TrimEnd());"
+ },
+ {
+  "k": "A restauração não foi iniciada.",
+  "ctx": "UninstallFlow.cs: var notRun = new UninstallRestoreOutcome(false, \"A restauração não foi iniciada.\", -1);"
+ },
+ {
+  "k": "O serviço {0} não parou; o cache do Windows Update não foi apagado.",
+  "ctx": "UpdateCacheCleanup.cs: return new CleanupSummary(0, 0, 1, $\"O serviço {service} não parou; o cache do Windows Update não foi apagado.\");"
+ },
+ {
+  "k": "Ports",
+  "ctx": "UsbCleaner.cs: \"Ports\", \"USB\", \"USBDevice\", \"libusbK devices\", \"libusb-win32 devices\", \"WinUSB\", \"Modem\","
+ },
+ {
+  "k": "USBDevice",
+  "ctx": "UsbCleaner.cs: \"Ports\", \"USB\", \"USBDevice\", \"libusbK devices\", \"libusb-win32 devices\", \"WinUSB\", \"Modem\","
+ },
+ {
+  "k": "libusbK devices",
+  "ctx": "UsbCleaner.cs: \"Ports\", \"USB\", \"USBDevice\", \"libusbK devices\", \"libusb-win32 devices\", \"WinUSB\", \"Modem\","
+ },
+ {
+  "k": "libusb-win32 devices",
+  "ctx": "UsbCleaner.cs: \"Ports\", \"USB\", \"USBDevice\", \"libusbK devices\", \"libusb-win32 devices\", \"WinUSB\", \"Modem\","
+ },
+ {
+  "k": "Modem",
+  "ctx": "UsbCleaner.cs: \"Ports\", \"USB\", \"USBDevice\", \"libusbK devices\", \"libusb-win32 devices\", \"WinUSB\", \"Modem\","
+ },
+ {
+  "k": "Arduino",
+  "ctx": "UsbCleaner.cs: [\"2341\"] = \"Arduino\", [\"2A03\"] = \"Arduino\", [\"1A86\"] = \"CH340/CH341\", [\"0403\"] = \"FTDI\", [\"10C4\"] = \"CP210x\","
+ },
+ {
+  "k": "CP210x",
+  "ctx": "UsbCleaner.cs: [\"2341\"] = \"Arduino\", [\"2A03\"] = \"Arduino\", [\"1A86\"] = \"CH340/CH341\", [\"0403\"] = \"FTDI\", [\"10C4\"] = \"CP210x\","
+ },
+ {
+  "k": "Raspberry Pi Pico",
+  "ctx": "UsbCleaner.cs: [\"2E8A\"] = \"Raspberry Pi Pico\", [\"067B\"] = \"Prolific PL2303\", [\"0483\"] = \"STMicro\", [\"1366\"] = \"SEGGER\","
+ },
+ {
+  "k": "Prolific PL2303",
+  "ctx": "UsbCleaner.cs: [\"2E8A\"] = \"Raspberry Pi Pico\", [\"067B\"] = \"Prolific PL2303\", [\"0483\"] = \"STMicro\", [\"1366\"] = \"SEGGER\","
+ },
+ {
+  "k": "STMicro",
+  "ctx": "UsbCleaner.cs: [\"2E8A\"] = \"Raspberry Pi Pico\", [\"067B\"] = \"Prolific PL2303\", [\"0483\"] = \"STMicro\", [\"1366\"] = \"SEGGER\","
+ },
+ {
+  "k": "Espressif (ESP32)",
+  "ctx": "UsbCleaner.cs: [\"303A\"] = \"Espressif (ESP32)\", [\"239A\"] = \"Adafruit\", [\"16C0\"] = \"Teensy\", [\"1B4F\"] = \"SparkFun\","
+ },
+ {
+  "k": "Adafruit",
+  "ctx": "UsbCleaner.cs: [\"303A\"] = \"Espressif (ESP32)\", [\"239A\"] = \"Adafruit\", [\"16C0\"] = \"Teensy\", [\"1B4F\"] = \"SparkFun\","
+ },
+ {
+  "k": "Teensy",
+  "ctx": "UsbCleaner.cs: [\"303A\"] = \"Espressif (ESP32)\", [\"239A\"] = \"Adafruit\", [\"16C0\"] = \"Teensy\", [\"1B4F\"] = \"SparkFun\","
+ },
+ {
+  "k": "Só redirecionamentos são apagados aqui.",
+  "ctx": "WindowsRestoreSecurity.cs: if (!IsReparsePoint(path)) throw new InvalidOperationException(\"Só redirecionamentos são apagados aqui.\");"
+ },
+ {
+  "k": "Nome de pasta inválido.",
+  "ctx": "WindowsRestoreSecurity.cs: if (!ProtectedFolders.IsAppFolderName(folderName)) throw new ArgumentException(\"Nome de pasta inválido.\", nameof(folderName));"
+ },
+ {
+  "k": "A pasta protegida é um redirecionamento; nenhuma permissão foi alterada.",
+  "ctx": "WindowsRestoreSecurity.cs: throw new IOException(\"A pasta protegida é um redirecionamento; nenhuma permissão foi alterada.\");"
+ },
+ {
+  "k": "o arquivo da chave da máquina não pertence a Administradores/SYSTEM",
+  "ctx": "WindowsRestoreSecurity.cs: throw new UntrustedDataException(\"o arquivo da chave da máquina não pertence a Administradores/SYSTEM\");"
+ },
+ {
+  "k": "Hive do Registro não aceito: {0}",
+  "ctx": "WindowsStateAccessors.cs: _ => throw new InvalidOperationException(\"Hive do Registro não aceito: \" + hiveName),"
+ },
+ {
+  "k": "Tipo de valor do Registro não suportado ({0}) em {1}.",
+  "ctx": "WindowsStateAccessors.cs: _ => throw new InvalidOperationException($\"Tipo de valor do Registro não suportado ({kind}) em {target.Describe()}.\"),"
+ },
+ {
+  "k": "Tipo de valor do Registro não aceito: {0}.",
+  "ctx": "WindowsStateAccessors.cs: default: throw new InvalidOperationException($\"Tipo de valor do Registro não aceito: {value.DataKind}.\");"
+ },
+ {
+  "k": "Id de interface inválido.",
+  "ctx": "WindowsStateAccessors.cs: if (!InterfaceId.IsMatch(adapter.Id)) throw new ArgumentException(\"Id de interface inválido.\", nameof(adapter));"
+ },
+ {
+  "k": "Plano de energia original inválido.",
+  "ctx": "WindowsStateAccessors.cs: if (!value.Exists || !Guid.IsMatch(scheme)) throw new InvalidOperationException(\"Plano de energia original inválido.\");"
+ },
+ {
+  "k": "{0} terminou com código {1}.",
+  "ctx": "WindowsStateAccessors.cs: if (code != 0) throw new InvalidOperationException($\"{executable} terminou com código {code}.\");"
+ },
+ {
+  "k": "DNSServerSearchOrder",
+  "ctx": "WindowsStateAccessors.cs: input[\"DNSServerSearchOrder\"] = servers.Count == 0 ? null : servers.ToArray();"
+ },
+ {
+  "k": "Configuração de energia fora do formato.",
+  "ctx": "WindowsStateAccessors.cs: throw new InvalidOperationException(\"Configuração de energia fora do formato.\");"
+ },
+ {
+  "k": "Valor original de energia inválido.",
+  "ctx": "WindowsStateAccessors.cs: throw new InvalidOperationException(\"Valor original de energia inválido.\");"
+ },
+ {
+  "k": "O Windows recusou o DNS do adaptador {0} (código {1}).",
+  "ctx": "WindowsStateAccessors.cs: throw new InvalidOperationException($\"O Windows recusou o DNS do adaptador {adapter.InterfaceAlias} (código {code}).\");"
+ },
+ {
+  "k": "{0} não terminou em 60 segundos.",
+  "ctx": "WindowsStateAccessors.cs: throw new TimeoutException(Path.GetFileName(info.FileName) + \" não terminou em 60 segundos.\");"
+ },
+ {
+  "k": "SetDNSServerSearchOrder",
+  "ctx": "WindowsStateAccessors.cs: using (var input = configuration.GetMethodParameters(\"SetDNSServerSearchOrder\"))"
+ },
+ {
+  "k": "Não foi possível iniciar {0}",
+  "ctx": "WindowsStateAccessors.cs: using var process = Process.Start(info) ?? throw new InvalidOperationException(\"Não foi possível iniciar \" + info.FileName);"
+ },
+ {
+  "k": "DCSettingIndex",
+  "ctx": "WindowsStateAccessors.cs: var valueName = target.Name == \"DC\" ? \"DCSettingIndex\" : \"ACSettingIndex\";"
+ },
+ {
+  "k": "ACSettingIndex",
+  "ctx": "WindowsStateAccessors.cs: var valueName = target.Name == \"DC\" ? \"DCSettingIndex\" : \"ACSettingIndex\";"
+ },
+ {
+  "k": "Installed",
+  "ctx": "WindowsTweakSystem.cs: \"vcredist-x64\" => machine.OpenSubKey(@\"SOFTWARE\\Microsoft\\VisualStudio\\14.0\\VC\\Runtimes\\x64\")?.GetValue(\"Installed\") is int x64 && x64 == 1,"
+ },
+ {
+  "k": "O Windows já criou um ponto de restauração nas últimas 24 horas.",
+  "ctx": "WindowsTweakSystem.cs: : new(RestorePointResult.Throttled, \"O Windows já criou um ponto de restauração nas últimas 24 horas.\");"
+ },
+ {
+  "k": "O WMI não informou {0} do arquivo de paginação.",
+  "ctx": "WindowsTweakSystem.cs: : throw new InvalidOperationException(\"O WMI não informou \" + property + \" do arquivo de paginação.\");"
+ },
+ {
+  "k": "Ponto de restauração \"{0}\" criado.",
+  "ctx": "WindowsTweakSystem.cs: ? new(RestorePointResult.Created, \"Ponto de restauração \\\"\" + description + \"\\\" criado.\")"
+ },
+ {
+  "k": "Stopped",
+  "ctx": "WindowsTweakSystem.cs: ? true : state.Equals(\"Stopped\", StringComparison.OrdinalIgnoreCase) ? false : null : null;"
+ },
+ {
+  "k": "Log fora do catálogo.",
+  "ctx": "WindowsTweakSystem.cs: TweakCatalog.EventLogs.FirstOrDefault(known => known == log) ?? throw new InvalidOperationException(\"Log fora do catálogo.\");"
+ },
+ {
+  "k": "cl",
+  "ctx": "WindowsTweakSystem.cs: WindowsProcessRunner.Run(SystemTools.StartInfo(\"wevtutil.exe\", new[] { \"cl\", RequireLog(log) }), TimeSpan.FromMinutes(2)).ExitCode == 0;"
+ },
+ {
+  "k": "Programa sem caminho absoluto: {0}",
+  "ctx": "WindowsTweakSystem.cs: if (!Path.IsPathFullyQualified(info.FileName)) throw new InvalidOperationException(\"Programa sem caminho absoluto: \" + info.FileName);"
+ },
+ {
+  "k": "Serviço fora da limpeza.",
+  "ctx": "WindowsTweakSystem.cs: if (!UpdateCacheCleanup.Services.Contains(name, StringComparer.OrdinalIgnoreCase)) throw new InvalidOperationException(\"Serviço fora da limp"
+ },
+ {
+  "k": "HHmmss",
+  "ctx": "WindowsTweakSystem.cs: if (Directory.Exists(folder)) folder += \"-\" + now.ToLocalTime().ToString(\"HHmmss\");"
+ },
+ {
+  "k": "O Windows não criou o ponto de restauração (código {0}); segue sem ele.",
+  "ctx": "WindowsTweakSystem.cs: if (code != 0) return new(RestorePointResult.Unavailable, $\"O Windows não criou o ponto de restauração (código {code}); segue sem ele.\");"
+ },
+ {
+  "k": "O PC está sem arquivo de paginação; o aplicativo não mexe nisso.",
+  "ctx": "WindowsTweakSystem.cs: if (entries.Count == 0) throw new InvalidOperationException(\"O PC está sem arquivo de paginação; o aplicativo não mexe nisso.\");"
+ },
+ {
+  "k": "O WMI não informou se a paginação é automática.",
+  "ctx": "WindowsTweakSystem.cs: if (system[\"AutomaticManagedPagefile\"] as bool? ?? throw new InvalidOperationException(\"O WMI não informou se a paginação é automática.\"))"
+ },
+ {
+  "k": "Characteristics",
+  "ctx": "WindowsTweakSystem.cs: key.GetValue(\"Characteristics\") is int characteristics && (characteristics & 0x4) != 0),"
+ },
+ {
+  "k": "RPSessionInterval",
+  "ctx": "WindowsTweakSystem.cs: return key.GetValue(\"RPSessionInterval\") is int interval ? interval > 0 : null;"
+ }
+]
