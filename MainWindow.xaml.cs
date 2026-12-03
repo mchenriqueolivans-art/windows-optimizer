@@ -67,6 +67,8 @@ public partial class MainWindow : Window
         TitlePage.Text = "Visão geral";
         SideVersion.Text = "v" + (System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(2) ?? "");
         RefreshAccount();
+        StartLicenseWatch();
+        InitThemeToggle();
         UpdateDashboard();
 
         if (App.StartInOptimizationTestMode)

@@ -1,0 +1,108 @@
+<Window x:Class="ResetExplode.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Hermes Optimizer" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ShowInTaskbar="True" ResizeMode="NoResize" WindowStartupLocation="CenterScreen" Topmost="False"
+        FontFamily="Segoe UI Variable Text, Segoe UI, Nirmala UI, Yu Gothic UI, Malgun Gothic" FontSize="13"
+        SizeToContent="WidthAndHeight" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+    <Window.Resources>
+        <!-- Anel: azul forte que some no fim (cauda de cometa) -->
+        <LinearGradientBrush x:Key="RingA" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#2563EB" Offset="0"/>
+            <GradientStop Color="#602F6FF0" Offset="0.55"/>
+            <GradientStop Color="#002F6FF0" Offset="1"/>
+        </LinearGradientBrush>
+        <LinearGradientBrush x:Key="RingB" StartPoint="1,0" EndPoint="0,1">
+            <GradientStop Color="#7C9CF5" Offset="0"/>
+            <GradientStop Color="#007C9CF5" Offset="0.7"/>
+        </LinearGradientBrush>
+        <RadialGradientBrush x:Key="Halo">
+            <GradientStop Color="#5A2563EB" Offset="0"/>
+            <GradientStop Color="#222563EB" Offset="0.55"/>
+            <GradientStop Color="#002563EB" Offset="1"/>
+        </RadialGradientBrush>
+    </Window.Resources>
+
+    <Grid x:Name="Body" Margin="30">
+        <Border Margin="-24" CornerRadius="52" Background="{StaticResource VioletGlow}" Opacity="0.45" IsHitTestVisible="False"/>
+        <Border CornerRadius="24" Background="#FFFFFF" Effect="{StaticResource SoftShadow}" Width="372"/>
+        <Border CornerRadius="24" Background="{StaticResource GlassRaised}" BorderBrush="{StaticResource GlassRaisedEdge}"
+                BorderThickness="1" Width="372" Padding="28,18,28,22">
+            <Grid>
+                <Button x:Name="BtnClose" Content="&#xE711;" Click="Close_Click" HorizontalAlignment="Right" VerticalAlignment="Top"
+                        Width="30" Height="30" Padding="0" Margin="0,0,-12,0" FontFamily="{StaticResource Icons}" FontSize="11"
+                        Background="Transparent" BorderThickness="0" Foreground="{StaticResource Muted}" Cursor="Hand"
+                        AutomationProperties.Name="Fechar" Panel.ZIndex="2"/>
+
+                <StackPanel>
+                    <!-- Orbe animado: halo pulsando, dois anéis girando em sentidos opostos e um ponto em órbita -->
+                    <Grid x:Name="Orb" Width="150" Height="150" Margin="0,10,0,6" HorizontalAlignment="Center">
+                        <Ellipse x:Name="HaloEllipse" Fill="{StaticResource Halo}" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.RenderTransform><ScaleTransform x:Name="HaloScale" ScaleX="1" ScaleY="1"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <Ellipse x:Name="RingOuter" Width="134" Height="134" Stroke="{StaticResource RingA}" StrokeThickness="3"
+                                 StrokeDashArray="26 9" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.RenderTransform><RotateTransform x:Name="RingOuterTurn"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <Ellipse x:Name="RingInner" Width="112" Height="112" Stroke="{StaticResource RingB}" StrokeThickness="2"
+                                 StrokeDashArray="3 5" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5" Opacity="0.85">
+                            <Ellipse.RenderTransform><RotateTransform x:Name="RingInnerTurn"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <Grid x:Name="Orbit" Width="134" Height="134" RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform><RotateTransform x:Name="OrbitTurn"/></Grid.RenderTransform>
+                            <Ellipse Width="9" Height="9" Fill="#2563EB" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,-3,0,0">
+                                <Ellipse.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="0" Color="#2F6FF0" Opacity="0.9"/></Ellipse.Effect>
+                            </Ellipse>
+                        </Grid>
+                        <Border x:Name="Core" Width="86" Height="86" CornerRadius="43" Background="#FFFFFF"
+                                BorderBrush="#D9E4FB" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
+                            <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Color="#1E3A8A" Opacity="0.16"/></Border.Effect>
+                            <Border.RenderTransform><ScaleTransform x:Name="CoreScale" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
+                            <Grid>
+                                <Image x:Name="LogoImage" Source="{StaticResource HermesLogo}" Width="58" Height="58" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                <Border x:Name="CheckBadge" Width="84" Height="84" CornerRadius="42" Background="#16A34A" Opacity="0">
+                                    <Path x:Name="CheckMark" Data="M 26,44 L 38,56 L 60,31" Stroke="#FFFFFF" StrokeThickness="6"
+                                          StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                          StrokeDashArray="9 9" StrokeDashOffset="9"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <StackPanel x:Name="Texts" RenderTransformOrigin="0.5,0.5">
+                        <StackPanel.RenderTransform><TranslateTransform x:Name="TextsShift"/></StackPanel.RenderTransform>
+                        <TextBlock x:Name="TitleText" FontFamily="{StaticResource Display}" FontSize="21" FontWeight="SemiBold"
+                                   Foreground="{StaticResource Fg}" TextAlignment="Center" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="NameText" FontFamily="{StaticResource Display}" FontSize="21" FontWeight="SemiBold"
+                                   Foreground="{StaticResource Violet}" TextAlignment="Center" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
+                        <TextBlock x:Name="SubText" Foreground="{StaticResource Muted}" FontSize="13" TextAlignment="Center"
+                                   TextWrapping="Wrap" Margin="0,7,0,0" LineHeight="19"/>
+                        <Border x:Name="DetailBox" Style="{StaticResource Well}" Padding="12,9" Margin="0,14,0,0" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock x:Name="DetailLabel" Style="{StaticResource Label}" Margin="0,0,0,3"/>
+                                <TextBlock x:Name="DetailText" Foreground="{StaticResource Fg}" FontSize="12.5" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <StackPanel x:Name="Actions" Margin="0,20,0,0">
+                        <Button x:Name="BtnPrimary" Style="{StaticResource PrimaryButton}" Click="Primary_Click"
+                                HorizontalAlignment="Stretch" Padding="0,13">
+                            <StackPanel Orientation="Horizontal">
+                                <Path x:Name="DiscordIcon" Fill="#FFFFFF" Width="18" Height="14" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="PrimaryText" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="BtnSecondary" Style="{StaticResource OutlineButton}" Click="Secondary_Click"
+                                HorizontalAlignment="Stretch" Padding="0,11" Margin="0,9,0,0" Visibility="Collapsed">
+                            <TextBlock x:Name="SecondaryText"/>
+                        </Button>
+                    </StackPanel>
+
+                    <TextBlock x:Name="FootText" Foreground="{StaticResource Faint}" FontSize="11" TextAlignment="Center" TextWrapping="Wrap" Margin="0,14,0,0"
+                               Text="Login pelo site da BLACK HOLE · 1 PC por conta"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

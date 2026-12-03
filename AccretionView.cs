@@ -178,6 +178,10 @@ public sealed class AccretionView : Viewbox
         foreach (var ring in new[] { _outerRing, _dashRing, _innerRing })
             ring.RenderTransformOrigin = new Point(0.5, 0.5);
 
+        // Tema: guarda as cores originais (Hermes) e pinta de novo quando o tema troca.
+        ApplyTheme();
+        ThemeManager.Changed += (_, _) => ApplyTheme();
+
         ShowMode();
         IsVisibleChanged += (_, _) => Sync();
         Loaded += (_, _) =>
@@ -382,6 +386,36 @@ public sealed class AccretionView : Viewbox
         geometry.Freeze();
         return geometry;
     }
+
+    private readonly Dictionary<(DependencyObject Owner, DependencyProperty Property), Brush> _themeOriginals = new();
+
+    /// <summary>Hermes: cores originais. Singularity: núcleo escuro, anéis e luz em roxo neon.</summary>
+    private void ApplyTheme()
+    {
+        foreach (UIElement child in _canvas.Children)
+        {
+            switch (child)
+            {
+                case Shape shape:
+                    Swap(shape, Shape.FillProperty, ColorRole.Background);
+                    Swap(shape, Shape.StrokeProperty, ColorRole.Border);
+                    break;
+                case TextBlock text:
+                    Swap(text, TextBlock.ForegroundProperty, ColorRole.Foreground);
+                    break;
+            }
+        }
+    }
+
+    private void Swap(DependencyObject owner, DependencyProperty property, ColorRole role)
+    {
+        if (!_themeOriginals.TryGetValue((owner, property), out var original))
+        {
+            if (owner.GetValue(property) is not Brush current) return;
+            _themeOriginals[(owner, property)] = original = current;
+        }
+        owner.SetValue(property, ThemeManager.IsSingularity ? ThemeManager.Recolor(original, role) : original);
+    }
 }
 
 /// <summary>
@@ -499,4 +533,5 @@ public static class Entrance
         element.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
         move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(rise, 0, duration) { EasingFunction = ease, FillBehavior = FillBehavior.Stop });
     }
+
 }

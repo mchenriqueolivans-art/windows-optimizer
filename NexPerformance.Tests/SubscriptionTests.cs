@@ -63,9 +63,21 @@ static class SubscriptionTests
               SubscriptionCheck.Evaluate(valid, "não-é-base64", T0.AddDays(10)) is { Verdict: SubscriptionVerdict.Invalid },
             "Missing, malformed or incomplete receipts fail safe: nothing is restored");
 
-        check(SubscriptionKeys.IsPlaceholder(SubscriptionKeys.ProductionPublicKey) &&
-              SubscriptionCheck.Evaluate(valid, SubscriptionKeys.ProductionPublicKey, T0.AddYears(1)) is { Verdict: SubscriptionVerdict.Disabled, ShouldRestore: false } &&
-              SubscriptionCheck.Evaluate(null, SubscriptionKeys.ProductionPublicKey, T0.AddYears(1)).ShouldRestore == false,
+        check(SubscriptionKeys.IsPlaceholder(SubscriptionKeys.Placeholder) &&
+              SubscriptionCheck.Evaluate(valid, SubscriptionKeys.Placeholder, T0.AddYears(1)) is { Verdict: SubscriptionVerdict.Disabled, ShouldRestore: false } &&
+              SubscriptionCheck.Evaluate(null, SubscriptionKeys.Placeholder, T0.AddYears(1)).ShouldRestore == false,
             "While the embedded key is the placeholder the production check never restores");
+
+        // Login do Hermes (3 Dez 2026): a chave de produção é a pública P-256 do site, e um recibo de outra chave não passa.
+        bool realKey;
+        try
+        {
+            using var production = ECDsa.Create();
+            production.ImportSubjectPublicKeyInfo(Convert.FromBase64String(SubscriptionKeys.ProductionPublicKey), out _);
+            realKey = production.KeySize == 256 && !SubscriptionKeys.IsPlaceholder(SubscriptionKeys.ProductionPublicKey);
+        }
+        catch (Exception) { realKey = false; }
+        check(realKey && SubscriptionCheck.Evaluate(valid, SubscriptionKeys.ProductionPublicKey, T0.AddDays(-1)).Verdict == SubscriptionVerdict.Invalid,
+            "The production key is the site's real P-256 public key, and receipts signed by any other key are refused");
     }
 }

@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace ResetExplode;
 
@@ -13,14 +14,105 @@ namespace ResetExplode;
 /// </summary>
 public partial class MainWindow
 {
-    private readonly IAccountInfo _account = new DisconnectedAccount();
+    private IAccountInfo _account = CurrentAccount();
+    private DispatcherTimer? _licenseTimer;
+    private bool _licenseCheckRunning;
+
+    /// <summary>A conta do login do Hermes (sessão guardada neste PC). Sem login ou modo teste: não conectado.</summary>
+    private static IAccountInfo CurrentAccount() =>
+        !App.StartInOptimizationTestMode && RestoreRuntime.VerificationEnabled && HermesAuth.Load() is { } session
+            ? new HermesAccount(session)
+            : new DisconnectedAccount();
+
+    /// <summary>
+    /// Renova a licença com o site logo depois de abrir e a cada 6 h. Reembolso, revogação ou outro PC: o app avisa,
+    /// pede o login de novo e, sem licença, fecha. Sem internet: segue com o recibo guardado até ele vencer.
+    /// </summary>
+    private void StartLicenseWatch()
+    {
+        if (App.StartInOptimizationTestMode || !RestoreRuntime.VerificationEnabled) return;
+        _licenseTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        _licenseTimer.Tick += async (_, _) =>
+        {
+            _licenseTimer.Interval = TimeSpan.FromHours(6);
+            await CheckLicenseAsync();
+        };
+        _licenseTimer.Start();
+    }
+
+    private async Task CheckLicenseAsync()
+    {
+        if (_licenseCheckRunning) return;
+        _licenseCheckRunning = true;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            var reply = await HermesAuth.Renew(cts.Token);
+            if (reply.Ok)
+            {
+                _account = CurrentAccount();
+                RefreshAccount();
+                return;
+            }
+            // Sem internet: o recibo guardado decide. Venceu também (7 dias + 3 sem conferir): pede o login.
+            if (!reply.EndsSession && HermesGate.Opens(HermesAuth.OfflineVerdict(HermesAuth.Load()))) return;
+            var notice = reply.Error switch
+            {
+                HermesErrors.NoLicense => Loc.T("A licença desta conta não está mais ativa.") + (reply.Message.Length > 0 ? " " + Loc.T(reply.Message) : ""),
+                HermesErrors.OtherPc => Loc.T("Esta conta foi ligada a outro PC."),
+                HermesErrors.SessionEnded => Loc.T("Sua sessão foi encerrada. Entre de novo com o Discord."),
+                _ => Loc.T("Faz dias que o Hermes não consegue conferir a licença. Conecte à internet e entre de novo."),
+            };
+            await RequireLoginAgainAsync(notice);
+        }
+        finally { _licenseCheckRunning = false; }
+    }
+
+    /// <summary>Esconde o app, mostra a telinha de login; entrou de novo: volta; não entrou: o app fecha.</summary>
+    private async Task RequireLoginAgainAsync(string notice)
+    {
+        await Task.Yield();
+        var wasVisible = IsVisible;
+        Hide();
+        if (App.PassesHermesLogin(notice))
+        {
+            _account = CurrentAccount();
+            RefreshAccount();
+            if (wasVisible) { Show(); Activate(); }
+            return;
+        }
+        if (CloseGuard.ShouldBlock(StepRunning))
+        {
+            // Etapa no meio: não derruba o Windows pela metade. Volta a pedir assim que ela terminar.
+            Show();
+            GlassDialog.Tell(this, "Licença", "Termine a etapa em andamento; depois o Hermes vai pedir o login de novo.");
+            _licenseTimer!.Interval = TimeSpan.FromMinutes(2);
+            return;
+        }
+        _exiting = true;
+        Close();
+        Application.Current.Shutdown();
+    }
+
+    /// <summary>SAIR: apaga o login deste PC (o PC continua sendo o da conta) e mostra a telinha para entrar de novo.</summary>
+    private async void BtnAccountSignIn_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_account.IsConnected || AnySystemOperationInProgress) return;
+        if (!GlassDialog.Ask(this, "Sair da conta?",
+                "O login some deste PC e o Hermes pede o Discord de novo. A licença continua ligada a este PC.", "SAIR DA CONTA", "CANCELAR")) return;
+        await HermesAuth.Logout();
+        _account = new DisconnectedAccount();
+        RefreshAccount();
+        await RequireLoginAgainAsync(Loc.T("Você saiu da conta. Entre de novo para usar o Hermes."));
+    }
 
     private void RefreshAccount()
     {
         var view = AccountView.From(_account);
         AccountBadgeText.Text = view.StatusBadge;
         SideAccountStatus.Text = _account.IsConnected ? view.AccountName : AccountView.NotConnected;
-        AccountEmail.Text = view.Email;
+        // A linha "Este PC" mostra as peças que prendem a licença (processador · placa de vídeo), nunca um id.
+        AccountEmail.Text = _account.IsConnected ? HermesAuth.Pc().Label : AccountView.NotConnected;
         AccountName.Text = view.AccountName;
         AccountDiscord.Text = view.Discord;
         AccountPlan.Text = view.Plan;
@@ -35,6 +127,7 @@ public partial class MainWindow
         // Histórico de pagamentos e a linha de Atualizações saíram da tela (pedido do dono, 3 Dez 2026).
 
         BtnAccountSignIn.IsEnabled = _account.CanSignIn;
+        BtnAccountSignIn.Visibility = _account.IsConnected ? Visibility.Visible : Visibility.Collapsed;
         // Gerenciar assinatura sempre abre o painel de planos (o pagamento é no site, pelo Mercado Pago).
 
         // Estado real do Windows Update, lido do Windows (não muda nada).
@@ -52,8 +145,8 @@ public partial class MainWindow
             WindowsUpdateState.Blocked => ("#FFF7E6", "#F8D79B"),
             _ => ("#F1F4F9", "#DDE4EE"),
         };
-        WindowsUpdateBadge.Background = (Brush)new BrushConverter().ConvertFromString(tint)!;
-        WindowsUpdateBadge.BorderBrush = (Brush)new BrushConverter().ConvertFromString(edge)!;
+        WindowsUpdateBadge.Background = ThemeManager.Brush(tint, ColorRole.Background);
+        WindowsUpdateBadge.BorderBrush = ThemeManager.Brush(edge, ColorRole.Border);
 
         // Sem administrador os botões continuam ativos: o clique pede a elevação na hora (RequireAdmin).
         var actions = LocalAccountActions.From(IsOptimizationTestMode, elevated: true, update, AnySystemOperationInProgress);

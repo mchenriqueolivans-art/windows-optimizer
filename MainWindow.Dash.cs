@@ -308,7 +308,15 @@ public partial class MainWindow
         finally { DiagRefresh.IsEnabled = true; }
         var local = readAt.ToLocalTime();
         DiagWhen.Text = local.Date == DateTime.Today ? $"Lido hoje às {local:HH:mm}" : $"Lido em {ShortDate.Day(local)}, {local:HH:mm}";
+        ShowFindings(findings);
+        _lastFindings = findings;
+        RefreshHealthScore();
+        RefreshParts();
+    }
 
+    /// <summary>Listas do Diagnóstico (em ordem e com problema). Também chamada na troca de tema, com as cores novas.</summary>
+    private void ShowFindings(IReadOnlyList<DiagnosticFinding> findings)
+    {
         // Conferido e em ordem (Good): lista à parte, verde, sem botão (3 Dez 2026).
         DiagOkList.ItemsSource = findings.Where(f => f.Severity == DiagnosticSeverity.Good)
             .Select(f => new RecRow(f.Title, f.Detail,
@@ -327,10 +335,6 @@ public partial class MainWindow
 
         DiagList.ItemsSource = rows;
         DiagEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-
-        _lastFindings = findings;
-        RefreshHealthScore();
-        RefreshParts();
     }
 
     private IReadOnlyList<DiagnosticFinding>? _lastFindings;
@@ -443,7 +447,10 @@ public partial class MainWindow
 
     private void PaintHealthTone(int score)
     {
-        var t = HealthTone(score);
+        var t0 = HealthTone(score);
+        var t = (Light: ThemeManager.Tint(t0.Light, ColorRole.Foreground), Main: ThemeManager.Tint(t0.Main, ColorRole.Foreground),
+                 Dark: ThemeManager.Tint(t0.Dark, ColorRole.Foreground), Wash: ThemeManager.Tint(t0.Wash, ColorRole.Background),
+                 Edge: ThemeManager.Tint(t0.Edge, ColorRole.Border));
         var ring = new LinearGradientBrush(t.Light, t.Dark, new Point(0, 0), new Point(1, 1));
         ring.Freeze();
         DashHealthRing.RingBrush = ring;
@@ -459,8 +466,8 @@ public partial class MainWindow
 
     private IReadOnlyList<HealthHistory.Sample>? _healthHistory;
 
-    private static readonly Brush InfoWash = Frozen(Color.FromRgb(0xE6, 0xF6, 0xFA));
-    private static readonly Brush PurpleWash = Frozen(Color.FromRgb(0xF3, 0xEE, 0xFF));
+    private static Brush InfoWash => ThemeManager.Brush("#E6F6FA", ColorRole.Background);
+    private static Brush PurpleWash => ThemeManager.Brush("#F3EEFF", ColorRole.Background);
     private static Brush Frozen(Color color)
     {
         var brush = new SolidColorBrush(color);
@@ -622,8 +629,8 @@ public partial class MainWindow
         };
         SideGameModeState.Text = title;
         SideGameModeHint.Text = hint;
-        SideGameModeDot.Background = on ? Res("VioletFill") : new SolidColorBrush(Color.FromRgb(0xE5, 0xEA, 0xF1));
-        SideGameModeDot.BorderBrush = on ? Res("Violet") : new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1));
+        SideGameModeDot.Background = on ? Res("VioletFill") : ThemeManager.Brush("#E5EAF1", ColorRole.Background);
+        SideGameModeDot.BorderBrush = on ? Res("Violet") : ThemeManager.Brush("#CBD5E1", ColorRole.Border);
         SideGameModeKnob.HorizontalAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         SideGameModeLockIcon.Visibility = _gameLock is null ? Visibility.Collapsed : Visibility.Visible;
         SideGameMode.ToolTip = _gameLock is null ? "Abrir o Modo de Jogo" : "Bloqueado: libera depois das 2 etapas";

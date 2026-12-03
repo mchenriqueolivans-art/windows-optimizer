@@ -93,8 +93,12 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Última comparação mostrada (a troca de tema pinta de novo).</summary>
+    private (PerfSnapshot Before, PerfSnapshot After)? _benchShown;
+
     private void ShowComparison(PerfSnapshot before, PerfSnapshot after)
     {
+        _benchShown = (before, after);
         // PC ocupado numa das medições (ex.: recém-ligado): a comparação não é justa. Avisa e não dá veredito.
         var caveat = BenchmarkReport.MeasurementCaveat(before, after);
         if (caveat != null)

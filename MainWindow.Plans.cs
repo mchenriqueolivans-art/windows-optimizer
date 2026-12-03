@@ -85,10 +85,10 @@ public partial class MainWindow
                 var perk = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 11) };
                 perk.Children.Add(new Border
                 {
-                    Width = 20, Height = 20, CornerRadius = new CornerRadius(10), Background = Brush("#2E5BFF"),
+                    Width = 20, Height = 20, CornerRadius = new CornerRadius(10), Background = ThemeManager.Brush("#2E5BFF", ColorRole.Background),
                     Child = new LineIcon { Data = (Geometry)FindResource("Ico.Check"), Foreground = Brushes.White, Width = 11, Height = 11, StrokeThickness = 2.6 },
                 });
-                perk.Children.Add(new TextBlock { Text = line, Foreground = Brush("#E6EDFF"), FontSize = 12.5, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+                perk.Children.Add(new TextBlock { Text = line, Foreground = ThemeManager.Brush("#E6EDFF", ColorRole.Foreground), FontSize = 12.5, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
                 PlanPerks.Children.Add(perk);
             }
 
@@ -107,17 +107,17 @@ public partial class MainWindow
             var radio = new Border
             {
                 Width = 20, Height = 20, CornerRadius = new CornerRadius(10), VerticalAlignment = VerticalAlignment.Center,
-                BorderThickness = new Thickness(selected ? 6 : 1.5), BorderBrush = selected ? blue : Brush("#CBD5E1"), Background = Brushes.White,
+                BorderThickness = new Thickness(selected ? 6 : 1.5), BorderBrush = selected ? blue : ThemeManager.Brush("#CBD5E1", ColorRole.Border), Background = ThemeManager.Brush("#FFFFFF", ColorRole.Background),
             };
             row.Children.Add(radio);
 
             var name = new StackPanel { Margin = new Thickness(14, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
             var title = new StackPanel { Orientation = Orientation.Horizontal };
-            title.Children.Add(new TextBlock { Text = plan.Name, FontSize = 14.5, FontWeight = FontWeights.SemiBold, Foreground = Brush("#0F1B33"), VerticalAlignment = VerticalAlignment.Center });
+            title.Children.Add(new TextBlock { Text = plan.Name, FontSize = 14.5, FontWeight = FontWeights.SemiBold, Foreground = ThemeManager.Brush("#0F1B33", ColorRole.Foreground), VerticalAlignment = VerticalAlignment.Center });
             if (plan.BestValue)
                 title.Children.Add(Badge("MELHOR VALOR", blue, Brushes.White));
             if (savings > 0)
-                title.Children.Add(Badge($"-{savings}%", Brush("#E7F8EE"), Res("Ok")));
+                title.Children.Add(Badge($"-{savings}%", ThemeManager.Brush("#E7F8EE", ColorRole.Background), Res("Ok")));
             name.Children.Add(title);
             name.Children.Add(new TextBlock
             {
@@ -127,7 +127,7 @@ public partial class MainWindow
             Grid.SetColumn(name, 1);
             row.Children.Add(name);
 
-            var price = new TextBlock { Text = HermesPlans.Money(plan.PriceCents), FontSize = 17, FontWeight = FontWeights.Bold, Foreground = Brush("#0F1B33"), VerticalAlignment = VerticalAlignment.Center };
+            var price = new TextBlock { Text = HermesPlans.Money(plan.PriceCents), FontSize = 17, FontWeight = FontWeights.Bold, Foreground = ThemeManager.Brush("#0F1B33", ColorRole.Foreground), VerticalAlignment = VerticalAlignment.Center };
             Grid.SetColumn(price, 2);
             row.Children.Add(price);
 
@@ -141,8 +141,8 @@ public partial class MainWindow
                 {
                     CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 11, 18, 11),
                     BorderThickness = new Thickness(selected ? 2 : 1),
-                    BorderBrush = selected ? blue : Brush("#E5EAF2"),
-                    Background = selected ? Brush("#F3F7FF") : Brushes.White,
+                    BorderBrush = selected ? blue : ThemeManager.Brush("#E5EAF2", ColorRole.Border),
+                    Background = selected ? ThemeManager.Brush("#F3F7FF", ColorRole.Background) : ThemeManager.Brush("#FFFFFF", ColorRole.Background),
                     Child = row,
                 },
             };
@@ -175,11 +175,11 @@ public partial class MainWindow
         var blue = Res("Violet");
         var row = new StackPanel { Orientation = Orientation.Horizontal };
         row.Children.Add(new LineIcon { Data = (Geometry)FindResource(icon), Foreground = selected ? blue : Res("Muted"), Width = 14, Height = 14, StrokeThickness = 2.1, VerticalAlignment = VerticalAlignment.Center });
-        row.Children.Add(new TextBlock { Text = title, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = selected ? Brush("#0F1B33") : Res("Muted"), Margin = new Thickness(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = title, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = selected ? ThemeManager.Brush("#0F1B33", ColorRole.Foreground) : Res("Muted"), Margin = new Thickness(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
         return new Border
         {
             CornerRadius = new CornerRadius(9), Padding = new Thickness(16, 7, 16, 7),
-            Background = selected ? Brushes.White : Brushes.Transparent,
+            Background = selected ? ThemeManager.Brush("#FFFFFF", ColorRole.Background) : Brushes.Transparent,
             Effect = selected ? new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 8, ShadowDepth = 1, Opacity = 0.12, Color = Colors.Black } : null,
             Child = row,
         };

@@ -1,3 +1,4 @@
+using System.Windows.Controls;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 
@@ -51,14 +52,15 @@ public partial class MainWindow
             // Cor pelo resultado (pedido do dono, 3 Dez 2026): até 60 ms verde, até 100 ms amarelo, acima ou sem resposta vermelho.
             var (accent, wash) = ms switch
             {
-                <= 60 => (Res("Ok"), Res("OkWash")),
-                <= 100 => (Res("Warn"), Res("WarnWash")),
-                _ => (Res("Danger"), Res("DangerWash")),
+                <= 60 => ("Ok", "OkWash"),
+                <= 100 => ("Warn", "WarnWash"),
+                _ => ("Danger", "DangerWash"),
             };
-            DashPingValue.Foreground = accent;
-            DashPingSub.Foreground = accent;
-            DashPingIcon.Foreground = accent;
-            DashPingWash.Background = wash;
+            // Referência à chave (não o pincel): acompanha a troca de tema sozinha.
+            DashPingValue.SetResourceReference(TextBlock.ForegroundProperty, accent);
+            DashPingSub.SetResourceReference(TextBlock.ForegroundProperty, accent);
+            DashPingIcon.SetResourceReference(LineIcon.ForegroundProperty, accent);
+            DashPingWash.SetResourceReference(Border.BackgroundProperty, wash);
         }
         catch (Exception ex) { System.Diagnostics.Debug.WriteLine("Faixa do Dashboard: " + ex.Message); }
         finally { _extrasBusy = false; }
@@ -82,12 +84,12 @@ public partial class MainWindow
         {
             DashTempValue.Text = $"{t:0} °C";
             DashTempSub.Text = t >= 90 ? "CPU muito quente" : t >= 80 ? "CPU quente" : "CPU";
-            DashTempValue.Foreground = t >= 90 ? Res("Danger") : t >= 80 ? Res("Warn") : Res("Fg");
+            DashTempValue.SetResourceReference(TextBlock.ForegroundProperty, t >= 90 ? "Danger" : t >= 80 ? "Warn" : "Fg");
         }
         else
         {
             DashTempValue.Text = "Indisp.";
-            DashTempValue.Foreground = Res("Fg");
+            DashTempValue.SetResourceReference(TextBlock.ForegroundProperty, "Fg");
             DashTempSub.Text = !SensorMonitor.IsElevated ? "Sensor só com administrador" : "Sensor indisponível";
         }
     }

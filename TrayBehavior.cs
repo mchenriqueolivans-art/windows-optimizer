@@ -29,6 +29,6 @@ public static class TrayBehavior
     public const string Tooltip = "Hermes Optimizer";
     public const string OpenLabel = "Abrir Hermes Optimizer";
     public const string ExitLabel = "Sair";
-    public const string HintTitle = "Hermes Optimizer continua rodando";
-    public const string HintBody = "O app ficou na bandeja. Clique no ícone para abrir de novo.";
+    public const string HintTitle = "Hermes está dando uma atenção especial ao seu PC";
+    public const string HintBody = "Fique tranquilo, estamos te protegendo. Clique no ícone da bandeja para abrir de novo.";
 }

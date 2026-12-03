@@ -52,6 +52,9 @@
     <Resource Include="Assets\hermes-logo.png" />
     <Resource Include="Assets\hermes-watermark.png" />
     <Resource Include="Assets\optimize-bg.png" />
+    <Resource Include="Assets\hermes-logo-singularity.png" />
+    <Resource Include="Assets\hermes-watermark-singularity.png" />
+    <Resource Include="Assets\optimize-bg-singularity.png" />
   </ItemGroup>
 
   <!-- Traduções da interface (Loc.cs): português → idioma, embutidas no exe. -->

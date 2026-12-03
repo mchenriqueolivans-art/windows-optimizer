@@ -83,7 +83,7 @@ public static class RestoreRuntime
             IsElevated = elevated,
             TryAcquireSingleInstance = AcquireRestorerLock,
             RunRestore = reason => Engine().Run(reason),
-            CheckSubscription = CheckSubscription,
+            CheckSubscription = CheckSubscriptionOnline,
             DetectAppPresence = () => RestorerDeployment.DetectAppPresence(new LocalRestorerFileSystem(), Root),
             Armed = !SubscriptionKeys.IsPlaceholder(SubscriptionKeys.ProductionPublicKey),
             AfterRestore = AfterRestore,
@@ -337,6 +337,56 @@ public static class RestoreRuntime
         DurableFile.WriteAllBytes(Path.Combine(Root, SubscriptionAccountBinding.FileName), SubscriptionAccountBinding.Seal(storage.Envelope, accountId));
     }
 
+    public const string LoginFileName = "login-hermes.bhse";
+    private const string LoginPurpose = "login-hermes";
+
+    /// <summary>
+    /// Login do Hermes (3 Dez 2026): o app elevado copia o recibo do site para a pasta protegida e guarda o token
+    /// selado ao lado, para a tarefa de logon renovar sozinha (ela roda fora do perfil, sem a sessão do usuário).
+    /// </summary>
+    public static void StoreReceipt(string receiptJson, string token)
+    {
+        var storage = Storage();
+        DurableFile.WriteAllText(Path.Combine(Root, ReceiptFileName), receiptJson);
+        if (token.Length > 0) DurableFile.WriteAllBytes(Path.Combine(Root, LoginFileName), storage.Envelope.Seal(LoginPurpose, token));
+    }
+
+    private static string? StoredLoginToken()
+    {
+        try
+        {
+            var path = Path.Combine(Root, LoginFileName);
+            return File.Exists(path) ? Storage().Envelope.Open(LoginPurpose, File.ReadAllBytes(path)) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or UntrustedDataException) { return null; }
+    }
+
+    /// <summary>
+    /// A tarefa de logon só restaura o PC quando o SITE confirma que a licença acabou: renova o recibo com o token
+    /// guardado; licença ativa = recibo novo; "sem licença" = vale o recibo guardado (vence e restaura); sem internet,
+    /// site fora, login encerrado ou outro PC = nada é decidido (nunca restaura por falta de conexão).
+    /// </summary>
+    private static SubscriptionDecision CheckSubscriptionOnline()
+    {
+        var token = StoredLoginToken();
+        if (token is null) return CheckSubscription();
+        HermesReply reply;
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+            reply = HermesAuth.RenewWithToken(token, cts.Token).GetAwaiter().GetResult();
+        }
+        catch (Exception ex) { reply = HermesReply.OfflineReply(ex.Message); }
+        if (reply.Ok && reply.Receipt is { } receipt)
+        {
+            try { StoreReceipt(receipt.GetRawText(), ""); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            return CheckSubscription();
+        }
+        if (reply.Error == HermesErrors.NoLicense) return CheckSubscription();
+        return new SubscriptionDecision(SubscriptionVerdict.Missing, "O site não confirmou a licença (" + reply.Error + "); nada foi restaurado.");
+    }
+
     /// <summary>MachineId deste PC (MachineGuid): amarra a ativação e aparece na tela de ativação.</summary>
     public static string MachineFingerprint() => MachineId();
 
@@ -361,7 +411,8 @@ public static class RestoreRuntime
         SubscriptionVerdict verdict;
         try { verdict = CheckSubscription().Verdict; }
         catch (Exception) { verdict = SubscriptionVerdict.Missing; }
-        return LicenseGate.Decide(verdict, TestActivated());
+        // Com a chave real a liberação de teste não vale mais (só o recibo do site abre).
+        return LicenseGate.Decide(verdict, !VerificationEnabled && TestActivated());
     }
 
     /// <summary>Grava a liberação de teste ("pagamento fake"), presa a este PC. Só abre o app enquanto não há chave real.</summary>
@@ -394,7 +445,7 @@ public static class RestoreRuntime
         try { if (File.Exists(accountPath)) boundAccount = SubscriptionAccountBinding.Open(storage.Envelope, File.ReadAllBytes(accountPath)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { boundAccount = null; }
         var decision = SubscriptionCheck.Evaluate(File.Exists(receiptPath) ? File.ReadAllText(receiptPath) : null,
-            SubscriptionKeys.ProductionPublicKey, DateTimeOffset.UtcNow, clock, machineId: MachineId(),
+            SubscriptionKeys.ProductionPublicKey, DateTimeOffset.UtcNow, clock, machineId: HermesPc.Hash("machine", MachineId()),
             expectedAccountId: SubscriptionAccountBinding.ExpectedAccount(boundAccount));
         if (decision.ClockState is { } state)
             DurableFile.WriteAllBytes(clockPath, storage.Envelope.Seal(ClockPurpose, JsonSerializer.Serialize(state)));

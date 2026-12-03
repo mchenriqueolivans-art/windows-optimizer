@@ -91,5 +91,7 @@
     <Compile Include="../PerfSnapshot.cs" Link="PerfSnapshot.cs" />
     <Compile Include="../BenchmarkReport.cs" Link="BenchmarkReport.cs" />
     <Compile Include="../TimerTuningPlan.cs" Link="TimerTuningPlan.cs" />
+    <Compile Include="../HermesLogin.cs" Link="HermesLogin.cs" />
+    <Compile Include="../ThemeColors.cs" Link="ThemeColors.cs" />
   </ItemGroup>
 </Project>

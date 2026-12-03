@@ -35,7 +35,15 @@ public partial class MainWindow
         finally { AcRefresh.IsEnabled = true; }
         AcWhen.Text = $"Lido hoje às {DateTime.Now:HH:mm}";
         if (report is null) return;
+        _acReport = report;
+        ShowAntiCheat(report);
+    }
 
+    private AntiCheatReport? _acReport;
+
+    /// <summary>Pinta o relatório do Anti-Cheat. Também chamada na troca de tema, com as cores novas.</summary>
+    private void ShowAntiCheat(AntiCheatReport report)
+    {
         var (accent, wash) = report.Status switch
         {
             "Pronto" => (Res("Ok"), Res("OkWash")),

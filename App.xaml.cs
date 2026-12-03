@@ -16,7 +16,7 @@ public partial class App : Application
     [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
 
-    private static bool IsElevated()
+    internal static bool IsElevated()
     {
         using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
         return new System.Security.Principal.WindowsPrincipal(identity)
@@ -79,7 +79,8 @@ public partial class App : Application
         InstallCrashHandlers(interactive: SetupCommands.Parse(e.Args).Action == SetupAction.None &&
                                           HeadlessCommands.Parse(e.Args) == HeadlessCommand.None);
         // Idioma da interface (Configurações > Aplicativo): o tradutor liga antes de qualquer janela abrir.
-        try { Loc.SetLanguage(AppSettings.Load().Language); }
+        // Tema (Hermes ou Singularity) também: as janelas já abrem com a paleta certa.
+        try { var saved = AppSettings.Load(); Loc.SetLanguage(saved.Language); ThemeManager.Apply(saved.Theme); }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { Loc.SetLanguage("pt"); }
         Loc.Hook();
         // --install / --uninstall [--quiet]: o instalador roda e sai, sem janela principal.
@@ -136,11 +137,42 @@ public partial class App : Application
         // Trava de ativação: sem recibo pago (conta + ESTE PC) nem liberação de teste, o app não altera nada.
         // A cópia sem administrador só LÊ o PC (o recibo fica na pasta protegida, que ela nem consegue abrir); toda ação
         // reabre elevada (RequireAdmin) e é ali que a trava roda. O modo de teste da otimização (preview) passa direto.
-        if (!StartInOptimizationTestMode && IsElevated() && !PassesActivationGate()) { Shutdown(); return; }
+        // Login do Hermes (3 Dez 2026): com a chave real, todo app (com ou sem administrador) precisa da conta do site
+        // com licença ativa e ligada a ESTE PC. Sem chave real (build de teste) vale a trava antiga.
+        if (!StartInOptimizationTestMode)
+        {
+            var passes = RestoreRuntime.VerificationEnabled ? PassesHermesLogin() : !IsElevated() || PassesActivationGate();
+            if (!passes) { Shutdown(); return; }
+        }
         // --tray: aberto pelo logon do Windows (Manutenção Programada) — fica só na bandeja até a pessoa abrir.
         var window = new MainWindow();
         if (!StartInOptimizationTestMode && AutoStart.IsTrayStart(e.Args) && window.StartsInTray) return;
         window.Show();
+    }
+
+    /// <summary>
+    /// Abre direto com o recibo guardado (assinado pelo site, desta conta e deste PC, no prazo) — sem esperar a
+    /// internet; a janela principal renova logo depois e trava se o site disser que acabou. Sem recibo bom: telinha
+    /// de login (conferindo, se ainda há login salvo; senão, Entrar com Discord).
+    /// </summary>
+    internal static bool PassesHermesLogin(string? notice = null)
+    {
+        var session = HermesAuth.Load();
+        if (notice is null && HermesGate.Opens(HermesAuth.OfflineVerdict(session)))
+        {
+            HermesAuth.SyncProtectedReceipt(session!);
+            return true;
+        }
+        var previous = Current.ShutdownMode;
+        Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        try
+        {
+            var start = notice is null && session is { Token.Length: > 0 } ? LoginStart.Renew : LoginStart.SignIn;
+            var window = new LoginWindow(start, notice);
+            window.ShowDialog();
+            return window.LoggedIn;
+        }
+        finally { Current.ShutdownMode = previous; }
     }
 
     /// <summary>Verdadeiro quando o app pode abrir. Travado: mostra a tela de ativação; só segue se a pessoa ativar (real ou teste).</summary>

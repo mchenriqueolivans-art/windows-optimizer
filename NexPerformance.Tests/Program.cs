@@ -791,6 +791,8 @@ LocChecks.Run(Check);
 PartsChecks.Run(Check);
 ActivationTests.Run(Check);
 TrayChecks.Run(Check);
+HermesLoginChecks.Run(Check);
+ThemeChecks.Run(Check);
 QuickFixChecks.Run(Check);
 BenchmarkChecks.Run(Check);
 ReportTextChecks.Run(Check);

@@ -74,7 +74,12 @@ public static class SubscriptionKeys
     /// </summary>
     public const string Placeholder = "PLACEHOLDER-SEM-CHAVE-REAL-A-VERIFICACAO-NUNCA-RESTAURA";
 
-    public const string ProductionPublicKey = Placeholder;
+    /// <summary>
+    /// Chave pública do site (src/hermes-licenca.js, HERMES_LICENSE_KEY), 3 Dez 2026. A privada fica só no servidor
+    /// e numa cópia do dono fora do PC; o app nunca a vê.
+    /// </summary>
+    public const string ProductionPublicKey =
+        "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEx3h6UfCozRUVWyW0qohvAInDGdjbU2LZoK8VjV85EOjt26QLIavzApGVQ1ghSI4zR5+WoRpe9RkNQs7/5uohNA==";
 
     public static bool IsPlaceholder(string? publicKey) =>
         string.IsNullOrWhiteSpace(publicKey) || publicKey.StartsWith("PLACEHOLDER", StringComparison.Ordinal);

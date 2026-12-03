@@ -172,15 +172,16 @@ public partial class MainWindow
 
     // ---------------- Cartões das etapas ----------------
 
-    private static readonly Brush CtaBlue = Frozen(new LinearGradientBrush(
-        (Color)ColorConverter.ConvertFromString("#2563EB"), (Color)ColorConverter.ConvertFromString("#3B82F6"), 0));
-    private static readonly Brush CtaBlueSoft = Frozen(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#5B8DEF")));
-    private static readonly Brush CtaMuted = Frozen(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#EEF2F8")));
-    private static readonly Brush CtaMutedEdge = Frozen(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#DCE3EE")));
-    private static readonly Brush CtaDone = Frozen(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#ECFDF3")));
-    private static readonly Brush CtaDoneEdge = Frozen(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#BBF7D0")));
-    private static readonly Brush PillWhite = Frozen(new SolidColorBrush(Colors.White));
-    private static readonly Brush PillEdge = Frozen(new SolidColorBrush((Color)ColorConverter.ConvertFromString("#D9E2EF")));
+    // Cores dos cartões das etapas: seguem o tema (Hermes ou Singularity) na hora de pintar.
+    private static Brush CtaBlue => Frozen(new LinearGradientBrush(
+        ThemeManager.Tint("#2563EB", ColorRole.Background), ThemeManager.Tint("#3B82F6", ColorRole.Background), 0));
+    private static Brush CtaBlueSoft => ThemeManager.Brush("#5B8DEF", ColorRole.Background);
+    private static Brush CtaMuted => ThemeManager.Brush("#EEF2F8", ColorRole.Background);
+    private static Brush CtaMutedEdge => ThemeManager.Brush("#DCE3EE", ColorRole.Border);
+    private static Brush CtaDone => ThemeManager.Brush("#ECFDF3", ColorRole.Background);
+    private static Brush CtaDoneEdge => ThemeManager.Brush("#BBF7D0", ColorRole.Border);
+    private static Brush PillWhite => ThemeManager.Brush("#FFFFFF", ColorRole.Background);
+    private static Brush PillEdge => ThemeManager.Brush("#D9E2EF", ColorRole.Border);
 
     private static Brush Frozen(Brush brush) { brush.Freeze(); return brush; }
 
@@ -241,8 +242,8 @@ public partial class MainWindow
 
         (string text, string geometry, Brush fg, Brush bg, Brush edge) = state switch
         {
-            StageButtonState.Available => (label, icon, PillWhite, CtaBlue, CtaBlue),
-            StageButtonState.Running => (runningLabel, "Ico.Activity", PillWhite, CtaBlueSoft, CtaBlueSoft),
+            StageButtonState.Available => (label, icon, Brushes.White, CtaBlue, CtaBlue),
+            StageButtonState.Running => (runningLabel, "Ico.Activity", Brushes.White, CtaBlueSoft, CtaBlueSoft),
             StageButtonState.Done => ("Concluído", "Ico.Check", ok, CtaDone, CtaDoneEdge),
             StageButtonState.WaitingRestart => ("Aguardando reinício", "Ico.Lock", muted, CtaMuted, CtaMutedEdge),
             _ => ("Bloqueado", "Ico.Lock", muted, CtaMuted, CtaMutedEdge),
