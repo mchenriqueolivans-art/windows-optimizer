@@ -77,7 +77,7 @@ public static class TweakCatalog
             Step("1.7", 6, TimeSpan.FromSeconds(3), Notifications()),
             Step("1.8", 7, TimeSpan.FromSeconds(6), Power(profile)),
             Step("1.9", 8, TimeSpan.FromSeconds(5), Pagefile(profile)),
-            Step("1.10", 9, TimeSpan.FromSeconds(12), Dns(profile)),
+            Step("1.10", 9, TimeSpan.FromSeconds(12), Dns(profile, settings)),
             Step("1.11", 10, TimeSpan.FromSeconds(6), WindowsUpdate()),
             Step("1.12", 11, TimeSpan.FromMinutes(8), Integrity()),
         };
@@ -413,18 +413,19 @@ public static class TweakCatalog
         };
     }
 
-    private static IEnumerable<TweakItem> Dns(MachineProfile profile)
+    private static IEnumerable<TweakItem> Dns(MachineProfile profile, AppSettings settings)
     {
         var adapters = profile.DnsAdapters.ToArray();
+        var chosen = settings.DnsProvider;
         yield return new TweakItem
         {
-            Id = "dns", Title = "DNS mais rápido (IPv4)", ActionId = "dns",
+            Id = "dns", Title = NexDnsOptimizationEngine.IsProvider(chosen) ? "DNS escolhido (IPv4)" : "DNS mais rápido (IPv4)", ActionId = "dns",
             Targets = adapters.Select(DnsStateAccessor.TargetFor).ToArray(),
             Precondition = _ => adapters.Length == 0 ? "Nenhum adaptador de rede ativo com gateway IPv4." : null,
             Desired = context =>
             {
-                var latency = context.System.MeasureDnsLatency(NexDnsOptimizationEngine.ProviderIds);
-                var best = latency.Where(pair => pair.Value is not null).OrderBy(pair => pair.Value).Select(pair => pair.Key).FirstOrDefault();
+                var best = NexDnsOptimizationEngine.ChooseProvider(chosen,
+                    () => context.System.MeasureDnsLatency(NexDnsOptimizationEngine.ProviderIds));
                 if (best is null || NexDnsOptimizationEngine.GetProviderAddresses(best) is not { } servers)
                     return TweakDesired.Skip("Nenhum provedor DNS respondeu; o DNS ficou como estava.");
                 return TweakDesired.Set(adapters.Select(adapter =>

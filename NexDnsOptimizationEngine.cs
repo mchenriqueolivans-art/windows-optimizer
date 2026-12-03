@@ -144,6 +144,19 @@ public sealed class NexDnsOptimizationEngine
     public static IReadOnlyList<string>? GetProviderAddresses(string providerId) =>
         Providers.TryGetValue(providerId, out var servers) ? servers.ToArray() : null;
 
+    public static bool IsProvider(string? providerId) => providerId is not null && Providers.ContainsKey(providerId);
+
+    /// <summary>
+    /// O provedor que a etapa 1 usa: o escolhido no cartão, se for um dos conhecidos; senão (automático) o que respondeu
+    /// mais rápido. A medição só roda no automático. Nulo quando nada respondeu.
+    /// </summary>
+    public static string? ChooseProvider(string? chosen, Func<IReadOnlyDictionary<string, double?>> measure)
+    {
+        if (IsProvider(chosen)) return chosen;
+        return measure().Where(pair => pair.Value is not null && IsProvider(pair.Key))
+            .OrderBy(pair => pair.Value).Select(pair => pair.Key).FirstOrDefault();
+    }
+
     public static bool IsRestorableSnapshot(OptimizationRunSnapshot? snapshot) =>
         snapshot is not null &&
         snapshot.Status is OptimizationSnapshotRunStatus.Completed or OptimizationSnapshotRunStatus.RolledBack &&

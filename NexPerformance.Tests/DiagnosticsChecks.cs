@@ -75,6 +75,18 @@ static class DiagnosticsChecks
                 "Faixa do Dashboard: Wi-Fi lido do netsh (PT e EN, ignora BSSID); desconectado não vira rede; ping e sinal em palavras");
         }
 
+        {
+            int measured = 0;
+            var lat = new System.Collections.Generic.Dictionary<string, double?> { ["cloudflare"] = 20, ["google"] = 9, ["quad9"] = null, ["inventado"] = 1 };
+            System.Collections.Generic.IReadOnlyDictionary<string, double?> Measure() { measured++; return lat; }
+            var chosen = NexDnsOptimizationEngine.ChooseProvider("quad9", Measure);
+            var auto = NexDnsOptimizationEngine.ChooseProvider(null, Measure);
+            var bad = NexDnsOptimizationEngine.ChooseProvider("inventado", Measure);
+            var none = NexDnsOptimizationEngine.ChooseProvider(null, () => new System.Collections.Generic.Dictionary<string, double?> { ["google"] = null });
+            check(chosen == "quad9" && auto == "google" && bad == "google" && measured == 2 && none is null,
+                "DNS: o escolhido no cartão vale sem medir; Automático (ou escolha inválida) mede e usa o mais rápido; nada respondeu = nulo");
+        }
+
         check(UiScale.ForWindow(1440, 900) == 1 && UiScale.ForWindow(1800, 900) == 1 && UiScale.ForWindow(1152, 720) == 0.8
               && UiScale.ForWindow(800, 500) == UiScale.Min && UiScale.ForWindow(3840, 2400) == UiScale.Max && UiScale.ForWindow(0, 900) == 1
               && UiScale.FitToHeight(1, 900, 1000) == 0.9 && UiScale.FitToHeight(0.9, 900, 800, 1.2) > 1.0

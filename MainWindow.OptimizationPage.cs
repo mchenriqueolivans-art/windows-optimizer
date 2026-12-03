@@ -84,9 +84,8 @@ public partial class MainWindow
         if (buttons.GameMode == StageButtonState.WaitingRestart) BtnOptimize.Tag = "GameModeUsed";
         // Pedido do dono: o Modo de Jogo não divide a linha com os cartões 1 e 2. Visão Otimizações = só 1 e 2;
         // visão Modo Gamer (item do menu) = só o Modo de Jogo, na linha inteira. A trava de cada um não muda.
-        BtnWorkflowPrepare.Visibility = _gameView ? Visibility.Collapsed : Visibility.Visible;
-        BtnWorkflowFinish.Visibility = _gameView ? Visibility.Collapsed : Visibility.Visible;
         BtnOptimize.Visibility = _gameView ? Visibility.Visible : Visibility.Collapsed;
+        PaintStageCards(state, buttons);
         SyncSwapGameButton();
         if (ModulesSheet.Visibility == Visibility.Visible) PaintModules(state, buttons);
         var retry = state.FinishFailedItems > 0 && buttons.Finish == StageButtonState.Available;

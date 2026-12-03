@@ -173,6 +173,7 @@ public partial class MainWindow
     {
         WorkflowStatus.Text = text;
         WorkflowStatus.ToolTip = text.Length > 60 ? text : null;
+        if (text.Length > 0) { OptStatusLine.Text = text; OptStatusLine.ToolTip = WorkflowStatus.ToolTip; }
     }
 
     private async void WorkflowPrepare_Click(object sender, RoutedEventArgs e)
@@ -269,6 +270,28 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Modo teste (pedido do dono): 10 s depois de simular as 2 etapas, o ciclo volta à etapa 1 para testar de novo.</summary>
+    public static readonly TimeSpan TestModeResetDelay = TimeSpan.FromSeconds(10);
+    private System.Windows.Threading.DispatcherTimer? _testResetTimer;
+
+    private void ScheduleTestModeReset()
+    {
+        _testResetTimer?.Stop();
+        _testResetTimer = new System.Windows.Threading.DispatcherTimer { Interval = TestModeResetDelay };
+        _testResetTimer.Tick += (_, _) =>
+        {
+            if (AnySystemOperationInProgress) return; // tenta de novo no próximo tique
+            _testResetTimer?.Stop();
+            _testResetTimer = null;
+            if (!IsOptimizationTestMode) return;
+            _optimizationTestSession = _optimizationTestSession.Disable().Enable();
+            RefreshWorkflow();
+            SetWorkflowStatus("Modo teste: ciclo reiniciado. Pode testar de novo pela etapa 1.");
+        };
+        _testResetTimer.Start();
+        SetWorkflowStatus($"Modo teste: em {TestModeResetDelay.TotalSeconds:0} s o ciclo volta à etapa 1 para testar de novo.");
+    }
+
     private static string NotAppliedText(int failed) => failed == 1 ? "1 item não aplicado." : $"{failed} itens não aplicados.";
 
     private async void WorkflowFinish_Click(object sender, RoutedEventArgs e)
@@ -294,6 +317,7 @@ public partial class MainWindow
                 _workflowOperationRunning = false;
                 RefreshWorkflow();
                 if (simulationStatus != null) SetWorkflowStatus(simulationStatus);
+                else ScheduleTestModeReset();
             }
             return;
         }

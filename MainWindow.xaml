@@ -226,6 +226,114 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <!-- ===== Painel Otimizações no estilo NEX (vidro branco/azul) ===== -->
+        <Style x:Key="OptChip" TargetType="Border">
+            <Setter Property="Background" Value="#F8FBFF"/>
+            <Setter Property="BorderBrush" Value="#E2E9F4"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="14"/>
+            <Setter Property="Padding" Value="12,0"/>
+            <Setter Property="MinHeight" Value="50"/>
+            <Setter Property="Margin" Value="0,0,10,10"/>
+        </Style>
+        <Style x:Key="OptChipNum" TargetType="Border">
+            <Setter Property="Width" Value="24"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="CornerRadius" Value="12"/>
+            <Setter Property="Background" Value="#E8F0FF"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="OptChipText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#1E293B"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="OptPill" TargetType="Border">
+            <Setter Property="CornerRadius" Value="15"/>
+            <Setter Property="Padding" Value="12,6"/>
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#D9E2EF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="VerticalAlignment" Value="Top"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+        </Style>
+        <!-- Botão grande da etapa: cores e texto vêm do código (PaintStageCards), conforme o estado. -->
+        <Style x:Key="OptCta" TargetType="Button">
+            <Setter Property="Height" Value="56"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingLarge}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="root" RenderTransformOrigin="0.5,0.5">
+                            <Border x:Name="b" CornerRadius="16" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"/>
+                            <Border x:Name="wash" CornerRadius="16" Background="#FFFFFF" Opacity="0"/>
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <MultiTrigger>
+                                <MultiTrigger.Conditions>
+                                    <Condition Property="IsMouseOver" Value="True"/>
+                                    <Condition Property="IsEnabled" Value="True"/>
+                                </MultiTrigger.Conditions>
+                                <Setter TargetName="wash" Property="Opacity" Value="0.12"/>
+                            </MultiTrigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="root" Property="RenderTransform">
+                                    <Setter.Value><ScaleTransform ScaleX="0.985" ScaleY="0.985"/></Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- Opção de DNS: cartão clicável; marcado fica azul. -->
+        <Style x:Key="DnsOption" TargetType="RadioButton">
+            <Setter Property="GroupName" Value="dns"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="Foreground" Value="#0F1B33"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="b" CornerRadius="14" Padding="16,11" Background="#FFFFFF" BorderBrush="#E1E8F2" BorderThickness="1">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="#A9C3F2"/>
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="b" Property="BorderBrush" Value="#2563EB"/>
+                                <Setter TargetName="b" Property="Background" Value="#EEF4FF"/>
+                                <Setter Property="Foreground" Value="#1D4ED8"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="b" Property="Opacity" Value="0.55"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="DnsName" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
+        <Style x:Key="DnsIp" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+            <Setter Property="Margin" Value="0,3,0,0"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        </Style>
         <Style x:Key="MetricIconCircle" TargetType="Border">
             <Setter Property="Width" Value="52"/>
             <Setter Property="Height" Value="52"/>
@@ -1032,6 +1140,8 @@
 
                     <!-- ===== OTIMIZAÇÕES: o núcleo do Hermes e os três botões ===== -->
                     <Grid x:Name="PageOptimize" Visibility="Collapsed" Margin="36,40,32,24">
+                      <!-- Visão clássica: Modo Gamer e a animação enquanto uma etapa roda. Painel no estilo NEX: Otimizações parada. -->
+                      <Grid x:Name="OptClassic">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
@@ -1080,28 +1190,12 @@
                                    MinHeight="18" Margin="40,14,40,14"/>
 
                         <!-- Otimizações: cartões 1 e 2 lado a lado. Modo Gamer: só o Modo de Jogo, na linha inteira. -->
-                        <Grid Grid.Row="3" Height="160">
+                        <Grid x:Name="OptClassicButtons" Grid.Row="3" Height="160">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="16"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Button x:Name="BtnWorkflowPrepare" Style="{StaticResource StageButton}" Click="WorkflowPrepare_Click" IsEnabled="False"
-                                    AutomationProperties.Name="1 · PREPARAR">
-                                <Grid>
-                                    <TextBlock Text="1" Style="{StaticResource StageNumeral}" VerticalAlignment="Top"/>
-                                    <TextBlock Text="PREPARAR" Style="{StaticResource StageTitle}" VerticalAlignment="Bottom" Margin="0,0,0,38"/>
-                                </Grid>
-                            </Button>
-                            <Button x:Name="BtnWorkflowFinish" Grid.Column="2" Style="{StaticResource StageButton}" Click="WorkflowFinish_Click" IsEnabled="False"
-                                    AutomationProperties.Name="2 · OTIMIZAR">
-                                <Grid>
-                                    <TextBlock Text="2" Style="{StaticResource StageNumeral}" VerticalAlignment="Top"/>
-                                    <TextBlock Text="OTIMIZAR" Style="{StaticResource StageTitle}" VerticalAlignment="Bottom" Margin="0,0,0,38"/>
-                                    <TextBlock x:Name="FinishRetryNote" Visibility="Collapsed" FontSize="10.5" FontWeight="Bold"
-                                               Foreground="{StaticResource Warn}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,6"/>
-                                </Grid>
-                            </Button>
                             <Button x:Name="BtnOptimize" Grid.ColumnSpan="3" Visibility="Collapsed" Style="{StaticResource StageButton}" Click="BtnOptimize_Click" IsEnabled="False"
                                     AutomationProperties.Name="MODO DE JOGO">
                                 <Grid>
@@ -1132,6 +1226,169 @@
                                 </Button.Template>
                             </Button>
                         </Grid>
+                      </Grid>
+
+                      <!-- Painel Otimizações no estilo NEX: topo + status, escolha de DNS e as duas etapas com o que cada uma faz -->
+                      <ScrollViewer x:Name="OptPanel" VerticalScrollBarVisibility="Auto" Margin="0,-12,-12,0" Padding="0,12,12,0">
+                        <Grid>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="1.6*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <ContentControl Style="{StaticResource GlassCard}" Padding="26,20,26,20">
+                                    <StackPanel>
+                                        <Border HorizontalAlignment="Left" CornerRadius="12" Padding="10,4" Background="#EEF4FF" BorderBrush="#D6E4FB" BorderThickness="1">
+                                            <StackPanel Orientation="Horizontal">
+                                                <local:LineIcon Data="{StaticResource Ico.Zap}" Foreground="{StaticResource Violet}" Width="12" Height="12" StrokeThickness="2" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                <TextBlock Text="HERMES PERFORMANCE" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource Violet}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <TextBlock Text="Preparar e otimizar" FontFamily="{StaticResource Display}" FontSize="30" FontWeight="Bold" Foreground="#0F1B33" Margin="0,10,0,0"/>
+                                        <TextBlock Text="Duas etapas em ordem, com um reinício entre elas. Tudo é salvo antes e pode ser desfeito em Restauração."
+                                                   FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </ContentControl>
+                                <ContentControl Grid.Column="2" Style="{StaticResource GlassCard}" Padding="24,20,24,20">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <Border Style="{StaticResource MetricIconCircle}">
+                                            <local:LineIcon x:Name="OptStatusIcon" Data="{StaticResource Ico.Zap}" Style="{StaticResource PanelIcon}" HorizontalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="STATUS ATUAL" Style="{StaticResource MetricLabel}"/>
+                                            <TextBlock x:Name="OptStatusTitle" Text="–" FontFamily="{StaticResource Display}" FontSize="17" FontWeight="Bold" Foreground="#0F1B33" Margin="0,3,0,0"/>
+                                            <TextBlock x:Name="OptStatusLine" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,3,0,0" MaxHeight="34" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </ContentControl>
+                            </Grid>
+
+                            <ContentControl Grid.Row="1" Style="{StaticResource GlassCard}" Margin="0,16,0,0" Padding="26,18,26,20">
+                                <Grid>
+                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource MetricIconCircle}" Width="44" Height="44" CornerRadius="22" Margin="0,0,14,0">
+                                            <local:LineIcon Data="{StaticResource Ico.Globe}" Style="{StaticResource PanelIcon}" Width="21" Height="21" HorizontalAlignment="Center"/>
+                                        </Border>
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock Text="DNS DO JOGADOR" FontSize="11" FontWeight="Bold" Foreground="{StaticResource Violet}"/>
+                                            <TextBlock Text="Escolha seu provedor DNS" FontFamily="{StaticResource Display}" FontSize="19" FontWeight="Bold" Foreground="#0F1B33" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                    <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <TextBlock x:Name="DnsNote" Text="Clique num provedor para aplicar. Não precisa refazer a preparação do PC." FontSize="12" Foreground="{StaticResource Muted}" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" MaxWidth="420"/>
+                                    </StackPanel>
+                                    <UniformGrid Grid.Row="1" Rows="1" Margin="0,16,-10,0">
+                                        <RadioButton Style="{StaticResource DnsOption}" Tag="" Checked="DnsOption_Checked" x:Name="DnsAuto" AutomationProperties.Name="Automático"><StackPanel><TextBlock Text="Automático" Style="{StaticResource DnsName}"/><TextBlock Text="Usa o mais rápido" Style="{StaticResource DnsIp}"/></StackPanel></RadioButton>
+                                        <RadioButton Style="{StaticResource DnsOption}" Tag="cloudflare" Checked="DnsOption_Checked" AutomationProperties.Name="Cloudflare"><StackPanel><TextBlock Text="Cloudflare" Style="{StaticResource DnsName}"/><TextBlock Text="1.1.1.1" Style="{StaticResource DnsIp}"/></StackPanel></RadioButton>
+                                        <RadioButton Style="{StaticResource DnsOption}" Tag="google" Checked="DnsOption_Checked" AutomationProperties.Name="Google"><StackPanel><TextBlock Text="Google" Style="{StaticResource DnsName}"/><TextBlock Text="8.8.8.8" Style="{StaticResource DnsIp}"/></StackPanel></RadioButton>
+                                        <RadioButton Style="{StaticResource DnsOption}" Tag="opendns" Checked="DnsOption_Checked" AutomationProperties.Name="OpenDNS"><StackPanel><TextBlock Text="OpenDNS" Style="{StaticResource DnsName}"/><TextBlock Text="208.67.222.222" Style="{StaticResource DnsIp}"/></StackPanel></RadioButton>
+                                        <RadioButton Style="{StaticResource DnsOption}" Tag="quad9" Checked="DnsOption_Checked" AutomationProperties.Name="Quad9"><StackPanel><TextBlock Text="Quad9" Style="{StaticResource DnsName}"/><TextBlock Text="9.9.9.9" Style="{StaticResource DnsIp}"/></StackPanel></RadioButton>
+                                        <RadioButton Style="{StaticResource DnsOption}" Tag="adguard" Checked="DnsOption_Checked" AutomationProperties.Name="AdGuard"><StackPanel><TextBlock Text="AdGuard" Style="{StaticResource DnsName}"/><TextBlock Text="94.140.14.140" Style="{StaticResource DnsIp}"/></StackPanel></RadioButton>
+                                    </UniformGrid>
+                                </Grid>
+                            </ContentControl>
+
+                            <Grid Grid.Row="2" Margin="0,16,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <ContentControl Grid.Column="0" Style="{StaticResource GlassCard}" Padding="24,22,24,22">
+                                    <Grid>
+                                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border Width="52" Height="52" CornerRadius="16" Margin="0,0,16,0">
+                                                    <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#3B82F6" Offset="0"/><GradientStop Color="#1D4ED8" Offset="1"/></LinearGradientBrush></Border.Background>
+                                                    <TextBlock Text="1" FontFamily="{StaticResource Display}" FontSize="22" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="ETAPA 1" FontSize="11" FontWeight="Bold" Foreground="{StaticResource Violet}"/>
+                                                    <TextBlock Text="Preparar PC" FontFamily="{StaticResource Display}" FontSize="21" FontWeight="Bold" Foreground="#0F1B33" Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                                
+                                                <Border x:Name="PrepPill" Style="{StaticResource OptPill}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <local:LineIcon x:Name="PrepPillIcon" Data="{StaticResource Ico.Lock}" Width="13" Height="13" StrokeThickness="2" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                        <TextBlock x:Name="PrepPillText" Text="–" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Border Grid.Row="1" Margin="0,16,0,14" Padding="16,14,6,6" CornerRadius="18" Background="#80FFFFFF" BorderBrush="#E4EBF5" BorderThickness="1">
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                                    <Border Style="{StaticResource MetricIconCircle}" Width="40" Height="40" CornerRadius="20" Margin="0,0,12,0">
+                                                        <local:LineIcon Data="{StaticResource Ico.Zap}" Style="{StaticResource PanelIcon}" Width="20" Height="20" HorizontalAlignment="Center"/>
+                                                    </Border>
+                                                    <TextBlock Text="Prepara a base do Windows antes da otimização." FontSize="13.5" Foreground="#334155" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                                <UniformGrid Columns="2">
+                                                    <Border Style="{StaticResource OptChip}"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Border Style="{StaticResource OptChipNum}"><TextBlock Text="1" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource Violet}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="Restauração e leitura do PC" Style="{StaticResource OptChipText}" MaxWidth="230"/></StackPanel></Border>
+                                                    <Border Style="{StaticResource OptChip}"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Border Style="{StaticResource OptChipNum}"><TextBlock Text="2" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource Violet}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="Limpeza e componentes de jogos" Style="{StaticResource OptChipText}" MaxWidth="230"/></StackPanel></Border>
+                                                    <Border Style="{StaticResource OptChip}"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Border Style="{StaticResource OptChipNum}"><TextBlock Text="3" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource Violet}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="Visual, privacidade e notificações" Style="{StaticResource OptChipText}" MaxWidth="230"/></StackPanel></Border>
+                                                    <Border Style="{StaticResource OptChip}"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Border Style="{StaticResource OptChipNum}"><TextBlock Text="4" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource Violet}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="Energia, DNS e integridade" Style="{StaticResource OptChipText}" MaxWidth="230"/></StackPanel></Border>
+                                                </UniformGrid>
+                                            </StackPanel>
+                                        </Border>
+                                        <Button x:Name="BtnWorkflowPrepare" Grid.Row="2" Style="{StaticResource OptCta}" Click="WorkflowPrepare_Click" IsEnabled="False" AutomationProperties.Name="Iniciar preparação">
+                                            <StackPanel Orientation="Horizontal">
+                                                <local:LineIcon x:Name="PrepCtaIcon" Data="{StaticResource Ico.Power}" Width="20" Height="20" StrokeThickness="2" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="PrepCtaText" Text="Iniciar preparação" FontSize="15.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </ContentControl>
+                                <ContentControl Grid.Column="2" Style="{StaticResource GlassCard}" Padding="24,22,24,22">
+                                    <Grid>
+                                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                                        <Grid>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Border Width="52" Height="52" CornerRadius="16" Margin="0,0,16,0">
+                                                    <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#3B82F6" Offset="0"/><GradientStop Color="#1D4ED8" Offset="1"/></LinearGradientBrush></Border.Background>
+                                                    <TextBlock Text="2" FontFamily="{StaticResource Display}" FontSize="22" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Text="ETAPA 2" FontSize="11" FontWeight="Bold" Foreground="{StaticResource Violet}"/>
+                                                    <TextBlock Text="Otimizar tudo" FontFamily="{StaticResource Display}" FontSize="21" FontWeight="Bold" Foreground="#0F1B33" Margin="0,2,0,0"/>
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                                <TextBlock x:Name="FinishRetryNote" Visibility="Collapsed" FontSize="11" FontWeight="Bold" Foreground="{StaticResource Warn}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                                                <Border x:Name="FinPill" Style="{StaticResource OptPill}">
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <local:LineIcon x:Name="FinPillIcon" Data="{StaticResource Ico.Lock}" Width="13" Height="13" StrokeThickness="2" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                                                        <TextBlock x:Name="FinPillText" Text="–" FontSize="12" FontWeight="Bold" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                </Border>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Border Grid.Row="1" Margin="0,16,0,14" Padding="16,14,6,6" CornerRadius="18" Background="#80FFFFFF" BorderBrush="#E4EBF5" BorderThickness="1">
+                                            <StackPanel>
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                                                    <Border Style="{StaticResource MetricIconCircle}" Width="40" Height="40" CornerRadius="20" Margin="0,0,12,0">
+                                                        <local:LineIcon Data="{StaticResource Ico.Rocket}" Style="{StaticResource PanelIcon}" Width="20" Height="20" HorizontalAlignment="Center"/>
+                                                    </Border>
+                                                    <TextBlock Text="Conclui a otimização depois do reinício." FontSize="13.5" Foreground="#334155" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                                </StackPanel>
+                                                <UniformGrid Columns="2">
+                                                    <Border Style="{StaticResource OptChip}"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Border Style="{StaticResource OptChipNum}"><TextBlock Text="1" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource Violet}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="Jogos e prioridade" Style="{StaticResource OptChipText}" MaxWidth="230"/></StackPanel></Border>
+                                                    <Border Style="{StaticResource OptChip}"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Border Style="{StaticResource OptChipNum}"><TextBlock Text="2" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource Violet}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="Vídeo e energia fina" Style="{StaticResource OptChipText}" MaxWidth="230"/></StackPanel></Border>
+                                                    <Border Style="{StaticResource OptChip}"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Border Style="{StaticResource OptChipNum}"><TextBlock Text="3" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource Violet}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="Rede e serviços" Style="{StaticResource OptChipText}" MaxWidth="230"/></StackPanel></Border>
+                                                    <Border Style="{StaticResource OptChip}"><StackPanel Orientation="Horizontal" VerticalAlignment="Center"><Border Style="{StaticResource OptChipNum}"><TextBlock Text="4" FontSize="11.5" FontWeight="Bold" Foreground="{StaticResource Violet}" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><TextBlock Text="Boot, logs e conferência final" Style="{StaticResource OptChipText}" MaxWidth="230"/></StackPanel></Border>
+                                                </UniformGrid>
+                                            </StackPanel>
+                                        </Border>
+                                        <Button x:Name="BtnWorkflowFinish" Grid.Row="2" Style="{StaticResource OptCta}" Click="WorkflowFinish_Click" IsEnabled="False" AutomationProperties.Name="Otimizar tudo">
+                                            <StackPanel Orientation="Horizontal">
+                                                <local:LineIcon x:Name="FinCtaIcon" Data="{StaticResource Ico.Power}" Width="20" Height="20" StrokeThickness="2" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="FinCtaText" Text="Otimizar tudo" FontSize="15.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+                                </ContentControl>
+                            </Grid>
+                        </Grid>
+                      </ScrollViewer>
                     </Grid>
 
                     <!-- ===== CONFIGURAÇÕES (conta e assinatura) ===== -->

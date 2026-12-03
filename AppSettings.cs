@@ -88,6 +88,9 @@ public sealed class AppSettings
     /// <summary>Ligado pela Etapa 2 (Otimizar): o app segura o timer do sistema em 0,5 ms enquanto roda. Desligado no Desfazer.</summary>
     public bool HighTimerResolution { get; set; }
 
+    /// <summary>DNS escolhido no cartão da página Otimizar (cloudflare, google…). Nulo = automático: a etapa 1 mede e usa o mais rápido.</summary>
+    public string? DnsProvider { get; set; }
+
     public static AppSettings Load() => LoadFrom(FilePath);
 
     public static AppSettings LoadFrom(string path)
