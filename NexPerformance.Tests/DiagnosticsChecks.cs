@@ -126,8 +126,8 @@ static class DiagnosticsChecks
             var fixVg = AntiCheatFixPlan.From(acVg);
             var fixDrivers = AntiCheatFixPlan.From(AntiCheatRules.Evaluate(Pc(uns: 2)));
             var fixUnread = AntiCheatFixPlan.From(acUnread);
-            check(fixReady.IsEmpty && fixReady.ButtonText == "TUDO CERTO"
-                  && fixTest.TurnOffTestMode && fixTest.NeedsRestart && !fixTest.NeedsFirmware && fixTest.ButtonText == "CORRIGIR TUDO"
+            check(fixReady.IsEmpty && fixReady.ButtonText.StartsWith("TUDO ATIVADO")
+                  && fixTest.TurnOffTestMode && fixTest.NeedsRestart && !fixTest.NeedsFirmware && fixTest.ButtonText == "ATIVAR O QUE ESTÁ DESLIGADO"
                   && fixSb.NeedsFirmware && !fixSb.TurnOffTestMode && fixSb.Manual.Single().Contains("Secure Boot") && !fixSb.Manual[0].Contains("TPM")
                   && fixSb.ConfirmText().Contains("BIOS")
                   && fixVg.NeedsRestart && !fixVg.NeedsFirmware && !fixVg.TurnOffTestMode

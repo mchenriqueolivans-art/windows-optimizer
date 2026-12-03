@@ -61,7 +61,7 @@ public partial class MainWindow
 
         _acPlan = AntiCheatFixPlan.From(report);
         AcFixText.Text = _acPlan.ButtonText;
-        AcFix.IsEnabled = !_acPlan.IsEmpty;
+        AcFixIcon.Data = (Geometry)FindResource(_acPlan.IsEmpty ? "Ico.CheckCircle" : "Ico.ShieldCheck");
     }
 
     private AntiCheatFixPlan? _acPlan;
@@ -69,7 +69,13 @@ public partial class MainWindow
     /// <summary>"Corrigir tudo": faz o que dá pelo Windows, reinicia (na BIOS quando falta TPM/Secure Boot) e diz o resto.</summary>
     private void AcFix_Click(object sender, RoutedEventArgs e)
     {
-        if (_acPlan is not { IsEmpty: false } plan || AnySystemOperationInProgress) return;
+        if (_acPlan is not { } plan || AnySystemOperationInProgress) return;
+        if (plan.IsEmpty)
+        {
+            GlassDialog.Tell(this, "Tudo ativado",
+                "TPM 2.0, Secure Boot, assinatura de drivers e o modo normal do Windows já estão do jeito que os anti-cheats pedem. Não há nada para ligar.");
+            return;
+        }
         if (!plan.HasAction)
         {
             GlassDialog.Tell(this, "O que falta é com você", plan.ConfirmText());

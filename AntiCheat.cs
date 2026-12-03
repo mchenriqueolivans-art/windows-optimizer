@@ -223,5 +223,5 @@ public sealed record AntiCheatFixPlan(bool TurnOffTestMode, bool NeedsFirmware, 
         return string.Join("\n", lines);
     }
 
-    public string ButtonText => IsEmpty ? "TUDO CERTO" : "CORRIGIR TUDO";
+    public string ButtonText => IsEmpty ? "TUDO ATIVADO · NADA A CORRIGIR" : "ATIVAR O QUE ESTÁ DESLIGADO";
 }
