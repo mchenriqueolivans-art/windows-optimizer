@@ -450,12 +450,15 @@ public partial class MainWindow
         var context = TweakSimulation.Context();
         var steps = prepare ? TweakCatalog.Prepare(context.Profile) : TweakCatalog.Finish(context.Profile);
         BeginStage(prepare ? StageAction.Prepare : StageAction.Finish, steps.Select(step => step.Name).ToArray());
-        var delay = TimeSpan.FromMilliseconds(480);
+        // Pedido do dono (3 Dez 2026): a simulação leva o tempo esperado de cada etapa real (TweakStep.Expected),
+        // para mostrar ao cliente quanto a otimização de verdade demora. Nada é aplicado.
+        var total = TimeSpan.FromTicks(steps.Sum(step => step.Expected.Ticks));
+        SetWorkflowStatus($"Modo teste no tempo real: cerca de {Math.Ceiling(total.TotalMinutes):0} min. Nada é aplicado.");
         for (int index = 0; index < steps.Count; index++)
         {
-            ReportStageStep(index, delay);
             var step = steps[index];
-            await Task.WhenAll(Task.Run(() => TweakRunner.RunStep(step, context)), Task.Delay(delay));
+            ReportStageStep(index, step.Expected);
+            await Task.WhenAll(Task.Run(() => TweakRunner.RunStep(step, context)), Task.Delay(step.Expected));
         }
     }
 
