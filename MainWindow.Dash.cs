@@ -104,7 +104,6 @@ public partial class MainWindow
 
         var up = DashboardFacts.UptimeText(DashboardFacts.Uptime);
         DashSysUptime.Text = up;
-        DashUptimeValue.Text = up;
     }
 
     private static string Gb(long bytes) => $"{bytes / 1073741824.0:0.#} GB";
@@ -165,18 +164,6 @@ public partial class MainWindow
             f.OsDisplayVersion.Length > 0 && f.OsBuild.Length > 0 ? $"{f.OsDisplayVersion} (Build {f.OsBuild}{(f.OsRevision > 0 ? "." + f.OsRevision : "")})" :
             Or(f.OsBuild.Length > 0 ? $"Build {f.OsBuild}" : "");
         DashSysArch.Text = f is null ? "Lendo…" : Or(f.Architecture);
-
-        // Barra de status
-        DashStartupValue.Text = _startupEnabled is { } n ? $"{n} {(n == 1 ? "item" : "itens")}" : f is null ? "–" : na;
-        DashStartupSub.Text = "Abrem com o Windows";
-        (DashDefenderValue.Text, DashDefenderValue.Foreground) = f?.DefenderOn switch
-        {
-            true => ("Ativo", Res("Ok")),
-            false => ("Desligado", Res("Warn")),
-            null => (f is null ? "–" : na, Res("Fg")),
-        };
-        DashUpdateValue.Text = f is null ? "–" : WindowsUpdateStatus.Text(_updateState);
-        DashUpdateValue.Foreground = _updateState == WindowsUpdateState.Blocked ? Res("Warn") : Res("Fg");
 
         var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";
         DashFooter.Text = $"Hermes Optimizer {version}  •  Tudo o que muda no Windows pede confirmação e pode ser desfeito em Restauração";

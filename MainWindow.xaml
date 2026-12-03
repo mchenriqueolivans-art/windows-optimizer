@@ -364,8 +364,8 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Border Width="34" Height="34" CornerRadius="17" Background="{Binding Wash}" VerticalAlignment="Top" Margin="0,1,14,0">
-                    <local:LineIcon Data="{Binding Icon}" Foreground="{Binding Accent}" Width="20" Height="20" StrokeThickness="1.9"/>
+                <Border Width="38" Height="38" CornerRadius="19" Background="{Binding Wash}" VerticalAlignment="Top" Margin="0,0,14,0">
+                    <local:LineIcon Data="{Binding Icon}" Foreground="{Binding Accent}" Width="22" Height="22" StrokeThickness="1.9"/>
                 </Border>
                 <StackPanel Grid.Column="1">
                     <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
@@ -728,26 +728,31 @@
                                                     <RowDefinition Height="Auto" MinHeight="46"/>
                                                     <RowDefinition Height="Auto" MinHeight="46"/>
                                                     <RowDefinition Height="Auto" MinHeight="46"/>
+                                                    <RowDefinition Height="Auto" MinHeight="46"/>
                                                 </Grid.RowDefinitions>
-                                                <local:LineIcon Data="{StaticResource Ico.Monitor}" Style="{StaticResource PanelIcon}" Width="22" Height="22" HorizontalAlignment="Left"/>
+                                                <local:LineIcon Data="{StaticResource Ico.Tower}" Style="{StaticResource PanelIcon}" Width="25" Height="25" HorizontalAlignment="Left"/>
                                                 <TextBlock Grid.Column="1" Text="Computador:" Style="{StaticResource SysLabel}"/>
                                                 <TextBlock Grid.Column="2" x:Name="DashSysName" Style="{StaticResource SysValue}"/>
 
-                                                <local:LineIcon Grid.Row="1" Data="{StaticResource Ico.Windows}" Filled="True" Style="{StaticResource PanelIcon}" Width="20" Height="20" HorizontalAlignment="Left"/>
+                                                <local:LineIcon Grid.Row="1" Data="{StaticResource Ico.Windows}" Filled="True" Style="{StaticResource PanelIcon}" Width="23" Height="23" HorizontalAlignment="Left"/>
                                                 <TextBlock Grid.Row="1" Grid.Column="1" Text="Sistema:" Style="{StaticResource SysLabel}"/>
                                                 <TextBlock Grid.Row="1" Grid.Column="2" x:Name="DashSysOs" Text="Lendo…" Style="{StaticResource SysValue}"/>
 
-                                                <local:LineIcon Grid.Row="2" Data="{StaticResource Ico.Layers}" Style="{StaticResource PanelIcon}" Width="22" Height="22" HorizontalAlignment="Left"/>
+                                                <local:LineIcon Grid.Row="2" Data="{StaticResource Ico.Layers}" Style="{StaticResource PanelIcon}" Width="25" Height="25" HorizontalAlignment="Left"/>
                                                 <TextBlock Grid.Row="2" Grid.Column="1" Text="Versão:" Style="{StaticResource SysLabel}"/>
                                                 <TextBlock Grid.Row="2" Grid.Column="2" x:Name="DashSysVersion" Style="{StaticResource SysValue}"/>
 
-                                                <local:LineIcon Grid.Row="3" Data="{StaticResource Ico.Box}" Style="{StaticResource PanelIcon}" Width="22" Height="22" HorizontalAlignment="Left"/>
+                                                <local:LineIcon Grid.Row="3" Data="{StaticResource Ico.Box}" Style="{StaticResource PanelIcon}" Width="25" Height="25" HorizontalAlignment="Left"/>
                                                 <TextBlock Grid.Row="3" Grid.Column="1" Text="Arquitetura:" Style="{StaticResource SysLabel}"/>
                                                 <TextBlock Grid.Row="3" Grid.Column="2" x:Name="DashSysArch" Style="{StaticResource SysValue}"/>
 
-                                                <local:LineIcon Grid.Row="4" Data="{StaticResource Ico.Clock}" Style="{StaticResource PanelIcon}" Width="22" Height="22" HorizontalAlignment="Left"/>
+                                                <local:LineIcon Grid.Row="4" Data="{StaticResource Ico.Clock}" Style="{StaticResource PanelIcon}" Width="25" Height="25" HorizontalAlignment="Left"/>
                                                 <TextBlock Grid.Row="4" Grid.Column="1" Text="Tempo ligado:" Style="{StaticResource SysLabel}"/>
                                                 <TextBlock Grid.Row="4" Grid.Column="2" x:Name="DashSysUptime" Style="{StaticResource SysValue}"/>
+
+                                                <local:LineIcon Grid.Row="5" Data="{StaticResource Ico.Monitor}" Style="{StaticResource PanelIcon}" Width="25" Height="25" HorizontalAlignment="Left"/>
+                                                <TextBlock Grid.Row="5" Grid.Column="1" Text="Monitor:" Style="{StaticResource SysLabel}"/>
+                                                <TextBlock Grid.Row="5" Grid.Column="2" x:Name="DashMonValue" Text="Lendo…" Style="{StaticResource SysValue}"/>
 
                                             </Grid>
                                         </StackPanel>
@@ -761,7 +766,7 @@
                                         <Border Style="{StaticResource HwRow}">
                                             <Grid VerticalAlignment="Center">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                <local:LineIcon Data="{StaticResource Ico.Cpu}" Style="{StaticResource PanelIcon}" HorizontalAlignment="Left"/>
+                                                <local:LineIcon Data="{StaticResource Ico.Cpu}" Style="{StaticResource PanelIcon}" Width="28" Height="28" HorizontalAlignment="Left"/>
                                                 <TextBlock Grid.Column="1" Text="CPU" Style="{StaticResource HwLabel}"/>
                                                 <StackPanel Grid.Column="2">
                                                     <TextBlock x:Name="DashHwCpu" Text="Lendo…" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
@@ -772,7 +777,7 @@
                                         <Border Style="{StaticResource HwRow}">
                                             <Grid VerticalAlignment="Center">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                <local:LineIcon Data="{StaticResource Ico.Ram}" Style="{StaticResource PanelIcon}" HorizontalAlignment="Left"/>
+                                                <local:LineIcon Data="{StaticResource Ico.Ram}" Style="{StaticResource PanelIcon}" Width="28" Height="28" HorizontalAlignment="Left"/>
                                                 <TextBlock Grid.Column="1" Text="MEMÓRIA RAM" Style="{StaticResource HwLabel}"/>
                                                 <StackPanel Grid.Column="2">
                                                     <TextBlock x:Name="DashHwRam" Text="Lendo…" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
@@ -783,7 +788,7 @@
                                         <Border Style="{StaticResource HwRow}">
                                             <Grid VerticalAlignment="Center">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                <local:LineIcon Data="{StaticResource Ico.Gpu}" Style="{StaticResource PanelIcon}" HorizontalAlignment="Left"/>
+                                                <local:LineIcon Data="{StaticResource Ico.Gpu}" Style="{StaticResource PanelIcon}" Width="28" Height="28" HorizontalAlignment="Left"/>
                                                 <TextBlock Grid.Column="1" Text="GPU" Style="{StaticResource HwLabel}"/>
                                                 <StackPanel Grid.Column="2">
                                                     <TextBlock x:Name="DashHwGpu" Text="Lendo…" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
@@ -794,7 +799,7 @@
                                         <Border Style="{StaticResource HwRow}">
                                             <Grid VerticalAlignment="Center">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                <local:LineIcon Data="{StaticResource Ico.Disk}" Style="{StaticResource PanelIcon}" HorizontalAlignment="Left"/>
+                                                <local:LineIcon Data="{StaticResource Ico.Disk}" Style="{StaticResource PanelIcon}" Width="28" Height="28" HorizontalAlignment="Left"/>
                                                 <TextBlock Grid.Column="1" Text="DISCO PRINCIPAL" Style="{StaticResource HwLabel}"/>
                                                 <StackPanel Grid.Column="2">
                                                     <TextBlock x:Name="DashHwDisk" Text="Lendo…" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
@@ -805,7 +810,7 @@
                                         <Border Style="{StaticResource HwRow}">
                                             <Grid VerticalAlignment="Center">
                                                 <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                <local:LineIcon Data="{StaticResource Ico.Board}" Style="{StaticResource PanelIcon}" HorizontalAlignment="Left"/>
+                                                <local:LineIcon Data="{StaticResource Ico.Board}" Style="{StaticResource PanelIcon}" Width="28" Height="28" HorizontalAlignment="Left"/>
                                                 <TextBlock Grid.Column="1" Text="PLACA-MÃE" Style="{StaticResource HwLabel}"/>
                                                 <StackPanel Grid.Column="2">
                                                     <TextBlock x:Name="DashHwBoard" Text="Lendo…" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
@@ -842,111 +847,47 @@
                                 </Border>
                             </Grid>
 
-                            <!-- Faixa do NEXT: monitor, GPU, temperatura, Wi-Fi e ping, lidos deste PC (MainWindow.DashExtras) -->
-                            <Border Grid.Row="3" Style="{StaticResource InfoPanel}" Padding="22,12" CornerRadius="20" Margin="0,0,0,14">
+                            <!-- Fileira de baixo: temperatura, Wi-Fi e ping lidos deste PC (MainWindow.DashExtras) + OTIMIZAR AGORA -->
+                            <Border Grid.Row="3" Style="{StaticResource InfoPanel}" Padding="24,8,8,8" CornerRadius="20">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
-                                        <Border Style="{StaticResource MetricIconCircle}" Width="42" Height="42" CornerRadius="21" VerticalAlignment="Center" Margin="0,0,12,0">
-                                            <local:LineIcon Data="{StaticResource Ico.Monitor}" Style="{StaticResource PanelIcon}" Width="20" Height="20"/>
-                                        </Border>
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="MONITOR" Style="{StaticResource StatusLabel}"/>
-                                            <TextBlock x:Name="DashMonValue" Text="–" Style="{StaticResource StatusValue}"/>
-                                            <TextBlock x:Name="DashMonSub" Text="Lendo…" Style="{StaticResource StatusSub}"/>
-                                        </StackPanel>
-                                    </StackPanel>                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
-                                        <Border Style="{StaticResource MetricIconCircle}" Width="42" Height="42" CornerRadius="21" VerticalAlignment="Center" Margin="0,0,12,0">
-                                            <local:LineIcon Data="{StaticResource Ico.Gamepad}" Style="{StaticResource PanelIcon}" Width="20" Height="20"/>
-                                        </Border>
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="GPU" Style="{StaticResource StatusLabel}"/>
-                                            <TextBlock x:Name="DashGpuValue" Text="–" Style="{StaticResource StatusValue}"/>
-                                            <TextBlock x:Name="DashGpuSub" Text="Lendo…" Style="{StaticResource StatusSub}"/>
-                                        </StackPanel>
-                                    </StackPanel>                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
-                                        <Border Style="{StaticResource MetricIconCircle}" Width="42" Height="42" CornerRadius="21" VerticalAlignment="Center" Margin="0,0,12,0">
-                                            <local:LineIcon Data="{StaticResource Ico.Thermometer}" Style="{StaticResource PanelIcon}" Width="20" Height="20"/>
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Style="{StaticResource MetricIconCircle}" Width="46" Height="46" CornerRadius="23" Margin="0,0,14,0">
+                                            <local:LineIcon Data="{StaticResource Ico.Thermometer}" Style="{StaticResource PanelIcon}" Width="23" Height="23" HorizontalAlignment="Center"/>
                                         </Border>
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="TEMPERATURA" Style="{StaticResource StatusLabel}"/>
                                             <TextBlock x:Name="DashTempValue" Text="–" Style="{StaticResource StatusValue}"/>
                                             <TextBlock x:Name="DashTempSub" Text="Lendo…" Style="{StaticResource StatusSub}"/>
                                         </StackPanel>
-                                    </StackPanel>                                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
-                                        <Border Style="{StaticResource MetricIconCircle}" Width="42" Height="42" CornerRadius="21" VerticalAlignment="Center" Margin="0,0,12,0">
-                                            <local:LineIcon Data="{StaticResource Ico.Wifi}" Style="{StaticResource PanelIcon}" Width="20" Height="20"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Width="1" Background="{StaticResource Line}" Margin="16,10"/>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Style="{StaticResource MetricIconCircle}" Width="46" Height="46" CornerRadius="23" Margin="0,0,14,0">
+                                            <local:LineIcon Data="{StaticResource Ico.Wifi}" Style="{StaticResource PanelIcon}" Width="23" Height="23" HorizontalAlignment="Center"/>
                                         </Border>
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="WI-FI" Style="{StaticResource StatusLabel}"/>
                                             <TextBlock x:Name="DashNetValue" Text="–" Style="{StaticResource StatusValue}"/>
                                             <TextBlock x:Name="DashNetSub" Text="Lendo…" Style="{StaticResource StatusSub}"/>
                                         </StackPanel>
-                                    </StackPanel>                                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
-                                        <Border Style="{StaticResource MetricIconCircle}" Width="42" Height="42" CornerRadius="21" VerticalAlignment="Center" Margin="0,0,12,0">
-                                            <local:LineIcon Data="{StaticResource Ico.Activity}" Style="{StaticResource PanelIcon}" Width="20" Height="20"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="3" Width="1" Background="{StaticResource Line}" Margin="16,10"/>
+                                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Style="{StaticResource MetricIconCircle}" Width="46" Height="46" CornerRadius="23" Margin="0,0,14,0">
+                                            <local:LineIcon Data="{StaticResource Ico.Activity}" Style="{StaticResource PanelIcon}" Width="23" Height="23" HorizontalAlignment="Center"/>
                                         </Border>
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock Text="PING" Style="{StaticResource StatusLabel}"/>
                                             <TextBlock x:Name="DashPingValue" Text="–" Style="{StaticResource StatusValue}"/>
                                             <TextBlock x:Name="DashPingSub" Text="Lendo…" Style="{StaticResource StatusSub}"/>
                                         </StackPanel>
-                                    </StackPanel>                                </Grid>
-                            </Border>
-
-                            <!-- Barra de status + OTIMIZAR AGORA -->
-                            <Border Grid.Row="4" Style="{StaticResource InfoPanel}" Padding="18,8,8,8" CornerRadius="20">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                        <local:LineIcon Data="{StaticResource Ico.Zap}" Style="{StaticResource PanelIcon}" Margin="0,0,14,0"/>
-                                        <StackPanel>
-                                            <TextBlock Text="INICIALIZAÇÃO" Style="{StaticResource StatusLabel}"/>
-                                            <TextBlock x:Name="DashStartupValue" Text="–" Style="{StaticResource StatusValue}"/>
-                                            <TextBlock x:Name="DashStartupSub" Text="Programas com o Windows" Style="{StaticResource StatusSub}"/>
-                                        </StackPanel>
-                                    </StackPanel>
-                                    <Border Grid.Column="1" Width="1" Background="{StaticResource Line}" Margin="14,6"/>
-                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <local:LineIcon Data="{StaticResource Ico.Timer}" Style="{StaticResource PanelIcon}" Margin="0,0,14,0"/>
-                                        <StackPanel>
-                                            <TextBlock Text="UPTIME" Style="{StaticResource StatusLabel}"/>
-                                            <TextBlock x:Name="DashUptimeValue" Text="–" Style="{StaticResource StatusValue}"/>
-                                            <TextBlock Text="Desde o último reinício" Style="{StaticResource StatusSub}"/>
-                                        </StackPanel>
-                                    </StackPanel>
-                                    <Border Grid.Column="3" Width="1" Background="{StaticResource Line}" Margin="14,6"/>
-                                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <local:LineIcon Data="{StaticResource Ico.ShieldCheck}" Style="{StaticResource PanelIcon}" Margin="0,0,14,0"/>
-                                        <StackPanel>
-                                            <TextBlock Text="SEGURANÇA" Style="{StaticResource StatusLabel}"/>
-                                            <TextBlock x:Name="DashDefenderValue" Text="–" Style="{StaticResource StatusValue}"/>
-                                            <TextBlock Text="Windows Defender" Style="{StaticResource StatusSub}"/>
-                                        </StackPanel>
-                                    </StackPanel>
-                                    <Border Grid.Column="5" Width="1" Background="{StaticResource Line}" Margin="14,6"/>
-                                    <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <local:LineIcon Data="{StaticResource Ico.Refresh}" Style="{StaticResource PanelIcon}" Margin="0,0,14,0"/>
-                                        <StackPanel>
-                                            <TextBlock Text="ATUALIZAÇÕES" Style="{StaticResource StatusLabel}"/>
-                                            <TextBlock x:Name="DashUpdateValue" Text="–" Style="{StaticResource StatusValue}"/>
-                                            <TextBlock Text="Windows Update" Style="{StaticResource StatusSub}"/>
-                                        </StackPanel>
                                     </StackPanel>
 
                                     <!-- OTIMIZAR AGORA: a arte com raios do Hermes; o texto diz o que o clique faz de verdade -->
-                                    <Button x:Name="DashGoButton" Grid.Column="7" Click="DashOptimize_Click" Width="360" Height="72" Margin="18,0,0,0"
+                                    <Button x:Name="DashGoButton" Grid.Column="5" Click="DashOptimize_Click" Width="360" Height="72" Margin="18,0,0,0"
                                             Cursor="Hand" AutomationProperties.Name="Otimizar agora" FocusVisualStyle="{StaticResource FocusRingLarge}">
                                         <Button.Template>
                                             <ControlTemplate TargetType="Button">
@@ -978,7 +919,7 @@
                                 </Grid>
                             </Border>
 
-                            <TextBlock x:Name="DashFooter" Grid.Row="5" HorizontalAlignment="Center" Margin="0,10,0,0" FontSize="11.5" Foreground="{StaticResource Muted}"
+                            <TextBlock x:Name="DashFooter" Grid.Row="4" HorizontalAlignment="Center" Margin="0,10,0,0" FontSize="11.5" Foreground="{StaticResource Muted}"
                                        Text="Hermes Optimizer  •  Tudo o que muda no Windows pede confirmação  •  E pode ser desfeito em Restauração"/>
                         </Grid>
                     </ScrollViewer>
