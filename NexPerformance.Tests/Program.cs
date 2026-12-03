@@ -1,4 +1,4 @@
-﻿using ResetExplode;
+using ResetExplode;
 using System.Diagnostics;
 using System.Text.Json;
 
@@ -788,6 +788,7 @@ GameModeChecks.Run(Check);
 DiagnosticsChecks.Run(Check);
 MaintenanceChecks.Run(Check);
 LocChecks.Run(Check);
+PartsChecks.Run(Check);
 ActivationTests.Run(Check);
 TrayChecks.Run(Check);
 BenchmarkChecks.Run(Check);

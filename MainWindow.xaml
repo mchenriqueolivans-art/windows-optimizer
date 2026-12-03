@@ -520,6 +520,83 @@
                 </StackPanel>
             </Grid>
         </DataTemplate>
+
+        <!-- Peça recomendada (Diagnóstico, 3 Dez 2026): ícone grande, selo, nome, por que encaixa, ganho estimado e lojas -->
+        <DataTemplate x:Key="PartCard">
+            <Border Style="{StaticResource CardBorder}" Margin="0,0,0,12" Padding="18,16">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Border Width="64" Height="64" CornerRadius="18" VerticalAlignment="Top">
+                        <Border.Background>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                <GradientStop Color="#EAF1FF" Offset="0"/>
+                                <GradientStop Color="#D6E4FF" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Border.Background>
+                        <!-- Viewbox: dentro de modelo o LineIcon fica nos 20 px do construtor; o Viewbox leva a 34 px -->
+                        <Viewbox Width="34" Height="34">
+                            <local:LineIcon Data="{Binding Icon}" Foreground="{StaticResource Violet}" StrokeThickness="1.4"/>
+                        </Viewbox>
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="16,0,12,0" VerticalAlignment="Center">
+                        <Border HorizontalAlignment="Left" CornerRadius="8" Padding="8,2" Background="{Binding LabelWash}">
+                            <TextBlock Text="{Binding Label}" Foreground="{Binding LabelInk}" FontSize="10" FontWeight="Bold"/>
+                        </Border>
+                        <TextBlock Text="{Binding Name}" FontFamily="{StaticResource Display}" FontSize="18" FontWeight="Bold" Foreground="#0F1B33"
+                                   Margin="0,5,0,0" TextWrapping="Wrap"/>
+                        <TextBlock Text="{Binding Fit}" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        <TextBlock Text="{Binding Note}" Visibility="{Binding NoteVisibility}" FontSize="11.5" Foreground="{StaticResource Faint}"
+                                   TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" VerticalAlignment="Center" MinWidth="150">
+                        <TextBlock Text="{Binding Gain}" Visibility="{Binding GainVisibility}" Foreground="{StaticResource Ok}" FontSize="12.5"
+                                   FontWeight="Bold" HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap" MaxWidth="170" Margin="0,0,0,8"/>
+                        <Button Style="{StaticResource PrimaryButton}" Padding="16,9" FontSize="11.5" HorizontalAlignment="Right" Tag="{Binding}"
+                                Click="PartShop_Click" AutomationProperties.Name="Ver nas lojas">
+                            <StackPanel Orientation="Horizontal">
+                                <local:LineIcon Data="{StaticResource Ico.Box}" Foreground="#FFFFFF" Width="15" Height="15" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="VER NAS LOJAS" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </DataTemplate>
+
+        <!-- Botão de loja do painel "Onde comprar": cor da loja, nome grande, "Abrir busca" -->
+        <DataTemplate x:Key="StoreTile">
+            <Button Tag="{Binding}" Click="StoreTile_Click" Cursor="Hand" Margin="6" AutomationProperties.Name="{Binding Name}"
+                    FocusVisualStyle="{StaticResource FocusRingLarge}">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="root" RenderTransformOrigin="0.5,0.5">
+                            <Border CornerRadius="16" Background="{Binding Background}" Height="76"/>
+                            <Border x:Name="wash" CornerRadius="16" Background="#FFFFFF" Opacity="0"/>
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" Foreground="{Binding Foreground}" FontFamily="{StaticResource Display}"
+                                           FontSize="19" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                <TextBlock Text="Abrir busca ↗" Foreground="{Binding Foreground}" Opacity="0.85" FontSize="11.5"
+                                           HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                            </StackPanel>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="wash" Property="Opacity" Value="0.12"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="root" Property="RenderTransform">
+                                    <Setter.Value><ScaleTransform ScaleX="0.97" ScaleY="0.97"/></Setter.Value>
+                                </Setter>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </DataTemplate>
     </Window.Resources>
 
     <Border x:Name="Root" BorderBrush="#D3DCE8" BorderThickness="1">
@@ -1197,6 +1274,95 @@
                                         </ItemsControl.ItemsPanel>
                                     </ItemsControl>
                                 </Border>
+                            </StackPanel>
+
+                            <!-- ===== Peças recomendadas (ideia do dono, 3 Dez 2026): separado por uma linha, embaixo de tudo.
+                                 Estimativa honesta (PartsAdvisor): peça fora da tabela = sem número; notebook = não sugere troca. ===== -->
+                            <StackPanel x:Name="PartsSection" Visibility="Collapsed" Margin="0,34,0,0">
+                                <Border Height="1" Background="{StaticResource LineStrong}" Margin="0,0,0,28"/>
+                                <TextBlock Text="PEÇAS RECOMENDADAS" Style="{StaticResource PanelTitle}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Compara o seu processador com a sua placa de vídeo e mostra as trocas que encaixam neste PC."
+                                           FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+
+                                <!-- Equilíbrio CPU × GPU -->
+                                <Border Style="{StaticResource CardBorder}" Padding="26,22" Margin="0,14,0,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel VerticalAlignment="Center" Margin="0,0,28,0">
+                                            <Border x:Name="PartsVerdictPill" HorizontalAlignment="Left" CornerRadius="9" Padding="10,3" Background="{StaticResource WarnWash}">
+                                                <TextBlock x:Name="PartsVerdictText" Text="GARGALO NO PROCESSADOR" Foreground="{StaticResource Warn}" FontSize="10.5" FontWeight="Bold"/>
+                                            </Border>
+                                            <TextBlock x:Name="PartsHeadline" FontFamily="{StaticResource Display}" FontSize="22" FontWeight="Bold" Foreground="#0F1B33"
+                                                       TextWrapping="Wrap" Margin="0,10,0,0"/>
+                                            <TextBlock x:Name="PartsDetail" FontSize="13" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="19"/>
+                                            <TextBlock x:Name="PartsFootnote" FontSize="11" Foreground="{StaticResource Faint}" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel x:Name="PartsBars" Grid.Column="1" Width="380" VerticalAlignment="Center">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Width="40" Height="40" CornerRadius="12" Background="{StaticResource VioletWash}" VerticalAlignment="Top">
+                                                    <local:LineIcon Data="{StaticResource Ico.Cpu}" Foreground="{StaticResource Violet}" Width="22" Height="22" StrokeThickness="1.8"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                                    <TextBlock Text="PROCESSADOR" Style="{StaticResource HwLabel}"/>
+                                                    <TextBlock x:Name="PartsCpuName" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,1,0,6"/>
+                                                    <ProgressBar x:Name="PartsCpuBar" Height="8" Maximum="1" Foreground="{StaticResource BarBlue}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                            <Grid Margin="0,16,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Border Width="40" Height="40" CornerRadius="12" Background="{StaticResource VioletWash}" VerticalAlignment="Top">
+                                                    <local:LineIcon Data="{StaticResource Ico.Gpu}" Foreground="{StaticResource Violet}" Width="22" Height="22" StrokeThickness="1.8"/>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                                    <TextBlock Text="PLACA DE VÍDEO" Style="{StaticResource HwLabel}"/>
+                                                    <TextBlock x:Name="PartsGpuName" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,1,0,6"/>
+                                                    <ProgressBar x:Name="PartsGpuBar" Height="8" Maximum="1" Foreground="{StaticResource BarPurple}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- As duas listas lado a lado -->
+                                <Grid x:Name="PartsLists" Margin="0,22,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="18"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                            <local:LineIcon Data="{StaticResource Ico.Cpu}" Foreground="{StaticResource Violet}" Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Processadores recomendados (CPU)" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <TextBlock Text="Para acompanhar a sua placa de vídeo." FontSize="12" Foreground="{StaticResource Muted}" Margin="26,0,0,12"/>
+                                        <ItemsControl x:Name="PartsCpuList" ItemTemplate="{StaticResource PartCard}"/>
+                                        <Border x:Name="PartsCpuEmpty" Background="#F6F8FC" CornerRadius="14" Padding="18,14" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                                            <TextBlock x:Name="PartsCpuEmptyText" FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                            <local:LineIcon Data="{StaticResource Ico.Gpu}" Foreground="{StaticResource Violet}" Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                            <TextBlock Text="Placas de vídeo recomendadas (GPU)" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <TextBlock Text="Que o seu processador aguenta sem gargalo." FontSize="12" Foreground="{StaticResource Muted}" Margin="26,0,0,12"/>
+                                        <ItemsControl x:Name="PartsGpuList" ItemTemplate="{StaticResource PartCard}"/>
+                                        <Border x:Name="PartsGpuEmpty" Background="#F6F8FC" CornerRadius="14" Padding="18,14" BorderBrush="{StaticResource Line}" BorderThickness="1">
+                                            <TextBlock x:Name="PartsGpuEmptyText" FontSize="12.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                                        </Border>
+                                    </StackPanel>
+                                </Grid>
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
@@ -2517,6 +2683,52 @@
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <TextBlock x:Name="t" Text="Agora não" Foreground="{StaticResource Muted}" FontSize="12.5" FontWeight="SemiBold" Background="Transparent" Padding="8,4"/>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="t" Property="TextDecorations" Value="Underline"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ===== Onde comprar (Peças recomendadas): 4 lojas, a busca abre com o nome da peça ===== -->
+            <Grid x:Name="StoreSheet" Visibility="Collapsed">
+                <Border Background="#730F172A" MouseLeftButtonDown="StoreBackdrop_MouseDown"/>
+                <Border x:Name="StoreCard" Width="560" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Background="#FFFFFF" CornerRadius="24" BorderBrush="#E2E8F0" BorderThickness="1" Padding="30,28,30,22"
+                        Effect="{StaticResource SoftShadow}">
+                    <StackPanel>
+                        <Border Width="72" Height="72" CornerRadius="22" HorizontalAlignment="Center">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#EAF1FF" Offset="0"/>
+                                    <GradientStop Color="#D6E4FF" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <local:LineIcon x:Name="StoreIcon" Data="{StaticResource Ico.Cpu}" Foreground="{StaticResource Violet}" Width="36" Height="36" StrokeThickness="1.7"/>
+                        </Border>
+                        <TextBlock Text="ONDE COMPRAR" Style="{StaticResource Eyebrow}" HorizontalAlignment="Center" Margin="0,16,0,0"/>
+                        <TextBlock x:Name="StorePart" FontFamily="{StaticResource Display}" FontSize="24" FontWeight="Bold" Foreground="#0F1B33"
+                                   HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        <TextBlock Text="Escolha a loja: a busca já abre com o nome da peça." FontSize="13" Foreground="{StaticResource Muted}"
+                                   HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Margin="0,6,0,14"/>
+                        <ItemsControl x:Name="StoreList" ItemTemplate="{StaticResource StoreTile}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                        <TextBlock x:Name="StoreAffiliate" Visibility="Collapsed" FontSize="11" Foreground="{StaticResource Faint}" TextWrapping="Wrap"
+                                   TextAlignment="Center" Margin="0,12,0,0"
+                                   Text="Links de lojas parceiras: o Hermes pode receber uma comissão, sem mudar o preço para você."/>
+                        <Button Click="StoreClose_Click" Cursor="Hand" HorizontalAlignment="Center" Margin="0,12,0,0"
+                                AutomationProperties.Name="Fechar" FocusVisualStyle="{StaticResource FocusRing}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <TextBlock x:Name="t" Text="Fechar" Foreground="{StaticResource Muted}" FontSize="12.5" FontWeight="SemiBold" Background="Transparent" Padding="8,4"/>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
                                             <Setter TargetName="t" Property="TextDecorations" Value="Underline"/>

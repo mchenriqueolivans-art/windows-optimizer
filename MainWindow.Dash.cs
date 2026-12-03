@@ -330,6 +330,7 @@ public partial class MainWindow
 
         _lastFindings = findings;
         RefreshHealthScore();
+        RefreshParts();
     }
 
     private IReadOnlyList<DiagnosticFinding>? _lastFindings;

@@ -318,7 +318,9 @@ public static class PcDiagnostics
                 $"1) Clique no botão abaixo (abre Vídeo avançado). 2) Em \"Escolher uma taxa de atualização\", selecione {m.MaxHz} Hz. 3) Se não aparecer, use cabo DisplayPort (ou HDMI 2.0+) e atualize o driver de vídeo.");
         else
             yield return new DiagnosticFinding("monitor-ok", "Monitor",
-                $"{m.CurrentHz} Hz em {m.Width} x {m.Height}" + (m.MaxHz > 0 ? ", o máximo que ele aceita nessa resolução." : "."),
+                // Frases inteiras: o tradutor reconhece cada uma (colada em pedaços, um modelo mais curto ganhava).
+                m.MaxHz > 0 ? $"{m.CurrentHz} Hz em {m.Width} x {m.Height}, o máximo que ele aceita nessa resolução."
+                            : $"{m.CurrentHz} Hz em {m.Width} x {m.Height}.",
                 DiagnosticSeverity.Good, DiagnosticFix.None);
     }
 
