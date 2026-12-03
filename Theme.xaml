@@ -1071,6 +1071,7 @@
     <Geometry x:Key="Ico.Check">M5,12.5 L10,17.5 L19,7.5</Geometry>
     <Geometry x:Key="Ico.Tower">M7,2 H17 A1,1 0 0 1 18,3 V21 A1,1 0 0 1 17,22 H7 A1,1 0 0 1 6,21 V3 A1,1 0 0 1 7,2 Z M9,6 H15 M9,9.5 H15 M12,17.5 H12.01</Geometry>
     <Geometry x:Key="Ico.Thermometer">M14,4 V14.54 A4,4 0 1 1 10,14.54 V4 A2,2 0 0 1 14,4 Z</Geometry>
+    <Geometry x:Key="Ico.Mic">M12,2 A3,3 0 0 1 15,5 V11 A3,3 0 0 1 9,11 V5 A3,3 0 0 1 12,2 Z M19,10 V11 A7,7 0 0 1 5,11 V10 M12,18 V22 M8,22 H16</Geometry>
     <Geometry x:Key="Ico.Wifi">M12,20 H12.01 M2,8.8 A15,15 0 0 1 22,8.8 M5,12.9 A10,10 0 0 1 19,12.9 M8.5,16.4 A5,5 0 0 1 15.5,16.4</Geometry>
     <Geometry x:Key="Ico.Battery">M4,7 H16 A2,2 0 0 1 18,9 V15 A2,2 0 0 1 16,17 H4 A2,2 0 0 1 2,15 V9 A2,2 0 0 1 4,7 Z M22,11 V13 M6,10.5 V13.5 M10,10.5 V13.5</Geometry>
     <Geometry x:Key="Ico.Trash">M3,6 H21 M19,6 V20 A2,2 0 0 1 17,22 H7 A2,2 0 0 1 5,20 V6 M8,6 V4 A2,2 0 0 1 10,2 H14 A2,2 0 0 1 16,4 V6 M10,11 V17 M14,11 V17</Geometry>

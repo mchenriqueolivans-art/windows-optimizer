@@ -84,6 +84,8 @@ static class LocChecks
             check(Tr("EQUILÍBRIO IDEAL") != "EQUILÍBRIO IDEAL" || code == "es", $"Idioma {code}: selo em caixa alta traduzido");
             var psu = Tr("Fonte recomendada pelo fabricante: 550 W.");
             check(psu.Contains("550 W") && !psu.Contains("Fonte"), $"Idioma {code}: fonte traduzida com 550 W junto ({psu})");
+            var ramName = Tr("Memória 8 GB DDR4 3200 (notebook)");
+            check(ramName.Contains("DDR4 3200") && !ramName.Contains("(notebook)") && !ramName.Contains("Memória"), $"Idioma {code}: nome da memória traduzido ({ramName})");
             var mult = Tr("Cerca de 5x o FPS (estimado)");
             check(mult.Contains('5') && !mult.Contains("estimado") || code == "es" && mult.Contains("los FPS"), $"Idioma {code}: ganho em x traduzido ({mult})");
         }

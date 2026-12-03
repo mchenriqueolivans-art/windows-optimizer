@@ -69,6 +69,54 @@ static class PartsChecks
             "Peças: ganho em % até 3x, depois multiplicador inteiro");
         check(g.GpuPicks.Where(p => p.Note is not null).All(p => p.Note!.Contains(" W.")), "Peças: número e W da fonte nunca se separam na linha");
 
+        // Acessórios: só com motivo lido no PC
+        var gamerLaptop = new PartsAdvisor.PcExtras
+        {
+            RamGb = 8, RamModules = 1, RamSlots = 2, RamType = "DDR4", RamMts = 3200, RamSoDimm = true, RamModuleGb = 8,
+            DiskMedia = "SSD NVMe", DiskFree = 0.4, MonitorMaxHz = 144, MonitorHeight = 1080,
+            Microphones = new[] { "Matriz de Microfones (Tecnologia Intel® Smart Sound)" }, MicsRead = true,
+        };
+        var nb = PartsAdvisor.Analyze("Intel(R) Core(TM) i5-11400H", new[] { "NVIDIA GeForce RTX 3050 Laptop GPU" }, true, 1920, 1080, null, gamerLaptop);
+        check(nb.Verdict == PartsAdvisor.Verdict.Laptop && nb.Extras.Count > 0 && nb.Extras[0].Name.Contains("Base cooler"),
+            "Peças: notebook recebe base cooler em primeiro");
+        check(nb.Extras[0].Fit.Contains("dedicada"), "Peças: notebook com placa dedicada explica o calor");
+        check(nb.Extras[0].QueryFor("Mercado Livre").Contains("ilano v12") && !nb.Extras[0].QueryFor("KaBuM!").Contains("ilano"),
+            "Peças: ILANO V12 só na busca do Mercado Livre");
+        var ram = nb.Extras.FirstOrDefault(e => e.Label == "Memória RAM");
+        check(ram is not null && ram.Name == "Memória 8 GB DDR4 3200 (notebook)" && ram.Fit.Contains("16 GB"),
+            $"Peças: um pente só = mais um igual para dual channel ({ram?.Name})");
+        check(nb.Extras.All(e => e.Label != "Armazenamento" && e.Label != "Monitor"), "Peças: SSD com espaço e monitor 144 Hz não recebem sugestão");
+        check(nb.Extras.Any(e => e.Label == "Microfone" && e.Fit.Contains("embutido")), "Peças: só microfone embutido = sugere microfone USB");
+
+        var soldered = PartsAdvisor.Accessories(gamerLaptop with { RamType = "LPDDR5" }, true, false);
+        check(soldered.All(e => e.Label != "Memória RAM"), "Peças: memória LPDDR (soldada) não recebe sugestão");
+        var full = PartsAdvisor.Accessories(gamerLaptop with { RamModules = 2, RamSlots = 2, RamGb = 16 }, true, true);
+        check(full.All(e => e.Label != "Memória RAM"), "Peças: 16 GB em dual channel não recebe sugestão de memória");
+        var small = PartsAdvisor.Accessories(gamerLaptop with { RamModules = 2, RamSlots = 2, RamGb = 8, RamModuleGb = 4, RamSoDimm = false }, false, true);
+        check(small.Any(e => e.Name == "Kit 2x8 GB DDR4 3200 (desktop)"), "Peças: 8 GB com slots cheios = kit 2x8 GB");
+
+        var desk = PartsAdvisor.Accessories(new PartsAdvisor.PcExtras
+        {
+            DiskMedia = "HDD", MonitorMaxHz = 60, MonitorHeight = 1080, MicsRead = true,
+            Microphones = new[] { "Microfone (HyperX QuadCast)" },
+        }, false, true);
+        check(desk.Any(e => e.Name == "SSD de 1 TB" && e.QueryFor("Pichau") == "ssd nvme 1tb"), "Peças: Windows no HD = sugere SSD");
+        check(desk.Any(e => e.Name == "Monitor gamer 144 Hz" && e.Fit.Contains("60 Hz")), "Peças: monitor de 60 Hz com placa dedicada = sugere 144 Hz");
+        check(desk.All(e => e.Label != "Microfone"), "Peças: microfone USB já ligado = não sugere outro");
+        check(desk.All(e => e.Label != "Para notebook"), "Peças: PC de mesa não recebe base cooler");
+        var igpuDesk = PartsAdvisor.Accessories(new PartsAdvisor.PcExtras { MonitorMaxHz = 60 }, false, false);
+        check(igpuDesk.All(e => e.Label != "Monitor"), "Peças: sem placa dedicada não empurra monitor 144 Hz");
+        var fullDisk = PartsAdvisor.Accessories(new PartsAdvisor.PcExtras { DiskMedia = "SSD", DiskFree = 0.08 }, false, false);
+        check(fullDisk.Any(e => e.Name == "SSD extra de 1 TB"), "Peças: C: quase cheio = SSD extra");
+        check(PartsAdvisor.IsExternalMic("Headset (WH-1000XM4 Hands-Free)") && !PartsAdvisor.IsExternalMic("Microfone (Realtek(R) Audio)"),
+            "Peças: microfone Bluetooth conta como externo; o da placa de som não");
+
+        // Awin: o link de afiliado embrulha a busca da loja
+        var awin = new PartStore("KaBuM!", "#000", "#FFF", "https://www.kabum.com.br/busca/{slug}", PartStores.Awin("17729"));
+        var awinUrl = PartStores.Url(awin, "RTX 5070");
+        check(awinUrl == "https://www.awin1.com/cread.php?awinmid=17729&awinaffid=3176093&ued=https%3A%2F%2Fwww.kabum.com.br%2Fbusca%2Frtx-5070",
+            $"Peças: link da Awin leva para a busca da loja ({awinUrl})");
+
         // Lojas: só o nome da peça vai no endereço
         var kabum = PartStores.Url(PartStores.All[0], "Ryzen 7 5700X3D");
         var ml = PartStores.Url(PartStores.All[2], "RTX 5070 Ti");

@@ -180,7 +180,40 @@ public static class PartsAdvisor
 
     public enum Verdict { Unknown, Laptop, Integrated, CpuLimits, GpuLimits, Balanced }
 
-    public sealed record Suggestion(string Name, bool IsCpu, string Label, string Fit, string? Note, int? GainPct, double Score);
+    /// <param name="Query">O que vai na busca da loja (padrão: o nome).</param>
+    /// <param name="StoreQueries">Busca própria por loja (ex.: o modelo que só o Mercado Livre tem).</param>
+    /// <param name="IconKey">Ícone (padrão: processador ou placa de vídeo).</param>
+    public sealed record Suggestion(string Name, bool IsCpu, string Label, string Fit, string? Note, int? GainPct, double Score,
+        string? Query = null, IReadOnlyDictionary<string, string>? StoreQueries = null, string? IconKey = null)
+    {
+        public string QueryFor(string store) =>
+            StoreQueries is not null && StoreQueries.TryGetValue(store, out var q) ? q : Query ?? Name;
+    }
+
+    /// <summary>O resto do PC que conta para acessórios e upgrades (lido do Windows; vazio/0 = não deu para ler).</summary>
+    public sealed record PcExtras
+    {
+        public double RamGb { get; init; }
+        public int RamModules { get; init; }
+        /// <summary>Slots de memória da placa (0 = o Windows não informou).</summary>
+        public int RamSlots { get; init; }
+        /// <summary>"DDR4", "DDR5", "LPDDR5"… ("" = não informado).</summary>
+        public string RamType { get; init; } = "";
+        public int RamMts { get; init; }
+        /// <summary>Formato SO-DIMM (pente de notebook).</summary>
+        public bool RamSoDimm { get; init; }
+        /// <summary>Tamanho do maior pente instalado (GB).</summary>
+        public double RamModuleGb { get; init; }
+        /// <summary>Disco do C: — "HDD", "SSD", "SSD NVMe" ou "" (não informado).</summary>
+        public string DiskMedia { get; init; } = "";
+        /// <summary>Fração livre do C: (0–1); negativo = não lido.</summary>
+        public double DiskFree { get; init; } = -1;
+        public int MonitorMaxHz { get; init; }
+        public int MonitorHeight { get; init; }
+        /// <summary>Microfones que o Windows lista (nomes das entradas de áudio).</summary>
+        public IReadOnlyList<string> Microphones { get; init; } = Array.Empty<string>();
+        public bool MicsRead { get; init; }
+    }
 
     public sealed record Report
     {
@@ -201,6 +234,8 @@ public static class PartsAdvisor
         public IReadOnlyList<Suggestion> GpuPicks { get; init; } = Array.Empty<Suggestion>();
         public string CpuEmpty { get; init; } = "";
         public string GpuEmpty { get; init; } = "";
+        /// <summary>Acessórios e upgrades (memória, SSD, monitor, microfone, base cooler), só com motivo lido no PC.</summary>
+        public IReadOnlyList<Suggestion> Extras { get; init; } = Array.Empty<Suggestion>();
     }
 
     /// <summary>
@@ -216,9 +251,22 @@ public static class PartsAdvisor
 
     private static int Round5(double v) => (int)(Math.Round(v / 5) * 5);
 
-    public static Report Analyze(string? cpuName, IEnumerable<string> gpuNames, bool hasBattery, int width, int height, string? boardModel = null)
+    public static Report Analyze(string? cpuName, IEnumerable<string> gpuNames, bool hasBattery, int width, int height,
+        string? boardModel = null, PcExtras? extras = null)
     {
-        var gpuList = gpuNames.Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
+        var names = gpuNames.Where(n => !string.IsNullOrWhiteSpace(n)).ToList();
+        bool laptop = hasBattery || IsMobileCpu(cpuName) || names.Any(IsMobileGpu);
+        var report = AnalyzeCore(cpuName, names, laptop, width, height, boardModel);
+        return extras is null ? report : report with { Extras = Accessories(extras, laptop, HasDedicatedGpu(names)) };
+    }
+
+    /// <summary>Placa de vídeo dedicada (reconhecida na tabela ou pelo nome: RTX, GTX, MX, Radeon RX, Arc A/B).</summary>
+    public static bool HasDedicatedGpu(IEnumerable<string> gpuNames) =>
+        gpuNames.Any(n => FindGpu(n) is not null || Regex.IsMatch(Clean(n), @"\b(RTX|GTX|MX\d{3}|RX \d{3,4}|ARC [AB]\d{3})\b"));
+
+    private static Report AnalyzeCore(string? cpuName, List<string> gpuNames, bool laptop, int width, int height, string? boardModel)
+    {
+        var gpuList = gpuNames;
         var cpu = FindCpu(cpuName);
         // Com mais de uma placa (vídeo integrado + dedicada), vale a mais forte reconhecida.
         var gpu = gpuList.Select(FindGpu).Where(g => g is not null).OrderByDescending(g => g!.Score).FirstOrDefault();
@@ -227,13 +275,12 @@ public static class PartsAdvisor
         string res = width > 0 && height > 0 ? $"{width} x {height}" : "";
         var baseReport = new Report { CpuName = shownCpu, GpuName = shownGpu, Cpu = cpu, Gpu = gpu, Resolution = res };
 
-        bool laptop = hasBattery || IsMobileCpu(cpuName) || gpuList.Any(IsMobileGpu);
         if (laptop)
             return baseReport with
             {
                 Verdict = Verdict.Laptop,
                 Headline = "Notebook: processador e placa de vídeo não são trocáveis",
-                Detail = "Neles o processador e o vídeo vêm soldados na placa-mãe. O que costuma dar para melhorar é a memória RAM e o SSD (confira no manual do seu modelo).",
+                Detail = "Neles o processador e o vídeo vêm soldados na placa-mãe. Abaixo está o que dá para melhorar neste notebook.",
             };
 
         bool integratedOnly = gpu is null && gpuList.Count > 0 && gpuList.All(HardwareNames.IsIntegratedGpu);
@@ -319,6 +366,98 @@ public static class PartsAdvisor
         };
     }
 
+    // ---------------- Acessórios e upgrades ----------------
+
+    /// <summary>Microfone embutido, da placa de som ou virtual (não conta como microfone de verdade comprado à parte).</summary>
+    private static readonly Regex BuiltInMic = new(
+        @"REALTEK|ARRAY|MATRIZ|INTEL|CONEXANT|HIGH DEFINITION|ALTA DEFINI|\bAMD\b|SMART SOUND|CIRRUS|SOUNDWIRE|SYNAPTICS|\bIDT\b|SENARY|DOLBY|WAVES|NVIDIA|STEAM STREAMING|VIRTUAL|VOICEMOD|VB-AUDIO|CABLE OUTPUT|OCULUS|NAHIMIC",
+        RegexOptions.CultureInvariant);
+
+    /// <summary>Microfone comprado à parte: USB, Bluetooth (Hands-Free) ou headset com nome próprio.</summary>
+    public static bool IsExternalMic(string name) => !BuiltInMic.IsMatch(Clean(name));
+
+    /// <summary>Tipo de memória que ainda se vende avulsa (DDR3/4/5). LPDDR vem soldada.</summary>
+    private static bool BuyableRam(string type) => type is "DDR3" or "DDR4" or "DDR5";
+
+    /// <summary>
+    /// Acessórios e upgrades escolhidos pelo que o PC tem de verdade. Cada sugestão diz o motivo lido no PC;
+    /// sem motivo, não aparece (nada de empurrar peça). Teclado e mouse ficam para o site (pedido do dono).
+    /// </summary>
+    public static IReadOnlyList<Suggestion> Accessories(PcExtras x, bool laptop, bool dedicatedGpu)
+    {
+        var list = new List<Suggestion>();
+
+        // 1) Base cooler: notebook esquenta e reduz a velocidade em jogo.
+        if (laptop)
+            list.Add(new Suggestion("Base cooler turbo para notebook gamer", false, "Para notebook",
+                dedicatedGpu
+                    ? "Notebook com placa de vídeo dedicada esquenta em jogos e reduz a velocidade para se proteger. A base com ventoinha turbo ajuda a manter o FPS."
+                    : "Ajuda o notebook a ficar mais frio em uso pesado, sem reduzir a velocidade para se proteger.",
+                "Escolha uma do tamanho da tela do seu notebook.", null, 0,
+                Query: "base cooler notebook gamer",
+                StoreQueries: new Dictionary<string, string> { ["Mercado Livre"] = "base cooler notebook gamer ilano v12 turbo" },
+                IconKey: "Ico.Thermometer"));
+
+        // 2) Memória: menos de 16 GB ou um pente só (sem dual channel). LPDDR é soldada: não sugere.
+        if (BuyableRam(x.RamType) && x.RamGb > 0)
+        {
+            string kind = x.RamSoDimm || laptop ? "notebook" : "desktop";
+            string speed = x.RamMts > 0 ? $" {x.RamMts}" : "";
+            int module = (int)Math.Round(x.RamModuleGb > 0 ? x.RamModuleGb : x.RamGb / Math.Max(1, x.RamModules));
+            bool freeSlot = x.RamSlots == 0 || x.RamSlots > x.RamModules;
+            string? check = laptop ? "Confira no manual do notebook se há slot livre e se a memória não é soldada." : null;
+            if (x.RamModules == 1 && freeSlot && module > 0)
+            {
+                int total = (int)Math.Round(x.RamGb) + module;
+                list.Add(new Suggestion($"Memória {module} GB {x.RamType}{speed} ({kind})", false, "Memória RAM",
+                    $"Só um pente de memória instalado. Com outro igual, a memória trabalha em dual channel (mais FPS em jogos) e o PC vai para {total} GB.",
+                    check ?? "Compre igual ao que já está instalado: mesmo tipo, tamanho e velocidade.", null, 0,
+                    Query: $"memória {x.RamType} {module}gb{speed} {kind}", IconKey: "Ico.Ram"));
+            }
+            else if (x.RamGb < 15.5)
+            {
+                list.Add(new Suggestion($"Kit 2x8 GB {x.RamType}{speed} ({kind})", false, "Memória RAM",
+                    $"O PC tem {Math.Round(x.RamGb):0} GB de memória. Para jogar e usar Discord e navegador juntos, o recomendado hoje é 16 GB.",
+                    check ?? "Troque os pentes atuais pelo kit (mesmo tipo de memória).", null, 0,
+                    Query: $"memória {x.RamType} 16gb 2x8gb{speed} {kind}", IconKey: "Ico.Ram"));
+            }
+        }
+
+        // 3) Armazenamento: Windows em HD mecânico, ou C: quase cheio.
+        if (x.DiskMedia == "HDD")
+            list.Add(new Suggestion("SSD de 1 TB", false, "Armazenamento",
+                "O Windows está num HD mecânico. Um SSD faz o PC ligar e os jogos abrirem muito mais rápido.",
+                laptop ? "Notebook com HD costuma aceitar SSD SATA de 2,5\"; confira no manual."
+                       : "Se a placa-mãe tiver slot M.2, prefira um SSD NVMe (bem mais rápido).", null, 0,
+                Query: laptop ? "ssd sata 1tb" : "ssd nvme 1tb", IconKey: "Ico.Disk"));
+        else if (x.DiskFree is >= 0 and < 0.15)
+            list.Add(new Suggestion("SSD extra de 1 TB", false, "Armazenamento",
+                "O disco C: está com menos de 15% livre. Um SSD extra dá espaço para os jogos sem apagar nada.",
+                laptop ? "Confira no manual se o notebook tem um segundo slot M.2." : null, null, 0,
+                Query: x.DiskMedia == "SSD NVMe" ? "ssd nvme 1tb" : "ssd 1tb", IconKey: "Ico.Disk"));
+
+        // 4) Monitor: vai só até 60–75 Hz e o PC tem placa de vídeo para entregar mais quadros.
+        if (dedicatedGpu && x.MonitorMaxHz is > 0 and <= 75)
+        {
+            bool qhd = x.MonitorHeight >= 1440;
+            list.Add(new Suggestion(qhd ? "Monitor gamer 1440p 165 Hz" : "Monitor gamer 144 Hz", false, "Monitor",
+                $"Seu monitor vai até {x.MonitorMaxHz} Hz. Com a sua placa de vídeo, um de 144 Hz ou mais deixa o jogo bem mais fluido.",
+                laptop ? "Liga na saída HDMI ou USB-C do notebook (confira se ela passa vídeo)." : null, null, 0,
+                Query: qhd ? "monitor gamer 1440p 165hz" : "monitor gamer 144hz", IconKey: "Ico.Monitor"));
+        }
+
+        // 5) Microfone: só o embutido / da placa de som (ou nenhum).
+        if (x.MicsRead && !x.Microphones.Any(IsExternalMic))
+            list.Add(new Suggestion("Microfone USB", false, "Microfone",
+                x.Microphones.Count == 0
+                    ? "O Windows não encontrou nenhum microfone neste PC."
+                    : laptop ? "Só encontramos o microfone embutido do notebook. Um microfone USB tira o barulho da ventoinha e do teclado nas calls."
+                             : "Não encontramos microfone USB ou Bluetooth. Um microfone USB deixa a sua voz bem mais limpa nas calls.",
+                null, null, 0, Query: "microfone usb gamer", IconKey: "Ico.Mic"));
+
+        return list;
+    }
+
     public static string SocketName(string socket) => socket switch
     {
         "LGA1151-2" => "LGA1151 (8ª/9ª geração)",
@@ -401,32 +540,46 @@ public static class PartsAdvisor
 }
 
 /// <summary>Uma loja do painel "Ver nas lojas".</summary>
-/// <param name="Template">Endereço com {slug} (nome-com-hifens), {q} (nome%20com%20espaços) ou {plus} (nome+com+mais).</param>
-/// <param name="Affiliate">Ligue quando colocar o link de afiliado: o painel passa a avisar que a loja pode pagar comissão.</param>
-public sealed record PartStore(string Name, string Background, string Foreground, string Template, bool Affiliate = false);
+/// <param name="Template">Busca da loja com {slug} (nome-com-hifens), {q} (nome%20com%20espaços) ou {plus} (nome+com+mais).</param>
+/// <param name="Affiliate">
+/// Link de afiliado que embrulha a busca, com {url} onde vai o endereço da busca (já codificado). Nulo = busca direta.
+/// Com um preenchido, o painel avisa que a loja pode pagar comissão.
+/// </param>
+public sealed record PartStore(string Name, string Background, string Foreground, string Template, string? Affiliate = null);
 
 /// <summary>
-/// As 4 lojas do painel. PARA O DONO: troque o Template pelo seu link de afiliado (mantenha {slug}, {q} ou {plus} onde
-/// vai o nome da peça) e marque Affiliate: true. Só o nome da peça vai no endereço; nada da pessoa.
+/// As 4 lojas do painel. Só o nome da peça vai no endereço; nada da pessoa.
+/// PARA O DONO: quando a Awin aprovar uma loja, pegue o número dela (awinmid, aparece no link do Criador de links)
+/// e troque o "Affiliate: null" daquela loja por <c>Affiliate: Awin("número")</c>.
 /// </summary>
 public static class PartStores
 {
+    /// <summary>Conta de afiliado do dono na Awin (publisher 3176093, criada em 3 Dez 2026).</summary>
+    public const string AwinPublisherId = "3176093";
+
+    /// <summary>Link de afiliado da Awin que leva para a busca da loja (ued = destino).</summary>
+    public static string Awin(string advertiserId) =>
+        $"https://www.awin1.com/cread.php?awinmid={advertiserId}&awinaffid={AwinPublisherId}&ued={{url}}";
+
     public static readonly IReadOnlyList<PartStore> All = new[]
     {
-        new PartStore("KaBuM!", "#FF6500", "#FFFFFF", "https://www.kabum.com.br/busca/{slug}"),
-        new PartStore("Terabyte", "#111827", "#FFFFFF", "https://www.terabyteshop.com.br/busca?str={plus}"),
-        new PartStore("Mercado Livre", "#FFE600", "#2D3277", "https://lista.mercadolivre.com.br/{slug}"),
-        new PartStore("Pichau", "#E30613", "#FFFFFF", "https://www.pichau.com.br/search?q={q}"),
+        // KaBuM BR: pedido feito na Awin em 3 Dez 2026, esperando aprovação → Affiliate: Awin("<awinmid da KaBuM>")
+        new PartStore("KaBuM!", "#FF6500", "#FFFFFF", "https://www.kabum.com.br/busca/{slug}", Affiliate: null),
+        new PartStore("Terabyte", "#111827", "#FFFFFF", "https://www.terabyteshop.com.br/busca?str={plus}", Affiliate: null),
+        // Mercado Livre tem programa próprio (Afiliados Mercado Livre), fora da Awin.
+        new PartStore("Mercado Livre", "#FFE600", "#2D3277", "https://lista.mercadolivre.com.br/{slug}", Affiliate: null),
+        new PartStore("Pichau", "#E30613", "#FFFFFF", "https://www.pichau.com.br/search?q={q}", Affiliate: null),
     };
 
-    public static bool AnyAffiliate => All.Any(s => s.Affiliate);
+    public static bool AnyAffiliate => All.Any(s => s.Affiliate is not null);
 
     public static string Url(PartStore store, string part)
     {
         var clean = Regex.Replace(part.Trim(), @"\s+", " ");
-        return store.Template
+        var search = store.Template
             .Replace("{slug}", Uri.EscapeDataString(clean.Replace(' ', '-').ToLowerInvariant()))
             .Replace("{plus}", string.Join("+", clean.Split(' ').Select(Uri.EscapeDataString)))
             .Replace("{q}", Uri.EscapeDataString(clean));
+        return store.Affiliate is null ? search : store.Affiliate.Replace("{url}", Uri.EscapeDataString(search));
     }
 }

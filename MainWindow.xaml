@@ -1363,6 +1363,25 @@
                                         </Border>
                                     </StackPanel>
                                 </Grid>
+
+                                <!-- Acessórios e upgrades: só o que tem motivo lido no PC (memória, SSD, monitor, microfone, base cooler) -->
+                                <StackPanel x:Name="PartsExtras" Visibility="Collapsed" Margin="0,22,0,0">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+                                        <local:LineIcon Data="{StaticResource Ico.Box}" Foreground="{StaticResource Violet}" Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Acessórios e upgrades recomendados" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <TextBlock Text="Escolhidos pelo que o Hermes encontrou neste PC." FontSize="12" Foreground="{StaticResource Muted}" Margin="26,0,0,12"/>
+                                    <ItemsControl x:Name="PartsExtraList" ItemTemplate="{StaticResource PartCard}" Margin="0,0,-18,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemContainerStyle>
+                                            <Style TargetType="ContentPresenter">
+                                                <Setter Property="Margin" Value="0,0,18,0"/>
+                                            </Style>
+                                        </ItemsControl.ItemContainerStyle>
+                                    </ItemsControl>
+                                </StackPanel>
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>

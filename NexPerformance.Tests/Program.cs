@@ -1,4 +1,4 @@
-using ResetExplode;
+﻿using ResetExplode;
 using System.Diagnostics;
 using System.Text.Json;
 
@@ -793,6 +793,7 @@ ActivationTests.Run(Check);
 TrayChecks.Run(Check);
 BenchmarkChecks.Run(Check);
 ReportTextChecks.Run(Check);
+PeripheralsChecks.Run(Check);
 var restoreRoot = Path.Combine(settingsDirectory.Root, "restore");
 ChangeJournalTests.Run(Check, restoreRoot);
 SetupChecks.Run(Check);

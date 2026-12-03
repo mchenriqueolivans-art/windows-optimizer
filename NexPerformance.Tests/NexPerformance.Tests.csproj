@@ -24,6 +24,7 @@
     <Compile Include="../AccountInfo.cs" Link="AccountInfo.cs" />
     <Compile Include="../Loc.cs" Link="Loc.cs" />
     <Compile Include="../PartsAdvisor.cs" Link="PartsAdvisor.cs" />
+    <Compile Include="../Peripherals.cs" Link="Peripherals.cs" />
     <Compile Include="../GameModeCatalog.cs" Link="GameModeCatalog.cs" />
     <Compile Include="../GameModeModels.cs" Link="GameModeModels.cs" />
     <Compile Include="../GpuDriverReset.cs" Link="GpuDriverReset.cs" />

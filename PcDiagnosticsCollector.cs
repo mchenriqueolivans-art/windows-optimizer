@@ -175,7 +175,8 @@ public static class PcDiagnosticsCollector
 
     // ---------------- Monitor principal ----------------
 
-    private static MonitorReading? ReadMonitor()
+    /// <summary>Também usada pelas Peças recomendadas (monitor de 60 Hz → sugestão de 144 Hz).</summary>
+    internal static MonitorReading? ReadMonitor()
     {
         var current = new DevMode { Size = (short)Marshal.SizeOf<DevMode>() };
         if (!EnumDisplaySettings(null, -1, ref current) || current.DisplayFrequency <= 1) return null;
