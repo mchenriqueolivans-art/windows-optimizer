@@ -23,18 +23,11 @@ public partial class MainWindow
 
     // ---------------- Modo Gamer bloqueado: aviso no meio da tela em vez da página ----------------
 
-    private void NavGame_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    /// <summary>Cartão Modo de Jogo do rodapé: liberado abre a visão Modo Gamer; bloqueado abre o aviso no meio da tela.</summary>
+    private void SideGameMode_Click(object sender, RoutedEventArgs e)
     {
-        if (_gameLock is null) return;
-        e.Handled = true;
-        ShowGameLock();
-    }
-
-    private void NavGame_PreviewKeyDown(object sender, KeyEventArgs e)
-    {
-        if (_gameLock is null || e.Key is not (Key.Space or Key.Enter)) return;
-        e.Handled = true;
-        ShowGameLock();
+        if (_gameLock is not null) ShowGameLock();
+        else OpenOptimizeView(game: true);
     }
 
     private bool _gameLockKeysHooked;

@@ -474,7 +474,28 @@ public partial class MainWindow
                     "O Modo de Jogo usa o Windows já otimizado. Faça as 2 etapas em Otimizações (com um reinício entre elas) e ele libera aqui."),
                 _ => ("Ainda bloqueado", "Abra Otimizações para ver o que falta para liberar o Modo de Jogo."),
             };
-        if (NavGameLock is not null) NavGameLock.Visibility = free ? Visibility.Collapsed : Visibility.Visible;
+        PaintSideGameMode(buttons.GameMode, used);
+    }
+
+    /// <summary>Cartão "Modo de Jogo" do rodapé: o estado real (cadeado quando bloqueado; o clique abre a tela ou o aviso).</summary>
+    private void PaintSideGameMode(StageButtonState state, bool used)
+    {
+        if (SideGameModeState is null) return;
+        (string title, string hint, bool on) = state switch
+        {
+            StageButtonState.Running => ("Ativando…", "Abrindo o jogo escolhido", true),
+            StageButtonState.Available => ("Pronto", "Clique para escolher o jogo", false),
+            StageButtonState.WaitingRestart when used => ("Ativado", "Reinicie para usar de novo", true),
+            StageButtonState.Done => ("Ativado", "Rodando nesta sessão", true),
+            _ => ("Bloqueado", "Clique para ver o que falta", false),
+        };
+        SideGameModeState.Text = title;
+        SideGameModeHint.Text = hint;
+        SideGameModeDot.Background = on ? Res("VioletFill") : new SolidColorBrush(Color.FromRgb(0xE5, 0xEA, 0xF1));
+        SideGameModeDot.BorderBrush = on ? Res("Violet") : new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1));
+        SideGameModeKnob.HorizontalAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+        SideGameModeLockIcon.Visibility = _gameLock is null ? Visibility.Collapsed : Visibility.Visible;
+        SideGameMode.ToolTip = _gameLock is null ? "Abrir o Modo de Jogo" : "Bloqueado: libera depois das 2 etapas";
     }
 
 }
