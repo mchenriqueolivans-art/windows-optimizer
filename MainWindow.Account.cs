@@ -59,6 +59,7 @@ public partial class MainWindow
         var actions = LocalAccountActions.From(IsOptimizationTestMode, elevated: true, update, AnySystemOperationInProgress);
         BtnRestoreTweaks.IsEnabled = actions.CanUndo;
         BtnWindowsUpdateOn.IsEnabled = actions.CanReenableWindowsUpdate;
+        RefreshQuickFixUndo();
         BtnUninstall.IsEnabled = actions.CanUninstall;
     }
 
@@ -142,6 +143,8 @@ public partial class MainWindow
         var line = RestoreSummaryText.Line(result) + (RestoreSummaryText.NeedsRestart(result) ? " Reinicie o PC para concluir." : "");
         if (legacyFailure is not null) line += " " + legacyFailure;
         if (legacyNotes.Count > 0) line += " " + string.Join(" ", legacyNotes);
+        // "Tudo o que o Hermes alterou": inclui as correções de um clique do Diagnóstico.
+        if (_settings.QuickFixBackups.Count > 0) line += " " + UndoQuickFixes();
         ShowAccountStatus(line);
         if (result.Items.Count > 0) OfferRestoreReport(result.Succeeded ? "Otimização desfeita" : "Restauração incompleta", line, result);
     }

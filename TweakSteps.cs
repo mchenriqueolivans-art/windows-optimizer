@@ -39,7 +39,17 @@ public sealed record MachineProfile
     /// <summary>Executáveis (só o nome) dos jogos instalados encontrados.</summary>
     public IReadOnlyList<string> GameExecutables { get; init; } = Array.Empty<string>();
 
+    /// <summary>Nome do processador (ProcessorNameString), ex.: "AMD Ryzen 9 7950X3D 16-Core Processor"; nulo = não lido.</summary>
+    public string? CpuName { get; init; }
+
     public bool IsDesktop => !HasBattery;
+
+    /// <summary>
+    /// Ryzen X3D com dois CCDs (7900X3D, 7950X3D, 9900X3D, 9950X3D): o driver da AMD estaciona os núcleos do CCD sem o
+    /// cache extra para o jogo rodar no CCD com 3D V-Cache. Forçar "núcleos sempre acordados" atrapalharia isso.
+    /// </summary>
+    public bool ParksCoresForCache => CpuName is { } name &&
+        System.Text.RegularExpressions.Regex.IsMatch(name, @"(?<!\d)(7900|7950|9900|9950)X3D", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     public bool HasGpu(string vendor) => GpuVendors.Contains(vendor, StringComparer.OrdinalIgnoreCase);
 }
 

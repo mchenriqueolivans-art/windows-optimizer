@@ -18,12 +18,19 @@ public static class TimerTuning
     private static readonly object Gate = new();
     private static Thread? _holder;
     private static volatile bool _want;
+    private static volatile bool _onBattery;
 
     /// <summary>Intervalo de renovação do pedido de timer fino (ms).</summary>
     private const int ReassertMs = 500;
 
-    /// <summary>Verdadeiro enquanto o app está segurando o timer fino.</summary>
+    /// <summary>Verdadeiro enquanto o app quer o timer fino (ligado pela otimização).</summary>
     public static bool IsOn => _want;
+
+    /// <summary>Verdadeiro enquanto os 0,5 ms estão valendo de fato (ligado e não na bateria).</summary>
+    public static bool IsHolding => TimerTuningPlan.ShouldHold(_want, _onBattery);
+
+    /// <summary>Notebook tirado da tomada: solta o timer até voltar (<see cref="TimerTuningPlan.ShouldHold"/>).</summary>
+    public static void SetOnBattery(bool onBattery) => _onBattery = onBattery;
 
     /// <summary>Liga (segura 0,5 ms numa thread dedicada) ou desliga (solta). Idempotente; falha de API não quebra nada.</summary>
     public static void Apply(bool on)
@@ -47,7 +54,20 @@ public static class TimerTuning
         {
             while (_want)
             {
-                try { NtSetTimerResolution(TimerTuningPlan.TargetHundredNs, setResolution: true, out _); applied = true; }
+                try
+                {
+                    if (TimerTuningPlan.ShouldHold(_want, _onBattery))
+                    {
+                        NtSetTimerResolution(TimerTuningPlan.TargetHundredNs, setResolution: true, out _);
+                        applied = true;
+                    }
+                    else if (applied)
+                    {
+                        // Na bateria: solta até voltar para a tomada.
+                        NtSetTimerResolution(TimerTuningPlan.TargetHundredNs, setResolution: false, out _);
+                        applied = false;
+                    }
+                }
                 catch (Exception) { return; } // ntdll indisponível: segue sem o ajuste, nada quebra
                 Thread.Sleep(ReassertMs); // algo no processo derruba o pedido; renovamos para manter de verdade.
             }

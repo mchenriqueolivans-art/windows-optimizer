@@ -28,7 +28,28 @@ public static class PcDiagnosticsCollector
         try { startup = StartupManager.List().Count(e => e.Enabled); } catch { startup = 0; }
         return PcDiagnostics.Analyze(new DiagnosticsInput(modules, startup,
             Try(ReadStability), Try(ReadDeviceProblems), Try(ReadNetworkDriver), Try(ReadMonitor), Try(ReadSecurity),
-            Try(ReadGpuDrivers), Try(ReadInput), DateTime.Now));
+            Try(ReadGpuDrivers), Try(ReadInput), DateTime.Now, ReadBackgroundCapture(), ReadPowerScheme()));
+    }
+
+    // ---------------- Barra de Jogo e plano de energia ----------------
+
+    /// <summary>"Gravar o que aconteceu" ligado (e a captura de jogos ligada); nulo quando não deu para ler.</summary>
+    private static bool? ReadBackgroundCapture()
+    {
+        try
+        {
+            using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(QuickFixRunner.GameDvrKey);
+            if (key is null) return false;
+            bool historical = key.GetValue("HistoricalCaptureEnabled") is int h && h != 0;
+            bool capture = key.GetValue("AppCaptureEnabled") is not int a || a != 0;
+            return historical && capture;
+        }
+        catch { return null; }
+    }
+
+    private static string? ReadPowerScheme()
+    {
+        try { return QuickFixRunner.ActiveScheme()?.ToString(); } catch { return null; }
     }
 
     // ---------------- Driver de vídeo ----------------

@@ -180,20 +180,25 @@ public sealed record PagefileValue(bool Automatic, IReadOnlyList<PagefileEntry> 
 }
 
 /// <summary>
-/// Decisão do item 1.9: inicial = RAM e máximo = max(3× RAM, 16 GB), como o tamanho gerenciado pelo sistema, para o
+/// Decisão do item 1.9: inicial = RAM (até 16 GB) e máximo = max(3× RAM, 16 GB), como o tamanho gerenciado pelo sistema, para o
 /// limite de memória ainda poder crescer (com inicial = máximo o PC de 8 GB parava em ~16 GB de commit e jogos
 /// pesados fechavam — auditoria I6). O máximo nunca deixa o disco do sistema com menos de 15% livre.
 /// </summary>
 public static class PagefilePlanner
 {
     public const int MinimumMaximumMb = 16 * 1024;
+    /// <summary>
+    /// O inicial para em 16 GB (3 Dez 2026): com 32 ou 64 GB de RAM, inicial = RAM só reservava dezenas de GB do disco
+    /// sem uso. O limite (máximo) continua 3× a RAM, então o espaço ainda cresce se um jogo precisar.
+    /// </summary>
+    public const int MaximumInitialMb = 16 * 1024;
     public const double MinimumFreeFraction = 0.15;
     private const long Mb = 1024L * 1024;
 
     public static (int InitialMb, int MaximumMb) SizesFor(long ramBytes)
     {
         var ram = (int)Math.Clamp(ramBytes / Mb, 1024, PagefileValue.MaximumSizeMb / 3);
-        return (ram, Math.Max(3 * ram, MinimumMaximumMb));
+        return (Math.Min(ram, MaximumInitialMb), Math.Max(3 * ram, MinimumMaximumMb));
     }
 
     /// <summary>

@@ -39,7 +39,11 @@ public partial class MainWindow
         if (App.StartInOptimizationTestMode) return; // modo de teste: nunca roda sozinho
         if (Mt.Enabled && !AutoStart.IsRegistered()) AutoStart.Set(true);
         _mtTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
-        _mtTimer.Tick += (_, _) => CheckMaintenanceDue();
+        _mtTimer.Tick += (_, _) =>
+        {
+            CheckMaintenanceDue();
+            SyncBackgroundMode(); // uma etapa que terminou com a janela escondida: volta ao modo leve
+        };
         _mtTimer.Start();
     }
 
@@ -231,6 +235,7 @@ public partial class MainWindow
         var tasks = Mt.ChosenTasks();
         if (tasks.Count == 0 || _mtRunning) return;
         _mtRunning = true;
+        SyncBackgroundMode(); // a manutenção roda em velocidade normal, mesmo com a janela na bandeja
         var run = new MaintenanceRunRecord { At = DateTime.Now, Automatic = automatic };
         try
         {
@@ -250,6 +255,7 @@ public partial class MainWindow
         finally
         {
             _mtRunning = false;
+            SyncBackgroundMode();
             Mt.Record(run);
             SaveMaintenance();
             PaintMaintenance();

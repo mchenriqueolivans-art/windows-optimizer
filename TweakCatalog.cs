@@ -186,7 +186,8 @@ public static class TweakCatalog
     {
         yield return new TweakItem
         {
-            Id = "temporarios", Title = "Temporários e caches de shader", ActionId = "1.4.temporarios",
+            // Só a Temp do usuário: caches de shader ficam de propósito (apagá-los faz cada jogo recompilar e engasgar).
+            Id = "temporarios", Title = "Arquivos temporários", ActionId = "1.4.temporarios",
             Action = (context, item) =>
             {
                 var summary = context.System.QuarantineTemporaryFiles(context.Recorder);
@@ -649,7 +650,10 @@ public static class TweakCatalog
         yield return PowerAc(profile, "pcie-aspm", "Economia de energia PCIe", "2.5.pcie", "pcie-aspm", 0);
         // Processador (pacote de desempenho, só na tomada): núcleos sempre acordados, boost agressivo e preferência
         // de energia no desempenho. DC (bateria) nunca é tocado.
-        yield return PowerAc(profile, "core-parking", "Núcleos sempre acordados (Core Parking)", "2.5.core-parking", "core-parking-min", 100);
+        yield return PowerAc(profile, "core-parking", "Núcleos sempre acordados (Core Parking)", "2.5.core-parking", "core-parking-min", 100,
+            p => p.ParksCoresForCache
+                ? "Ryzen X3D com dois CCDs: o driver da AMD usa o estacionamento de núcleos para levar o jogo aos núcleos com cache extra. Fica como está."
+                : null);
         yield return PowerAc(profile, "boost-agressivo", "Boost do processador: agressivo", "2.5.boost", "boost-mode", 2);
         yield return PowerAc(profile, "epp-desempenho", "Energia do processador: desempenho", "2.5.epp", "epp", 0);
         // 24 = o Windows não desliga a placa para economizar energia (os demais bits ficam como o driver espera).

@@ -14,4 +14,10 @@ public static class TimerTuningPlan
 
     /// <summary>A resolução medida chegou perto do alvo? (o Windows arredonda, então damos uma folga).</summary>
     public static bool Achieved(double measuredMs) => measuredMs <= TargetMs + 0.3;
+
+    /// <summary>
+    /// Notebook na bateria solta o timer fino (3 Dez 2026): 0,5 ms acorda o processador 2000 vezes por segundo e drena a
+    /// bateria, e jogo na bateria já roda limitado. Ao voltar para a tomada, o app segura de novo sozinho.
+    /// </summary>
+    public static bool ShouldHold(bool wanted, bool onBattery) => wanted && !onBattery;
 }

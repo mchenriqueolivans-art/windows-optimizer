@@ -150,6 +150,9 @@ public partial class MainWindow : Window
 
         // Manutenção Programada: relógio de 1 minuto (roda mesmo com a janela só na bandeja).
         StartMaintenanceScheduler();
+
+        // Modo leve: minimizado ou na bandeja, o Hermes para as animações e entra no modo de eficiência do Windows.
+        InitBackgroundMode();
     }
 
     /// <summary>Coletas lentas da abertura, em paralelo e fora da thread da janela; cada parte preenche a tela quando fica pronta.</summary>

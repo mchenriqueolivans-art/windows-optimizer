@@ -86,6 +86,8 @@
     <Compile Include="../LicenseGate.cs" Link="LicenseGate.cs" />
     <Compile Include="../TestActivation.cs" Link="TestActivation.cs" />
     <Compile Include="../TrayBehavior.cs" Link="TrayBehavior.cs" />
+    <Compile Include="../BackgroundMode.cs" Link="BackgroundMode.cs" />
+    <Compile Include="../QuickFixes.cs" Link="QuickFixes.cs" />
     <Compile Include="../PerfSnapshot.cs" Link="PerfSnapshot.cs" />
     <Compile Include="../BenchmarkReport.cs" Link="BenchmarkReport.cs" />
     <Compile Include="../TimerTuningPlan.cs" Link="TimerTuningPlan.cs" />

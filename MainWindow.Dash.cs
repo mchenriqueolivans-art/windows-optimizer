@@ -322,7 +322,7 @@ public partial class MainWindow
             Res(f.Severity == DiagnosticSeverity.Critical ? "DangerWash" : "WarnWash"),
             (Geometry)FindResource(f.Severity == DiagnosticSeverity.Critical ? "Ico.AlertOctagon" : "Ico.Alert"),
             f.Severity == DiagnosticSeverity.Critical ? "CRÍTICO" : "ATENÇÃO",
-            f.Fix == DiagnosticFix.AutoFix ? "CORRIGIR" : "COMO RESOLVER",
+            f.Fix == DiagnosticFix.AutoFix || QuickFixes.CanFix(f.Id) ? "CORRIGIR" : "COMO RESOLVER",
             f)).ToList();
 
         DiagList.ItemsSource = rows;
@@ -473,6 +473,11 @@ public partial class MainWindow
     {
         if (sender is not FrameworkElement { Tag: DiagRow row }) return;
         var f = row.Finding;
+        if (QuickFixes.CanFix(f.Id))
+        {
+            RunQuickFix(f);
+            return;
+        }
         if (f.Fix == DiagnosticFix.AutoFix)
         {
             if (f.Id == "startup-heavy") NavStartup.IsChecked = true;

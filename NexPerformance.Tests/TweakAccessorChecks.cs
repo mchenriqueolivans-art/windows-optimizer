@@ -70,10 +70,10 @@ static class TweakAccessorChecks
         const long gb = 1024L * 1024 * 1024;
         var profile = TweakTestData.Desktop();
         // Antes: tamanho fixo = RAM entre 8 e 16 GB. Agora (auditoria I6): inicial = RAM, máximo = max(3x RAM, 16 GB).
-        check(PagefilePlanner.SizesFor(4 * gb) == (4096, 16384) && PagefilePlanner.SizesFor(12 * gb) == (12288, 36864) && PagefilePlanner.SizesFor(64 * gb) == (65536, 196608),
-            "Pagefile initial size is the RAM and the maximum three times the RAM (at least 16 GB)");
+        check(PagefilePlanner.SizesFor(4 * gb) == (4096, 16384) && PagefilePlanner.SizesFor(12 * gb) == (12288, 36864) && PagefilePlanner.SizesFor(64 * gb) == (16384, 196608),
+            "Pagefile initial size is the RAM (capped at 16 GB) and the maximum three times the RAM (at least 16 GB)");
         var planned = PagefilePlanner.Plan(PagefileValue.Auto, profile with { RamBytes = 32 * gb });
-        check(planned.Skip is null && planned.Desired!.Serialize() == @"manual|C:\pagefile.sys=32768-98304",
+        check(planned.Skip is null && planned.Desired!.Serialize() == @"manual|C:\pagefile.sys=16384-98304",
             "Automatic pagefile becomes a RAM-sized pagefile that can grow on the system drive");
         var keepsOthers = PagefilePlanner.Plan(PagefileValue.Parse(@"manual|C:\pagefile.sys=2048-4096|D:\pagefile.sys=1024-1024"), profile);
         check(keepsOthers.Desired!.Serialize() == @"manual|C:\pagefile.sys=16384-49152|D:\pagefile.sys=1024-1024",

@@ -791,6 +791,7 @@ LocChecks.Run(Check);
 PartsChecks.Run(Check);
 ActivationTests.Run(Check);
 TrayChecks.Run(Check);
+QuickFixChecks.Run(Check);
 BenchmarkChecks.Run(Check);
 ReportTextChecks.Run(Check);
 PeripheralsChecks.Run(Check);

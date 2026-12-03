@@ -366,6 +366,11 @@ public static class MachineProfileProbe
         return new MachineProfile
         {
             HasBattery = HasBattery(),
+            CpuName = Try(() =>
+            {
+                using var cpu = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+                return (cpu?.GetValue("ProcessorNameString") as string)?.Trim();
+            }),
             GpuVendors = GpuVendors(),
             WindowsBuild = WindowsBuild(),
             SystemProtectionOn = SystemProtection(),

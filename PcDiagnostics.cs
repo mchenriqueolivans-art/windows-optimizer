@@ -49,7 +49,9 @@ public sealed record DiagnosticsInput(
     SecurityReading? Security = null,
     IReadOnlyList<GpuDriverReading>? Gpus = null,
     InputReading? Input = null,
-    DateTime? Now = null);
+    DateTime? Now = null,
+    bool? BackgroundCapture = null,
+    string? PowerScheme = null);
 
 /// <summary>Leitura de um pente de memória, já com o que o diagnóstico precisa (puro, sem WMI).</summary>
 public sealed record MemoryModuleReading(long CapacityBytes, int RunningSpeed, int RatedSpeed, int PartNumberSpeed, string? Channel);
@@ -147,6 +149,8 @@ public static class PcDiagnostics
             .Concat(AnalyzeSecurity(input.Security))
             .Concat(AnalyzeGpuDrivers(input.Gpus, input.Now ?? DateTime.Now))
             .Concat(AnalyzeInput(input.Input))
+            .Concat(AnalyzeGameCapture(input.BackgroundCapture))
+            .Concat(AnalyzePowerPlan(input.PowerScheme))
             .OrderByDescending(f => f.Severity).ToList();
 
     private static readonly string[] Months = { "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez" };
@@ -193,13 +197,13 @@ public static class PcDiagnostics
         if (i.PointerPrecision == true)
             yield return new DiagnosticFinding("mouse-acceleration", "Aceleração do mouse ligada",
                 "\"Aprimorar precisão do ponteiro\" está ligado: o mesmo movimento do mouse anda distâncias diferentes conforme a velocidade, o que atrapalha a memória muscular da mira (jogos sem raw input sentem mais).",
-                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                DiagnosticSeverity.Warning, DiagnosticFix.AutoFix,
                 "1) Clique no botão abaixo (abre as Propriedades do Mouse na aba Opções de ponteiro). 2) Desmarque \"Aprimorar precisão do ponteiro\". 3) Clique em OK.",
                 Scored: false);
         if (i.FilterKeys == true)
             yield return new DiagnosticFinding("keyboard-filter-keys", "Teclas de Filtragem ligadas",
                 "O Windows está ignorando toques rápidos ou repetidos no teclado. Em jogo isso parece tecla \"falhando\" ou atrasada.",
-                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                DiagnosticSeverity.Warning, DiagnosticFix.AutoFix,
                 "1) Clique no botão abaixo (abre Acessibilidade › Teclado). 2) Desligue \"Teclas de Filtragem\".",
                 Scored: false);
         var hotkeys = new List<string>();
@@ -208,7 +212,7 @@ public static class PcDiagnostics
         if (hotkeys.Count > 0)
             yield return new DiagnosticFinding("keyboard-accessibility-hotkeys", "Atalhos de acessibilidade ativos",
                 $"Apertar {string.Join(" ou ", hotkeys)} abre uma janela do Windows por cima do jogo e tira você da partida.",
-                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                DiagnosticSeverity.Warning, DiagnosticFix.AutoFix,
                 "1) Clique no botão abaixo (abre Acessibilidade › Teclado). 2) Abra \"Teclas de Aderência\" e desligue o \"Atalho de teclado\". 3) Faça o mesmo em \"Teclas de Filtragem\".",
                 Scored: false);
         if (i.PointerPrecision == false && i.FilterKeys != true && hotkeys.Count == 0)
@@ -314,7 +318,7 @@ public static class PcDiagnostics
         if (m.MaxHz > m.CurrentHz + 2)
             yield return new DiagnosticFinding("monitor-low-hz", "Monitor abaixo da taxa máxima",
                 $"O monitor está em {m.CurrentHz} Hz, mas aceita {m.MaxHz} Hz em {m.Width} x {m.Height}. Você vê menos quadros do que o monitor consegue mostrar.",
-                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                DiagnosticSeverity.Warning, DiagnosticFix.AutoFix,
                 $"1) Clique no botão abaixo (abre Vídeo avançado). 2) Em \"Escolher uma taxa de atualização\", selecione {m.MaxHz} Hz. 3) Se não aparecer, use cabo DisplayPort (ou HDMI 2.0+) e atualize o driver de vídeo.");
         else
             yield return new DiagnosticFinding("monitor-ok", "Monitor",
@@ -349,6 +353,35 @@ public static class PcDiagnostics
                     _ => "TPM não lido, Secure Boot não lido.",
                 },
                 DiagnosticSeverity.Good, DiagnosticFix.None);
+    }
+
+    /// <summary>
+    /// Gravação em segundo plano da Barra de Jogo ("Gravar o que aconteceu"): a placa de vídeo codifica o jogo o tempo
+    /// todo para guardar os últimos minutos. Custa FPS e disco em toda partida. O app desliga (CORRIGIR). Puro.
+    /// </summary>
+    public static IEnumerable<DiagnosticFinding> AnalyzeGameCapture(bool? backgroundCapture)
+    {
+        if (backgroundCapture is null) yield break;
+        if (backgroundCapture == true)
+            yield return new DiagnosticFinding(QuickFixes.GameCapture, "Gravação em segundo plano ligada",
+                "A Barra de Jogo do Windows grava os últimos minutos o tempo todo enquanto você joga. A placa de vídeo e o disco trabalham sem parar e isso custa FPS.",
+                DiagnosticSeverity.Warning, DiagnosticFix.AutoFix,
+                "Abra Configurações › Jogos › Capturas e desligue \"Gravar o que aconteceu\".");
+        else
+            yield return new DiagnosticFinding("game-capture-ok", "Gravação em segundo plano",
+                "Desligada: a Barra de Jogo não grava o jogo sem você pedir.",
+                DiagnosticSeverity.Good, DiagnosticFix.None);
+    }
+
+    /// <summary>Plano "Economia de energia" ativo: o processador fica segurado mesmo na tomada. O app volta ao Equilibrado. Puro.</summary>
+    public static IEnumerable<DiagnosticFinding> AnalyzePowerPlan(string? activeScheme)
+    {
+        if (string.IsNullOrWhiteSpace(activeScheme)) yield break;
+        if (QuickFixes.IsPowerSaver(activeScheme))
+            yield return new DiagnosticFinding(QuickFixes.PowerSaver, "Plano de energia em economia",
+                "O Windows está no plano \"Economia de energia\": o processador e a placa de vídeo ficam limitados mesmo na tomada, e os jogos rodam com menos FPS.",
+                DiagnosticSeverity.Warning, DiagnosticFix.AutoFix,
+                "Abra Painel de Controle › Opções de Energia e escolha \"Equilibrado\" (ou rode a otimização do Hermes).");
     }
 
     /// <summary>Faixa da nota do PC, do pior ao melhor.</summary>

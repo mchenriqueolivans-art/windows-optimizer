@@ -801,19 +801,8 @@
                                         <!-- Ícone num círculo azul com um anel que pulsa devagar (leve, sem distrair) -->
                                         <Grid Width="40" Height="40" VerticalAlignment="Center" Margin="0,0,11,0">
                                             <Ellipse x:Name="SideGamePulse" Stroke="#4D7CF6" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5">
-                                                <Ellipse.RenderTransform><ScaleTransform x:Name="SideGamePulseScale" ScaleX="0.8" ScaleY="0.8"/></Ellipse.RenderTransform>
-                                                <Ellipse.Triggers>
-                                                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
-                                                        <BeginStoryboard>
-                                                            <Storyboard RepeatBehavior="Forever" Timeline.DesiredFrameRate="30">
-                                                                <DoubleAnimation Storyboard.TargetName="SideGamePulseScale" Storyboard.TargetProperty="ScaleX" From="0.8" To="1.22" Duration="0:0:1.6"/>
-                                                                <DoubleAnimation Storyboard.TargetName="SideGamePulseScale" Storyboard.TargetProperty="ScaleY" From="0.8" To="1.22" Duration="0:0:1.6"/>
-                                                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.55" To="0" Duration="0:0:1.6"/>
-                                                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="0" BeginTime="0:0:1.6" Duration="0:0:1.4"/>
-                                                            </Storyboard>
-                                                        </BeginStoryboard>
-                                                    </EventTrigger>
-                                                </Ellipse.Triggers>
+                                                <Ellipse.RenderTransform><ScaleTransform ScaleX="0.8" ScaleY="0.8"/></Ellipse.RenderTransform>
+                                                <!-- O pulso é ligado no código (SyncSidePulse) e só roda com a janela à vista. -->
                                             </Ellipse>
                                             <Ellipse Width="36" Height="36">
                                                 <Ellipse.Fill>
@@ -2144,6 +2133,16 @@
                                             </StackPanel>
                                             <Button x:Name="BtnRestoreTweaks" Style="{StaticResource OutlineButton}" Content="DESFAZER" Padding="18,8"
                                                     HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnRestoreTweaks_Click" AutomationProperties.Name="Desfazer otimização"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border x:Name="QuickFixUndoRow" Style="{StaticResource FieldRow}" Padding="0,10" Visibility="Collapsed">
+                                        <Grid>
+                                            <StackPanel VerticalAlignment="Center" Margin="0,0,140,0">
+                                                <TextBlock Text="Desfazer correções do Diagnóstico" FontSize="13.5"/>
+                                                <TextBlock x:Name="QuickFixUndoText" Foreground="{StaticResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                            </StackPanel>
+                                            <Button x:Name="BtnUndoQuickFixes" Style="{StaticResource OutlineButton}" Content="DESFAZER" Padding="18,8"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnUndoQuickFixes_Click" AutomationProperties.Name="Desfazer correções do Diagnóstico"/>
                                         </Grid>
                                     </Border>
                                     <TextBlock x:Name="AccountStatus" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" Visibility="Collapsed"/>

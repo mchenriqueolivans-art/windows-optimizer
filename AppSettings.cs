@@ -97,6 +97,9 @@ public sealed class AppSettings
     /// <summary>Manutenção Programada: quando roda, o que faz e o histórico das últimas rodadas.</summary>
     public MaintenanceSettings Maintenance { get; set; } = new();
 
+    /// <summary>Valores de antes das correções de um clique do Diagnóstico (para "Desfazer correções").</summary>
+    public List<QuickFixBackup> QuickFixBackups { get; set; } = new();
+
     public static AppSettings Load() => LoadFrom(FilePath);
 
     public static AppSettings LoadFrom(string path)
