@@ -1217,7 +1217,7 @@
                                 <StackPanel Margin="0,0,220,0">
                                     <TextBlock Text="COMPATIBILIDADE COMPETITIVA" Style="{StaticResource Eyebrow}"/>
                                     <TextBlock Text="Anti-Cheat" Style="{StaticResource H1}"/>
-                                    <TextBlock Text="Confere o que Vanguard, Easy Anti-Cheat, BattlEye e FACEIT exigem do Windows. Só muda algo quando você clica em Ativar." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                                    <TextBlock Text="Problemas com anti-cheat nos jogos? Ative as funções principais." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,2">
                                     <TextBlock x:Name="AcWhen" FontSize="11.5" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
