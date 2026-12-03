@@ -76,6 +76,25 @@ static class DiagnosticsChecks
         }
 
         {
+            var plan30 = HermesPlans.All.Single(p => p.Days == 30);
+            var plan90 = HermesPlans.All.Single(p => p.Days == 90);
+            var plan180 = HermesPlans.All.Single(p => p.Days == 180);
+            var plan360 = HermesPlans.All.Single(p => p.Months == 12);
+            var url = HermesPlans.CheckoutUrl(plan360, PaymentMethodChoice.Pix);
+            check(HermesPlans.Money(27990) == "R$ 279,90" && HermesPlans.Money(1729) == "R$ 17,29"
+                  && plan90.MonthlyCents == 2997 && plan180.MonthlyCents == 2665 && plan360.MonthlyCents == 2333
+                  && HermesPlans.SavingsPercent(plan30) == 0 && HermesPlans.SavingsPercent(plan90) == 13
+                  && HermesPlans.SavingsPercent(plan180) == 23 && HermesPlans.SavingsPercent(plan360) == 33
+                  && HermesPlans.All.Count(p => p.BestValue) == 1 && plan360.BestValue
+                  && HermesPlans.Default == plan30
+                  && url == "https://blackholecup.com.br/loja?produto=hermes-1-ano&pagamento=pix"
+                  && HermesPlans.CheckoutUrl(plan30, PaymentMethodChoice.Card).EndsWith("pagamento=cartao")
+                  && HermesPlans.PayButtonText(plan30, PaymentMethodChoice.Pix) == "PAGAR COM PIX · R$ 34,58",
+                "Planos: preço em centavos, valor por mês calculado (1 ano = R$ 23,33/mês, não 23,01), economia sobre o mensal, " +
+                "link da loja só com produto e forma de pagamento");
+        }
+
+        {
             AntiCheatInput Pc(int? tpm = 2, bool? sb = true, bool? ts = false, bool? dbg = false, int? uns = 0,
                 AntiCheatPresence vg = AntiCheatPresence.NotInstalled, AntiCheatPresence eac = AntiCheatPresence.NotInstalled) =>
                 new(tpm, sb, true, ts, dbg, false, false, uns, (uns ?? 0) > 0 ? new[] { "Driver X" } : Array.Empty<string>(),

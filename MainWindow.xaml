@@ -466,6 +466,19 @@
         </LinearGradientBrush>
 
         <!-- Recomendação: ícone num círculo colorido + título + texto -->
+        <!-- Botão "cru": só o conteúdo (o cartão de plano / forma de pagamento desenha a própria borda no código) -->
+        <Style x:Key="BareTile" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Linha da página Anti-Cheat: ícone, nome, estado colorido, detalhe e (se houver) Como resolver -->
         <DataTemplate x:Key="AcRowTemplate">
             <Border Style="{StaticResource CardBorder}" Margin="0,0,10,10" Padding="16,14">
@@ -1642,8 +1655,8 @@
                                         <Border Style="{StaticResource FieldRow}">
                                             <Grid><TextBlock Text="Pagamento" Style="{StaticResource FieldLabel}"/><TextBlock x:Name="AccountPaymentMethod" Style="{StaticResource FieldValue}" Margin="110,0,0,0"/></Grid>
                                         </Border>
-                                        <Button x:Name="BtnAccountPayment" Style="{StaticResource OutlineButton}" Content="GERENCIAR PAGAMENTO" Padding="18,10"
-                                                HorizontalAlignment="Left" Margin="0,10,0,0" IsEnabled="False" AutomationProperties.Name="Gerenciar pagamento"/>
+                                        <Button x:Name="BtnAccountPayment" Style="{StaticResource PrimaryButton}" Content="GERENCIAR ASSINATURA" Padding="18,10"
+                                                HorizontalAlignment="Left" Margin="0,10,0,0" Click="BtnAccountPayment_Click" AutomationProperties.Name="Gerenciar assinatura"/>
                                     </StackPanel>
                                 </Border>
                             </Grid>
@@ -2115,6 +2128,78 @@
                                 </ControlTemplate>
                             </Button.Template>
                         </Button>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- ===== Gerenciar assinatura (3 Dez 2026): plano atual, planos, Pix ou cartão; paga no site pelo Mercado Pago ===== -->
+            <Grid x:Name="PlansSheet" Visibility="Collapsed">
+                <Border Background="#730F172A" MouseLeftButtonDown="PlansBackdrop_MouseDown"/>
+                <Border x:Name="PlansCard" Width="900" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Background="#FFFFFF" CornerRadius="24" BorderBrush="#E2E8F0" BorderThickness="1" Padding="30,24,30,20"
+                        Effect="{StaticResource SoftShadow}">
+                    <StackPanel>
+                        <Grid>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,40,0">
+                                <Border Width="46" Height="46" CornerRadius="23" Background="{StaticResource VioletWash}">
+                                    <local:LineIcon Data="{StaticResource Ico.Zap}" Foreground="{StaticResource Violet}" Width="22" Height="22" StrokeThickness="1.9"/>
+                                </Border>
+                                <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock Text="ASSINATURA HERMES" Style="{StaticResource Eyebrow}"/>
+                                    <TextBlock Text="Mais tempo, melhor valor" FontSize="19" FontWeight="Bold" Foreground="#0F1B33"/>
+                                </StackPanel>
+                            </StackPanel>
+                            <Button Click="PlansClose_Click" Cursor="Hand" Width="32" Height="32" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                    ToolTip="Fechar (Esc)" AutomationProperties.Name="Fechar assinatura" FocusVisualStyle="{StaticResource FocusRing}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="b" CornerRadius="16" Background="#F1F5F9">
+                                            <TextBlock x:Name="t" Text="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="#64748B"
+                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="#E2E8F0"/>
+                                                <Setter TargetName="t" Property="Foreground" Value="#0F1B33"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                        </Grid>
+
+                        <!-- Plano atual -->
+                        <Border CornerRadius="14" Background="#F5F8FF" BorderBrush="#E3EAF7" BorderThickness="1" Padding="16,12" Margin="0,18,0,0">
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock Text="SEU PLANO" Style="{StaticResource Eyebrow}"/>
+                                    <TextBlock x:Name="PlanCurrentText" FontSize="15" FontWeight="Bold" Foreground="#0F1B33" Margin="0,3,0,0"/>
+                                    <TextBlock x:Name="PlanCurrentSub" FontSize="12" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <Border x:Name="PlanCurrentPill" Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBlock x:Name="PlanCurrentPillText" Style="{StaticResource PillText}"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <TextBlock x:Name="PlansHeading" Text="ESCOLHA O PLANO" Style="{StaticResource PanelTitle}" Margin="0,18,0,10"/>
+                        <UniformGrid x:Name="PlanTiles" Columns="5"/>
+
+                        <TextBlock Text="FORMA DE PAGAMENTO" Style="{StaticResource PanelTitle}" Margin="0,16,0,10"/>
+                        <UniformGrid Columns="2">
+                            <Button x:Name="PayPix" Click="PayMethod_Click" Tag="Pix" Cursor="Hand" Margin="0,0,6,0" AutomationProperties.Name="Pagar com Pix"/>
+                            <Button x:Name="PayCard" Click="PayMethod_Click" Tag="Card" Cursor="Hand" Margin="6,0,0,0" AutomationProperties.Name="Pagar com cartão"/>
+                        </UniformGrid>
+
+                        <Button x:Name="PlanPay" Style="{StaticResource PrimaryButton}" Click="PlanPay_Click" HorizontalAlignment="Stretch" Padding="20,13" Margin="0,18,0,0">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <local:LineIcon Data="{StaticResource Ico.Lock}" Foreground="#FFFFFF" Width="16" Height="16" Margin="0,0,10,0" VerticalAlignment="Center" StrokeThickness="2.2"/>
+                                <TextBlock x:Name="PlanPayText" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <TextBlock x:Name="PlanPayNote" FontSize="11.5" Foreground="{StaticResource Faint}" HorizontalAlignment="Center" TextAlignment="Center"
+                                   TextWrapping="Wrap" Margin="0,9,0,0"
+                                   Text="Pagamento seguro pelo Mercado Pago no site blackholecup.com.br. O Hermes não vê nem guarda dados de cartão."/>
                     </StackPanel>
                 </Border>
             </Grid>

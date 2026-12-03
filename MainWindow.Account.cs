@@ -37,7 +37,7 @@ public partial class MainWindow
         AppVersionText.Text = version is null ? "Versão instalada: não lida" : $"Versão instalada: {version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
 
         BtnAccountSignIn.IsEnabled = _account.CanSignIn;
-        BtnAccountPayment.IsEnabled = _account.CanManagePayment;
+        // Gerenciar assinatura sempre abre o painel de planos (o pagamento é no site, pelo Mercado Pago).
 
         // Estado real do Windows Update, lido do Windows (não muda nada).
         var update = WindowsUpdateStatus.Read();
