@@ -623,13 +623,43 @@
                                         FocusVisualStyle="{StaticResource FocusRingLarge}" ToolTip="Abrir o Modo Gamer">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
-                                            <Border x:Name="b" Background="#E6FFFFFF" BorderBrush="#E1E8F2" BorderThickness="1" CornerRadius="18" Padding="14,13">
+                                            <!-- Destaque (pedido do dono, 3 Dez 2026): vidro azul claro, borda azul e brilho no hover -->
+                                            <Border x:Name="b" BorderThickness="1.2" CornerRadius="18" Padding="12,12,14,12">
+                                                <Border.Background>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                        <GradientStop Color="#FFEFF5FF" Offset="0"/>
+                                                        <GradientStop Color="#F2FFFFFF" Offset="1"/>
+                                                    </LinearGradientBrush>
+                                                </Border.Background>
+                                                <Border.BorderBrush>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                        <GradientStop Color="#8FB2F7" Offset="0"/>
+                                                        <GradientStop Color="#D6E2F8" Offset="1"/>
+                                                    </LinearGradientBrush>
+                                                </Border.BorderBrush>
+                                                <Border.Effect>
+                                                    <DropShadowEffect x:Name="glow" Color="#2F6BFF" BlurRadius="14" ShadowDepth="2" Opacity="0.14"/>
+                                                </Border.Effect>
                                                 <ContentPresenter/>
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="b" Property="BorderBrush" Value="#A9C3F5"/>
-                                                    <Setter TargetName="b" Property="Background" Value="#FFFFFF"/>
+                                                    <Trigger.EnterActions>
+                                                        <BeginStoryboard>
+                                                            <Storyboard>
+                                                                <DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0.32" Duration="0:0:0.18"/>
+                                                                <DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="BlurRadius" To="22" Duration="0:0:0.18"/>
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </Trigger.EnterActions>
+                                                    <Trigger.ExitActions>
+                                                        <BeginStoryboard>
+                                                            <Storyboard>
+                                                                <DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0.14" Duration="0:0:0.25"/>
+                                                                <DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="BlurRadius" To="14" Duration="0:0:0.25"/>
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </Trigger.ExitActions>
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -640,9 +670,35 @@
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <local:LineIcon Data="{StaticResource Ico.Zap}" Foreground="{StaticResource Violet}" Width="26" Height="26" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <!-- Ícone num círculo azul com um anel que pulsa devagar (leve, sem distrair) -->
+                                        <Grid Width="40" Height="40" VerticalAlignment="Center" Margin="0,0,11,0">
+                                            <Ellipse x:Name="SideGamePulse" Stroke="#4D7CF6" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                                                <Ellipse.RenderTransform><ScaleTransform x:Name="SideGamePulseScale" ScaleX="0.8" ScaleY="0.8"/></Ellipse.RenderTransform>
+                                                <Ellipse.Triggers>
+                                                    <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                                                        <BeginStoryboard>
+                                                            <Storyboard RepeatBehavior="Forever" Timeline.DesiredFrameRate="30">
+                                                                <DoubleAnimation Storyboard.TargetName="SideGamePulseScale" Storyboard.TargetProperty="ScaleX" From="0.8" To="1.22" Duration="0:0:1.6"/>
+                                                                <DoubleAnimation Storyboard.TargetName="SideGamePulseScale" Storyboard.TargetProperty="ScaleY" From="0.8" To="1.22" Duration="0:0:1.6"/>
+                                                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0.55" To="0" Duration="0:0:1.6"/>
+                                                                <DoubleAnimation Storyboard.TargetProperty="Opacity" From="0" To="0" BeginTime="0:0:1.6" Duration="0:0:1.4"/>
+                                                            </Storyboard>
+                                                        </BeginStoryboard>
+                                                    </EventTrigger>
+                                                </Ellipse.Triggers>
+                                            </Ellipse>
+                                            <Ellipse Width="36" Height="36">
+                                                <Ellipse.Fill>
+                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                        <GradientStop Color="#4F86FF" Offset="0"/>
+                                                        <GradientStop Color="#2457E6" Offset="1"/>
+                                                    </LinearGradientBrush>
+                                                </Ellipse.Fill>
+                                            </Ellipse>
+                                            <local:LineIcon Data="{StaticResource Ico.Gamepad}" Foreground="#FFFFFF" Width="19" Height="19" StrokeThickness="1.9"/>
+                                        </Grid>
                                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="MODO DE JOGO" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource Muted}"/>
+                                            <TextBlock Text="MODO DE JOGO" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource Violet}"/>
                                             <TextBlock x:Name="SideGameModeState" Text="Bloqueado" FontSize="13" FontWeight="SemiBold" Margin="0,2,0,0"/>
                                             <TextBlock x:Name="SideGameModeHint" Text="Libera depois das 2 etapas" FontSize="10.5" Foreground="{StaticResource Muted}"
                                                        TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
@@ -1068,6 +1124,18 @@
                                     <TextBlock Text="Nenhum ponto de atenção encontrado — seu PC está em ordem." Foreground="{StaticResource Ok}" FontWeight="SemiBold" VerticalAlignment="Center"/>
                                 </StackPanel>
                             </Border>
+
+                            <!-- O que foi conferido e está em ordem (3 Dez 2026): mostra o que o Hermes olhou, com o período real do histórico -->
+                            <StackPanel x:Name="DiagOkSection" Visibility="Collapsed" Margin="0,22,0,0">
+                                <TextBlock Text="CONFERIDO NESTE PC" Style="{StaticResource PanelTitle}"/>
+                                <Border Style="{StaticResource CardBorder}" Padding="20,16,20,6" Margin="0,10,0,0">
+                                    <ItemsControl x:Name="DiagOkList" ItemTemplate="{StaticResource RecRow}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                    </ItemsControl>
+                                </Border>
+                            </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
 

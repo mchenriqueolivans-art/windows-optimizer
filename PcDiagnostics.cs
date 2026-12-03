@@ -9,7 +9,34 @@ public enum DiagnosticSeverity { Good = 0, Warning = 1, Critical = 2 }
 public enum DiagnosticFix { None, AutoFix, Guide }
 
 /// <summary>Um "assassino de FPS" ou problema encontrado no PC, com gravidade e como resolver.</summary>
-public sealed record DiagnosticFinding(string Id, string Title, string Detail, DiagnosticSeverity Severity, DiagnosticFix Fix, string? HowTo = null);
+/// <param name="Scored">false = informa, mas não desconta da nota (ex.: TPM/Secure Boot: compatibilidade, não desempenho).</param>
+/// <remarks>Severity Good = item CONFERIDO e em ordem (aparece em "Conferido neste PC", nunca desconta nem vira recomendação).</remarks>
+public sealed record DiagnosticFinding(string Id, string Title, string Detail, DiagnosticSeverity Severity, DiagnosticFix Fix, string? HowTo = null, bool Scored = true);
+
+/// <summary>Histórico do log Sistema: quanto tempo ele cobre e o que apareceu nesse período (nulo = não deu para ler).</summary>
+public sealed record StabilityReading(TimeSpan Coverage, int BlueScreens, int UnexpectedShutdowns, int HardwareErrors);
+
+/// <summary>Um dispositivo com problema no Gerenciador de Dispositivos (código do Windows, ex.: 28 = sem driver).</summary>
+public sealed record DeviceProblem(string Name, int Code);
+
+/// <summary>A placa de rede que leva à internet agora e quem fez o driver dela.</summary>
+public sealed record NetworkDriverReading(string Adapter, bool Wireless, string Provider, string? Version);
+
+/// <summary>Monitor da janela: Hz em uso e o maior Hz que o Windows oferece na MESMA resolução (0 = não informado).</summary>
+public sealed record MonitorReading(int Width, int Height, int CurrentHz, int MaxHz);
+
+/// <summary>TPM (versão 1.2 / 2.0; 0 = não encontrado; nulo = não lido) e Secure Boot (nulo = não lido, ex.: BIOS legado).</summary>
+public sealed record SecurityReading(int? TpmMajorVersion, bool? SecureBoot);
+
+/// <summary>Tudo que o diagnóstico leu (cada parte pode faltar: o achado diz "não lido" em vez de inventar).</summary>
+public sealed record DiagnosticsInput(
+    IReadOnlyList<MemoryModuleReading>? Memory,
+    int EnabledStartup,
+    StabilityReading? Stability = null,
+    IReadOnlyList<DeviceProblem>? Devices = null,
+    NetworkDriverReading? Network = null,
+    MonitorReading? Monitor = null,
+    SecurityReading? Security = null);
 
 /// <summary>Leitura de um pente de memória, já com o que o diagnóstico precisa (puro, sem WMI).</summary>
 public sealed record MemoryModuleReading(long CapacityBytes, int RunningSpeed, int RatedSpeed, int PartNumberSpeed, string? Channel);
@@ -95,8 +122,139 @@ public static class PcDiagnostics
 
     /// <summary>Junta os achados de todas as leituras já feitas, pior primeiro. Puro.</summary>
     public static IReadOnlyList<DiagnosticFinding> Analyze(IReadOnlyList<MemoryModuleReading>? modules, int enabledStartupCount) =>
-        AnalyzeMemory(modules).Concat(AnalyzeStartup(enabledStartupCount))
+        Analyze(new DiagnosticsInput(modules, enabledStartupCount));
+
+    /// <summary>Todas as leituras (3 Dez 2026: + estabilidade, dispositivos, rede, monitor, TPM/Secure Boot). Pior primeiro. Puro.</summary>
+    public static IReadOnlyList<DiagnosticFinding> Analyze(DiagnosticsInput input) =>
+        AnalyzeMemory(input.Memory).Concat(AnalyzeStartup(input.EnabledStartup))
+            .Concat(AnalyzeStability(input.Stability))
+            .Concat(AnalyzeDevices(input.Devices))
+            .Concat(AnalyzeNetwork(input.Network))
+            .Concat(AnalyzeMonitor(input.Monitor))
+            .Concat(AnalyzeSecurity(input.Security))
             .OrderByDescending(f => f.Severity).ToList();
+
+    /// <summary>"15 horas" / "3 dias" / "30 dias": o período que o histórico cobre de verdade.</summary>
+    public static string CoverageText(TimeSpan coverage)
+    {
+        if (coverage.TotalHours >= 48) return $"{(int)coverage.TotalDays} dias";
+        int hours = Math.Max(1, (int)coverage.TotalHours);
+        return hours == 1 ? "1 hora" : $"{hours} horas";
+    }
+
+    /// <summary>
+    /// Telas azuis, desligamentos inesperados e erros de hardware (WHEA) no log Sistema, sempre ditos com o período que
+    /// o histórico cobre ("0 em 15 horas", nunca "estável há 30 dias" sem ter 30 dias). São indícios, não laudo de peça. Puro.
+    /// </summary>
+    public static IEnumerable<DiagnosticFinding> AnalyzeStability(StabilityReading? s)
+    {
+        if (s is null)
+        {
+            yield return new DiagnosticFinding("stability-unread", "Estabilidade: histórico não lido",
+                "O Windows não deixou ler o log de eventos agora. Nada foi concluído sobre telas azuis.",
+                DiagnosticSeverity.Good, DiagnosticFix.None);
+            yield break;
+        }
+        var period = CoverageText(s.Coverage);
+        bool shortHistory = s.Coverage < TimeSpan.FromDays(3);
+        if (s.BlueScreens > 0)
+            yield return new DiagnosticFinding("stability-bsod",
+                s.BlueScreens == 1 ? "1 tela azul no histórico" : $"{s.BlueScreens} telas azuis no histórico",
+                $"O Windows registrou {(s.BlueScreens == 1 ? "1 tela azul" : $"{s.BlueScreens} telas azuis")} nos últimos {period}. Costuma ser driver (vídeo, chipset), memória instável ou temperatura — é um indício, não prova de peça com defeito.",
+                s.BlueScreens >= 3 ? DiagnosticSeverity.Critical : DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "1) Atualize o driver de vídeo e o do chipset pelo site do fabricante. 2) Se usa XMP/EXPO ou overclock, teste sem. 3) Rode o \"Diagnóstico de Memória do Windows\" (menu Iniciar). 4) Confira a temperatura da CPU e da GPU em jogo.");
+        if (s.UnexpectedShutdowns > 0)
+            yield return new DiagnosticFinding("stability-shutdown",
+                s.UnexpectedShutdowns == 1 ? "1 desligamento inesperado" : $"{s.UnexpectedShutdowns} desligamentos inesperados",
+                $"O PC desligou sem o Windows encerrar {(s.UnexpectedShutdowns == 1 ? "1 vez" : $"{s.UnexpectedShutdowns} vezes")} nos últimos {period}. Pode ser queda de energia, botão segurado, fonte fraca ou travamento.",
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "Se não foi queda de luz nem você segurando o botão: confira a temperatura, a fonte e se o PC trava em jogo. Um nobreak ou filtro de linha ajuda com quedas de energia.");
+        if (s.HardwareErrors > 0)
+            yield return new DiagnosticFinding("stability-whea",
+                s.HardwareErrors == 1 ? "1 erro de hardware registrado" : $"{s.HardwareErrors} erros de hardware registrados",
+                $"O Windows anotou {(s.HardwareErrors == 1 ? "1 erro" : $"{s.HardwareErrors} erros")} de hardware (WHEA: processador, memória ou PCIe) nos últimos {period}. Overclock/XMP instável e placa mal encaixada são causas comuns.",
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "Volte overclock e XMP/EXPO ao padrão por uns dias e veja se o erro some. Confira se a placa de vídeo e os pentes estão bem encaixados e atualize a BIOS pelo site da placa-mãe.");
+        if (s.BlueScreens == 0 && s.UnexpectedShutdowns == 0 && s.HardwareErrors == 0)
+            yield return new DiagnosticFinding("stability-ok", "Estabilidade",
+                $"Nenhuma tela azul, desligamento inesperado ou erro de hardware nos últimos {period} de histórico" +
+                (shortHistory ? " (histórico curto: o Windows guarda pouco tempo neste PC)." : "."),
+                DiagnosticSeverity.Good, DiagnosticFix.None);
+    }
+
+    /// <summary>Dispositivos com erro no Gerenciador de Dispositivos (desativados pelo usuário e desconectados não contam). Puro.</summary>
+    public static IEnumerable<DiagnosticFinding> AnalyzeDevices(IReadOnlyList<DeviceProblem>? devices)
+    {
+        if (devices is null) yield break;
+        var real = devices.Where(d => d.Code is not (0 or 22 or 45)).ToList();
+        if (real.Count == 0)
+        {
+            yield return new DiagnosticFinding("devices-ok", "Dispositivos", "Nenhum dispositivo com erro no Gerenciador de Dispositivos.",
+                DiagnosticSeverity.Good, DiagnosticFix.None);
+            yield break;
+        }
+        int noDriver = real.Count(d => d.Code is 28 or 1 or 18);
+        var names = string.Join(", ", real.Select(d => d.Name).Distinct().Take(3)) + (real.Count > 3 ? $" e mais {real.Count - 3}" : "");
+        yield return new DiagnosticFinding("devices-error",
+            real.Count == 1 ? "1 dispositivo com problema" : $"{real.Count} dispositivos com problema",
+            $"{names}." + (noDriver > 0 ? (noDriver == 1 ? " 1 está sem driver." : $" {noDriver} estão sem driver.") : " O Windows marcou erro neles."),
+            DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+            "Abra o Gerenciador de Dispositivos (clique direito no Iniciar). Os itens com triângulo amarelo precisam de driver: instale pelo site do fabricante da placa-mãe (ou do notebook).");
+    }
+
+    /// <summary>Driver da placa de rede em uso: o genérico da Microsoft costuma ter menos recursos que o do fabricante. Puro.</summary>
+    public static IEnumerable<DiagnosticFinding> AnalyzeNetwork(NetworkDriverReading? n)
+    {
+        if (n is null || string.IsNullOrWhiteSpace(n.Provider)) yield break;
+        var kind = n.Wireless ? "Wi-Fi" : "cabo";
+        bool generic = n.Provider.Trim().Equals("Microsoft", StringComparison.OrdinalIgnoreCase) &&
+                       !n.Adapter.Contains("Microsoft", StringComparison.OrdinalIgnoreCase) &&
+                       !n.Adapter.Contains("Hyper-V", StringComparison.OrdinalIgnoreCase);
+        if (generic)
+            yield return new DiagnosticFinding("network-generic-driver", "Placa de rede com driver genérico",
+                $"{n.Adapter} ({kind}) usa o driver padrão da Microsoft. O do fabricante costuma ter menos quedas e mais opções de energia e desempenho.",
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "Baixe o driver de rede no site do fabricante da placa-mãe (ou do notebook), na página do seu modelo, e instale.");
+        else
+            yield return new DiagnosticFinding("network-ok", "Rede",
+                $"{n.Adapter} ({kind}) com driver do fabricante ({n.Provider.Trim()}{(string.IsNullOrWhiteSpace(n.Version) ? "" : " " + n.Version!.Trim())}).",
+                DiagnosticSeverity.Good, DiagnosticFix.None);
+    }
+
+    /// <summary>Monitor abaixo do Hz máximo que ele aceita na mesma resolução (ex.: 60 Hz num monitor de 144 Hz). Puro.</summary>
+    public static IEnumerable<DiagnosticFinding> AnalyzeMonitor(MonitorReading? m)
+    {
+        if (m is null || m.CurrentHz <= 1) yield break;
+        if (m.MaxHz > m.CurrentHz + 2)
+            yield return new DiagnosticFinding("monitor-low-hz", "Monitor abaixo da taxa máxima",
+                $"O monitor está em {m.CurrentHz} Hz, mas aceita {m.MaxHz} Hz em {m.Width} x {m.Height}. Você vê menos quadros do que o monitor consegue mostrar.",
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                $"Configurações do Windows › Sistema › Tela › Vídeo avançado › Taxa de atualização: escolha {m.MaxHz} Hz. Se não aparecer, use o cabo DisplayPort (ou HDMI 2.0+) e o driver de vídeo atualizado.");
+        else
+            yield return new DiagnosticFinding("monitor-ok", "Monitor",
+                $"{m.CurrentHz} Hz em {m.Width} x {m.Height}" + (m.MaxHz > 0 ? ", o máximo que ele aceita nessa resolução." : "."),
+                DiagnosticSeverity.Good, DiagnosticFix.None);
+    }
+
+    /// <summary>TPM 2.0 e Secure Boot: o Vanguard (VALORANT) e outros anti-cheats pedem no Windows 11. Não desconta da nota. Puro.</summary>
+    public static IEnumerable<DiagnosticFinding> AnalyzeSecurity(SecurityReading? s)
+    {
+        if (s is null || (s.TpmMajorVersion is null && s.SecureBoot is null)) yield break;
+        var missing = new List<string>();
+        if (s.TpmMajorVersion is 0) missing.Add("TPM não encontrado");
+        else if (s.TpmMajorVersion is 1) missing.Add("TPM 1.2 (o pedido é 2.0)");
+        if (s.SecureBoot == false) missing.Add("Secure Boot desligado");
+        if (missing.Count > 0)
+            yield return new DiagnosticFinding("security-tpm-secureboot", "TPM / Secure Boot",
+                string.Join(" e ", missing) + ". O VALORANT (Vanguard) e outros anti-cheats pedem TPM 2.0 e Secure Boot no Windows 11. Não muda o FPS.",
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "Na BIOS/UEFI (Del ou F2 ao ligar): ative o TPM (Intel PTT ou AMD fTPM) e o Secure Boot (o disco precisa estar em GPT/UEFI). Se não souber, procure o manual da placa-mãe.",
+                Scored: false);
+        else
+            yield return new DiagnosticFinding("security-ok", "TPM e Secure Boot",
+                (s.TpmMajorVersion is 2 ? "TPM 2.0 ativo" : "TPM não lido") + (s.SecureBoot == true ? " e Secure Boot ligado." : ", Secure Boot não lido."),
+                DiagnosticSeverity.Good, DiagnosticFix.None);
+    }
 
     /// <summary>Faixa da nota do PC, do pior ao melhor.</summary>
     public enum HealthBand { Weak, Fair, Good, Great }
@@ -115,6 +273,8 @@ public static class PcDiagnostics
     public static HealthScore ScoreHealth(bool optimizationApplied, IReadOnlyList<DiagnosticFinding>? findings)
     {
         findings ??= System.Array.Empty<DiagnosticFinding>();
+        // "Conferido e em ordem" (Good) e os só informativos (Scored = false) não descontam.
+        findings = findings.Where(f => f.Severity != DiagnosticSeverity.Good && f.Scored).ToList();
 
         int optimizationPenalty = optimizationApplied ? 0 : 25;
         int now = Math.Clamp(100 - optimizationPenalty - findings.Sum(Penalty), 5, 100);

@@ -87,6 +87,47 @@ static class DiagnosticsChecks
                 "DNS: o escolhido no cartão vale sem medir; Automático (ou escolha inválida) mede e usa o mais rápido; nada respondeu = nulo");
         }
 
+        {
+            // Estabilidade: diz o período real; 0 eventos = conferido (Good), nunca "estável há 30 dias" com 15 h de log.
+            var ok = PcDiagnostics.AnalyzeStability(new StabilityReading(TimeSpan.FromHours(15), 0, 0, 0)).Single();
+            var bad = PcDiagnostics.AnalyzeStability(new StabilityReading(TimeSpan.FromDays(30), 3, 1, 2)).ToList();
+            var unread = PcDiagnostics.AnalyzeStability(null).Single();
+            check(ok.Severity == DiagnosticSeverity.Good && ok.Detail.Contains("15 horas") && ok.Detail.Contains("histórico curto")
+                  && bad.Count == 3 && bad.Single(f => f.Id == "stability-bsod").Severity == DiagnosticSeverity.Critical
+                  && bad.Single(f => f.Id == "stability-shutdown").Title == "1 desligamento inesperado"
+                  && unread.Severity == DiagnosticSeverity.Good && unread.Id == "stability-unread",
+                "Diagnóstico: telas azuis/desligamentos/WHEA com o período real do histórico; sem log = 'não lido', não 'tudo certo'");
+
+            // Dispositivos: desativado (22) e desconectado (45) não contam; 28 = sem driver.
+            var dev = PcDiagnostics.AnalyzeDevices(new[] { new DeviceProblem("Wi-Fi X", 28), new DeviceProblem("Velho", 22), new DeviceProblem("USB", 45) }).Single();
+            var devOk = PcDiagnostics.AnalyzeDevices(new[] { new DeviceProblem("Velho", 22) }).Single();
+            check(dev.Title == "1 dispositivo com problema" && dev.Detail.Contains("sem driver") && devOk.Severity == DiagnosticSeverity.Good
+                  && !PcDiagnostics.AnalyzeDevices(null).Any(),
+                "Diagnóstico: dispositivos com erro contam só os reais (desativado/desconectado ficam fora)");
+
+            // Rede: driver da Microsoft numa placa Realtek = genérico; do fabricante = conferido.
+            var generic = PcDiagnostics.AnalyzeNetwork(new NetworkDriverReading("Realtek PCIe GbE", false, "Microsoft", "10.1")).Single();
+            var vendor = PcDiagnostics.AnalyzeNetwork(new NetworkDriverReading("Realtek RTL8852BE Wi-Fi", true, "Realtek Semiconductor Corp.", "6001.16")).Single();
+            check(generic.Id == "network-generic-driver" && vendor.Severity == DiagnosticSeverity.Good && vendor.Detail.Contains("Wi-Fi"),
+                "Diagnóstico: driver genérico da Microsoft na placa de rede vira aviso; o do fabricante, conferido");
+
+            // Monitor: 60 de 144 Hz avisa; no máximo, conferido; sem leitura, nada.
+            var low = PcDiagnostics.AnalyzeMonitor(new MonitorReading(1920, 1080, 60, 144)).Single();
+            var max = PcDiagnostics.AnalyzeMonitor(new MonitorReading(1920, 1080, 144, 144)).Single();
+            var near = PcDiagnostics.AnalyzeMonitor(new MonitorReading(1920, 1080, 59, 60)).Single();
+            check(low.Id == "monitor-low-hz" && low.Detail.Contains("144") && max.Severity == DiagnosticSeverity.Good
+                  && near.Severity == DiagnosticSeverity.Good && !PcDiagnostics.AnalyzeMonitor(new MonitorReading(0, 0, 0, 0)).Any(),
+                "Diagnóstico: monitor abaixo do Hz máximo na mesma resolução avisa (59/60 não)");
+
+            // TPM/Secure Boot: avisa, mas não desconta da nota; conferido quando os dois estão ok.
+            var sec = PcDiagnostics.AnalyzeSecurity(new SecurityReading(0, false)).Single();
+            var secOk = PcDiagnostics.AnalyzeSecurity(new SecurityReading(2, true)).Single();
+            var withSec = PcDiagnostics.ScoreHealth(true, new[] { sec, secOk, ok });
+            check(!sec.Scored && sec.Detail.Contains("TPM não encontrado") && secOk.Severity == DiagnosticSeverity.Good
+                  && withSec.Now == 100 && !PcDiagnostics.AnalyzeSecurity(new SecurityReading(null, null)).Any(),
+                "Diagnóstico: TPM/Secure Boot e itens conferidos não mexem na nota");
+        }
+
         check(GpuDriverReset.Check(false, false, DetectionState.No) == GpuDriverReset.Block.None
               && GpuDriverReset.Check(false, false, DetectionState.Unknown) == GpuDriverReset.Block.None
               && GpuDriverReset.Check(false, true, DetectionState.No) == GpuDriverReset.Block.GameRunning

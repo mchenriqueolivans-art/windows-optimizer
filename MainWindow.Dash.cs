@@ -255,7 +255,14 @@ public partial class MainWindow
         try { findings = await System.Threading.Tasks.Task.Run(() => PcDiagnosticsCollector.Collect()); }
         catch { findings = System.Array.Empty<DiagnosticFinding>(); }
 
-        var rows = findings.Select(f => new DiagRow(
+        // Conferido e em ordem (Good): lista à parte, verde, sem botão (3 Dez 2026).
+        DiagOkList.ItemsSource = findings.Where(f => f.Severity == DiagnosticSeverity.Good)
+            .Select(f => new RecRow(f.Title, f.Detail,
+                (Geometry)FindResource(f.Id.EndsWith("-unread") ? "Ico.Info" : "Ico.CheckCircle"),
+                Res(f.Id.EndsWith("-unread") ? "Muted" : "Ok"), Res(f.Id.EndsWith("-unread") ? "VioletWash" : "OkWash"))).ToList();
+        DiagOkSection.Visibility = DiagOkList.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        var rows = findings.Where(f => f.Severity != DiagnosticSeverity.Good).Select(f => new DiagRow(
             f.Title, f.Detail,
             Res(f.Severity == DiagnosticSeverity.Critical ? "Danger" : "Warn"),
             Res(f.Severity == DiagnosticSeverity.Critical ? "DangerWash" : "WarnWash"),
@@ -335,6 +342,7 @@ public partial class MainWindow
         // Ordem: achados do diagnóstico (pior primeiro) → espaço em disco → "tudo certo" → otimização pendente →
         // dicas lidas deste PC (inicialização, gráficos integrados). As dicas não mexem na nota; só informam.
         var recs = _lastFindings
+            .Where(f => f.Severity != DiagnosticSeverity.Good)
             .OrderByDescending(f => f.Severity)
             .Select(f => new RecRow(f.Title, f.Detail,
                 (Geometry)FindResource(f.Severity == DiagnosticSeverity.Critical ? "Ico.AlertOctagon" : "Ico.Alert"),
@@ -487,7 +495,7 @@ public partial class MainWindow
             StageButtonState.Available => ("Pronto", "Clique para escolher o jogo", false),
             StageButtonState.WaitingRestart when used => ("Ativado", "Reinicie para usar de novo", true),
             StageButtonState.Done => ("Ativado", "Rodando nesta sessão", true),
-            _ => ("Bloqueado", "Clique para ver o que falta", false),
+            _ => ("Bloqueado", "Veja o que falta", false),
         };
         SideGameModeState.Text = title;
         SideGameModeHint.Text = hint;
