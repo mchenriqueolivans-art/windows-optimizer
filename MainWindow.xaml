@@ -1087,9 +1087,34 @@
                                     <TextBlock Text="Recomendações do Hermes" Style="{StaticResource H1}"/>
                                     <TextBlock Text="Pontos de atenção que custam desempenho, lidos no seu PC — do mais grave ao mais leve." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                                 </StackPanel>
-                                <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Padding="12,5,12,6">
-                                    <TextBlock x:Name="DiagSummary" Text="Analisando o PC…" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
-                                </Border>
+                                <StackPanel HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                    <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" Padding="12,5,12,6">
+                                        <TextBlock x:Name="DiagSummary" Text="Analisando o PC…" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Muted}"/>
+                                    </Border>
+                                    <!-- Diagnóstico guardado 24 h (DiagnosticsCache): quando foi lido + ler agora -->
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,2,0">
+                                        <TextBlock x:Name="DiagWhen" FontSize="11.5" Foreground="{StaticResource Faint}" VerticalAlignment="Center"/>
+                                        <Button x:Name="DiagRefresh" Click="DiagRefresh_Click" Cursor="Hand" Margin="10,0,0,0"
+                                                AutomationProperties.Name="Analisar de novo" FocusVisualStyle="{StaticResource FocusRing}">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <StackPanel x:Name="p" Orientation="Horizontal" Background="Transparent">
+                                                        <local:LineIcon Data="{StaticResource Ico.Refresh}" Foreground="{StaticResource Violet}" Width="13" Height="13" Margin="0,0,5,0" StrokeThickness="2.2"/>
+                                                        <TextBlock x:Name="t" Text="Analisar de novo" Foreground="{StaticResource Violet}" FontSize="11.5" FontWeight="SemiBold"/>
+                                                    </StackPanel>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="t" Property="TextDecorations" Value="Underline"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsEnabled" Value="False">
+                                                            <Setter TargetName="p" Property="Opacity" Value="0.4"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                        </Button>
+                                    </StackPanel>
+                                </StackPanel>
                             </Grid>
                             <ItemsControl x:Name="DiagList" Margin="0,22,0,0">
                                 <ItemsControl.ItemTemplate>

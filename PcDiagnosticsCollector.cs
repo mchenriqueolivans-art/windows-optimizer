@@ -13,6 +13,12 @@ namespace ResetExplode;
 /// </summary>
 public static class PcDiagnosticsCollector
 {
+    /// <summary>Só a contagem da inicialização (barata): usada com o diagnóstico guardado.</summary>
+    public static int EnabledStartupCount()
+    {
+        try { return StartupManager.List().Count(e => e.Enabled); } catch { return 0; }
+    }
+
     /// <summary>Lê o PC e devolve os achados do diagnóstico, pior primeiro.</summary>
     public static IReadOnlyList<DiagnosticFinding> Collect()
     {
@@ -21,7 +27,50 @@ public static class PcDiagnosticsCollector
         int startup;
         try { startup = StartupManager.List().Count(e => e.Enabled); } catch { startup = 0; }
         return PcDiagnostics.Analyze(new DiagnosticsInput(modules, startup,
-            Try(ReadStability), Try(ReadDeviceProblems), Try(ReadNetworkDriver), Try(ReadMonitor), Try(ReadSecurity)));
+            Try(ReadStability), Try(ReadDeviceProblems), Try(ReadNetworkDriver), Try(ReadMonitor), Try(ReadSecurity),
+            Try(ReadGpuDrivers), Try(ReadInput), DateTime.Now));
+    }
+
+    // ---------------- Driver de vídeo ----------------
+
+    private static IReadOnlyList<GpuDriverReading> ReadGpuDrivers()
+    {
+        var list = new List<GpuDriverReading>();
+        using var searcher = new ManagementObjectSearcher("SELECT Name, DriverVersion, DriverDate, PNPDeviceID FROM Win32_VideoController");
+        foreach (ManagementBaseObject v in searcher.Get())
+        {
+            var name = v["Name"]?.ToString()?.Trim() ?? "";
+            var pnp = v["PNPDeviceID"]?.ToString() ?? "";
+            // Adaptadores virtuais (área de trabalho remota, captura, espelhamento) não são placa de vídeo.
+            if (name.Length == 0 || !pnp.StartsWith("PCI\\", StringComparison.OrdinalIgnoreCase) &&
+                !name.Contains("Básico", StringComparison.OrdinalIgnoreCase) && !name.Contains("Basic", StringComparison.OrdinalIgnoreCase))
+                continue;
+            DateTime? date = null;
+            try { if (v["DriverDate"] is string raw && raw.Length >= 8) date = ManagementDateTimeConverter.ToDateTime(raw); } catch { }
+            bool basic = name.Contains("Basic Display", StringComparison.OrdinalIgnoreCase) ||
+                         name.Contains("Vídeo Básico", StringComparison.OrdinalIgnoreCase) ||
+                         name.Contains("Video Básico", StringComparison.OrdinalIgnoreCase);
+            list.Add(new GpuDriverReading(name, v["DriverVersion"]?.ToString(), date, basic));
+        }
+        return list;
+    }
+
+    // ---------------- Mouse e teclado (configurações desta conta) ----------------
+
+    private static InputReading ReadInput()
+    {
+        bool? precision = null, filter = null, stickyHotkey = null, filterHotkey = null;
+        using (var mouse = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Mouse"))
+            if (mouse?.GetValue("MouseSpeed")?.ToString() is { } speed) precision = speed.Trim() != "0";
+        using (var sticky = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Accessibility\StickyKeys"))
+            if (int.TryParse(sticky?.GetValue("Flags")?.ToString(), out var f)) stickyHotkey = (f & 0x4) != 0; // SKF_HOTKEYACTIVE
+        using (var response = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Control Panel\Accessibility\Keyboard Response"))
+            if (int.TryParse(response?.GetValue("Flags")?.ToString(), out var f))
+            {
+                filter = (f & 0x1) != 0;        // FKF_FILTERKEYSON
+                filterHotkey = (f & 0x4) != 0;  // FKF_HOTKEYACTIVE
+            }
+        return new InputReading(precision, filter, stickyHotkey, filterHotkey);
     }
 
     private static T? Try<T>(Func<T?> read) where T : class

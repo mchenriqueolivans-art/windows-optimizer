@@ -128,6 +128,28 @@ static class DiagnosticsChecks
                 "Diagnóstico: TPM/Secure Boot e itens conferidos não mexem na nota");
         }
 
+        {
+            var now = new System.DateTime(2026, 12, 3);
+            var gpu = PcDiagnostics.AnalyzeGpuDrivers(new[]
+            {
+                new GpuDriverReading("NVIDIA GeForce RTX 3060", "32.0.15.6094", new System.DateTime(2025, 3, 10), false),
+                new GpuDriverReading("Intel(R) Iris(R) Xe Graphics", "32.0.101.7088", new System.DateTime(2026, 6, 16), false),
+                new GpuDriverReading("Adaptador de Vídeo Básico da Microsoft", null, null, true),
+            }, now).ToList();
+            check(gpu[0].Id == "gpu-old-driver" && gpu[0].Detail.Contains("10 Mar 2025")
+                  && gpu[1].Severity == DiagnosticSeverity.Good && gpu[1].Detail.Contains("16 Jun 2026")
+                  && gpu[2].Id == "gpu-no-driver" && gpu[2].Severity == DiagnosticSeverity.Critical,
+                "Diagnóstico: driver de vídeo com mais de 6 meses avisa, adaptador básico é crítico, recente é conferido");
+
+            var accel = PcDiagnostics.AnalyzeInput(new InputReading(true, false, true, false)).ToList();
+            var inputOk = PcDiagnostics.AnalyzeInput(new InputReading(false, false, false, false)).Single();
+            check(accel.Any(f => f.Id == "mouse-acceleration" && !f.Scored)
+                  && accel.Any(f => f.Id == "keyboard-accessibility-hotkeys" && f.Detail.Contains("Shift 5 vezes"))
+                  && inputOk.Id == "input-ok" && !PcDiagnostics.AnalyzeInput(null).Any()
+                  && PcDiagnostics.ScoreHealth(true, accel).Now == 100,
+                "Diagnóstico: aceleração do mouse e atalhos de acessibilidade avisam sem mexer na nota");
+        }
+
         check(GpuDriverReset.Check(false, false, DetectionState.No) == GpuDriverReset.Block.None
               && GpuDriverReset.Check(false, false, DetectionState.Unknown) == GpuDriverReset.Block.None
               && GpuDriverReset.Check(false, true, DetectionState.No) == GpuDriverReset.Block.GameRunning

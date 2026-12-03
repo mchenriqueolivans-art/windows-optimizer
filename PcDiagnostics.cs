@@ -28,6 +28,16 @@ public sealed record MonitorReading(int Width, int Height, int CurrentHz, int Ma
 /// <summary>TPM (versão 1.2 / 2.0; 0 = não encontrado; nulo = não lido) e Secure Boot (nulo = não lido, ex.: BIOS legado).</summary>
 public sealed record SecurityReading(int? TpmMajorVersion, bool? SecureBoot);
 
+/// <summary>Placa de vídeo e o driver dela (Basic = "Adaptador de Vídeo Básico da Microsoft", ou seja, sem driver).</summary>
+public sealed record GpuDriverReading(string Name, string? Version, DateTime? Date, bool Basic);
+
+/// <summary>
+/// Mouse e teclado (configurações do Windows desta conta; nulo = não lido). PointerPrecision = "Aprimorar precisão do
+/// ponteiro" (aceleração). FilterKeys = Teclas de Filtragem ligadas (ignoram toques rápidos). StickyHotkey = Shift 5x abre
+/// as Teclas de Aderência no meio do jogo.
+/// </summary>
+public sealed record InputReading(bool? PointerPrecision, bool? FilterKeys, bool? StickyHotkey, bool? FilterHotkey);
+
 /// <summary>Tudo que o diagnóstico leu (cada parte pode faltar: o achado diz "não lido" em vez de inventar).</summary>
 public sealed record DiagnosticsInput(
     IReadOnlyList<MemoryModuleReading>? Memory,
@@ -36,7 +46,10 @@ public sealed record DiagnosticsInput(
     IReadOnlyList<DeviceProblem>? Devices = null,
     NetworkDriverReading? Network = null,
     MonitorReading? Monitor = null,
-    SecurityReading? Security = null);
+    SecurityReading? Security = null,
+    IReadOnlyList<GpuDriverReading>? Gpus = null,
+    InputReading? Input = null,
+    DateTime? Now = null);
 
 /// <summary>Leitura de um pente de memória, já com o que o diagnóstico precisa (puro, sem WMI).</summary>
 public sealed record MemoryModuleReading(long CapacityBytes, int RunningSpeed, int RatedSpeed, int PartNumberSpeed, string? Channel);
@@ -132,7 +145,80 @@ public static class PcDiagnostics
             .Concat(AnalyzeNetwork(input.Network))
             .Concat(AnalyzeMonitor(input.Monitor))
             .Concat(AnalyzeSecurity(input.Security))
+            .Concat(AnalyzeGpuDrivers(input.Gpus, input.Now ?? DateTime.Now))
+            .Concat(AnalyzeInput(input.Input))
             .OrderByDescending(f => f.Severity).ToList();
+
+    private static readonly string[] Months = { "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez" };
+    private static string Day(DateTime d) => $"{d.Day} {Months[d.Month - 1]} {d.Year}";
+
+    /// <summary>Driver de vídeo com mais de 6 meses fica para trás em jogos novos (os fabricantes soltam correções todo mês).</summary>
+    public static readonly TimeSpan GpuDriverMaxAge = TimeSpan.FromDays(180);
+
+    /// <summary>Driver de vídeo: sem driver (adaptador básico) é crítico; com mais de 6 meses, atenção; senão, conferido. Puro.</summary>
+    public static IEnumerable<DiagnosticFinding> AnalyzeGpuDrivers(IReadOnlyList<GpuDriverReading>? gpus, DateTime now)
+    {
+        if (gpus is null) yield break;
+        foreach (var g in gpus)
+        {
+            if (g.Basic)
+            {
+                yield return new DiagnosticFinding("gpu-no-driver", "Placa de vídeo sem driver",
+                    "O Windows está usando o Adaptador de Vídeo Básico da Microsoft: sem o driver da placa, os jogos rodam muito mal ou nem abrem.",
+                    DiagnosticSeverity.Critical, DiagnosticFix.Guide,
+                    "Instale o driver pelo site oficial: NVIDIA (nvidia.com/drivers), AMD (amd.com/support) ou Intel (intel.com, Assistente de Driver e Suporte). Em notebook, o site do fabricante do notebook também serve.");
+                continue;
+            }
+            var version = string.IsNullOrWhiteSpace(g.Version) ? "" : " " + g.Version!.Trim();
+            if (g.Date is { } date && date <= now && now - date > GpuDriverMaxAge)
+                yield return new DiagnosticFinding("gpu-old-driver", "Driver de vídeo desatualizado",
+                    $"{g.Name}: driver{version} de {Day(date)}, com mais de 6 meses. Drivers novos trazem correções e desempenho para jogos recentes.",
+                    DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                    "Atualize pelo site oficial: NVIDIA App / nvidia.com/drivers, AMD Software / amd.com/support, ou Intel Assistente de Driver e Suporte. Escolha a instalação limpa se o instalador oferecer.");
+            else
+                yield return new DiagnosticFinding("gpu-driver-ok", "Driver de vídeo",
+                    $"{g.Name}: driver{version}" + (g.Date is { } d ? $" de {Day(d)}." : " (data não informada)."),
+                    DiagnosticSeverity.Good, DiagnosticFix.None);
+        }
+    }
+
+    /// <summary>
+    /// Mouse e teclado: aceleração do ponteiro atrapalha a mira (o mesmo movimento anda distâncias diferentes); Teclas de
+    /// Filtragem ignoram toques rápidos; o atalho Shift 5x das Teclas de Aderência abre uma janela no meio do jogo.
+    /// Não mexem no FPS, então não descontam da nota. Puro.
+    /// </summary>
+    public static IEnumerable<DiagnosticFinding> AnalyzeInput(InputReading? i)
+    {
+        if (i is null) yield break;
+        if (i.PointerPrecision == true)
+            yield return new DiagnosticFinding("mouse-acceleration", "Aceleração do mouse ligada",
+                "\"Aprimorar precisão do ponteiro\" está ligado: o mesmo movimento do mouse anda distâncias diferentes conforme a velocidade, o que atrapalha a memória muscular da mira (jogos sem raw input sentem mais).",
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "Configurações › Bluetooth e dispositivos › Mouse › Configurações adicionais do mouse › aba Opções de ponteiro › desmarque \"Aprimorar precisão do ponteiro\" › OK.",
+                Scored: false);
+        if (i.FilterKeys == true)
+            yield return new DiagnosticFinding("keyboard-filter-keys", "Teclas de Filtragem ligadas",
+                "O Windows está ignorando toques rápidos ou repetidos no teclado. Em jogo isso parece tecla \"falhando\" ou atrasada.",
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "Configurações › Acessibilidade › Teclado › desligue \"Teclas de Filtragem\".",
+                Scored: false);
+        var hotkeys = new List<string>();
+        if (i.StickyHotkey == true) hotkeys.Add("Shift 5 vezes (Teclas de Aderência)");
+        if (i.FilterHotkey == true && i.FilterKeys != true) hotkeys.Add("segurar o Shift direito 8 segundos (Teclas de Filtragem)");
+        if (hotkeys.Count > 0)
+            yield return new DiagnosticFinding("keyboard-accessibility-hotkeys", "Atalhos de acessibilidade ativos",
+                $"Apertar {string.Join(" ou ", hotkeys)} abre uma janela do Windows por cima do jogo e tira você da partida.",
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "Configurações › Acessibilidade › Teclado: em \"Teclas de Aderência\" e \"Teclas de Filtragem\", abra cada uma e desligue o \"Atalho de teclado\".",
+                Scored: false);
+        if (i.PointerPrecision == false && i.FilterKeys != true && hotkeys.Count == 0)
+            yield return new DiagnosticFinding("input-ok", "Mouse e teclado",
+                "Aceleração do mouse desligada e nenhum atalho de acessibilidade que abra janela no meio do jogo.",
+                DiagnosticSeverity.Good, DiagnosticFix.None);
+        else if (i.PointerPrecision == false)
+            yield return new DiagnosticFinding("mouse-ok", "Mouse", "Aceleração do mouse desligada (mira 1:1).",
+                DiagnosticSeverity.Good, DiagnosticFix.None);
+    }
 
     /// <summary>"15 horas" / "3 dias" / "30 dias": o período que o histórico cobre de verdade.</summary>
     public static string CoverageText(TimeSpan coverage)

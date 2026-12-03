@@ -444,21 +444,23 @@ public partial class MainWindow
         return new CatalogRun(steps, context, TweakRunner.AsTransactionSteps(steps, context, started.Report));
     }
 
+    private static readonly TimeSpan TestModeStepTime = TimeSpan.FromSeconds(1.2);
+
     /// <summary>Modo de teste: as mesmas etapas e itens, contra o Windows simulado em memória, sem diário.</summary>
     private async Task RunCatalogSimulationAsync(bool prepare)
     {
         var context = TweakSimulation.Context();
         var steps = prepare ? TweakCatalog.Prepare(context.Profile) : TweakCatalog.Finish(context.Profile);
         BeginStage(prepare ? StageAction.Prepare : StageAction.Finish, steps.Select(step => step.Name).ToArray());
-        // Pedido do dono (3 Dez 2026): a simulação leva o tempo esperado de cada etapa real (TweakStep.Expected),
-        // para mostrar ao cliente quanto a otimização de verdade demora. Nada é aplicado.
+        // Pedido do dono (3 Dez 2026): o tempo real já foi visto; a simulação volta a ser rápida (cerca de 1,2 s por etapa).
+        // A linha ainda diz quanto a otimização de verdade leva (soma de TweakStep.Expected). Nada é aplicado.
         var total = TimeSpan.FromTicks(steps.Sum(step => step.Expected.Ticks));
-        SetWorkflowStatus($"Modo teste no tempo real: cerca de {Math.Ceiling(total.TotalMinutes):0} min. Nada é aplicado.");
+        SetWorkflowStatus($"Modo teste acelerado (a de verdade leva cerca de {Math.Ceiling(total.TotalMinutes):0} min). Nada é aplicado.");
         for (int index = 0; index < steps.Count; index++)
         {
             var step = steps[index];
-            ReportStageStep(index, step.Expected);
-            await Task.WhenAll(Task.Run(() => TweakRunner.RunStep(step, context)), Task.Delay(step.Expected));
+            ReportStageStep(index, TestModeStepTime);
+            await Task.WhenAll(Task.Run(() => TweakRunner.RunStep(step, context)), Task.Delay(TestModeStepTime));
         }
     }
 

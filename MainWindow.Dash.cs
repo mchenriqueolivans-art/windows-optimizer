@@ -247,13 +247,34 @@ public partial class MainWindow
         RefreshDiagnostics();
     }
 
-    /// <summary>Lê o PC fora da UI, monta as linhas e colore cada achado pela gravidade. Honesto: só o que o PC realmente tem.</summary>
-    private async void RefreshDiagnostics()
+    private void DiagRefresh_Click(object sender, RoutedEventArgs e) => RefreshDiagnostics(force: true);
+
+    /// <summary>
+    /// Lê o PC fora da UI, monta as linhas e colore cada achado pela gravidade. Honesto: só o que o PC realmente tem.
+    /// Sem <paramref name="force"/>, reaproveita o diagnóstico guardado (24 h, mesmo PC) para não pesar o PC à toa.
+    /// </summary>
+    private async void RefreshDiagnostics(bool force = false)
     {
         DiagSummary.Text = "Analisando o PC…";
+        DiagRefresh.IsEnabled = false;
         IReadOnlyList<DiagnosticFinding> findings;
-        try { findings = await System.Threading.Tasks.Task.Run(() => PcDiagnosticsCollector.Collect()); }
+        DateTimeOffset readAt = DateTimeOffset.Now;
+        try
+        {
+            (findings, readAt) = await System.Threading.Tasks.Task.Run(() =>
+            {
+                var now = DateTimeOffset.UtcNow;
+                if (!force && DiagnosticsCache.Load() is { } cache && cache.IsFresh(_pcKey, now))
+                    return ((IReadOnlyList<DiagnosticFinding>)cache.WithStartup(PcDiagnosticsCollector.EnabledStartupCount()), cache.SavedAt);
+                var fresh = PcDiagnosticsCollector.Collect();
+                DiagnosticsCache.Save(new DiagnosticsCache { SavedAt = now, Key = _pcKey, Findings = fresh.ToList() });
+                return (fresh, now);
+            });
+        }
         catch { findings = System.Array.Empty<DiagnosticFinding>(); }
+        finally { DiagRefresh.IsEnabled = true; }
+        var local = readAt.ToLocalTime();
+        DiagWhen.Text = local.Date == DateTime.Today ? $"Lido hoje às {local:HH:mm}" : $"Lido em {ShortDate.Day(local)}, {local:HH:mm}";
 
         // Conferido e em ordem (Good): lista à parte, verde, sem botão (3 Dez 2026).
         DiagOkList.ItemsSource = findings.Where(f => f.Severity == DiagnosticSeverity.Good)
