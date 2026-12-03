@@ -7,7 +7,7 @@ namespace ResetExplode;
 /// <summary>
 /// Página Anti-Cheat (pedido do dono, 3 Dez 2026, a partir da tela do NEX): lê o PC fora da UI (<see cref="AntiCheatCollector"/>),
 /// mostra nota, estado, o que o Hermes diz e cada item. "Como resolver" usa o mesmo painel central do Diagnóstico.
-/// Só leitura: nada é ligado nem alterado pelo app.
+/// A leitura não altera nada; só o botão "Corrigir tudo" (<see cref="AntiCheatFixPlan"/>) mexe no Windows, depois de confirmar.
 /// </summary>
 public partial class MainWindow
 {
@@ -58,6 +58,43 @@ public partial class MainWindow
 
         AcSystemList.ItemsSource = report.System.Select(ToRow).ToList();
         AcGamesList.ItemsSource = report.Games.Select(ToRow).ToList();
+
+        _acPlan = AntiCheatFixPlan.From(report);
+        AcFixText.Text = _acPlan.ButtonText;
+        AcFix.IsEnabled = !_acPlan.IsEmpty;
+    }
+
+    private AntiCheatFixPlan? _acPlan;
+
+    /// <summary>"Corrigir tudo": faz o que dá pelo Windows, reinicia (na BIOS quando falta TPM/Secure Boot) e diz o resto.</summary>
+    private void AcFix_Click(object sender, RoutedEventArgs e)
+    {
+        if (_acPlan is not { IsEmpty: false } plan || AnySystemOperationInProgress) return;
+        if (!plan.HasAction)
+        {
+            GlassDialog.Tell(this, "O que falta é com você", plan.ConfirmText());
+            return;
+        }
+        string go = plan.NeedsFirmware ? "REINICIAR NA BIOS" : "CORRIGIR E REINICIAR";
+        if (IsOptimizationTestMode)
+        {
+            GlassDialog.Tell(this, "Simulação", "Faria isto:\n" + plan.ConfirmText() + "\n\nNada foi alterado.");
+            return;
+        }
+        if (!RequireAdmin()) return;
+        if (!GlassDialog.Ask(this, "Corrigir tudo", plan.ConfirmText() + "\n\nSalve o que estiver aberto: o PC reinicia em 10 segundos.", go, "AGORA NÃO")) return;
+
+        if (plan.TurnOffTestMode)
+        {
+            var failed = AntiCheatFixer.TurnOffTestMode();
+            if (failed is not null)
+            {
+                GlassDialog.Tell(this, "Não deu para desligar", failed + " Nada foi reiniciado.");
+                return;
+            }
+        }
+        var restart = AntiCheatFixer.Restart(plan.NeedsFirmware);
+        if (restart is not null) GlassDialog.Tell(this, "Reinicie você mesmo", restart);
     }
 
     private AcRow ToRow(AntiCheatItem item)

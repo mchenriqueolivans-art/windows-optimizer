@@ -119,6 +119,22 @@ static class DiagnosticsChecks
                   && DiagnosticShortcuts.For(AntiCheatRules.ToFinding(acHvci))?.File == "windowsdefender://coreisolation",
                 "Anti-Cheat: Secure Boot/TPM/modo de teste bloqueiam; vgk parado pede reinício; EAC parado é normal; " +
                 "Integridade de Memória só informa; o que não foi lido fica fora da nota; NODEBUG não conta como DEBUG");
+
+            var fixReady = AntiCheatFixPlan.From(acReady);
+            var fixTest = AntiCheatFixPlan.From(acTest);
+            var fixSb = AntiCheatFixPlan.From(acNoSb);
+            var fixVg = AntiCheatFixPlan.From(acVg);
+            var fixDrivers = AntiCheatFixPlan.From(AntiCheatRules.Evaluate(Pc(uns: 2)));
+            var fixUnread = AntiCheatFixPlan.From(acUnread);
+            check(fixReady.IsEmpty && fixReady.ButtonText == "TUDO CERTO"
+                  && fixTest.TurnOffTestMode && fixTest.NeedsRestart && !fixTest.NeedsFirmware && fixTest.ButtonText == "CORRIGIR TUDO"
+                  && fixSb.NeedsFirmware && !fixSb.TurnOffTestMode && fixSb.Manual.Single().Contains("Secure Boot") && !fixSb.Manual[0].Contains("TPM")
+                  && fixSb.ConfirmText().Contains("BIOS")
+                  && fixVg.NeedsRestart && !fixVg.NeedsFirmware && !fixVg.TurnOffTestMode
+                  && !fixDrivers.HasAction && fixDrivers.Manual.Count == 1 && !fixDrivers.IsEmpty
+                  && fixUnread.IsEmpty,
+                "Corrigir tudo: modo de teste é desligado pelo app; TPM/Secure Boot reiniciam na BIOS com o passo a fazer lá; " +
+                "Vanguard só pede reinício; driver sem assinatura vira passo manual; nada lido = nada a corrigir");
         }
 
         {

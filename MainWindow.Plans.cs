@@ -66,45 +66,84 @@ public partial class MainWindow
         PlansHeading.Text = pill == "ATIVO" ? "RENOVAR OU SUBIR DE PLANO" : "ESCOLHA O PLANO";
     }
 
+    // O que todo plano libera. Só coisas que o app faz de verdade (nada de "+FPS garantido").
+    private static readonly string[] PlanPerkLines =
+    {
+        "Otimização em 2 etapas, com Desfazer",
+        "Modo de Jogo na hora da partida",
+        "Diagnóstico e Anti-Cheat do PC",
+        "Ping e desempenho medidos de verdade",
+    };
+
     private void PaintPlans()
     {
         var blue = Res("Violet");
+
+        if (PlanPerks.Children.Count == 0)
+            foreach (var line in PlanPerkLines)
+            {
+                var perk = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 11) };
+                perk.Children.Add(new Border
+                {
+                    Width = 20, Height = 20, CornerRadius = new CornerRadius(10), Background = Brush("#2E5BFF"),
+                    Child = new LineIcon { Data = (Geometry)FindResource("Ico.Check"), Foreground = Brushes.White, Width = 11, Height = 11, StrokeThickness = 2.6 },
+                });
+                perk.Children.Add(new TextBlock { Text = line, Foreground = Brush("#E6EDFF"), FontSize = 12.5, Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+                PlanPerks.Children.Add(perk);
+            }
+
         PlanTiles.Children.Clear();
         foreach (var plan in HermesPlans.All)
         {
             bool selected = plan == _selectedPlan;
             int savings = HermesPlans.SavingsPercent(plan);
-            var body = new StackPanel();
-            var top = new Grid { Height = 22 };
-            top.Children.Add(new TextBlock { Text = plan.Name, FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = Brush("#0F1B33"), VerticalAlignment = VerticalAlignment.Center });
-            if (plan.BestValue)
-                top.Children.Add(new Border
-                {
-                    CornerRadius = new CornerRadius(9), Background = blue, Padding = new Thickness(7, 2, 7, 3),
-                    HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
-                    Child = new TextBlock { Text = "MELHOR VALOR", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brushes.White },
-                });
-            body.Children.Add(top);
-            body.Children.Add(new TextBlock { Text = HermesPlans.Money(plan.PriceCents), FontSize = 21, FontWeight = FontWeights.Bold, Foreground = Brush("#0F1B33"), Margin = new Thickness(0, 10, 0, 0) });
-            body.Children.Add(new TextBlock { Text = HermesPlans.MonthlyLine(plan), FontSize = 11.5, Foreground = Res("Muted"), Margin = new Thickness(0, 2, 0, 0) });
-            body.Children.Add(new TextBlock
+
+            var row = new Grid();
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            // Bolinha de escolha (rádio) desenhada: cheia e azul quando é o plano escolhido.
+            var radio = new Border
             {
-                Text = savings > 0 ? $"Economize {savings}%" : " ",
-                FontSize = 11.5, FontWeight = FontWeights.Bold, Foreground = Res("Ok"), Margin = new Thickness(0, 8, 0, 0),
+                Width = 20, Height = 20, CornerRadius = new CornerRadius(10), VerticalAlignment = VerticalAlignment.Center,
+                BorderThickness = new Thickness(selected ? 6 : 1.5), BorderBrush = selected ? blue : Brush("#CBD5E1"), Background = Brushes.White,
+            };
+            row.Children.Add(radio);
+
+            var name = new StackPanel { Margin = new Thickness(14, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
+            var title = new StackPanel { Orientation = Orientation.Horizontal };
+            title.Children.Add(new TextBlock { Text = plan.Name, FontSize = 14.5, FontWeight = FontWeights.SemiBold, Foreground = Brush("#0F1B33"), VerticalAlignment = VerticalAlignment.Center });
+            if (plan.BestValue)
+                title.Children.Add(Badge("MELHOR VALOR", blue, Brushes.White));
+            if (savings > 0)
+                title.Children.Add(Badge($"-{savings}%", Brush("#E7F8EE"), Res("Ok")));
+            name.Children.Add(title);
+            name.Children.Add(new TextBlock
+            {
+                Text = plan.Months > 0 ? $"{HermesPlans.Money(plan.MonthlyCents)} por mês" : $"Acesso por {plan.Name}",
+                FontSize = 11.5, Foreground = Res("Muted"), Margin = new Thickness(0, 2, 0, 0),
             });
+            Grid.SetColumn(name, 1);
+            row.Children.Add(name);
+
+            var price = new TextBlock { Text = HermesPlans.Money(plan.PriceCents), FontSize = 17, FontWeight = FontWeights.Bold, Foreground = Brush("#0F1B33"), VerticalAlignment = VerticalAlignment.Center };
+            Grid.SetColumn(price, 2);
+            row.Children.Add(price);
 
             var tile = new Button
             {
                 Style = (Style)FindResource("BareTile"),
-                Margin = new Thickness(0, 0, plan == HermesPlans.All[^1] ? 0 : 10, 0),
+                Margin = new Thickness(0, 0, 0, plan == HermesPlans.All[^1] ? 0 : 8),
                 Tag = plan,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 Content = new Border
                 {
-                    CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 12, 14, 12),
+                    CornerRadius = new CornerRadius(14), Padding = new Thickness(16, 11, 18, 11),
                     BorderThickness = new Thickness(selected ? 2 : 1),
-                    BorderBrush = selected ? blue : Brush("#E2E8F0"),
-                    Background = selected ? Brush("#F2F6FF") : Brushes.White,
-                    Child = body,
+                    BorderBrush = selected ? blue : Brush("#E5EAF2"),
+                    Background = selected ? Brush("#F3F7FF") : Brushes.White,
+                    Child = row,
                 },
             };
             System.Windows.Automation.AutomationProperties.SetName(tile, $"{plan.Name}, {HermesPlans.Money(plan.PriceCents)}");
@@ -113,29 +152,36 @@ public partial class MainWindow
         }
 
         PayPix.Style = PayCard.Style = (Style)FindResource("BareTile");
-        PayPix.Content = MethodTile("Pix", "Aprovação na hora · QR code ou copia e cola", "Ico.Zap", _payMethod == PaymentMethodChoice.Pix);
-        PayCard.Content = MethodTile("Cartão de crédito", "Crédito pelo Mercado Pago", "Ico.Shield", _payMethod == PaymentMethodChoice.Card);
+        PayPix.Content = MethodPill("Pix", "Ico.Zap", _payMethod == PaymentMethodChoice.Pix);
+        PayCard.Content = MethodPill("Cartão", "Ico.Shield", _payMethod == PaymentMethodChoice.Card);
+
+        PlanTotal.Text = HermesPlans.Money(_selectedPlan.PriceCents);
+        PlanTotalSub.Text = _selectedPlan.Months > 0
+            ? $"Acesso por {_selectedPlan.Name} · {HermesPlans.Money(_selectedPlan.MonthlyCents)}/mês"
+            : $"Acesso por {_selectedPlan.Name}";
         PlanPayText.Text = HermesPlans.PayButtonText(_selectedPlan, _payMethod);
     }
 
-    private Border MethodTile(string title, string sub, string icon, bool selected)
+    private static Border Badge(string text, Brush back, Brush fore) => new()
+    {
+        CornerRadius = new CornerRadius(8), Background = back, Padding = new Thickness(7, 2, 7, 3), Margin = new Thickness(8, 0, 0, 0),
+        VerticalAlignment = VerticalAlignment.Center,
+        Child = new TextBlock { Text = text, FontSize = 9.5, FontWeight = FontWeights.Bold, Foreground = fore },
+    };
+
+    /// <summary>Um lado do seletor Pix | Cartão: o escolhido fica branco e "levantado" sobre o fundo cinza.</summary>
+    private Border MethodPill(string title, string icon, bool selected)
     {
         var blue = Res("Violet");
         var row = new StackPanel { Orientation = Orientation.Horizontal };
-        row.Children.Add(new Border
-        {
-            Width = 36, Height = 36, CornerRadius = new CornerRadius(18), Background = selected ? blue : Res("VioletWash"),
-            Child = new LineIcon { Data = (Geometry)FindResource(icon), Foreground = selected ? Brushes.White : blue, Width = 17, Height = 17, StrokeThickness = 2 },
-        });
-        var text = new StackPanel { Margin = new Thickness(12, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock { Text = title, FontSize = 13.5, FontWeight = FontWeights.SemiBold, Foreground = Brush("#0F1B33") });
-        text.Children.Add(new TextBlock { Text = sub, FontSize = 11.5, Foreground = Res("Muted"), Margin = new Thickness(0, 1, 0, 0) });
-        row.Children.Add(text);
+        row.Children.Add(new LineIcon { Data = (Geometry)FindResource(icon), Foreground = selected ? blue : Res("Muted"), Width = 14, Height = 14, StrokeThickness = 2.1, VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = title, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = selected ? Brush("#0F1B33") : Res("Muted"), Margin = new Thickness(7, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
         return new Border
         {
-            CornerRadius = new CornerRadius(14), Padding = new Thickness(14, 11, 14, 11),
-            BorderThickness = new Thickness(selected ? 2 : 1), BorderBrush = selected ? blue : Brush("#E2E8F0"),
-            Background = selected ? Brush("#F2F6FF") : Brushes.White, Child = row,
+            CornerRadius = new CornerRadius(9), Padding = new Thickness(16, 7, 16, 7),
+            Background = selected ? Brushes.White : Brushes.Transparent,
+            Effect = selected ? new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 8, ShadowDepth = 1, Opacity = 0.12, Color = Colors.Black } : null,
+            Child = row,
         };
     }
 

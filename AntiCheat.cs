@@ -172,3 +172,56 @@ public static class AntiCheatRules
     public static DiagnosticFinding ToFinding(AntiCheatItem item) => new(item.Id, item.Label, item.Detail,
         item.Level == AntiCheatLevel.Blocking ? DiagnosticSeverity.Critical : DiagnosticSeverity.Warning, DiagnosticFix.Guide, item.HowTo, Scored: false);
 }
+
+/// <summary>
+/// "Corrigir tudo" (pedido do dono, 3 Dez 2026, como o botão do NEX). Separa o que o app consegue fazer sozinho do que
+/// só se resolve fora do Windows, sem fingir:
+/// - modo de teste / depuração do kernel: o app desliga (bcdedit, como administrador) e pede reinício;
+/// - TPM 2.0 e Secure Boot: só se ligam na BIOS. O app reinicia direto na tela da BIOS e diz o que ligar lá;
+/// - Vanguard com driver desligado: só reiniciar resolve;
+/// - drivers sem assinatura: não se apaga driver às cegas, vira passo manual;
+/// - Integridade de Memória fica de fora: custa FPS e só o Vanguard a pede em conta com restrição.
+/// </summary>
+public sealed record AntiCheatFixPlan(bool TurnOffTestMode, bool NeedsFirmware, bool NeedsRestart, IReadOnlyList<string> Manual)
+{
+    public bool HasAction => TurnOffTestMode || NeedsFirmware || NeedsRestart;
+    public bool IsEmpty => !HasAction && Manual.Count == 0;
+
+    public static AntiCheatFixPlan From(AntiCheatReport report)
+    {
+        static bool Bad(AntiCheatItem? x) => x is { Level: AntiCheatLevel.Blocking or AntiCheatLevel.Warning };
+        var byId = report.All.ToDictionary(x => x.Id);
+        AntiCheatItem? Get(string id) => byId.TryGetValue(id, out var x) ? x : null;
+
+        bool testMode = Bad(Get("ac-testmode"));
+        bool firmware = Bad(Get("ac-tpm")) || Bad(Get("ac-secureboot"));
+        bool vanguard = Bad(Get("ac-vanguard"));
+        var manual = new List<string>();
+        if (firmware)
+        {
+            var parts = new List<string>();
+            if (Bad(Get("ac-tpm"))) parts.Add("TPM (fTPM na AMD, PTT na Intel)");
+            if (Bad(Get("ac-secureboot"))) parts.Add("Secure Boot");
+            manual.Add($"Na BIOS, ligue {string.Join(" e ", parts)}, salve (geralmente F10) e saia.");
+            if (Get("ac-secureboot")?.Status == "Modo BIOS antigo")
+                manual.Add("Seu Windows está em modo BIOS antigo: o Secure Boot só liga depois de converter o disco para GPT (mbr2gpt). Veja \"Como resolver\" no Secure Boot.");
+        }
+        if (Bad(Get("ac-drivers")))
+            manual.Add("Drivers sem assinatura: atualize pelo site do fabricante ou desinstale o programa que os trouxe (\"Como resolver\" em Drivers assinados).");
+        return new AntiCheatFixPlan(testMode, firmware, testMode || vanguard || firmware, manual);
+    }
+
+    /// <summary>Texto da confirmação: o que o app faz agora e o que fica com a pessoa.</summary>
+    public string ConfirmText()
+    {
+        var lines = new List<string>();
+        int n = 1;
+        if (TurnOffTestMode) lines.Add($"{n++}) Desligar o modo de teste e a depuração do kernel do Windows.");
+        if (NeedsFirmware) lines.Add($"{n++}) Reiniciar direto na tela da BIOS.");
+        else if (NeedsRestart) lines.Add($"{n++}) Reiniciar o PC para valer.");
+        foreach (var m in Manual) lines.Add($"{n++}) {m}");
+        return string.Join("\n", lines);
+    }
+
+    public string ButtonText => IsEmpty ? "TUDO CERTO" : "CORRIGIR TUDO";
+}
