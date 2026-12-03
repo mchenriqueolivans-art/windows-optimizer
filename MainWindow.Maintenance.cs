@@ -117,7 +117,6 @@ public partial class MainWindow
             }
 
             if (!_mtRunning) PaintMaintenanceStatus(now);
-            MtRunNow.IsEnabled = !_mtRunning && count > 0;
 
             MtHistory.ItemsSource = Mt.History.Select(run => ToHistoryRow(run, now)).ToList();
             MtHistoryEmpty.Visibility = Mt.History.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -127,7 +126,6 @@ public partial class MainWindow
 
     private void PaintMaintenanceStatus(DateTime now)
     {
-        MtRunNowText.Text = "FAZER AGORA";
         if (Mt.History.FirstOrDefault() is { } last)
         {
             bool allOk = last.Steps.All(step => step.Ok);
@@ -226,23 +224,6 @@ public partial class MainWindow
         catch (Exception ex) { Toast("Configurações", "Não deu para salvar a manutenção: " + ex.Message, ""); }
     }
 
-    private void MtRunNow_Click(object sender, RoutedEventArgs e)
-    {
-        if (_mtRunning) return;
-        if (AnySystemOperationInProgress)
-        {
-            GlassDialog.Tell(this, "Aguarde terminar", "Outra etapa está rodando agora. Faça a manutenção depois que ela terminar.");
-            return;
-        }
-        if (IsOptimizationTestMode)
-        {
-            GlassDialog.Tell(this, "Simulação", "Faria agora:\n• " +
-                string.Join("\n• ", Mt.ChosenTasks().Select(task => MaintenanceRules.Info(task).Title)) + "\n\nNada foi alterado.");
-            return;
-        }
-        _ = RunMaintenanceAsync(automatic: false);
-    }
-
     // ---------------- Execução ----------------
 
     private async Task RunMaintenanceAsync(bool automatic)
@@ -253,14 +234,13 @@ public partial class MainWindow
         var run = new MaintenanceRunRecord { At = DateTime.Now, Automatic = automatic };
         try
         {
-            MtRunNow.IsEnabled = false;
             for (int i = 0; i < tasks.Count; i++)
             {
                 var info = MaintenanceRules.Info(tasks[i]);
-                MtRunNowText.Text = $"FAZENDO {i + 1} DE {tasks.Count}…";
+
                 MtStatusIcon.Data = (Geometry)FindResource(info.Icon);
                 MtStatusIcon.Foreground = Res("Violet");
-                MtStatus.Text = $"Agora: {info.Title}…";
+                MtStatus.Text = $"Fazendo agora ({i + 1} de {tasks.Count}): {info.Title}…";
                 MaintenanceStepRecord step;
                 try { step = await Task.Run(() => RunMaintenanceTask(tasks[i])); }
                 catch (Exception ex) { step = new MaintenanceStepRecord { Task = tasks[i], Ok = false, Text = info.Title + ": não deu (" + ex.Message + ")" }; }

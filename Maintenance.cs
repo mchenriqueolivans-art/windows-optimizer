@@ -16,7 +16,7 @@ public sealed class MaintenanceStepRecord
     public long Bytes { get; set; }
 }
 
-/// <summary>Uma rodada da manutenção (automática ou pelo botão "Fazer agora").</summary>
+/// <summary>Uma rodada da manutenção (no horário marcado).</summary>
 public sealed class MaintenanceRunRecord
 {
     public DateTime At { get; set; }
