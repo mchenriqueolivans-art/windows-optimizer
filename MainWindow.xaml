@@ -605,6 +605,12 @@
                                             <TextBlock Text="Dashboard" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
+                                    <RadioButton x:Name="NavMyPc" Style="{StaticResource NavItem}" Tag="PageMyPc" Checked="Nav_Checked" AutomationProperties.Name="Meu PC">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Style="{StaticResource NavIconTile}"><local:LineIcon Data="{StaticResource Ico.Monitor}" Width="18" Height="18"/></Border>
+                                            <TextBlock Text="Meu PC" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
                                     <RadioButton x:Name="NavDiagnostics" Style="{StaticResource NavItem}" Tag="PageDiag" Checked="Nav_Checked" AutomationProperties.Name="Diagnóstico">
                                         <StackPanel Orientation="Horizontal">
                                             <Border Style="{StaticResource NavIconTile}"><local:LineIcon Data="{StaticResource Ico.Activity}" Width="18" Height="18"/></Border>
@@ -644,12 +650,6 @@
                                         <StackPanel Orientation="Horizontal">
                                             <Border Style="{StaticResource NavIconTile}"><local:LineIcon Data="{StaticResource Ico.Gamepad}" Width="18" Height="18"/></Border>
                                             <TextBlock Text="Modo Gamer" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </RadioButton>
-                                    <RadioButton x:Name="NavMyPc" Style="{StaticResource NavItem}" Tag="PageMyPc" Checked="Nav_Checked" AutomationProperties.Name="Meu PC">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Border Style="{StaticResource NavIconTile}"><local:LineIcon Data="{StaticResource Ico.Monitor}" Width="18" Height="18"/></Border>
-                                            <TextBlock Text="Meu PC" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <!-- Fora do menu (pedido do dono, 3 Dez 2026): desfazer/desinstalar foram para Configurações (conta). -->
