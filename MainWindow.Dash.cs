@@ -255,7 +255,7 @@ public partial class MainWindow
     /// </summary>
     private async void RefreshDiagnostics(bool force = false)
     {
-        DiagSummary.Text = "Analisando o PC…";
+        DiagWhen.Text = "Analisando…";
         DiagRefresh.IsEnabled = false;
         IReadOnlyList<DiagnosticFinding> findings;
         DateTimeOffset readAt = DateTimeOffset.Now;
@@ -294,12 +294,6 @@ public partial class MainWindow
 
         DiagList.ItemsSource = rows;
         DiagEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        DiagSummary.Text = rows.Count switch
-        {
-            0 => "Tudo certo",
-            1 => "1 ponto de atenção",
-            _ => $"{rows.Count} pontos de atenção",
-        };
 
         _lastFindings = findings;
         RefreshHealthScore();

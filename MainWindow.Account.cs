@@ -32,9 +32,9 @@ public partial class MainWindow
         foreach (var field in new[] { AccountEmail, AccountName, AccountDiscord, AccountPlan, AccountValidity, AccountPaymentMethod })
             field.Foreground = valueBrush;
 
-        AccountPayments.ItemsSource = _account.Payments;
-        AccountPaymentsEmpty.Text = view.PaymentHistoryEmpty;
-        AccountPaymentsEmptyRow.Visibility = _account.Payments.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        // Histórico de pagamentos saiu da tela (pedido do dono, 3 Dez 2026). Versão: a real, do próprio executável.
+        var version = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version;
+        AppVersionText.Text = version is null ? "Versão instalada: não lida" : $"Versão instalada: {version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
 
         BtnAccountSignIn.IsEnabled = _account.CanSignIn;
         BtnAccountPayment.IsEnabled = _account.CanManagePayment;

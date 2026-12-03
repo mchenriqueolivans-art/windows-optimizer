@@ -282,6 +282,7 @@ public partial class MainWindow : Window
         {
             case "PageDash": UpdateDashboard(); break;
             case "PageDiag": EnsureDiagnostics(); break;
+            case "PageAntiCheat": EnsureAntiCheat(); break;
             case "PageBench": EnsureBench(); break;
             case "PageMyPc": RefreshMyPc(); break;
             case "PageStartup": ScanStartup(); break;
@@ -296,6 +297,7 @@ public partial class MainWindow : Window
         PageDash, PageDefender, PageMyPc, PageAccount, PageRestore,
         PageOptimize,
         PageDiag,
+        PageAntiCheat,
         PageBench,
         PageStartup
     };

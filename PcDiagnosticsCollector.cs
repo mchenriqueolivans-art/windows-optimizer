@@ -189,6 +189,9 @@ public static class PcDiagnosticsCollector
 
     // ---------------- TPM e Secure Boot ----------------
 
+    /// <summary>TPM e Secure Boot, também usados pela página Anti-Cheat.</summary>
+    public static SecurityReading ReadSecurityPublic() => ReadSecurity();
+
     private static SecurityReading ReadSecurity()
     {
         int? tpm = null;

@@ -34,7 +34,7 @@ public partial class MainWindow
             bool simulated = ReferenceEquals(page, PageOptimize) || ReferenceEquals(page, PageDash) ||
                              ReferenceEquals(page, PageAccount) || ReferenceEquals(page, PageRestore) ||
                              // Diagnóstico só lê (Analisar de novo, Como resolver): pode ser usado no teste (3 Dez 2026).
-                             ReferenceEquals(page, PageDiag);
+                             ReferenceEquals(page, PageDiag) || ReferenceEquals(page, PageAntiCheat);
             bool allow = _optimizationTestSession.AllowsPageInteraction(simulated);
             // Página rolável: bloqueia só o conteúdo. Um ScrollViewer desabilitado não responde
             // à roda do mouse, e a página "somente visualização" precisa continuar rolando.

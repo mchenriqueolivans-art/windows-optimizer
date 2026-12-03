@@ -76,6 +76,33 @@ static class DiagnosticsChecks
         }
 
         {
+            AntiCheatInput Pc(int? tpm = 2, bool? sb = true, bool? ts = false, bool? dbg = false, int? uns = 0,
+                AntiCheatPresence vg = AntiCheatPresence.NotInstalled, AntiCheatPresence eac = AntiCheatPresence.NotInstalled) =>
+                new(tpm, sb, true, ts, dbg, false, false, uns, (uns ?? 0) > 0 ? new[] { "Driver X" } : Array.Empty<string>(),
+                    vg, eac, AntiCheatPresence.NotInstalled, AntiCheatPresence.NotInstalled);
+            var acReady = AntiCheatRules.Evaluate(Pc(vg: AntiCheatPresence.Running, eac: AntiCheatPresence.Installed));
+            var acNoSb = AntiCheatRules.Evaluate(Pc(sb: false));
+            var acTest = AntiCheatRules.Evaluate(Pc(ts: true));
+            var acVg = AntiCheatRules.Evaluate(Pc(vg: AntiCheatRules.VanguardFrom(true, false, true)));
+            var acUnread = AntiCheatRules.Evaluate(Pc(tpm: null, sb: null, ts: null, dbg: null, uns: null));
+            var acHvci = acReady.System.Single(x => x.Id == "ac-hvci");
+            check(acReady.Score == 100 && acReady.Status == "Pronto"
+                  && acNoSb.Status == "Pode bloquear jogos" && acNoSb.Score < 100 && acNoSb.Summary.Contains("Secure Boot")
+                  && acTest.Status == "Pode bloquear jogos" && acTest.Summary.Contains("modo de teste")
+                  && acTest.System.Single(x => x.Id == "ac-testmode").HowTo!.Contains("bcdedit /set testsigning off")
+                  && acVg.Status == "Pode melhorar" && acVg.Summary.Contains("reinicie")
+                  && acUnread.Score == null && acUnread.Status == "Não lido" && acUnread.System.Count(x => x.Level == AntiCheatLevel.Unread) == 4
+                  && acHvci.Max == 0 && acHvci.Level == AntiCheatLevel.Info
+                  && AntiCheatRules.ParseStartOptions(" NOEXECUTE=OPTIN  TESTSIGNING  NODEBUG") == (true, false)
+                  && AntiCheatRules.ParseStartOptions(" NOEXECUTE=OPTIN  NODEBUG") == (false, false)
+                  && AntiCheatRules.ParseStartOptions(" DEBUG  DEBUGPORT=COM1") == (false, true)
+                  && AntiCheatRules.VanguardFrom(false, false, false) == AntiCheatPresence.NotInstalled
+                  && DiagnosticShortcuts.For(AntiCheatRules.ToFinding(acHvci))?.File == "windowsdefender://coreisolation",
+                "Anti-Cheat: Secure Boot/TPM/modo de teste bloqueiam; vgk parado pede reinício; EAC parado é normal; " +
+                "Integridade de Memória só informa; o que não foi lido fica fora da nota; NODEBUG não conta como DEBUG");
+        }
+
+        {
             DiagnosticFinding F(string id, string detail = "") =>
                 new(id, "t", detail, DiagnosticSeverity.Warning, DiagnosticFix.Guide, "1) Clique no botão abaixo. 2) Desligue. 3) OK.");
             var steps = DiagnosticShortcuts.Steps("1) Clique no botão abaixo. 2) Desligue \"X\". 3) Clique em OK.");
