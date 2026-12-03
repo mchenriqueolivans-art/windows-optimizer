@@ -135,16 +135,18 @@ public partial class MainWindow
     /// </summary>
     private async Task<GameModeOutcome> RunGameModeAsync(GamePickerItem game, IReadOnlyList<GameIdentity> library)
     {
-        // Pedido do dono: o vídeo reinicia sozinho no fim; com jogo, OBS ou Riot Client aberto, avisa e não começa.
+        // O vídeo reinicia sozinho no fim. Com jogo, OBS ou Riot Client aberto (3 Dez 2026, "mais inteligente"): em vez de
+        // recusar, roda todo o resto e só pula o reinício do vídeo, que é o que derrubaria o jogo ou a captura.
         var mustClose = await MustCloseBeforeGameModeAsync();
-        if (mustClose.Count > 0)
-        {
-            GlassDialog.Tell(this, "Feche antes de usar", GpuDriverReset.CloseFirstText(mustClose));
-            return new("Modo de Jogo não iniciado: feche " + string.Join(", ", mustClose) + " e tente de novo.", Told: true);
-        }
+        var resetVideo = mustClose.Count == 0;
         if (IdentityFor(game) is not { } identity)
             return new("Jogo de navegador: não encontrei o navegador padrão. Defina um navegador padrão no Windows.");
-        if (IsOptimizationTestMode) return await SimulateGameModeAsync(game.Name, identity, library);
+        if (IsOptimizationTestMode)
+        {
+            var simulated = await SimulateGameModeAsync(game.Name, identity, library);
+            if (!resetVideo) AddReportRow(new GameLaunchRow("Ico.Monitor", GameModePanelText.VideoKept(mustClose)));
+            return simulated;
+        }
 
         GameModePlan plan;
         try { plan = await Task.Run(() => GameModePlanner.Plan(CollectGameModeInput(identity, library))); }
@@ -177,7 +179,7 @@ public partial class MainWindow
         try
         {
             ReportStageText("Fechando programas");
-            var executor = new GameModeExecutor(new WindowsProcessCloser(), new WindowsVmController(), afterSteps: GameModeAfterSteps());
+            var executor = new GameModeExecutor(new WindowsProcessCloser(), new WindowsVmController(), afterSteps: GameModeAfterSteps(resetVideo));
             result = await Task.Run(() => executor.Execute(plan));
         }
         catch (Exception ex) { failure = ex.Message; }
@@ -189,6 +191,7 @@ public partial class MainWindow
         if (result is not null)
         {
             _gameResult = ResultReport(result, plan);
+            if (!resetVideo) AddReportRow(new GameLaunchRow("Ico.Monitor", GameModePanelText.VideoKept(mustClose)));
             StartGamePriority(game, identity);
         }
         return result is null ? new("Modo de Jogo interrompido: " + failure)
@@ -223,6 +226,11 @@ public partial class MainWindow
                 SetPriorityRow(line);
                 SetWorkflowStatus(game.Name + ": " + line);
             }), watch.Token));
+    }
+
+    private void AddReportRow(GameLaunchRow row)
+    {
+        if (_gameResult is { } report) _gameResult = report with { Rows = report.Rows.Append(row).ToArray() };
     }
 
     /// <summary>Troca (ou acrescenta) a linha de prioridade no resultado do Modo de Jogo.</summary>
@@ -287,7 +295,10 @@ public partial class MainWindow
         bytes < 1024 * 1024 ? $"{Math.Max(1, bytes / 1024):N0} KB" : GameModeExecutor.FormatBytes(bytes);
 
     /// <summary>As duas etapas que o executor deixa para o fim: liberar memória e limpar o cache de DNS.</summary>
-    private IReadOnlyList<GameModeAfterStep> GameModeAfterSteps() => new[]
+    private IReadOnlyList<GameModeAfterStep> GameModeAfterSteps(bool resetVideo) =>
+        AllGameModeAfterSteps().Where(step => resetVideo || step.Id != GameModeSteps.GpuReset).ToArray();
+
+    private IReadOnlyList<GameModeAfterStep> AllGameModeAfterSteps() => new[]
     {
         new GameModeAfterStep(GameModeSteps.CleanTemp, "Limpar temporários", CleanTemporaryStep),
         new GameModeAfterStep(GameModeSteps.FreeMemory, "Liberar memória", () =>

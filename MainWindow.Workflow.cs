@@ -185,9 +185,10 @@ public partial class MainWindow
             RefreshWorkflow();
             bool simulated = false;
             string? simulationStatus = null;
+            StageReportView? simulatedReport = null;
             try
             {
-                await RunCatalogSimulationAsync(prepare: true);
+                simulatedReport = await RunCatalogSimulationAsync(prepare: true);
                 _optimizationTestSession = _optimizationTestSession.Prepare();
                 simulated = true;
             }
@@ -199,6 +200,7 @@ public partial class MainWindow
             {
                 await EndStageAsync(simulated);
                 _workflowOperationRunning = false;
+                if (simulated && simulatedReport is not null) ShowStageReport(simulatedReport);
                 RefreshWorkflow();
                 if (simulationStatus != null) SetWorkflowStatus(simulationStatus);
             }
@@ -214,6 +216,8 @@ public partial class MainWindow
         if (!RequireAdmin()) return;
 
         string? resultStatus = null, note = null;
+        StageReportView? stageReport = null;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             var current = _settings.OptimizationWorkflow ?? new OptimizationLifecycle();
@@ -223,8 +227,9 @@ public partial class MainWindow
                 return;
             }
             var recorder = RequireJournal();
-            if (!GlassDialog.Ask(this, "Etapa 1 · Preparar", "O estado atual é salvo antes. Tudo pode ser desfeito.", "PREPARAR")) return;
+            if (!GlassDialog.Ask(this, "Etapa 1 · Preparar", StageConfirmText(prepare: true), "PREPARAR")) return;
 
+            clock.Restart();
             _workflowOperationRunning = true;
             RefreshWorkflow();
             var boot = ReadWorkflowBoot();
@@ -253,6 +258,7 @@ public partial class MainWindow
             }
             foreach (var tweak in _tweaks) tweak.Refresh();
             resultStatus = null; // o botão 1 vira CONCLUÍDO e a linha pede o reinício
+            stageReport = StageReport.Build(prepare: true, run.Context.Outcomes, clock.Elapsed, simulated: false, Loc.T);
             var failed = StageVerdict.FailedItems(run.Context.Outcomes);
             if (failed > 0 || reportFailure is not null)
                 note = (failed > 0 ? NotAppliedText(failed) + " " : "") + (reportFailure is null ? "" : "Relatório não salvo. ") + "Reinicie o PC.";
@@ -265,6 +271,8 @@ public partial class MainWindow
         {
             await EndStageAsync(resultStatus == null);
             _workflowOperationRunning = false;
+            // O relatório vem antes do aviso de reinício (que o RefreshWorkflow pode abrir).
+            if (resultStatus == null && stageReport is not null) ShowStageReport(stageReport);
             RefreshWorkflow();
             if ((resultStatus ?? note) is { } line) SetWorkflowStatus(line);
         }
@@ -302,9 +310,10 @@ public partial class MainWindow
             _workflowOperationRunning = true;
             RefreshWorkflow();
             string? simulationStatus = null;
+            StageReportView? simulatedReport = null;
             try
             {
-                await RunCatalogSimulationAsync(prepare: false);
+                simulatedReport = await RunCatalogSimulationAsync(prepare: false);
                 _optimizationTestSession = _optimizationTestSession.Complete();
             }
             catch (Exception ex)
@@ -315,6 +324,7 @@ public partial class MainWindow
             {
                 await EndStageAsync(simulationStatus == null);
                 _workflowOperationRunning = false;
+                if (simulationStatus == null && simulatedReport is not null) ShowStageReport(simulatedReport);
                 RefreshWorkflow();
                 if (simulationStatus != null) SetWorkflowStatus(simulationStatus);
                 else ScheduleTestModeReset();
@@ -333,6 +343,8 @@ public partial class MainWindow
         var state = _settings.OptimizationWorkflow ?? new();
         string? resultStatus = null, note = null, noteTip = null;
         var finishFailed = 0;
+        StageReportView? stageReport = null;
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             var boot = ReadWorkflowBoot();
@@ -341,7 +353,8 @@ public partial class MainWindow
             if (!HasVerifiedPreparationSnapshot(state))
                 throw new InvalidOperationException("Snapshot da preparação ausente ou inválido; rode Preparar PC novamente.");
             var recorder = RequireJournal();
-            if (!GlassDialog.Ask(this, "Etapa 2 · Otimizar", "Os valores originais são salvos antes. Tudo pode ser desfeito.", "OTIMIZAR")) return;
+            if (!GlassDialog.Ask(this, "Etapa 2 · Otimizar", StageConfirmText(prepare: false), "OTIMIZAR")) return;
+            clock.Restart();
             _workflowOperationRunning = true;
             RefreshWorkflow();
             BeginStage(StageAction.Finish, TweakCatalog.FinishNames);
@@ -384,6 +397,7 @@ public partial class MainWindow
                     ? attempt.CompleteAnyway(DateTimeOffset.UtcNow, boot!, report, attempt.FinishFailedItemIds!)
                     : attempt;
             if (acceptedNote is not null) failed = finishFailed = 0; // concluído com as falhas aceitas
+            stageReport = StageReport.Build(prepare: false, run.Context.Outcomes, clock.Elapsed, simulated: false, Loc.T);
             // Otimização concluída: o app passa a segurar o timer do sistema em 0,5 ms (ganho real, solto no Desfazer).
             bool previousTimer = _settings.HighTimerResolution;
             if (failed == 0) _settings.HighTimerResolution = true;
@@ -409,6 +423,7 @@ public partial class MainWindow
         {
             await EndStageAsync(resultStatus == null && finishFailed == 0);
             _workflowOperationRunning = false;
+            if (resultStatus == null && stageReport is not null) ShowStageReport(stageReport);
             RefreshWorkflow();
             if ((resultStatus ?? note) is { } line) SetWorkflowStatus(line);
             if (resultStatus == null && noteTip != null) WorkflowStatus.ToolTip = noteTip;
@@ -447,8 +462,9 @@ public partial class MainWindow
     private static readonly TimeSpan TestModeStepTime = TimeSpan.FromSeconds(1.2);
 
     /// <summary>Modo de teste: as mesmas etapas e itens, contra o Windows simulado em memória, sem diário.</summary>
-    private async Task RunCatalogSimulationAsync(bool prepare)
+    private async Task<StageReportView> RunCatalogSimulationAsync(bool prepare)
     {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         var context = TweakSimulation.Context();
         var steps = prepare ? TweakCatalog.Prepare(context.Profile) : TweakCatalog.Finish(context.Profile);
         BeginStage(prepare ? StageAction.Prepare : StageAction.Finish, steps.Select(step => step.Name).ToArray());
@@ -462,6 +478,29 @@ public partial class MainWindow
             ReportStageStep(index, TestModeStepTime);
             await Task.WhenAll(Task.Run(() => TweakRunner.RunStep(step, context)), Task.Delay(TestModeStepTime));
         }
+        return StageReport.Build(prepare, context.Outcomes, clock.Elapsed, simulated: true, Loc.T);
+    }
+
+    /// <summary>Relatório da etapa na mesma janela de vidro do resultado do Modo de Jogo.</summary>
+    private void ShowStageReport(StageReportView view) =>
+        GamePickerWindow.ShowReport(this, view.Title,
+            view.Rows.Select(row => new GameLaunchRow(row.Icon, row.Text, row.Detail, row.Warn)).ToList(), view.Note,
+            view.Rows.Any(row => row.Warn) ? "Ico.Alert" : "Ico.Rocket");
+
+    /// <summary>Confirmação da etapa com o tempo previsto (soma do previsto de cada passo) e o reinício que vem depois.</summary>
+    private static string StageConfirmText(bool prepare)
+    {
+        int minutes;
+        try
+        {
+            var profile = TweakSimulation.Context().Profile;
+            minutes = StageReport.ExpectedMinutes(prepare ? TweakCatalog.Prepare(profile) : TweakCatalog.Finish(profile));
+        }
+        catch (Exception) { minutes = 0; }
+        var time = minutes > 0 ? Loc.T(string.Format("Leva cerca de {0} min.", minutes)) + " " : "";
+        return time + Loc.T(prepare
+            ? "No fim pede 1 reinício. O estado atual é salvo antes e tudo pode ser desfeito em Restauração."
+            : "No fim pede o último reinício. Os valores originais são salvos antes e tudo pode ser desfeito em Restauração.");
     }
 
     /// <summary>Executa na linha da tela e devolve a falha para quem chamou (a trava do ciclo depende disso).</summary>

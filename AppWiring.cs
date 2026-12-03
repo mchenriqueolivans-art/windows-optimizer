@@ -485,4 +485,15 @@ public static class GameModePanelText
     /// <summary>A memória dos programas fechados é uma estimativa (o que eles usavam), e o texto diz isso.</summary>
     public static string? EstimatedMemory(long bytes) =>
         bytes <= 0 ? null : $"Os programas fechados usavam cerca de {GameModeExecutor.FormatBytes(bytes)} de memória.";
+
+    /// <summary>
+    /// Jogo, OBS ou Riot Client aberto (3 Dez 2026): o Modo de Jogo roda e só o reinício do vídeo fica de fora, porque
+    /// derrubaria o jogo ou a captura. Os nomes não se traduzem.
+    /// </summary>
+    public static string VideoKept(IReadOnlyList<string> open) =>
+        string.Format("Vídeo não reiniciado: {0} aberto. O resto rodou normal.", string.Join(", ", open));
+
+    /// <summary>Prévia com algo aberto: o que fica de fora e por quê.</summary>
+    public static string VideoKeptPreview(IReadOnlyList<string> open) =>
+        string.Format("{0} aberto: o vídeo não reinicia no fim (evita derrubar o jogo ou a captura). O resto roda normal.", string.Join(", ", open));
 }

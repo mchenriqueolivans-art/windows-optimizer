@@ -65,7 +65,7 @@ public partial class MainWindow : Window
         SnapshotUsb();
         RefreshDrives();
         TitlePage.Text = "Visão geral";
-        SideVersion.Text = "v" + (System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(2) ?? "");
+        SideVersion.Text = "v" + HermesAuth.AppVersion;
         RefreshAccount();
         StartLicenseWatch();
         InitThemeToggle();

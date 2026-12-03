@@ -75,12 +75,6 @@ public partial class MainWindow
     private async Task<GameLaunchPreview> PreviewForAsync(GamePickerItem game, IReadOnlyList<GamePickerItem> choices)
     {
         var mustClose = await MustCloseBeforeGameModeAsync();
-        if (mustClose.Count > 0)
-            return new(new[]
-            {
-                new GameLaunchRow("Ico.Alert", "Feche antes de iniciar: " + string.Join(", ", mustClose) + ".",
-                    "No fim o driver de vídeo reinicia. Feche e clique no jogo de novo.", Warn: true),
-            }, "");
         if (IdentityFor(game) is not { } identity)
             return new(new[] { new GameLaunchRow("Ico.Alert", "Não encontrei o navegador padrão. Defina um navegador padrão no Windows.", Warn: true) }, "");
         var library = LibraryOf(choices);
@@ -94,7 +88,9 @@ public partial class MainWindow
             new("Ico.Ram", "Libera a memória em espera."),
             new("Ico.Globe", "Limpa o cache de DNS."),
             new("Ico.Cpu", "Prioridade do jogo: Normal sobe para Acima do normal; Alta fica como está."),
-            new("Ico.Monitor", "No fim reinicia o driver de vídeo (a tela pisca 1 ou 2 segundos)."),
+            mustClose.Count == 0
+                ? new("Ico.Monitor", "No fim reinicia o driver de vídeo (a tela pisca 1 ou 2 segundos).")
+                : new("Ico.Monitor", GameModePanelText.VideoKeptPreview(mustClose)),
         };
         return new(rows, IsOptimizationTestMode
             ? "Modo teste: nada é fechado, apagado nem reiniciado."

@@ -347,7 +347,7 @@ public static class GamePickerWindow
     }
 
     /// <summary>Resultado depois de rodar (medido) ou da simulação: as linhas e OK. Nada é executado aqui.</summary>
-    public static void ShowReport(Window? owner, string title, IReadOnlyList<GameLaunchRow> rows, string note)
+    public static void ShowReport(Window? owner, string title, IReadOnlyList<GameLaunchRow> rows, string note, string icon = "Ico.Gamepad")
     {
         var app = Application.Current;
         T Res<T>(string key) => (T)app.FindResource(key);
@@ -367,7 +367,7 @@ public static class GamePickerWindow
         {
             Width = 56, Height = 56, CornerRadius = new CornerRadius(28), HorizontalAlignment = HorizontalAlignment.Left,
             Background = ThemeManager.Brush("#DCFCE7", ColorRole.Background),
-            Child = new LineIcon { Data = Res<Geometry>("Ico.Gamepad"), Foreground = ThemeManager.Brush("#16A34A", ColorRole.Foreground), Width = 28, Height = 28, StrokeThickness = 1.8 },
+            Child = new LineIcon { Data = Res<Geometry>(icon), Foreground = ThemeManager.Brush("#16A34A", ColorRole.Foreground), Width = 28, Height = 28, StrokeThickness = 1.8 },
         };
         body.Children.Add(badge);
         body.Children.Add(new TextBlock
