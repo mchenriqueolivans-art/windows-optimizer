@@ -588,10 +588,16 @@
                                         </StackPanel>
                                     </RadioButton>
                                     <!-- Modo Gamer: a mesma página do núcleo (a animação é a mesma), só com o botão do Modo de Jogo -->
-                                    <RadioButton x:Name="NavGame" Style="{StaticResource NavItem}" Tag="PageGame" Checked="Nav_Checked" AutomationProperties.Name="Modo Gamer">
+                                    <!-- Pedido do dono (3 Dez 2026): o Modo de Jogo mora só aqui. Sem otimizar, o clique abre o aviso (GameLockSheet). -->
+                                    <RadioButton x:Name="NavGame" Style="{StaticResource NavItem}" Tag="PageGame" Checked="Nav_Checked" AutomationProperties.Name="Modo Gamer"
+                                                 PreviewMouseLeftButtonDown="NavGame_PreviewMouseDown" PreviewKeyDown="NavGame_PreviewKeyDown">
                                         <StackPanel Orientation="Horizontal">
                                             <Border Style="{StaticResource NavIconTile}"><local:LineIcon Data="{StaticResource Ico.Gamepad}" Width="18" Height="18"/></Border>
                                             <TextBlock Text="Modo Gamer" VerticalAlignment="Center"/>
+                                            <Border x:Name="NavGameLock" Width="22" Height="22" CornerRadius="11" Background="#1F7F8DA6" Margin="12,0,0,0"
+                                                    VerticalAlignment="Center" ToolTip="Libera depois das 2 etapas da otimização">
+                                                <local:LineIcon Data="{StaticResource Ico.Lock}" Width="12" Height="12" StrokeThickness="2"/>
+                                            </Border>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavMyPc" Style="{StaticResource NavItem}" Tag="PageMyPc" Checked="Nav_Checked" AutomationProperties.Name="Meu PC">
@@ -615,42 +621,8 @@
                                 </StackPanel>
                             </ScrollViewer>
 
-                            <!-- Rodapé: estado real do Modo de Jogo (leva à página Otimizações) + versão e conta -->
+                            <!-- Rodapé: versão e conta (o cartão Modo de Jogo saiu em 3 Dez 2026: o estado fica no cadeado do Modo Gamer) -->
                             <StackPanel Grid.Row="2" Margin="16,0,16,16">
-                                <Button x:Name="SideGameMode" Click="SideGameMode_Click" Cursor="Hand" AutomationProperties.Name="Modo de Jogo"
-                                        FocusVisualStyle="{StaticResource FocusRingLarge}" ToolTip="Abrir o Modo Gamer">
-                                    <Button.Template>
-                                        <ControlTemplate TargetType="Button">
-                                            <Border x:Name="b" Background="#E6FFFFFF" BorderBrush="#E1E8F2" BorderThickness="1" CornerRadius="18" Padding="14,13">
-                                                <ContentPresenter/>
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="b" Property="BorderBrush" Value="#A9C3F5"/>
-                                                    <Setter TargetName="b" Property="Background" Value="#FFFFFF"/>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Button.Template>
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <local:LineIcon Data="{StaticResource Ico.Zap}" Foreground="{StaticResource Violet}" Width="26" Height="26" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="MODO DE JOGO" FontSize="9.5" FontWeight="Bold" Foreground="{StaticResource Muted}"/>
-                                            <TextBlock x:Name="SideGameModeState" Text="Bloqueado" FontSize="13" FontWeight="SemiBold" Margin="0,2,0,0"/>
-                                            <TextBlock x:Name="SideGameModeHint" Text="Libera depois das 2 etapas" FontSize="10.5" Foreground="{StaticResource Muted}"
-                                                       TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
-                                        </StackPanel>
-                                        <Border x:Name="SideGameModeDot" Grid.Column="2" Width="38" Height="22" CornerRadius="11" Background="#E5EAF1"
-                                                BorderBrush="#CBD5E1" BorderThickness="1" VerticalAlignment="Center">
-                                            <Ellipse x:Name="SideGameModeKnob" Width="16" Height="16" Fill="#FFFFFF" HorizontalAlignment="Left" Margin="2,0"/>
-                                        </Border>
-                                    </Grid>
-                                </Button>
                                 <StackPanel Orientation="Horizontal" Margin="6,12,0,0">
                                     <TextBlock x:Name="SideVersion" Text="v1.0" Foreground="{StaticResource Faint}" FontSize="11"/>
                                     <TextBlock Text="  ·  " Foreground="{StaticResource Faint}" FontSize="11"/>
@@ -1188,6 +1160,31 @@
                                                     HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,4,0,0" StrokeThickness="1.6"/>
                                     <TextBlock Text="MODO DE JOGO" Style="{StaticResource StageTitle}" VerticalAlignment="Bottom" Margin="0,0,0,38"/>
                                 </Grid>
+                            </Button>
+                            <!-- Reiniciar vídeo (Win+Ctrl+Shift+B): ação separada do Modo de Jogo, com confirmação -->
+                            <Button x:Name="BtnGpuReset" Grid.ColumnSpan="3" Click="GpuReset_Click" Visibility="Collapsed"
+                                    HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,58,16" Height="34"
+                                    Cursor="Hand" ToolTip="Reinicia o driver de vídeo (a tela pisca). Use se a imagem travar ou ficar preta."
+                                    AutomationProperties.Name="Reiniciar vídeo" FocusVisualStyle="{StaticResource FocusRing}">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="b" CornerRadius="17" Background="#FFFFFF" BorderBrush="#D6DEEA" BorderThickness="1" Padding="12,0,14,0">
+                                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <local:LineIcon Data="{StaticResource Ico.Monitor}" Foreground="{StaticResource Muted}" Width="15" Height="15" Margin="0,0,7,0"/>
+                                                <TextBlock Text="Reiniciar vídeo" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True">
+                                                <Setter TargetName="b" Property="Background" Value="#F5F8FF"/>
+                                                <Setter TargetName="b" Property="BorderBrush" Value="#7FA6F3"/>
+                                            </Trigger>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter TargetName="b" Property="Opacity" Value="0.45"/>
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
                             </Button>
                             <Button x:Name="BtnSwapGame" Grid.ColumnSpan="3" Click="SwapGame_Click" Visibility="Collapsed"
                                     HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,16,16" Width="34" Height="34"
@@ -1809,6 +1806,52 @@
                         <Button Style="{StaticResource CloseButton}" Content="&#xE8BB;" Click="Close_Click" ToolTip="Fechar" AutomationProperties.Name="Fechar"/>
                     </StackPanel>
                 </Grid>
+            </Grid>
+
+            <!-- ===== Aviso do Modo Gamer bloqueado: clique sem as 2 etapas (pedido do dono, 3 Dez 2026) ===== -->
+            <Grid x:Name="GameLockSheet" Visibility="Collapsed">
+                <Border Background="#730F172A" MouseLeftButtonDown="GameLockBackdrop_MouseDown"/>
+                <Border x:Name="GameLockCard" Width="440" HorizontalAlignment="Center" VerticalAlignment="Center"
+                        Background="#FFFFFF" CornerRadius="24" BorderBrush="#E2E8F0" BorderThickness="1" Padding="30,28,30,24"
+                        Effect="{StaticResource SoftShadow}">
+                    <StackPanel>
+                        <Border Width="64" Height="64" CornerRadius="32" HorizontalAlignment="Center">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#EAF1FF" Offset="0"/>
+                                    <GradientStop Color="#D6E4FF" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Border.Background>
+                            <local:LineIcon Data="{StaticResource Ico.Lock}" Foreground="{StaticResource Violet}" Width="28" Height="28" StrokeThickness="2"/>
+                        </Border>
+                        <TextBlock Text="MODO GAMER" Style="{StaticResource Eyebrow}" HorizontalAlignment="Center" Margin="0,18,0,0"/>
+                        <TextBlock x:Name="GameLockTitle" Text="Otimize primeiro" FontSize="22" FontWeight="Bold" Foreground="#0F1B33"
+                                   HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                        <TextBlock x:Name="GameLockText" FontSize="13.5" Foreground="{StaticResource Muted}" TextWrapping="Wrap"
+                                   TextAlignment="Center" LineHeight="20" Margin="0,10,0,0"
+                                   Text="O Modo de Jogo usa o Windows já otimizado. Faça as 2 etapas em Otimizações (com um reinício entre elas) e ele libera aqui."/>
+                        <Button x:Name="GameLockGo" Style="{StaticResource PrimaryButton}" Click="GameLockGo_Click" HorizontalAlignment="Stretch"
+                                Padding="20,12" Margin="0,22,0,0" AutomationProperties.Name="Ir para Otimizações">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <local:LineIcon Data="{StaticResource Ico.Zap}" Foreground="#FFFFFF" Width="18" Height="18" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="GameLockGoText" Text="IR PARA OTIMIZAÇÕES" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                        <Button Click="GameLockClose_Click" Cursor="Hand" HorizontalAlignment="Center" Margin="0,12,0,0"
+                                AutomationProperties.Name="Agora não" FocusVisualStyle="{StaticResource FocusRing}">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <TextBlock x:Name="t" Text="Agora não" Foreground="{StaticResource Muted}" FontSize="12.5" FontWeight="SemiBold" Background="Transparent" Padding="8,4"/>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="t" Property="TextDecorations" Value="Underline"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+                </Border>
             </Grid>
 
             <!-- ===== Módulos do OTIMIZAR AGORA: 1 · PREPARAR e 2 · OTIMIZAR, com a mesma trava da página Otimizações ===== -->

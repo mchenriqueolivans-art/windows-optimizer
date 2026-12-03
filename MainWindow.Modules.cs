@@ -20,7 +20,56 @@ public partial class MainWindow
 
     /// <summary>Pedido do dono (3 Dez 2026): OTIMIZAR AGORA leva direto à página Otimizações, sem a janela "Escolha a etapa".</summary>
     private void DashOptimize_Click(object sender, RoutedEventArgs e) => OpenOptimizeView(game: false);
-    private void SideGameMode_Click(object sender, RoutedEventArgs e) => OpenOptimizeView(game: true);
+
+    // ---------------- Modo Gamer bloqueado: aviso no meio da tela em vez da página ----------------
+
+    private void NavGame_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_gameLock is null) return;
+        e.Handled = true;
+        ShowGameLock();
+    }
+
+    private void NavGame_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (_gameLock is null || e.Key is not (Key.Space or Key.Enter)) return;
+        e.Handled = true;
+        ShowGameLock();
+    }
+
+    private bool _gameLockKeysHooked;
+
+    private void ShowGameLock()
+    {
+        if (_gameLock is not { } reason) return;
+        GameLockTitle.Text = reason.Title;
+        GameLockText.Text = reason.Text;
+        if (!_gameLockKeysHooked)
+        {
+            _gameLockKeysHooked = true;
+            PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key == Key.Escape && GameLockSheet.Visibility == Visibility.Visible)
+                {
+                    CloseGameLock();
+                    e.Handled = true;
+                }
+            };
+        }
+        GameLockSheet.Visibility = Visibility.Visible;
+        if (IsLoaded) Entrance.Play(GameLockCard);
+        Dispatcher.BeginInvoke(new Action(() => GameLockGo.Focus()), DispatcherPriority.Input);
+    }
+
+    private void CloseGameLock() => GameLockSheet.Visibility = Visibility.Collapsed;
+    private void GameLockBackdrop_MouseDown(object sender, MouseButtonEventArgs e) => CloseGameLock();
+    private void GameLockClose_Click(object sender, RoutedEventArgs e) => CloseGameLock();
+
+    private void GameLockGo_Click(object sender, RoutedEventArgs e)
+    {
+        CloseGameLock();
+        OpenOptimizeView(game: false);
+    }
 
     private void OpenModules()
     {

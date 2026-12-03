@@ -87,6 +87,14 @@ static class DiagnosticsChecks
                 "DNS: o escolhido no cartão vale sem medir; Automático (ou escolha inválida) mede e usa o mais rápido; nada respondeu = nulo");
         }
 
+        check(GpuDriverReset.Check(false, false, DetectionState.No) == GpuDriverReset.Block.None
+              && GpuDriverReset.Check(false, false, DetectionState.Unknown) == GpuDriverReset.Block.None
+              && GpuDriverReset.Check(false, true, DetectionState.No) == GpuDriverReset.Block.GameRunning
+              && GpuDriverReset.Check(false, false, DetectionState.Yes) == GpuDriverReset.Block.Recording
+              && GpuDriverReset.Check(true, true, DetectionState.Yes) == GpuDriverReset.Block.Busy
+              && GpuDriverReset.Reason(GpuDriverReset.Block.GameRunning).Length > 0,
+            "Reiniciar vídeo: recusa com outra operação, com jogo aberto ou com o OBS gravando; libera no resto");
+
         check(UiScale.ForWindow(1440, 900) == 1 && UiScale.ForWindow(1800, 900) == 1 && UiScale.ForWindow(1152, 720) == 0.8
               && UiScale.ForWindow(800, 500) == UiScale.Min && UiScale.ForWindow(3840, 2400) == UiScale.Max && UiScale.ForWindow(0, 900) == 1
               && UiScale.FitToHeight(1, 900, 1000) == 0.9 && UiScale.FitToHeight(0.9, 900, 800, 1.2) > 1.0

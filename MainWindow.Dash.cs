@@ -444,29 +444,37 @@ public partial class MainWindow
             waitingRestart ? ("OTIMIZAR AGORA", "Reinicie o PC para liberar o próximo módulo") :
             ("OTIMIZAR AGORA", "Ver os módulos da otimização");
 
-        PaintSideGameMode(buttons.GameMode, gameModeUsed);
+        PaintGameLock(state, buttons, gameModeUsed);
 
         // A otimização mudou → a nota também muda (reusa o último diagnóstico, sem reler o hardware).
         RefreshHealthScore();
     }
 
-    /// <summary>Cartão "Modo de Jogo" da lateral: mostra o estado real (não é um interruptor; o clique abre Otimizações).</summary>
-    private void PaintSideGameMode(StageButtonState state, bool used)
+    /// <summary>Por que o Modo Gamer está bloqueado agora (título e texto do aviso); nulo = liberado.</summary>
+    private (string Title, string Text)? _gameLock = ("Otimize primeiro", "");
+
+    /// <summary>
+    /// Pedido do dono (3 Dez 2026): o Modo de Jogo fica só no item Modo Gamer do menu. Sem as 2 etapas, o item mostra um
+    /// cadeado e o clique abre um aviso pequeno no meio da tela em vez da página. A trava é a mesma da página Otimizações.
+    /// </summary>
+    private void PaintGameLock(OptimizationPageState state, StageButtons buttons, bool used)
     {
-        if (SideGameModeState is null) return;
-        (string title, string hint, bool on) = state switch
-        {
-            StageButtonState.Running => ("Ativando…", "Abrindo o jogo escolhido", true),
-            StageButtonState.Available => ("Pronto", "Clique para escolher o jogo", false),
-            StageButtonState.WaitingRestart when used => ("Ativado", "Reinicie para usar de novo", true),
-            StageButtonState.Done => ("Ativado", "Rodando nesta sessão", true),
-            _ => ("Bloqueado", "Libera depois das 2 etapas", false),
-        };
-        SideGameModeState.Text = title;
-        SideGameModeHint.Text = hint;
-        SideGameModeDot.Background = on ? Res("VioletFill") : new SolidColorBrush(Color.FromRgb(0xE5, 0xEA, 0xF1));
-        SideGameModeDot.BorderBrush = on ? Res("Violet") : new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1));
-        SideGameModeKnob.HorizontalAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left;
+        bool free = buttons.GameMode is StageButtonState.Available or StageButtonState.Running or StageButtonState.Done || used;
+        _gameLock = free ? null : buttons.RunningAction is StageAction.Prepare or StageAction.Finish
+            ? ("Uma etapa está rodando", "Espere a etapa da otimização terminar. O Modo de Jogo libera depois das 2 etapas e do reinício.")
+            : state.Stage switch
+            {
+                OptimizationStage.AwaitingFirstRestart => ("Reinicie o PC",
+                    "A etapa 1 já foi feita. Reinicie o PC para liberar a etapa 2. Depois dela e de mais um reinício, o Modo de Jogo libera aqui."),
+                OptimizationStage.Finish => ("Falta a etapa 2",
+                    "A etapa 1 está pronta. Rode a etapa 2 em Otimizações e reinicie o PC para liberar o Modo de Jogo."),
+                OptimizationStage.AwaitingSecondRestart => ("Só falta reiniciar",
+                    "As 2 etapas estão feitas. Reinicie o PC e o Modo de Jogo libera aqui."),
+                OptimizationStage.Prepare => ("Otimize primeiro",
+                    "O Modo de Jogo usa o Windows já otimizado. Faça as 2 etapas em Otimizações (com um reinício entre elas) e ele libera aqui."),
+                _ => ("Ainda bloqueado", "Abra Otimizações para ver o que falta para liberar o Modo de Jogo."),
+            };
+        if (NavGameLock is not null) NavGameLock.Visibility = free ? Visibility.Collapsed : Visibility.Visible;
     }
 
 }

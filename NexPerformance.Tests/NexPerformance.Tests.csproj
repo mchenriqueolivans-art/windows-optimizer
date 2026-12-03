@@ -24,6 +24,7 @@
     <Compile Include="../AccountInfo.cs" Link="AccountInfo.cs" />
     <Compile Include="../GameModeCatalog.cs" Link="GameModeCatalog.cs" />
     <Compile Include="../GameModeModels.cs" Link="GameModeModels.cs" />
+    <Compile Include="../GpuDriverReset.cs" Link="GpuDriverReset.cs" />
     <Compile Include="../GameModePlanner.cs" Link="GameModePlanner.cs" />
     <Compile Include="../GameModeExecutor.cs" Link="GameModeExecutor.cs" />
     <Compile Include="../GameProcessFinder.cs" Link="GameProcessFinder.cs" />

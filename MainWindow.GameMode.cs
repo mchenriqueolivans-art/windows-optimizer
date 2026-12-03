@@ -80,8 +80,50 @@ public partial class MainWindow
     }
 
     /// <summary>"Trocar jogo" só aparece com o Modo de Jogo liberado (o que não dá para usar agora não aparece).</summary>
-    private void SyncSwapGameButton() =>
-        BtnSwapGame.Visibility = _gameView && BtnOptimize.IsEnabled && _runningStage == StageAction.None ? Visibility.Visible : Visibility.Collapsed;
+    private void SyncSwapGameButton()
+    {
+        var show = _gameView && _runningStage == StageAction.None && _gameLock is null;
+        BtnSwapGame.Visibility = show && BtnOptimize.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
+        // Reiniciar vídeo não depende do Modo de Jogo desta sessão: fica na visão Modo Gamer liberada.
+        BtnGpuReset.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        BtnGpuReset.Margin = new Thickness(0, 0, BtnSwapGame.Visibility == Visibility.Visible ? 58 : 16, 16);
+    }
+
+    /// <summary>Reiniciar vídeo: confere jogo aberto e OBS, pede confirmação e envia Win+Ctrl+Shift+B (no teste, só simula).</summary>
+    private async void GpuReset_Click(object sender, RoutedEventArgs e)
+    {
+        bool gameRunning = false;
+        var obs = DetectionState.Unknown;
+        if (!AnySystemOperationInProgress)
+        {
+            try
+            {
+                var choices = await ReadGameChoicesAsync();
+                gameRunning = choices.Any(c => c.Key.StartsWith(GamePicker.RunningKeyPrefix, StringComparison.OrdinalIgnoreCase)
+                                                && !GamePicker.IsBrowserKey(c.Key));
+                obs = await Task.Run(() => new WindowsStreamingDetector().ObsLiveOrRecording(new WindowsProcessSource().Snapshot()));
+            }
+            catch (Exception) { }
+        }
+        var block = GpuDriverReset.Check(AnySystemOperationInProgress, gameRunning, obs);
+        if (block != GpuDriverReset.Block.None)
+        {
+            GlassDialog.Tell(this, "Reiniciar vídeo", GpuDriverReset.Reason(block));
+            return;
+        }
+        if (!GlassDialog.Ask(this, "Reiniciar vídeo",
+                "O Windows reinicia o driver de vídeo: a tela pisca preta por 1 ou 2 segundos e volta. Nada é desinstalado nem fica gravado. " +
+                "Use quando a imagem travar, piscar ou um jogo abrir com tela preta.", "REINICIAR"))
+            return;
+        if (IsOptimizationTestMode)
+        {
+            SetWorkflowStatus("Modo teste: o pedido de reiniciar o vídeo seria enviado. Nada foi enviado.");
+            return;
+        }
+        SetWorkflowStatus(GpuDriverReset.Send()
+            ? "Pedido de reiniciar o vídeo enviado ao Windows. Se a tela piscou, o driver reiniciou."
+            : "O Windows recusou o pedido de reiniciar o vídeo. Tente com o atalho Win + Ctrl + Shift + B.");
+    }
 
     private static GameModeInput CollectGameModeInput(GameIdentity game, IReadOnlyList<GameIdentity> library)
     {
@@ -137,9 +179,10 @@ public partial class MainWindow
         try { plan = await Task.Run(() => GameModePlanner.Plan(CollectGameModeInput(identity, library))); }
         catch (Exception ex) { return new("Modo de Jogo não iniciado: " + ex.Message); }
         var wouldClose = GameModeText.WouldClose(plan);
-        var question = wouldClose.Count == 0
+        var temp = await Task.Run(PreviewTemporary);
+        var question = (wouldClose.Count == 0
             ? $"{game.Name}: nada precisa fechar. A memória é liberada e o cache de DNS limpo."
-            : $"{game.Name}. Fecha: {GameModeText.List(wouldClose)}. Salve o que estiver aberto.";
+            : $"{game.Name}. Fecha: {GameModeText.List(wouldClose)}. Salve o que estiver aberto.") + " " + temp;
         if (!GlassDialog.Ask(this, "Modo de Jogo", question, "ATIVAR")) return new(null);
 
         // O Modo de Jogo roda uma vez por inicialização: o uso é gravado antes de agir,
@@ -162,6 +205,7 @@ public partial class MainWindow
         }
 
         _gameModeRunning = true;
+        _lastTempClean = null;
         BeginStage(StageAction.GameMode);
         GameModeResult? result = null;
         string? failure = null;
@@ -177,12 +221,61 @@ public partial class MainWindow
             await EndStageAsync(failure is null);
             _gameModeRunning = false;
         }
-        return result is null ? new("Modo de Jogo interrompido: " + failure) : new(GameModeText.ResultLine(result), result.Summary);
+        return result is null ? new("Modo de Jogo interrompido: " + failure)
+            : new(GameModeText.ResultLine(result) + (_lastTempClean is { } cleaned ? " " + cleaned : ""), result.Summary);
     }
+
+    /// <summary>Linha medida da última limpeza de temporários do Modo de Jogo (arquivos, tamanho e o que ficou).</summary>
+    private string? _lastTempClean;
+
+    /// <summary>Prévia (só leitura) dos temporários que o Modo de Jogo apagaria agora.</summary>
+    private string PreviewTemporary()
+    {
+        try
+        {
+            var scan = _cleanEngine.Scan(DateTimeOffset.UtcNow);
+            return scan.Candidates.Count == 0
+                ? "Não há temporários para apagar."
+                : $"Apaga {Plural(scan.Candidates.Count, "temporário", "temporários")} ({SizeText(scan.TotalBytes)}). Temporários não voltam.";
+        }
+        catch (Exception ex) { return "Temporários não lidos: " + ex.Message; }
+    }
+
+    /// <summary>
+    /// Apaga os temporários do usuário com o motor que já existe (só exclusão, arquivo a arquivo, com mais de 10 minutos,
+    /// sem seguir atalhos de pasta) e conta o que saiu de verdade. Arquivo em uso fica e é contado. Caches de shader não
+    /// entram (AJUSTES I8: apagar faz o jogo recompilar e engasgar).
+    /// </summary>
+    private GameModeAfterStepOutcome CleanTemporaryStep()
+    {
+        Dispatcher.InvokeAsync(() => ReportStageText("Limpando temporários"));
+        var now = DateTimeOffset.UtcNow;
+        var scan = _cleanEngine.Scan(now);
+        if (scan.Candidates.Count == 0)
+        {
+            _lastTempClean = "Temporários: nada para apagar.";
+            return new GameModeAfterStepOutcome(true, _lastTempClean);
+        }
+        var run = _cleanEngine.DeleteTemporary(scan, scan.Candidates.Select(c => c.Id).ToArray(), confirmed: true, dryRun: false, now);
+        var deleted = run.Actions.Where(a => a.Status == NexCleanActionStatus.Deleted).Select(a => a.CandidateId).ToHashSet(StringComparer.Ordinal);
+        long bytes = scan.Candidates.Where(c => deleted.Contains(c.Id)).Sum(c => c.Bytes);
+        int left = run.Actions.Count(a => a.Status is NexCleanActionStatus.Failed or NexCleanActionStatus.Skipped);
+        _lastTempClean = deleted.Count == 0 && left > 0
+            ? $"Temporários: nenhum apagado ({Plural(left, "arquivo", "arquivos")} em uso ou mudaram)."
+            : $"Temporários: {Plural(deleted.Count, "arquivo apagado", "arquivos apagados")} ({SizeText(bytes)})" +
+              (left > 0 ? $", {left} em uso ficaram." : ".");
+        return new GameModeAfterStepOutcome(deleted.Count > 0 || left == 0, _lastTempClean);
+    }
+
+    private static string Plural(int n, string one, string many) => n == 1 ? "1 " + one : $"{n:N0} {many}";
+
+    private static string SizeText(long bytes) =>
+        bytes < 1024 * 1024 ? $"{Math.Max(1, bytes / 1024):N0} KB" : GameModeExecutor.FormatBytes(bytes);
 
     /// <summary>As duas etapas que o executor deixa para o fim: liberar memória e limpar o cache de DNS.</summary>
     private IReadOnlyList<GameModeAfterStep> GameModeAfterSteps() => new[]
     {
+        new GameModeAfterStep(GameModeSteps.CleanTemp, "Limpar temporários", CleanTemporaryStep),
         new GameModeAfterStep(GameModeSteps.FreeMemory, "Liberar memória", () =>
         {
             Dispatcher.InvokeAsync(() => ReportStageText("Liberando memória"));
@@ -207,10 +300,13 @@ public partial class MainWindow
         BeginStage(StageAction.GameMode);
         IReadOnlyList<string>? wouldClose = null;
         string? failure = null;
+        string temp = "";
         try
         {
             ReportStageText("Lendo programas abertos");
             var plan = await Task.Run(() => GameModePlanner.Plan(CollectGameModeInput(game, library)));
+            ReportStageText("Lendo temporários");
+            temp = (await Task.Run(PreviewTemporary)).Replace("Apaga ", "Apagaria ");
             await Task.Delay(600);
             wouldClose = GameModeText.WouldClose(plan);
             _optimizationTestSession = _optimizationTestSession.UseGameMode();
@@ -226,9 +322,9 @@ public partial class MainWindow
         RefreshWorkflow();
         SetWorkflowStatus(GameModeText.PreviewLine(wouldClose));
         GlassDialog.Tell(this, "Simulação do Modo de Jogo",
-            wouldClose.Count == 0
-                ? $"{name}: nada seria fechado. Nada foi fechado."
-                : $"{name}. Fecharia: {GameModeText.List(wouldClose, 12)}. Nada foi fechado.");
+            (wouldClose.Count == 0
+                ? $"{name}: nada seria fechado."
+                : $"{name}. Fecharia: {GameModeText.List(wouldClose, 12)}.") + $" {temp} Nada foi fechado nem apagado.");
         return new(GameModeText.PreviewLine(wouldClose));
     }
 }
