@@ -35,6 +35,14 @@ static class DiagnosticsChecks
               && !PcDiagnostics.AnalyzeStartup(3).Any(),
             "Diagnóstico: muitos programas no boot viram achado auto-corrigível; poucos, nada");
 
+        check(HardwareNames.IsIntegratedGpu("Intel(R) Iris(R) Xe Graphics") && HardwareNames.IsIntegratedGpu("Intel(R) UHD Graphics 770")
+              && HardwareNames.IsIntegratedGpu("Intel(R) HD Graphics 620") && HardwareNames.IsIntegratedGpu("AMD Radeon(TM) Graphics")
+              && HardwareNames.IsIntegratedGpu("AMD Radeon 780M Graphics") && HardwareNames.IsIntegratedGpu("Intel(R) Arc(TM) Graphics")
+              && !HardwareNames.IsIntegratedGpu("NVIDIA GeForce RTX 4060") && !HardwareNames.IsIntegratedGpu("AMD Radeon RX 7800 XT")
+              && !HardwareNames.IsIntegratedGpu("Intel(R) Arc(TM) B580 Graphics") && !HardwareNames.IsIntegratedGpu("")
+              && !HardwareNames.IsIntegratedGpu(null),
+            "Dashboard: GPU integrada é reconhecida pelo nome (Iris/UHD/Radeon Graphics); placa dedicada ou nome vazio, não");
+
         check(PcDiagnostics.AnalyzeMemory(null).Any() == false && PcDiagnostics.AnalyzeMemory(System.Array.Empty<MemoryModuleReading>()).Any() == false,
             "Diagnóstico: sem leitura de memória, nenhum achado (sem falso alarme)");
 

@@ -81,7 +81,7 @@ public partial class MainWindow
 
     /// <summary>"Trocar jogo" só aparece com o Modo de Jogo liberado (o que não dá para usar agora não aparece).</summary>
     private void SyncSwapGameButton() =>
-        BtnSwapGame.Visibility = BtnOptimize.IsEnabled && _runningStage == StageAction.None ? Visibility.Visible : Visibility.Collapsed;
+        BtnSwapGame.Visibility = _gameView && BtnOptimize.IsEnabled && _runningStage == StageAction.None ? Visibility.Visible : Visibility.Collapsed;
 
     private static GameModeInput CollectGameModeInput(GameIdentity game, IReadOnlyList<GameIdentity> library)
     {

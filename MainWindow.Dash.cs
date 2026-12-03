@@ -19,8 +19,6 @@ public partial class MainWindow
     private int? _startupEnabled;
     private WindowsUpdateState _updateState = WindowsUpdateState.Unknown;
 
-    private void DashOptimize_Click(object sender, RoutedEventArgs e) => NavOptimizeMain.IsChecked = true;
-    private void SideGameMode_Click(object sender, RoutedEventArgs e) => NavOptimizeMain.IsChecked = true;
     private void DashRecsAll_Click(object sender, RoutedEventArgs e) => NavDiagnostics.IsChecked = true;
 
     private Brush Res(string key) => (Brush)FindResource(key);
@@ -100,6 +98,7 @@ public partial class MainWindow
             DashRamValue.Text = $"{pct:0}%";
             DashRamBar.Value = pct;
             DashRamUsed.Text = $"{Gb(used)} em uso  •  {Gb(available)} livres";
+            DashHwRamSub.Text = $"{Gb(used)} usados ({pct:0}%)";
         }
 
         var up = DashboardFacts.UptimeText(DashboardFacts.Uptime);
@@ -134,13 +133,19 @@ public partial class MainWindow
         var ramKind = string.Join(" ", new[] { f?.RamType ?? "", f is { RamSpeedMts: > 0 } ? $"{f.RamSpeedMts} MT/s" : "" }.Where(s => s.Length > 0));
         DashRamMeta.Text = total > 0 ? $"Total {Math.Round(total / 1073741824.0):0} GB" + (ramKind.Length > 0 ? $"  •  {ramKind}" : "") : "";
         DashHwRam.Text = total > 0 ? $"{Math.Round(total / 1073741824.0):0} GB" + (f?.RamType is { Length: > 0 } t ? $" {t}" : "") : reading;
-        DashHwRamSub.Text = f is { RamSpeedMts: > 0 } ? $"{f.RamSpeedMts} MT/s" : "";
+        // DashHwRamSub ("X GB usados (Y%)") é ao vivo, em RefreshDashLive.
 
-        // GPU (já lida pela página Meu PC)
+        // GPU (já lida pela página Meu PC): integrada × dedicada pelo nome; VRAM só quando a placa informa.
         if (_gpus.Count > 0)
         {
-            DashHwGpu.Text = HardwareNames.ShortGpuName(_gpus[0].Name);
-            DashHwGpuSub.Text = _gpus.Count > 1 ? $"+ {_gpus.Count - 1} outra(s) placa(s)" : _gpus[0].Vendor;
+            var gpu = _gpus[0];
+            DashHwGpu.Text = HardwareNames.ShortGpuName(gpu.Name);
+            var gpuParts = new List<string>
+            {
+                HardwareNames.IsIntegratedGpu(gpu.Name) ? "Integrada" : gpu.VramBytes > 0 ? $"Dedicada  •  {Gb((long)gpu.VramBytes)}" : gpu.Vendor,
+            };
+            if (_gpus.Count > 1) gpuParts.Add($"+ {_gpus.Count - 1} {(_gpus.Count == 2 ? "outra placa" : "outras placas")}");
+            DashHwGpuSub.Text = string.Join("  •  ", gpuParts.Where(s => !string.IsNullOrWhiteSpace(s)));
         }
         else
         {
@@ -150,7 +155,7 @@ public partial class MainWindow
 
         // Placa-mãe
         DashHwBoard.Text = f is null ? "Lendo…" : Or(f.BoardModel);
-        DashHwBoardSub.Text = f?.BoardMaker ?? "";
+        DashHwBoardSub.Text = f?.BoardMaker is { Length: > 0 } maker ? "Fabricante: " + maker : "";
 
         // Sistema
         DashSysName.Text = f?.ComputerName ?? Environment.MachineName;
@@ -174,7 +179,7 @@ public partial class MainWindow
         DashUpdateValue.Foreground = _updateState == WindowsUpdateState.Blocked ? Res("Warn") : Res("Fg");
 
         var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";
-        DashFooter.Text = $"Hermes Optimizer {version}  •  Tudo o que muda no Windows pede confirmação e pode ser desfeito em Configurações";
+        DashFooter.Text = $"Hermes Optimizer {version}  •  Tudo o que muda no Windows pede confirmação e pode ser desfeito em Restauração";
     }
 
     /// <summary>Disco principal = a unidade C: (lida por DriveMap, a mesma da página Meu PC).</summary>
@@ -196,7 +201,8 @@ public partial class MainWindow
         DashDiskMeta.Text = string.Join("  •  ", new[] { media, c.FileSystem }.Where(s => !string.IsNullOrWhiteSpace(s)));
         var model = !string.IsNullOrWhiteSpace(_facts?.MainDiskModel) ? _facts!.MainDiskModel : c.Disk;
         DashHwDisk.Text = string.IsNullOrWhiteSpace(model) ? "Indisponível" : model;
-        DashHwDiskSub.Text = string.Join("  •  ", new[] { media, DriveCard.Fmt(c.Total) }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        DashHwDiskSub.Text = string.Join("  •  ", new[] { media, DriveCard.Fmt(c.Total), $"{pct:0}% usado" }.Where(s => !string.IsNullOrWhiteSpace(s)));
+        RefreshHealthScore(); // a recomendação de espaço depende do disco
     }
 
     // ---------------- Diagnóstico (página própria + recomendações do Dashboard) ----------------
@@ -278,21 +284,44 @@ public partial class MainWindow
             _ => "Excelente  •  Sistema saudável",
         };
 
+        // Ordem: achados do diagnóstico (pior primeiro) → espaço em disco → "tudo certo" → otimização pendente →
+        // dicas lidas deste PC (inicialização, gráficos integrados). As dicas não mexem na nota; só informam.
         var recs = _lastFindings
             .OrderByDescending(f => f.Severity)
-            .Take(4)
             .Select(f => new RecRow(f.Title, f.Detail,
                 (Geometry)FindResource(f.Severity == DiagnosticSeverity.Critical ? "Ico.AlertOctagon" : "Ico.Alert"),
                 Res(f.Severity == DiagnosticSeverity.Critical ? "Danger" : "Warn"),
                 Res(f.Severity == DiagnosticSeverity.Critical ? "DangerWash" : "WarnWash")))
             .ToList();
+        var c = _drives.FirstOrDefault(d => d.Letter.StartsWith("C", StringComparison.OrdinalIgnoreCase));
+        if (c is { Total: > 0 } && c.UsedFraction >= 0.85)
+            recs.Add(new RecRow("Pouco espaço no disco C:",
+                $"Só {DriveCard.Fmt(c.Free)} livres de {DriveCard.Fmt(c.Total)}. Com o disco quase cheio, o Windows demora mais para atualizar e gravar cache.",
+                (Geometry)FindResource("Ico.Disk"), Res("Warn"), Res("WarnWash")));
         if (recs.Count == 0)
-            recs.Add(new RecRow("Nenhum ponto de atenção", "O diagnóstico não encontrou nada que custe desempenho neste PC.",
+            recs.Add(new RecRow("Sistema saudável", "O diagnóstico não encontrou nada que custe desempenho neste PC.",
                 (Geometry)FindResource("Ico.CheckCircle"), Res("Ok"), Res("OkWash")));
-        if (!OptimizationApplied() && recs.Count < 4)
-            recs.Add(new RecRow("Otimização do Windows", "As 2 etapas da área Otimizações ainda não foram aplicadas neste PC.",
+        if (!OptimizationApplied())
+            recs.Add(new RecRow("Otimização do Windows", "As 2 etapas ainda não foram aplicadas neste PC. Clique em OTIMIZAR AGORA.",
                 (Geometry)FindResource("Ico.Zap"), Res("Violet"), Res("VioletWash")));
-        DashRecs.ItemsSource = recs;
+        if (_startupEnabled is int startup and > 0 && !_lastFindings.Any(f => f.Id == "startup-heavy"))
+            recs.Add(new RecRow(startup == 1 ? "1 programa na inicialização" : $"{startup} programas na inicialização",
+                "Abrem junto com o Windows. Revise em Inicialização o que não precisa.",
+                (Geometry)FindResource("Ico.Power"), Res("Info"), InfoWash));
+        if (_gpus.Count == 1 && HardwareNames.IsIntegratedGpu(_gpus[0].Name))
+            recs.Add(new RecRow("Gráficos integrados",
+                "A GPU usa a memória do sistema. Em jogos, qualidade gráfica no médio ou baixo rende mais FPS.",
+                (Geometry)FindResource("Ico.Gpu"), Res("Purple"), PurpleWash));
+        DashRecs.ItemsSource = recs.Take(4).ToList();
+    }
+
+    private static readonly Brush InfoWash = Frozen(Color.FromRgb(0xE6, 0xF6, 0xFA));
+    private static readonly Brush PurpleWash = Frozen(Color.FromRgb(0xF3, 0xEE, 0xFF));
+    private static Brush Frozen(Color color)
+    {
+        var brush = new SolidColorBrush(color);
+        brush.Freeze();
+        return brush;
     }
 
     /// <summary>Botão do achado: "Corrigir" leva à aba que resolve; "Como resolver" abre o passo a passo (hardware/BIOS).</summary>
@@ -340,15 +369,17 @@ public partial class MainWindow
         DashStageSub.Text = line;
         DashStageSub.Visibility = line.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
+        // O botão azul abre os 2 módulos (MainWindow.Modules); a legenda diz qual está liberado agora.
+        bool waitingRestart = buttons.Finish == StageButtonState.WaitingRestart ||
+                              (buttons.GameMode == StageButtonState.WaitingRestart && !gameModeUsed);
         (DashGoText.Text, DashGoSub.Text) =
             running != StageAction.None ? ("VER ANDAMENTO", "Uma etapa está rodando agora") :
-            available switch
-            {
-                StageAction.Prepare => ("OTIMIZAR AGORA", "Etapa 1 de 2 · Preparar o Windows"),
-                StageAction.Finish => ("OTIMIZAR AGORA", "Etapa 2 de 2 · Aplicar a otimização"),
-                StageAction.GameMode => ("MODO DE JOGO", "Escolher o jogo e ativar"),
-                _ => ("VER OTIMIZAÇÕES", "Abre as etapas da otimização"),
-            };
+            available == StageAction.Prepare ? ("OTIMIZAR AGORA", "Módulo 1 liberado · Preparar o Windows") :
+            available == StageAction.Finish ? ("OTIMIZAR AGORA", "Módulo 2 liberado · Aplicar a otimização") :
+            available == StageAction.GameMode ? ("OTIMIZAR AGORA", "Etapas concluídas · Modo de Jogo pronto") :
+            gameModeUsed ? ("OTIMIZAR AGORA", "Etapas concluídas · Modo de Jogo ativado") :
+            waitingRestart ? ("OTIMIZAR AGORA", "Reinicie o PC para liberar o próximo módulo") :
+            ("OTIMIZAR AGORA", "Ver os módulos da otimização");
 
         PaintStep(DashStep1, DashStep1Icon, DashStep1Text, buttons.Prepare);
         PaintStep(DashStep2, DashStep2Icon, DashStep2Text, buttons.Finish);

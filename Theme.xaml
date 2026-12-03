@@ -739,21 +739,18 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <!-- Ladrilho do ícone dentro do item do menu: cinza claro; azul no hover; branco translúcido no ativo -->
+    <!-- Ícone do item do menu, sem ladrilho (como no Hermes): cinza; azul no hover; branco no ativo -->
     <Style x:Key="NavIconTile" TargetType="Border">
-        <Setter Property="Width" Value="32"/>
-        <Setter Property="Height" Value="32"/>
-        <Setter Property="CornerRadius" Value="11"/>
-        <Setter Property="Margin" Value="0,0,12,0"/>
-        <Setter Property="Background" Value="#0B0F172A"/>
+        <Setter Property="Width" Value="30"/>
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="Margin" Value="4,0,10,0"/>
+        <Setter Property="Background" Value="Transparent"/>
         <Setter Property="TextElement.Foreground" Value="#64748B"/>
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="True">
-                <Setter Property="Background" Value="#1A2563EB"/>
                 <Setter Property="TextElement.Foreground" Value="{StaticResource Violet}"/>
             </DataTrigger>
             <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=RadioButton}}" Value="True">
-                <Setter Property="Background" Value="#29FFFFFF"/>
                 <Setter Property="TextElement.Foreground" Value="#FFFFFF"/>
             </DataTrigger>
         </Style.Triggers>

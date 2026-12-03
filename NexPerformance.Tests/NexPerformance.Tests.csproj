@@ -2,6 +2,7 @@
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0-windows</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
   <ItemGroup>
     <Compile Include="../AppWiring.cs" Link="AppWiring.cs" />
+    <Compile Include="../HardwareNames.cs" Link="HardwareNames.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../OptimizationLifecycle.cs" Link="OptimizationLifecycle.cs" />

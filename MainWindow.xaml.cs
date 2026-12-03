@@ -261,6 +261,16 @@ public partial class MainWindow : Window
         if (PageMyPc == null) return; // disparado durante InitializeComponent
         var item = (FrameworkElement)sender;
         string page = (string)item.Tag;
+        // Otimizações e Modo Gamer são a mesma página (o núcleo animado é um só); muda a visão.
+        if (page is "PageOptimize" or "PageGame")
+        {
+            bool game = page == "PageGame";
+            bool switching = game != _gameView && PageOptimize.Visibility == Visibility.Visible;
+            _gameView = game;
+            ApplyOptimizeView();
+            page = "PageOptimize";
+            if (switching && IsLoaded) Entrance.Play(PageOptimize);
+        }
         ShowPage(page);
 
         // O nome do item do menu aparece na barra de título, ao lado da marca.
@@ -276,13 +286,14 @@ public partial class MainWindow : Window
             case "PageMyPc": RefreshMyPc(); break;
             case "PageStartup": ScanStartup(); break;
             case "PageOptimize": InitOptimize(); break;
-            case "PageAccount": RefreshAccount(); break;
+            case "PageAccount":
+            case "PageRestore": RefreshAccount(); break;
         }
     }
 
     private FrameworkElement[] ContentPages => new FrameworkElement[]
     {
-        PageDash, PageDefender, PageMyPc, PageAccount,
+        PageDash, PageDefender, PageMyPc, PageAccount, PageRestore,
         PageOptimize,
         PageDiag,
         PageBench,

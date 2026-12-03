@@ -14,6 +14,22 @@ public static class HardwareNames
         return s;                                                              // iGPU AMD fica "Radeon Graphics"
     }
 
+    /// <summary>
+    /// Gráficos integrados reconhecidos pelo nome: Intel UHD/Iris/HD Graphics e "Arc Graphics" sem número,
+    /// AMD "Radeon Graphics", "Radeon 780M", "Vega 8 Graphics". Placas dedicadas (GeForce, Radeon RX, Arc A/B) → false.
+    /// Nome desconhecido → false (sem falso aviso).
+    /// </summary>
+    public static bool IsIntegratedGpu(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return false;
+        var s = name.Replace("(TM)", "").Replace("(R)", "");
+        const System.Text.RegularExpressions.RegexOptions ci = System.Text.RegularExpressions.RegexOptions.IgnoreCase;
+        return System.Text.RegularExpressions.Regex.IsMatch(s, @"\b(UHD|Iris|HD)\b.*Graphics", ci)
+            || System.Text.RegularExpressions.Regex.IsMatch(s, @"^\s*Intel\s+Arc\s+Graphics\s*$", ci)
+            || System.Text.RegularExpressions.Regex.IsMatch(s, @"\bRadeon\s+(Graphics|Vega\b|\d{3}M\b)", ci)
+            || System.Text.RegularExpressions.Regex.IsMatch(s, @"\bVega\s+\d+\s+Graphics", ci);
+    }
+
     public static string ShortCpuName(string name)
     {
         string s = name.Replace("AMD", "").Replace("Intel(R)", "").Replace("(R)", "").Replace("(TM)", "").Replace("Core(TM)", "Core");

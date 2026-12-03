@@ -31,7 +31,8 @@ public partial class MainWindow
     {
         foreach (var page in ContentPages)
         {
-            bool simulated = ReferenceEquals(page, PageOptimize) || ReferenceEquals(page, PageDash) || ReferenceEquals(page, PageAccount);
+            bool simulated = ReferenceEquals(page, PageOptimize) || ReferenceEquals(page, PageDash) ||
+                             ReferenceEquals(page, PageAccount) || ReferenceEquals(page, PageRestore);
             bool allow = _optimizationTestSession.AllowsPageInteraction(simulated);
             // Página rolável: bloqueia só o conteúdo. Um ScrollViewer desabilitado não responde
             // à roda do mouse, e a página "somente visualização" precisa continuar rolando.
@@ -81,14 +82,13 @@ public partial class MainWindow
         // Pedido do dono: Modo de Jogo já usado não mostra "REINICIE O PC" (parecia botão/ação). Vira um selo
         // positivo "ATIVADO" e a legenda abaixo explica que, para usar de novo, é só reiniciar.
         if (buttons.GameMode == StageButtonState.WaitingRestart) BtnOptimize.Tag = "GameModeUsed";
-        // Pedido do dono: terminadas as 2 otimizações (estágio Modo de Jogo = janela de 6 dias), os cards 1 e 2 SOMEM
-        // e só o Modo de Jogo fica, ocupando a linha inteira. Quando a janela expira, o estágio volta a Preparar e eles
-        // reaparecem sozinhos (ver OptimizationLifecycle.GameAccessWindow).
-        bool onlyGameMode = state.Stage == OptimizationStage.GameMode;
-        BtnWorkflowPrepare.Visibility = onlyGameMode ? Visibility.Collapsed : Visibility.Visible;
-        BtnWorkflowFinish.Visibility = onlyGameMode ? Visibility.Collapsed : Visibility.Visible;
-        Grid.SetColumn(BtnOptimize, onlyGameMode ? 0 : 4);
-        Grid.SetColumnSpan(BtnOptimize, onlyGameMode ? 5 : 1);
+        // Pedido do dono: o Modo de Jogo não divide a linha com os cartões 1 e 2. Visão Otimizações = só 1 e 2;
+        // visão Modo Gamer (item do menu) = só o Modo de Jogo, na linha inteira. A trava de cada um não muda.
+        BtnWorkflowPrepare.Visibility = _gameView ? Visibility.Collapsed : Visibility.Visible;
+        BtnWorkflowFinish.Visibility = _gameView ? Visibility.Collapsed : Visibility.Visible;
+        BtnOptimize.Visibility = _gameView ? Visibility.Visible : Visibility.Collapsed;
+        SyncSwapGameButton();
+        if (ModulesSheet.Visibility == Visibility.Visible) PaintModules(state, buttons);
         var retry = state.FinishFailedItems > 0 && buttons.Finish == StageButtonState.Available;
         FinishRetryNote.Text = retry ? (state.FinishFailedItems == 1 ? "1 FALHOU" : $"{state.FinishFailedItems} FALHARAM") : "";
         FinishRetryNote.Visibility = retry ? Visibility.Visible : Visibility.Collapsed;
@@ -122,10 +122,23 @@ public partial class MainWindow
         return "";
     }
 
+    /// <summary>A linha da página, com a dica da visão aberta (Otimizações ou Modo Gamer).</summary>
     private string StageStatusLine()
     {
         var state = CurrentPageState();
-        return StageStatusLine(state, state.ButtonsWhile(_runningStage));
+        var buttons = state.ButtonsWhile(_runningStage);
+        var line = StageStatusLine(state, buttons);
+        if (buttons.RunningAction != StageAction.None) return line;
+        if (_gameView)
+            return line.Length == 0 && buttons.GameMode == StageButtonState.Locked
+                ? "Libera depois das 2 etapas de Otimizações e do 2º reinício." : line;
+        if (state.Stage == OptimizationStage.GameMode)
+        {
+            var until = !IsOptimizationTestMode && _settings.OptimizationWorkflow?.CompletedAtUtc is { } done
+                ? $" e valem até {ShortDate.Day(done.Add(OptimizationLifecycle.GameAccessWindow).ToLocalTime())}" : "";
+            return $"As 2 etapas estão concluídas{until}. O Modo de Jogo fica em Modo Gamer, no menu.";
+        }
+        return line;
     }
 
     /// <summary>
