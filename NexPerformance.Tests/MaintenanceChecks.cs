@@ -83,10 +83,29 @@ static class MaintenanceChecks
               && new MaintenanceSettings().ChosenTasks().Count == 4,
             "Manutenção: quatro tarefas, todas explicadas e ligadas por padrão");
 
-        check(AutoStart.CommandFor(@"C:\Program Files\BLACK HOLE\BlackHole.exe") == "\"C:\\Program Files\\BLACK HOLE\\BlackHole.exe\" --tray"
+        const string launcher = @"C:\Program Files\BLACK HOLE\BlackHole.exe";
+        const string sid = "S-1-5-21-111-222-333-1001";
+        var taskXml = AutoStart.TaskXml(launcher, sid);
+        bool Rejects(string path, string user)
+        {
+            try { AutoStart.TaskXml(path, user); return false; }
+            catch (ArgumentException) { return true; }
+        }
+        check(taskXml.Contains("<LogonTrigger>", StringComparison.Ordinal)
+              && taskXml.Contains("<UserId>" + sid + "</UserId>", StringComparison.Ordinal)
+              && taskXml.Contains("<LogonType>InteractiveToken</LogonType>", StringComparison.Ordinal)
+              && taskXml.Contains("<RunLevel>HighestAvailable</RunLevel>", StringComparison.Ordinal)
+              && taskXml.Contains("<Command>" + launcher + "</Command>", StringComparison.Ordinal)
+              && taskXml.Contains("<Arguments>--tray</Arguments>", StringComparison.Ordinal)
+              && taskXml.Contains("<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>", StringComparison.Ordinal)
+              && taskXml.Contains("<Priority>5</Priority>", StringComparison.Ordinal)
+              && !taskXml.Contains("S-1-5-18", StringComparison.Ordinal)
+              && Rejects(@"BlackHole.exe", sid) && Rejects(@"C:\x\BlackHole.Core.exe", sid) && Rejects(@"C:\x\""BlackHole.exe", sid)
+              && Rejects(launcher, "S-1-5-18") && Rejects(launcher, "")
               && AutoStart.IsTrayStart(new[] { "--TRAY" }) && !AutoStart.IsTrayStart(new[] { "--install" })
               && SetupCommands.Parse(new[] { "--tray" }).Action == SetupAction.None
-              && HeadlessCommands.Parse(new[] { "--tray" }) == HeadlessCommand.None,
-            "Manutenção: abre com o Windows pelo lançador com --tray, que não vira instalação nem comando sem janela");
+              && HeadlessCommands.Parse(new[] { "--tray" }) == HeadlessCommand.None
+              && !Fix2Checks.Source("AutoStart.cs").Contains("key.SetValue", StringComparison.Ordinal),
+            "Manutenção: abre com o Windows por tarefa de logon da própria conta (privilégio mais alto, sem limite de tempo) no lançador com --tray; chave Run só é apagada");
     }
 }

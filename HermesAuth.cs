@@ -288,7 +288,7 @@ public static class HermesAuth
             var port = ((IPEndPoint)listener.LocalEndpoint).Port;
             var state = HermesLogin.NewState();
             var url = HermesLogin.LoginUrl(HermesLogin.Server(), port, state);
-            try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true }); } catch (Exception) { }
+            try { LinkOpener.Open(url); } catch (Exception) { }
             opened(url);
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromMinutes(5));

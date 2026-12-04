@@ -129,7 +129,7 @@ public static class SetupCommands
         {
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(env.Layout.InstalledExecutable)
             {
-                UseShellExecute = true, WorkingDirectory = folder, Arguments = cleanStale ? AppUpdate.UpdatedFlag : "",
+                UseShellExecute = !Elevation.IsElevated, WorkingDirectory = folder, Arguments = cleanStale ? AppUpdate.UpdatedFlag : "",
             })?.Dispose();
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { }

@@ -442,5 +442,8 @@
  "Vídeo não reiniciado: {0} aberto. O resto rodou normal.": "Video not restarted: {0} open. Everything else ran normally.",
  "{0} aberto: o vídeo não reinicia no fim (evita derrubar o jogo ou a captura). O resto roda normal.": "{0} open: the video won't restart at the end (so the game or capture doesn't crash). Everything else runs normally.",
  "Integridade (verificando os arquivos do Windows)": "Integrity (checking Windows files)",
- "O Windows Update fica pausado até você religar em Restauração.": "Windows Update stays paused until you turn it back on in Restore."
+ "O Windows Update fica pausado até você religar em Restauração.": "Windows Update stays paused until you turn it back on in Restore.",
+ "Abra o Hermes como administrador para ele abrir com o Windows.": "Open Hermes as administrator so it can start with Windows.",
+ "O Windows não informou a conta para a abertura automática.": "Windows did not report the account for automatic startup.",
+ "Só a versão instalada do Hermes abre com o Windows.": "Only the installed version of Hermes starts with Windows."
 }

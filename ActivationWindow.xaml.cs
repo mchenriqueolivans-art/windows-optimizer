@@ -31,8 +31,8 @@ public partial class ActivationWindow : Window
 
     private void Pay_Click(object sender, RoutedEventArgs e)
     {
-        try { Process.Start(new ProcessStartInfo(StoreUrl) { UseShellExecute = true }); }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        try { LinkOpener.Open(StoreUrl); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or ArgumentException)
         {
             GlassDialog.Tell(this, "Abra a loja", "Não consegui abrir o navegador. Acesse " + StoreUrl + " para ativar.");
         }

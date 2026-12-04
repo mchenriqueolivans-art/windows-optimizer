@@ -73,10 +73,50 @@ static class LauncherChecks
               profile.Contains("<AssemblyName>BlackHole.Core</AssemblyName>", StringComparison.Ordinal) &&
               profile.Contains("app.core.manifest", StringComparison.Ordinal) &&
               Fix2Checks.Source("app.core.manifest").Contains("level=\"asInvoker\"", StringComparison.Ordinal) &&
-              Fix2Checks.Source(Path.Combine("Launcher", "launcher.manifest")).Contains("level=\"asInvoker\"", StringComparison.Ordinal) &&
+              Fix2Checks.Source(Path.Combine("Launcher", "launcher.manifest")).Contains("level=\"requireAdministrator\"", StringComparison.Ordinal) &&
+              Fix2Checks.Source(Path.Combine("Launcher", "launcher.test.manifest")).Contains("level=\"asInvoker\"", StringComparison.Ordinal) &&
               Fix2Checks.Source("Elevation.cs").Contains("Verb = \"runas\"", StringComparison.Ordinal) &&
               Fix2Checks.Source("Elevation.cs").Contains("SetupPaths.ExecutableName", StringComparison.Ordinal),
-            "R5: publish.ps1 ships the launcher as BlackHole.exe and the .NET app as BlackHole.Core.exe (both asInvoker); elevation on demand reopens through the launcher");
+            "R5: publish.ps1 ships the launcher as BlackHole.exe (requireAdministrator) and the .NET app as BlackHole.Core.exe (asInvoker); a non-elevated copy reopens through the launcher");
+
+        // I6 com o app elevado: link, atalho do Diagnóstico e reabertura do próprio app nunca por ShellExecute elevado.
+        var link = LinkOpener.StartInfo("https://blackholecup.com.br/loja?produto=hermes,mensal");
+        bool LinkRejected(string url)
+        {
+            try { LinkOpener.StartInfo(url); return false; }
+            catch (ArgumentException) { return true; }
+        }
+        check(!link.UseShellExecute && link.FileName.EndsWith(@"\explorer.exe", StringComparison.OrdinalIgnoreCase) &&
+              Path.IsPathFullyQualified(link.FileName) && link.ArgumentList.Count == 1 &&
+              link.ArgumentList[0] == "https://blackholecup.com.br/loja?produto=hermes%2Cmensal" &&
+              LinkRejected("file:///C:/Windows/System32/cmd.exe") && LinkRejected("ms-settings:") && LinkRejected(@"C:\x.exe") &&
+              LinkRejected("https://a.com/\" /select") && LinkRejected("https://a.com/ x") && LinkRejected(""),
+            "I6: links open through explorer.exe (full path, URL as the only argument), only http/https");
+        var urlCallers = new[] { "HermesAuth.cs", "LoginWindow.xaml.cs", "MainWindow.Plans.cs", "MainWindow.Parts.cs", "ActivationWindow.xaml.cs", "MainWindow.Dash.cs" };
+        check(urlCallers.All(file => !Fix2Checks.Source(file).Contains("UseShellExecute = true", StringComparison.Ordinal)) &&
+              Fix2Checks.Source("MainWindow.Update.cs").Contains("UseShellExecute = !Elevation.IsElevated", StringComparison.Ordinal) &&
+              Fix2Checks.Source("SetupCommands.cs").Contains("UseShellExecute = !Elevation.IsElevated", StringComparison.Ordinal),
+            "I6: no ShellExecute for links and Windows screens; the update and the installer reopen the app with CreateProcess when already elevated");
+        var system = Environment.SystemDirectory;
+        ProcessStartInfo Shortcut(string id) =>
+            DiagnosticShortcuts.StartInfo(DiagnosticShortcuts.For(new DiagnosticFinding(id, "t", "NVIDIA GeForce", DiagnosticSeverity.Warning, DiagnosticFix.Guide))!);
+        var settings = Shortcut("monitor-low-hz");
+        var devices = Shortcut("devices-error");
+        var mouse = Shortcut("mouse-acceleration");
+        var nvidia = Shortcut("gpu-old-driver");
+        bool ShortcutRejected(string file, string args)
+        {
+            try { DiagnosticShortcuts.StartInfo(new DiagnosticShortcut("X", file, args, "w")); return false; }
+            catch (ArgumentException) { return true; }
+        }
+        check(new[] { settings, devices, mouse, nvidia }.All(info => !info.UseShellExecute && Path.IsPathFullyQualified(info.FileName)) &&
+              settings.FileName.EndsWith(@"\explorer.exe", StringComparison.OrdinalIgnoreCase) && settings.ArgumentList.Single() == "ms-settings:display-advanced" &&
+              devices.FileName == Path.Combine(system, "mmc.exe") && devices.ArgumentList.Single() == Path.Combine(system, "devmgmt.msc") &&
+              mouse.FileName == Path.Combine(system, "control.exe") && mouse.Arguments == "main.cpl,,2" &&
+              nvidia.FileName.EndsWith(@"\explorer.exe", StringComparison.OrdinalIgnoreCase) && nvidia.ArgumentList.Single().StartsWith("https://www.nvidia.com/", StringComparison.Ordinal) &&
+              ShortcutRejected(@"C:\Users\x\evil.exe", "") && ShortcutRejected(@"..\cmd.exe", "") && ShortcutRejected("evil:payload", "") &&
+              ShortcutRejected("devmgmt.msc", "/x") && ShortcutRejected("ms-settings:x y", ""),
+            "I6: Diagnóstico shortcuts open ms-settings/https via explorer.exe, .msc in System32 mmc.exe and System32 .exe only");
     }
 
 

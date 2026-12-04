@@ -128,7 +128,7 @@ if ($extra.Count -gt 0) {
 #   privada tem de ficar em hardware: token USB ou HSM na nuvem (ex.: DigiCert KeyLocker, SSL.com eSigner,
 #   Azure Trusted Signing - conferir se atende empresa do Brasil).
 #
-# Por que importa: o Hermes Optimizer pede administrador nas acoes. Sem assinatura, o UAC mostra "Editor: Desconhecido" e o
+# Por que importa: o Hermes Optimizer pede administrador ao abrir. Sem assinatura, o UAC mostra "Editor: Desconhecido" e o
 #   SmartScreen do Windows bloqueia o download/abertura com "O Windows protegeu o computador" ate o arquivo ganhar
 #   reputacao (muitos downloads sem denuncia). Com assinatura a reputacao fica presa ao editor e passa de uma
 #   versao para a outra; sem ela, cada versao nova (hash novo) comeca do zero. Desde 2024 o EV nao da mais

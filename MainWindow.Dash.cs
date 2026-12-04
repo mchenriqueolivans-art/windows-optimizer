@@ -544,7 +544,7 @@ public partial class MainWindow
         if (_howToShortcut is not { } s) return;
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(s.File, s.Arguments) { UseShellExecute = true })?.Dispose();
+            System.Diagnostics.Process.Start(DiagnosticShortcuts.StartInfo(s))?.Dispose();
             HowToSheet.Visibility = Visibility.Collapsed;
         }
         catch (Exception ex)

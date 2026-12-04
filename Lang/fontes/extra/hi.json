@@ -442,5 +442,8 @@
  "Vídeo não reiniciado: {0} aberto. O resto rodou normal.": "वीडियो रीस्टार्ट नहीं हुआ: {0} खुला है। बाकी सब सामान्य रूप से चला।",
  "{0} aberto: o vídeo não reinicia no fim (evita derrubar o jogo ou a captura). O resto roda normal.": "{0} खुला है: अंत में वीडियो रीस्टार्ट नहीं होगा (ताकि गेम या कैप्चर बंद न हो)। बाकी सब सामान्य रूप से चलेगा।",
  "Integridade (verificando os arquivos do Windows)": "अखंडता (Windows की फ़ाइलों की जाँच हो रही है)",
- "O Windows Update fica pausado até você religar em Restauração.": "Windows Update तब तक रुका रहेगा जब तक आप उसे पुनर्स्थापना में फिर से चालू नहीं करते।"
+ "O Windows Update fica pausado até você religar em Restauração.": "Windows Update तब तक रुका रहेगा जब तक आप उसे पुनर्स्थापना में फिर से चालू नहीं करते।",
+ "Abra o Hermes como administrador para ele abrir com o Windows.": "Windows के साथ शुरू होने के लिए Hermes को व्यवस्थापक के रूप में खोलें।",
+ "O Windows não informou a conta para a abertura automática.": "Windows ने स्वचालित शुरुआत के लिए खाता नहीं बताया।",
+ "Só a versão instalada do Hermes abre com o Windows.": "केवल इंस्टॉल किया गया Hermes ही Windows के साथ शुरू होता है।"
 }

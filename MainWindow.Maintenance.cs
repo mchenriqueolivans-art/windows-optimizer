@@ -37,7 +37,7 @@ public partial class MainWindow
     private void StartMaintenanceScheduler()
     {
         if (App.StartInOptimizationTestMode) return; // modo de teste: nunca roda sozinho
-        if (Mt.Enabled && !AutoStart.IsRegistered()) AutoStart.Set(true);
+        AutoStart.Sync(Mt.Enabled); // cria ou apaga a tarefa de logon e tira a entrada antiga da chave Run
         _mtTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
         _mtTimer.Tick += (_, _) =>
         {
@@ -175,7 +175,7 @@ public partial class MainWindow
         PaintMaintenance();
         if (on)
             Toast("Manutenção ligada", MaintenanceRules.ScheduleText(Mt) +
-                (autoStartProblem is null ? ". O Hermes abre com o Windows, escondido perto do relógio." : ". " + autoStartProblem), "");
+                (autoStartProblem is null ? ". O Hermes abre com o Windows, escondido perto do relógio." : ". " + Loc.T(autoStartProblem)), "");
     }
 
     private void MtFreq_Checked(object sender, RoutedEventArgs e)

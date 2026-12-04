@@ -89,7 +89,8 @@ public partial class MainWindow
                 });
                 Process.Start(new ProcessStartInfo(Path.Combine(target, SetupPaths.ExecutableName))
                 {
-                    UseShellExecute = true,
+                    // Já elevado: CreateProcess direto (sem ShellExecute, auditoria I6). Sem ADM (build de desenvolvimento), o Windows pede.
+                    UseShellExecute = !Elevation.IsElevated,
                     WorkingDirectory = target,
                     Arguments = string.Join(" ", SetupCommands.InstallFlag, SetupCommands.QuietFlag, SetupCommands.UpdateFlag),
                 })?.Dispose();

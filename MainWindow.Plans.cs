@@ -204,7 +204,7 @@ public partial class MainWindow
         }
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+            LinkOpener.Open(url);
             PlanPayNote.Text = "Abrimos o pagamento no seu navegador. Depois de pagar, volte aqui.";
         }
         catch (Exception ex)

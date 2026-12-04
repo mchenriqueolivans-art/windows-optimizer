@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.IO;
 using System.Text.RegularExpressions;
 
 namespace ResetExplode;
@@ -42,6 +44,41 @@ public static class DiagnosticShortcuts
         : Regex.IsMatch(detail, @"\b(AMD|Radeon)\b", RegexOptions.IgnoreCase) ? new("ABRIR SITE DA AMD", "https://www.amd.com/pt/support/download/drivers.html", "", "Site oficial de drivers da AMD")
         : detail.Contains("Intel", StringComparison.OrdinalIgnoreCase) ? new("ABRIR SITE DA INTEL", "https://www.intel.com.br/content/www/br/pt/support/detect.html", "", "Assistente de Driver e Suporte da Intel")
         : new("ABRIR WINDOWS UPDATE", "ms-settings:windowsupdate-optionalupdates", "", "Windows Update › Atualizações opcionais (drivers)");
+
+    private static readonly Regex UriTarget = new(@"^(ms-settings|windowsdefender|https):[A-Za-z0-9/\-._:?=&%]*$", RegexOptions.CultureInvariant);
+    private static readonly Regex SystemFile = new(@"^[a-z0-9]+\.(exe|msc)$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// Como o botão abre a tela, sem ShellExecute (o app roda como administrador; auditoria I6). ShellExecute leria
+    /// a associação de <c>ms-settings:</c> e de <c>.msc</c> em HKCU\Software\Classes, que qualquer programa da conta
+    /// troca, e rodaria o que estiver lá como administrador. Endereços (ms-settings:, windowsdefender:, https) vão pelo
+    /// <c>explorer.exe</c>, que abre sem administrador; .msc abre no <c>mmc.exe</c> de System32; .exe é o de System32.
+    /// </summary>
+    public static ProcessStartInfo StartInfo(DiagnosticShortcut s)
+    {
+        string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        string system = Environment.SystemDirectory;
+        ProcessStartInfo info;
+        if (UriTarget.IsMatch(s.File) && s.Arguments.Length == 0)
+        {
+            if (s.File.StartsWith("https:", StringComparison.Ordinal)) return LinkOpener.StartInfo(s.File);
+            info = new ProcessStartInfo(Path.Combine(windows, "explorer.exe"));
+            info.ArgumentList.Add(s.File);
+        }
+        else if (SystemFile.IsMatch(s.File) && s.File.EndsWith(".msc", StringComparison.OrdinalIgnoreCase) && s.Arguments.Length == 0)
+        {
+            info = new ProcessStartInfo(Path.Combine(system, "mmc.exe"));
+            info.ArgumentList.Add(Path.Combine(system, s.File));
+        }
+        else if (SystemFile.IsMatch(s.File) && s.File.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            info = new ProcessStartInfo(Path.Combine(system, s.File), s.Arguments);
+        }
+        else throw new ArgumentException("Atalho não reconhecido: " + s.Command, nameof(s));
+        info.UseShellExecute = false;
+        info.WorkingDirectory = system;
+        return info;
+    }
 
     /// <summary>O passo a passo em linhas: "1) ... 2) ..." vira uma linha por passo; senão, uma linha só.</summary>
     public static IReadOnlyList<string> Steps(string? howTo)

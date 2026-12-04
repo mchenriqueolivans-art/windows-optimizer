@@ -221,13 +221,13 @@ public partial class LoginWindow : Window
     private void ReopenBrowser()
     {
         if (_browserUrl is null) return;
-        try { Process.Start(new ProcessStartInfo(_browserUrl) { UseShellExecute = true }); }
+        try { LinkOpener.Open(_browserUrl); }
         catch (Exception) { }
     }
 
     private void OpenPlans()
     {
-        try { Process.Start(new ProcessStartInfo(HermesLogin.PlansUrl()) { UseShellExecute = true }); }
+        try { LinkOpener.Open(HermesLogin.PlansUrl()); }
         catch (Exception) { }
     }
 

@@ -94,7 +94,7 @@ public partial class App : Application
         if (setup.Action != SetupAction.None)
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            // O app abre sem administrador; instalar e desinstalar pedem elevação aqui (UAC) e devolvem o código da cópia elevada.
+            // O app publicado já abre como administrador; numa cópia sem administrador, instalar e desinstalar pedem elevação aqui (UAC) e devolvem o código da cópia elevada.
             if (!IsElevated() && setup.Action is SetupAction.Install or SetupAction.Uninstall)
             {
                 Shutdown(Elevation.TryRunElevated(e.Args, out var elevatedCode) ? elevatedCode : SetupExitCodes.Cancelled);

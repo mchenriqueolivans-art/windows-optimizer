@@ -5,8 +5,9 @@ using System.IO;
 namespace ResetExplode;
 
 /// <summary>
-/// O Hermes Optimizer abre sem administrador (manifestos asInvoker). Uma ação que altera o Windows pede elevação na
-/// hora: o app reabre como administrador e esta instância sai. No app publicado a reabertura passa SEMPRE pelo
+/// O Hermes Optimizer publicado só abre como administrador (o lançador BlackHole.exe pede; pedido do dono, 4 Dez
+/// 2026). Uma cópia sem administrador (build de desenvolvimento) pede elevação na hora da ação: reabre como
+/// administrador e esta instância sai. No app publicado a reabertura passa SEMPRE pelo
 /// lançador (<see cref="SetupPaths.ExecutableName"/>), que limpa CORECLR_/DOTNET_/COMPlus_ do ambiente (auditoria R5);
 /// o build de desenvolvimento reabre o próprio exe.
 /// </summary>

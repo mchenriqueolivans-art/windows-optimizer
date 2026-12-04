@@ -270,7 +270,7 @@ public partial class MainWindow
     private void StoreTile_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.Tag is not StoreTileRow tile) return;
-        try { Process.Start(new ProcessStartInfo(PartStores.Url(tile.Store, tile.Part.QueryFor(tile.Store.Name))) { UseShellExecute = true }); }
+        try { LinkOpener.Open(PartStores.Url(tile.Store, tile.Part.QueryFor(tile.Store.Name))); }
         catch (Exception) { /* sem navegador padrão: o painel continua aberto */ }
     }
 
