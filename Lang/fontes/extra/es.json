@@ -440,5 +440,7 @@
  "No fim pede 1 reinício. O estado atual é salvo antes e tudo pode ser desfeito em Restauração.": "Al final pide 1 reinicio. El estado actual se guarda antes y todo se puede deshacer en Restauración.",
  "No fim pede o último reinício. Os valores originais são salvos antes e tudo pode ser desfeito em Restauração.": "Al final pide el último reinicio. Los valores originales se guardan antes y todo se puede deshacer en Restauración.",
  "Vídeo não reiniciado: {0} aberto. O resto rodou normal.": "Video no reiniciado: {0} abierto. El resto se ejecutó con normalidad.",
- "{0} aberto: o vídeo não reinicia no fim (evita derrubar o jogo ou a captura). O resto roda normal.": "{0} abierto: el video no se reinicia al final (para no tumbar el juego ni la captura). El resto se ejecuta con normalidad."
+ "{0} aberto: o vídeo não reinicia no fim (evita derrubar o jogo ou a captura). O resto roda normal.": "{0} abierto: el video no se reinicia al final (para no tumbar el juego ni la captura). El resto se ejecuta con normalidad.",
+ "Integridade (verificando os arquivos do Windows)": "Integridad (verificando los archivos de Windows)",
+ "O Windows Update fica pausado até você religar em Restauração.": "Windows Update queda en pausa hasta que lo vuelvas a activar en Restauración."
 }

@@ -46,13 +46,19 @@ public sealed class RestoreAllowList : IRestoreTargetPolicy
 
     /// <param name="knownTargets">Alvos exatos permitidos (catálogo + ajustes).</param>
     /// <param name="quarantineRoot">Pasta de quarentena do aplicativo; nula recusa qualquer quarentena.</param>
-    /// <param name="writableByUsers">Pasta ou arquivo que usuários comuns gravam (R13); nulo usa a ACL real.</param>
+    /// <param name="writableByUsers">
+    /// Pasta ou arquivo que usuários comuns gravam (R13); recebe cada caminho do exe até a raiz confiável, exista ou
+    /// não. Nulo usa a ACL real, em que um caminho que ainda não existe não conta (só um administrador o cria).
+    /// </param>
     public RestoreAllowList(IEnumerable<ChangeTarget> knownTargets, string? quarantineRoot, Func<string, bool>? writableByUsers = null)
     {
         _exact = knownTargets.Select(Normalize).ToHashSet(StringComparer.Ordinal);
         _quarantineRoot = quarantineRoot is null ? null : Path.TrimEndingDirectorySeparator(Path.GetFullPath(quarantineRoot));
-        _writableByUsers = writableByUsers ?? IsWritableByUsers;
+        _writableByUsers = writableByUsers ?? ExistingAndWritableByUsers;
     }
+
+    private static bool ExistingAndWritableByUsers(string path) =>
+        (File.Exists(path) || Directory.Exists(path)) && IsWritableByUsers(path);
 
     /// <summary>A lista do aplicativo: catálogo fixo e ajustes com botão, mais os padrões dinâmicos.</summary>
     public static RestoreAllowList ForApp(string quarantineRoot, Func<string, bool>? writableByUsers = null) =>
@@ -212,7 +218,7 @@ public sealed class RestoreAllowList : IRestoreTargetPolicy
         var root = trusted.First(folder => SetupPaths.IsSameOrInside(executable, folder));
         for (var current = executable; ; current = Path.GetDirectoryName(current)!)
         {
-            if ((File.Exists(current) || Directory.Exists(current)) && _writableByUsers(current))
+            if (_writableByUsers(current))
                 return "Comando de inicialização de todos os usuários num programa em pasta que usuários comuns gravam (" + current + ").";
             if (string.Equals(Path.TrimEndingDirectorySeparator(current), Path.TrimEndingDirectorySeparator(root), StringComparison.OrdinalIgnoreCase) ||
                 Path.GetDirectoryName(current) is null)

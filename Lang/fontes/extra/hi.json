@@ -440,5 +440,7 @@
  "No fim pede 1 reinício. O estado atual é salvo antes e tudo pode ser desfeito em Restauração.": "अंत में 1 बार रीस्टार्ट माँगेगा। मौजूदा स्थिति पहले सेव होती है और सब कुछ रीस्टोर में पूर्ववत किया जा सकता है।",
  "No fim pede o último reinício. Os valores originais são salvos antes e tudo pode ser desfeito em Restauração.": "अंत में आखिरी रीस्टार्ट माँगेगा। मूल वैल्यू पहले सेव होती हैं और सब कुछ रीस्टोर में पूर्ववत किया जा सकता है।",
  "Vídeo não reiniciado: {0} aberto. O resto rodou normal.": "वीडियो रीस्टार्ट नहीं हुआ: {0} खुला है। बाकी सब सामान्य रूप से चला।",
- "{0} aberto: o vídeo não reinicia no fim (evita derrubar o jogo ou a captura). O resto roda normal.": "{0} खुला है: अंत में वीडियो रीस्टार्ट नहीं होगा (ताकि गेम या कैप्चर बंद न हो)। बाकी सब सामान्य रूप से चलेगा।"
+ "{0} aberto: o vídeo não reinicia no fim (evita derrubar o jogo ou a captura). O resto roda normal.": "{0} खुला है: अंत में वीडियो रीस्टार्ट नहीं होगा (ताकि गेम या कैप्चर बंद न हो)। बाकी सब सामान्य रूप से चलेगा।",
+ "Integridade (verificando os arquivos do Windows)": "अखंडता (Windows की फ़ाइलों की जाँच हो रही है)",
+ "O Windows Update fica pausado até você religar em Restauração.": "Windows Update तब तक रुका रहेगा जब तक आप उसे पुनर्स्थापना में फिर से चालू नहीं करते।"
 }

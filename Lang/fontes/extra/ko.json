@@ -441,5 +441,7 @@
  "No fim pede 1 reinício. O estado atual é salvo antes e tudo pode ser desfeito em Restauração.": "마지막에 다시 시작을 1번 요청합니다. 현재 상태를 먼저 저장하며 모든 것은 복원에서 되돌릴 수 있습니다.",
  "No fim pede o último reinício. Os valores originais são salvos antes e tudo pode ser desfeito em Restauração.": "마지막에 마지막 다시 시작을 요청합니다. 원래 값을 먼저 저장하며 모든 것은 복원에서 되돌릴 수 있습니다.",
  "Vídeo não reiniciado: {0} aberto. O resto rodou normal.": "비디오를 다시 시작하지 않았습니다: {0} 열려 있음. 나머지는 정상적으로 실행했습니다.",
- "{0} aberto: o vídeo não reinicia no fim (evita derrubar o jogo ou a captura). O resto roda normal.": "{0} 열려 있음: 마지막에 비디오를 다시 시작하지 않습니다(게임이나 캡처가 꺼지지 않도록). 나머지는 정상적으로 실행합니다."
+ "{0} aberto: o vídeo não reinicia no fim (evita derrubar o jogo ou a captura). O resto roda normal.": "{0} 열려 있음: 마지막에 비디오를 다시 시작하지 않습니다(게임이나 캡처가 꺼지지 않도록). 나머지는 정상적으로 실행합니다.",
+ "Integridade (verificando os arquivos do Windows)": "무결성(Windows 파일 확인 중)",
+ "O Windows Update fica pausado até você religar em Restauração.": "Windows Update는 복원에서 다시 켤 때까지 일시 중지된 상태로 유지됩니다."
 }

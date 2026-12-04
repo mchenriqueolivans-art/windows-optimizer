@@ -662,11 +662,17 @@ static class Fix2Checks
               allow.Reject(Entry(app + " -minimized")) is null,
             "R13: a Run command that points at a .cpl, .hta, .js or .vbs file is refused (a plain installed program still returns)");
 
-        var steam = "\"" + Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Steam\steam.exe") + "\" -silent";
-        var writable = RestoreAllowList.ForApp(Path.Combine(root, "quarentena"), path => path.Contains(@"\Steam", StringComparison.OrdinalIgnoreCase));
-        var notWritable = RestoreAllowList.ForApp(Path.Combine(root, "quarentena"), _ => false);
-        check(writable.Reject(Entry(steam)) is not null && notWritable.Reject(Entry(steam)) is null,
-            "R13: a Program Files subfolder that Users can write (e.g. Steam) is refused by its ACL");
+        // A ACL é uma sonda injetada: o resultado não depende de a Steam estar instalada neste PC.
+        var programFilesX86 = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+        var steamFolder = Path.Combine(programFilesX86, "Steam");
+        var steam = "\"" + Path.Combine(steamFolder, "steam.exe") + "\" -silent";
+        var writable = RestoreAllowList.ForApp(Path.Combine(root, "quarentena"),
+            path => string.Equals(Path.TrimEndingDirectorySeparator(path), steamFolder, StringComparison.OrdinalIgnoreCase));
+        var probed = new List<string>();
+        var notWritable = RestoreAllowList.ForApp(Path.Combine(root, "quarentena"), path => { probed.Add(path); return false; });
+        check(writable.Reject(Entry(steam)) is not null && notWritable.Reject(Entry(steam)) is null &&
+              probed.SequenceEqual(new[] { Path.Combine(steamFolder, "steam.exe"), steamFolder, programFilesX86 }, StringComparer.OrdinalIgnoreCase),
+            "R13: a Program Files subfolder that Users can write (e.g. Steam) is refused by its ACL (exe, each folder up to the trusted root)");
         check(!RestoreAllowList.IsWritableByUsers(system) && !RestoreAllowList.IsWritableByUsers(programFiles),
             "R13 (Windows real, read-only): System32 and Program Files are not writable by Users/Everyone/Authenticated Users");
     }

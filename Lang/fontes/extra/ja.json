@@ -444,5 +444,7 @@
  "No fim pede 1 reinício. O estado atual é salvo antes e tudo pode ser desfeito em Restauração.": "最後に 1 回の再起動が必要です。現在の状態は事前に保存され、すべて「復元」で元に戻せます。",
  "No fim pede o último reinício. Os valores originais são salvos antes e tudo pode ser desfeito em Restauração.": "最後に最終の再起動が必要です。元の値は事前に保存され、すべて「復元」で元に戻せます。",
  "Vídeo não reiniciado: {0} aberto. O resto rodou normal.": "映像はリセットしませんでした: {0} が起動中。ほかはすべて通常どおり実行しました。",
- "{0} aberto: o vídeo não reinicia no fim (evita derrubar o jogo ou a captura). O resto roda normal.": "{0} が起動中: 最後に映像をリセットしません (ゲームやキャプチャが落ちないように)。ほかは通常どおり実行します。"
+ "{0} aberto: o vídeo não reinicia no fim (evita derrubar o jogo ou a captura). O resto roda normal.": "{0} が起動中: 最後に映像をリセットしません (ゲームやキャプチャが落ちないように)。ほかは通常どおり実行します。",
+ "Integridade (verificando os arquivos do Windows)": "整合性 (Windows のファイルを確認中)",
+ "O Windows Update fica pausado até você religar em Restauração.": "Windows Update は、「復元」で再びオンにするまで一時停止したままです。"
 }

@@ -56,10 +56,11 @@ public partial class MainWindow
         _runningStage = action;
         _stageStep = -1;
         _stageRows = (steps ?? Array.Empty<string>())
-            // Texto pedido pelo dono (2026-12-01): na lista, a Integridade do Preparar ganha um complemento.
+            // A Integridade do Preparar ganha um complemento na lista. Era "realizando 43 configurações secretas" (pedido
+            // do dono em 1 Dez); trocado em 3 Dez na revisão para vender: a etapa 1.12 é UMA verificação (sfc /scannow).
             // Só a exibição muda; o nome da etapa (TweakCatalog.PrepareNames) continua o mesmo.
             .Select((name, index) => new StageLogRow { Number = (index + 1).ToString("00"),
-                Name = action == StageAction.Prepare && name == "Integridade" ? "Integridade (realizando 43 configurações secretas)" : name })
+                Name = action == StageAction.Prepare && name == "Integridade" ? "Integridade (verificando os arquivos do Windows)" : name })
             .ToList();
 
         bool full = action is StageAction.Prepare or StageAction.Finish;

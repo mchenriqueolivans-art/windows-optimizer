@@ -705,9 +705,9 @@ public static class TweakCatalog
                 Precondition = _ => "Nenhuma interface de rede ativa.",
             };
         // TCPNoDelay e TcpDelAckTicks não são lidos desde o Vista; MaxUserPort foi trocado pelo "netsh int ipv4 set
-        // dynamicport". Ficam só os valores que o Windows atual ainda lê.
-        yield return TweakItem.Set("tcp-global", "Parâmetros TCP", "2.6.tcp-global",
-            Dword(TcpipParameters, "DefaultTTL", 64), Dword(TcpipParameters, "TcpTimedWaitDelay", 30));
+        // dynamicport". DefaultTTL=64 e TcpTimedWaitDelay=30 também saíram (3 Dez 2026, revisão do que o app promete):
+        // TTL não muda latência e TIME_WAIT só pesa em servidor com milhares de conexões; eram placebo para jogo.
+        // Os três continuam em CatalogTargets ("rede"), para o Desfazer de quem já tinha aplicado.
     }
 
     public static IReadOnlyList<string> ManualServices { get; } = new[]
