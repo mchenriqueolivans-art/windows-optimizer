@@ -298,7 +298,7 @@ public partial class MainWindow
             {
                 var now = DateTimeOffset.UtcNow;
                 if (!force && DiagnosticsCache.Load() is { } cache && cache.IsFresh(_pcKey, now))
-                    return ((IReadOnlyList<DiagnosticFinding>)cache.WithStartup(PcDiagnosticsCollector.EnabledStartupCount()), cache.SavedAt);
+                    return ((IReadOnlyList<DiagnosticFinding>)cache.WithLive(PcDiagnosticsCollector.EnabledStartupCount(), PcDiagnosticsCollector.GameFindings()), cache.SavedAt);
                 var fresh = PcDiagnosticsCollector.Collect();
                 DiagnosticsCache.Save(new DiagnosticsCache { SavedAt = now, Key = _pcKey, Findings = fresh.ToList() });
                 return (fresh, now);
@@ -318,10 +318,12 @@ public partial class MainWindow
     private void ShowFindings(IReadOnlyList<DiagnosticFinding> findings)
     {
         // Conferido e em ordem (Good): lista à parte, verde, sem botão (3 Dez 2026).
+        // Não lido ou só informativo (ex.: gráficos do VALORANT): ícone de informação, sem o verde de "em ordem".
+        static bool Info(DiagnosticFinding f) => f.Id.EndsWith("-unread") || PcDiagnostics.IsInfoOnly(f);
         DiagOkList.ItemsSource = findings.Where(f => f.Severity == DiagnosticSeverity.Good)
             .Select(f => new RecRow(f.Title, f.Detail,
-                (Geometry)FindResource(f.Id.EndsWith("-unread") ? "Ico.Info" : "Ico.CheckCircle"),
-                Res(f.Id.EndsWith("-unread") ? "Muted" : "Ok"), Res(f.Id.EndsWith("-unread") ? "VioletWash" : "OkWash"))).ToList();
+                (Geometry)FindResource(Info(f) ? "Ico.Info" : "Ico.CheckCircle"),
+                Res(Info(f) ? "Muted" : "Ok"), Res(Info(f) ? "VioletWash" : "OkWash"))).ToList();
         DiagOkSection.Visibility = DiagOkList.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         var rows = findings.Where(f => f.Severity != DiagnosticSeverity.Good).Select(f => new DiagRow(

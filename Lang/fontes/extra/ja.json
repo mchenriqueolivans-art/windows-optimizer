@@ -458,5 +458,18 @@
  "Sumiu depois que o winget instalou {0}; para reinstalar, desfaça em Restauração e rode a etapa 1 de novo.": "winget が {0} をインストールした後に消えました。再インストールするには、「復元」で元に戻してからステップ 1 をもう一度実行してください。",
  "O winget não respondeu a tempo; o componente não foi instalado.": "winget が時間内に応答しませんでした。コンポーネントはインストールされていません。",
  "1 componente seria instalado.": "1 個のコンポーネントがインストールされる予定です。",
- "{0} componentes seriam instalados.": "{0} 個のコンポーネントがインストールされる予定です。"
+ "{0} componentes seriam instalados.": "{0} 個のコンポーネントがインストールされる予定です。",
+ "Trava de FPS no VALORANT": "VALORANT の FPS 上限",
+ "O VALORANT está limitado a {0} FPS e a tela mostra até {1} Hz. Enquanto a trava existir, o jogo não passa de {0} FPS, mesmo otimizado. Se foi de propósito (calor ou bateria do notebook), pode deixar.": "VALORANT は {0} FPS に制限されていて、画面は最大 {1} Hz です。上限がある間は、最適化してもゲームは {0} FPS を超えません。意図的に設定した場合 (ノート PC の発熱やバッテリー) は、そのままで構いません。",
+ "1) No VALORANT, abra Configurações › Vídeo › Geral. 2) Na opção que limita o FPS sempre, desligue ou suba o limite (por exemplo, para {0}). 3) Saia do jogo pelo menu para ele salvar.": "1) VALORANT で 設定 › ビデオ › 一般 を開きます。2) FPS を常に制限するオプションをオフにするか、上限を上げます (例: {0})。3) 保存されるように、メニューからゲームを終了します。",
+ "VSync ligado no VALORANT": "VALORANT で VSync がオン",
+ "A sincronização vertical (VSync) está ligada: ela segura o FPS na taxa da tela e aumenta o atraso entre o clique e a imagem.": "垂直同期 (VSync) がオンです。FPS を画面のリフレッシュレートに抑え、クリックから映像までの遅延が増えます。",
+ "1) No VALORANT, abra Configurações › Vídeo › Qualidade dos gráficos. 2) Desligue a sincronização vertical (VSync). 3) Saia do jogo pelo menu para ele salvar.": "1) VALORANT で 設定 › ビデオ › グラフィック品質 を開きます。2) 垂直同期 (VSync) をオフにします。3) 保存されるように、メニューからゲームを終了します。",
+ "Gráficos do VALORANT": "VALORANT のグラフィック",
+ "Grupos de gráfico: {0} em baixo, {1} em médio, {2} em alto ou mais.": "グラフィックのグループ: 低 {0}、中 {1}、高以上 {2}。",
+ "Conta usada por último ({0} neste PC). O Hermes só lê; nada muda no jogo.": "最後に使ったアカウント (この PC に {0} 個)。Hermes は読み取るだけで、ゲームは何も変わりません。",
+ "O Hermes só lê este arquivo; nada muda no jogo.": "Hermes はこのファイルを読み取るだけです。ゲームは何も変わりません。",
+ "Configurações do VALORANT travadas": "VALORANT の設定がロックされています",
+ "O arquivo de configurações da conta está como somente leitura: o jogo não consegue salvar nele o que você muda no menu. Tem jogador que trava de propósito para nada mudar; se foi o seu caso, pode deixar.": "アカウントの設定ファイルが読み取り専用です。メニューで変更した内容をゲームが保存できません。何も変わらないように意図的にロックするプレイヤーもいます。あなたがそうした場合は、そのままで構いません。",
+ "1) Abra a pasta %LOCALAPPDATA%\\VALORANT\\Saved\\Config e entre na pasta da sua conta › WindowsClient. 2) Clique com o botão direito em GameUserSettings.ini › Propriedades. 3) Desmarque \"Somente leitura\" e clique em OK.": "1) %LOCALAPPDATA%\\VALORANT\\Saved\\Config フォルダーを開き、自分のアカウントのフォルダー › WindowsClient に入ります。2) GameUserSettings.ini を右クリック › プロパティ。3) 「読み取り専用」のチェックを外して OK をクリックします。"
 }

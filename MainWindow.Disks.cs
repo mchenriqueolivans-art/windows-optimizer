@@ -150,7 +150,7 @@ public partial class MainWindow
         {
             DiagnosticSeverity.Critical => ReportBuilder.Critical,
             DiagnosticSeverity.Warning => ReportBuilder.Warning,
-            _ => f.Id.EndsWith("-unread") ? ReportBuilder.Unread : ReportBuilder.Ok,
+            _ => f.Id.EndsWith("-unread") ? ReportBuilder.Unread : PcDiagnostics.IsInfoOnly(f) ? ReportBuilder.Info : ReportBuilder.Ok,
         },
         f.Severity == DiagnosticSeverity.Good ? null : ReportHowTo(f.HowTo));
 

@@ -28,7 +28,17 @@ public static class PcDiagnosticsCollector
         try { startup = StartupManager.List().Count(e => e.Enabled); } catch { startup = 0; }
         return PcDiagnostics.Analyze(new DiagnosticsInput(modules, startup,
             Try(ReadStability), Try(ReadDeviceProblems), Try(ReadNetworkDriver), Try(ReadMonitor), Try(ReadSecurity),
-            Try(ReadGpuDrivers), Try(ReadInput), DateTime.Now, ReadBackgroundCapture(), ReadPowerScheme()));
+            Try(ReadGpuDrivers), Try(ReadInput), DateTime.Now, ReadBackgroundCapture(), ReadPowerScheme(), ValorantConfig.Read()));
+    }
+
+    /// <summary>
+    /// Achados do VALORANT lidos agora (arquivos pequenos + modo da tela: barato). Refeitos a cada abertura, mesmo com o
+    /// diagnóstico guardado: o jogador muda o menu do jogo entre uma abertura e outra. Só leitura.
+    /// </summary>
+    public static IReadOnlyList<DiagnosticFinding> GameFindings()
+    {
+        try { return PcDiagnostics.AnalyzeValorant(ValorantConfig.Read(), Try(ReadMonitor)).ToList(); }
+        catch { return System.Array.Empty<DiagnosticFinding>(); }
     }
 
     // ---------------- Barra de Jogo e plano de energia ----------------

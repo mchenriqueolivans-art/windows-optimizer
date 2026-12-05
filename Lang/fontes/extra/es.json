@@ -454,5 +454,18 @@
  "Sumiu depois que o winget instalou {0}; para reinstalar, desfaça em Restauração e rode a etapa 1 de novo.": "Desapareció después de que winget instaló {0}; para reinstalarlo, deshaz en Restauración y ejecuta la etapa 1 de nuevo.",
  "O winget não respondeu a tempo; o componente não foi instalado.": "winget no respondió a tiempo; el componente no se instaló.",
  "1 componente seria instalado.": "1 componente se instalaría.",
- "{0} componentes seriam instalados.": "{0} componentes se instalarían."
+ "{0} componentes seriam instalados.": "{0} componentes se instalarían.",
+ "Trava de FPS no VALORANT": "Límite de FPS en VALORANT",
+ "O VALORANT está limitado a {0} FPS e a tela mostra até {1} Hz. Enquanto a trava existir, o jogo não passa de {0} FPS, mesmo otimizado. Se foi de propósito (calor ou bateria do notebook), pode deixar.": "VALORANT está limitado a {0} FPS y la pantalla muestra hasta {1} Hz. Mientras el límite exista, el juego no pasa de {0} FPS, aunque esté optimizado. Si fue a propósito (calor o batería del portátil), puedes dejarlo.",
+ "1) No VALORANT, abra Configurações › Vídeo › Geral. 2) Na opção que limita o FPS sempre, desligue ou suba o limite (por exemplo, para {0}). 3) Saia do jogo pelo menu para ele salvar.": "1) En VALORANT, abre Configuración › Video › General. 2) En la opción que limita los FPS siempre, desactívala o sube el límite (por ejemplo, a {0}). 3) Sal del juego desde el menú para que se guarde.",
+ "VSync ligado no VALORANT": "VSync activado en VALORANT",
+ "A sincronização vertical (VSync) está ligada: ela segura o FPS na taxa da tela e aumenta o atraso entre o clique e a imagem.": "La sincronización vertical (VSync) está activada: fija los FPS en la frecuencia de la pantalla y aumenta el retraso entre el clic y la imagen.",
+ "1) No VALORANT, abra Configurações › Vídeo › Qualidade dos gráficos. 2) Desligue a sincronização vertical (VSync). 3) Saia do jogo pelo menu para ele salvar.": "1) En VALORANT, abre Configuración › Video › Calidad de gráficos. 2) Desactiva la sincronización vertical (VSync). 3) Sal del juego desde el menú para que se guarde.",
+ "Gráficos do VALORANT": "Gráficos de VALORANT",
+ "Grupos de gráfico: {0} em baixo, {1} em médio, {2} em alto ou mais.": "Grupos de gráficos: {0} en bajo, {1} en medio, {2} en alto o más.",
+ "Conta usada por último ({0} neste PC). O Hermes só lê; nada muda no jogo.": "Cuenta usada por última vez ({0} en este PC). Hermes solo lee; nada cambia en el juego.",
+ "O Hermes só lê este arquivo; nada muda no jogo.": "Hermes solo lee este archivo; nada cambia en el juego.",
+ "Configurações do VALORANT travadas": "Configuración de VALORANT bloqueada",
+ "O arquivo de configurações da conta está como somente leitura: o jogo não consegue salvar nele o que você muda no menu. Tem jogador que trava de propósito para nada mudar; se foi o seu caso, pode deixar.": "El archivo de configuración de la cuenta es de solo lectura: el juego no puede guardar en él lo que cambias en el menú. Hay jugadores que lo bloquean a propósito para que nada cambie; si fue tu caso, puedes dejarlo.",
+ "1) Abra a pasta %LOCALAPPDATA%\\VALORANT\\Saved\\Config e entre na pasta da sua conta › WindowsClient. 2) Clique com o botão direito em GameUserSettings.ini › Propriedades. 3) Desmarque \"Somente leitura\" e clique em OK.": "1) Abre la carpeta %LOCALAPPDATA%\\VALORANT\\Saved\\Config y entra en la carpeta de tu cuenta › WindowsClient. 2) Haz clic derecho en GameUserSettings.ini › Propiedades. 3) Desmarca \"Solo lectura\" y haz clic en Aceptar."
 }

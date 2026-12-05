@@ -11,7 +11,7 @@ public sealed record ReportGpu(string Name, string Subtitle, List<ReportNode> Se
 /// <summary>Um ajuste aplicado pelo otimizador, com o valor de antes e o de depois. O diário de mudanças vai preencher isto.</summary>
 public sealed record ReportOptimizationEntry(string Title, string? Before, string? After, DateTime? When);
 
-/// <summary>Um achado do Diagnóstico. Severity: <see cref="ReportBuilder.Critical"/>, Warning, Ok ou Unread.</summary>
+/// <summary>Um achado do Diagnóstico. Severity: <see cref="ReportBuilder.Critical"/>, Warning, Ok, Unread ou Info.</summary>
 public sealed record ReportFinding(string Title, string Detail, string Severity, string? HowTo);
 
 /// <summary>Uma peça ou acessório recomendado (como aparece no fim do Diagnóstico).</summary>
@@ -58,7 +58,8 @@ public sealed class ReportData
 /// </summary>
 public static class ReportBuilder
 {
-    public const string Critical = "CRÍTICO", Warning = "ATENÇÃO", Ok = "OK", Unread = "NÃO LIDO";
+    /// <summary>Info = lido, mas só informa (ex.: gráficos do VALORANT): bolinha cinza, nunca o verde de "em ordem".</summary>
+    public const string Critical = "CRÍTICO", Warning = "ATENÇÃO", Ok = "OK", Unread = "NÃO LIDO", Info = "INFO";
 
     private static string T(string? s) => Loc.T(s);
 
@@ -216,7 +217,7 @@ public static class ReportBuilder
         // Diagnóstico
         // Pedido do dono (3 Dez 2026): os cartões de problema com "Como resolver" não vão para o PDF/HTML;
         // ficam no app (Diagnóstico) e no texto para IA. Aqui sai só o que foi conferido.
-        var good = d.Findings.Where(f => f.Severity is Ok or Unread).ToList();
+        var good = d.Findings.Where(f => f.Severity is Ok or Unread or Info).ToList();
         if (good.Count > 0)
         {
             sb.Append($"<section><h2>{E(T("Diagnóstico"))}</h2>");
@@ -452,7 +453,7 @@ public static class ReportBuilder
                 if (!IsIdentifier(null, f.Detail) && !string.IsNullOrWhiteSpace(f.Detail)) Line("  " + T(f.Detail));
                 if (!string.IsNullOrWhiteSpace(f.HowTo)) Line($"  {T("Como resolver")}: {T(f.HowTo)}");
             }
-            var good = findings.Where(f => f.Severity is Ok or Unread).ToList();
+            var good = findings.Where(f => f.Severity is Ok or Unread or Info).ToList();
             if (good.Count > 0)
             {
                 Line(T("Conferido neste PC") + ":");

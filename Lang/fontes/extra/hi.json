@@ -454,5 +454,18 @@
  "Sumiu depois que o winget instalou {0}; para reinstalar, desfaça em Restauração e rode a etapa 1 de novo.": "winget के {0} इंस्टॉल करने के बाद यह गायब हो गया; इसे फिर से इंस्टॉल करने के लिए पुनर्स्थापना में पूर्ववत करें और चरण 1 दोबारा चलाएँ।",
  "O winget não respondeu a tempo; o componente não foi instalado.": "winget ने समय पर जवाब नहीं दिया; कंपोनेंट इंस्टॉल नहीं हुआ।",
  "1 componente seria instalado.": "1 कंपोनेंट इंस्टॉल किया जाता।",
- "{0} componentes seriam instalados.": "{0} कंपोनेंट इंस्टॉल किए जाते।"
+ "{0} componentes seriam instalados.": "{0} कंपोनेंट इंस्टॉल किए जाते।",
+ "Trava de FPS no VALORANT": "VALORANT में FPS सीमा",
+ "O VALORANT está limitado a {0} FPS e a tela mostra até {1} Hz. Enquanto a trava existir, o jogo não passa de {0} FPS, mesmo otimizado. Se foi de propósito (calor ou bateria do notebook), pode deixar.": "VALORANT {0} FPS पर सीमित है और स्क्रीन {1} Hz तक दिखाती है। जब तक यह सीमा है, ऑप्टिमाइज़ करने के बाद भी गेम {0} FPS से ऊपर नहीं जाएगा। अगर आपने इसे जानबूझकर लगाया है (लैपटॉप की गर्मी या बैटरी), तो इसे रहने दें।",
+ "1) No VALORANT, abra Configurações › Vídeo › Geral. 2) Na opção que limita o FPS sempre, desligue ou suba o limite (por exemplo, para {0}). 3) Saia do jogo pelo menu para ele salvar.": "1) VALORANT में Settings › Video › General खोलें। 2) जो विकल्प FPS को हमेशा सीमित करता है, उसे बंद करें या सीमा बढ़ाएँ (जैसे {0})। 3) सेव होने के लिए गेम को मेनू से बंद करें।",
+ "VSync ligado no VALORANT": "VALORANT में VSync चालू है",
+ "A sincronização vertical (VSync) está ligada: ela segura o FPS na taxa da tela e aumenta o atraso entre o clique e a imagem.": "वर्टिकल सिंक (VSync) चालू है: यह FPS को स्क्रीन की रिफ्रेश रेट पर रोकता है और क्लिक और तस्वीर के बीच की देरी बढ़ाता है।",
+ "1) No VALORANT, abra Configurações › Vídeo › Qualidade dos gráficos. 2) Desligue a sincronização vertical (VSync). 3) Saia do jogo pelo menu para ele salvar.": "1) VALORANT में Settings › Video › Graphics Quality खोलें। 2) वर्टिकल सिंक (VSync) बंद करें। 3) सेव होने के लिए गेम को मेनू से बंद करें।",
+ "Gráficos do VALORANT": "VALORANT ग्राफ़िक्स",
+ "Grupos de gráfico: {0} em baixo, {1} em médio, {2} em alto ou mais.": "ग्राफ़िक्स समूह: {0} लो पर, {1} मीडियम पर, {2} हाई या उससे ऊपर।",
+ "Conta usada por último ({0} neste PC). O Hermes só lê; nada muda no jogo.": "आख़िरी बार इस्तेमाल हुआ अकाउंट (इस PC पर {0})। Hermes सिर्फ़ पढ़ता है; गेम में कुछ नहीं बदलता।",
+ "O Hermes só lê este arquivo; nada muda no jogo.": "Hermes सिर्फ़ यह फ़ाइल पढ़ता है; गेम में कुछ नहीं बदलता।",
+ "Configurações do VALORANT travadas": "VALORANT सेटिंग्स लॉक हैं",
+ "O arquivo de configurações da conta está como somente leitura: o jogo não consegue salvar nele o que você muda no menu. Tem jogador que trava de propósito para nada mudar; se foi o seu caso, pode deixar.": "अकाउंट की सेटिंग्स फ़ाइल सिर्फ़ पढ़ने के लिए है: मेनू में किए गए बदलाव गेम इसमें सेव नहीं कर पाता। कुछ खिलाड़ी इसे जानबूझकर लॉक करते हैं ताकि कुछ न बदले; अगर आपने ऐसा किया है, तो इसे रहने दें।",
+ "1) Abra a pasta %LOCALAPPDATA%\\VALORANT\\Saved\\Config e entre na pasta da sua conta › WindowsClient. 2) Clique com o botão direito em GameUserSettings.ini › Propriedades. 3) Desmarque \"Somente leitura\" e clique em OK.": "1) %LOCALAPPDATA%\\VALORANT\\Saved\\Config फ़ोल्डर खोलें और अपने अकाउंट के फ़ोल्डर › WindowsClient में जाएँ। 2) GameUserSettings.ini पर राइट-क्लिक करें › Properties। 3) \"Read-only\" का निशान हटाएँ और OK पर क्लिक करें।"
 }

@@ -28,8 +28,17 @@ public sealed record DiagnosticsCache
 
     /// <summary>Os achados guardados com a inicialização trocada pela contagem de agora.</summary>
     public IReadOnlyList<DiagnosticFinding> WithStartup(int enabledStartupCount) =>
-        Findings.Where(f => f.Id != "startup-heavy")
+        WithLive(enabledStartupCount, null);
+
+    /// <summary>
+    /// Os achados guardados com o que muda entre aberturas lido agora: a inicialização e, quando informados, os achados
+    /// do VALORANT (os guardados com o prefixo <see cref="PcDiagnostics.ValorantPrefix"/> saem; nulo = mantém os guardados).
+    /// </summary>
+    public IReadOnlyList<DiagnosticFinding> WithLive(int enabledStartupCount, IReadOnlyList<DiagnosticFinding>? games) =>
+        Findings.Where(f => f.Id != "startup-heavy" &&
+                            (games is null || !f.Id.StartsWith(PcDiagnostics.ValorantPrefix, StringComparison.Ordinal)))
             .Concat(PcDiagnostics.AnalyzeStartup(enabledStartupCount))
+            .Concat(games ?? System.Array.Empty<DiagnosticFinding>())
             .OrderByDescending(f => f.Severity).ToList();
 
     public static DiagnosticsCache? Load(string? file = null)

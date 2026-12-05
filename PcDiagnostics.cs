@@ -51,7 +51,8 @@ public sealed record DiagnosticsInput(
     InputReading? Input = null,
     DateTime? Now = null,
     bool? BackgroundCapture = null,
-    string? PowerScheme = null);
+    string? PowerScheme = null,
+    ValorantReading? Valorant = null);
 
 /// <summary>Leitura de um pente de memória, já com o que o diagnóstico precisa (puro, sem WMI).</summary>
 public sealed record MemoryModuleReading(long CapacityBytes, int RunningSpeed, int RatedSpeed, int PartNumberSpeed, string? Channel);
@@ -151,6 +152,7 @@ public static class PcDiagnostics
             .Concat(AnalyzeInput(input.Input))
             .Concat(AnalyzeGameCapture(input.BackgroundCapture))
             .Concat(AnalyzePowerPlan(input.PowerScheme))
+            .Concat(AnalyzeValorant(input.Valorant, input.Monitor))
             .OrderByDescending(f => f.Severity).ToList();
 
     private static readonly string[] Months = { "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez" };
@@ -383,6 +385,58 @@ public static class PcDiagnostics
                 DiagnosticSeverity.Warning, DiagnosticFix.AutoFix,
                 "Abra Painel de Controle › Opções de Energia e escolha \"Equilibrado\" (ou rode a otimização do Hermes).");
     }
+
+    /// <summary>Prefixo dos achados do VALORANT: lidos de novo a cada abertura (fora do cache de 24 h).</summary>
+    public const string ValorantPrefix = "valorant-";
+
+    /// <summary>
+    /// VALORANT (Fase 1, 5 Dez 2026), SÓ LEITURA: trava de FPS abaixo da taxa da tela, VSync ligado e os níveis de
+    /// gráfico da conta usada por último. Nada disso desconta da nota (é escolha do jogador). Os gráficos só são
+    /// informados: o "Baixo" do menu pode gravar nível 1 em vários grupos, então o app não chama isso de "acima do
+    /// mínimo" sem o teste da Fase 0. Puro.
+    /// </summary>
+    public static IEnumerable<DiagnosticFinding> AnalyzeValorant(ValorantReading? v, MonitorReading? m)
+    {
+        if (v is null) yield break;
+        if (v.FpsCapOn == true && v.FpsCap is double capValue && capValue >= 1 && m is { CurrentHz: > 1 } &&
+            (int)Math.Round(capValue) < m.CurrentHz - 2)
+        {
+            var cap = (int)Math.Round(capValue);
+            yield return new DiagnosticFinding(ValorantPrefix + "fps-cap", "Trava de FPS no VALORANT",
+                string.Format("O VALORANT está limitado a {0} FPS e a tela mostra até {1} Hz. Enquanto a trava existir, o jogo não passa de {0} FPS, mesmo otimizado. Se foi de propósito (calor ou bateria do notebook), pode deixar.", cap, m.CurrentHz),
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                string.Format("1) No VALORANT, abra Configurações › Vídeo › Geral. 2) Na opção que limita o FPS sempre, desligue ou suba o limite (por exemplo, para {0}). 3) Saia do jogo pelo menu para ele salvar.", m.CurrentHz),
+                Scored: false);
+        }
+        if (v.VSync == true)
+            yield return new DiagnosticFinding(ValorantPrefix + "vsync", "VSync ligado no VALORANT",
+                "A sincronização vertical (VSync) está ligada: ela segura o FPS na taxa da tela e aumenta o atraso entre o clique e a imagem.",
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "1) No VALORANT, abra Configurações › Vídeo › Qualidade dos gráficos. 2) Desligue a sincronização vertical (VSync). 3) Saia do jogo pelo menu para ele salvar.",
+                Scored: false);
+        // Arquivo travado: aviso próprio (texto inteiro na lista de atenção; na lista "conferido" o texto é cortado).
+        if (v.ReadOnly)
+            yield return new DiagnosticFinding(ValorantPrefix + "readonly", "Configurações do VALORANT travadas",
+                "O arquivo de configurações da conta está como somente leitura: o jogo não consegue salvar nele o que você muda no menu. Tem jogador que trava de propósito para nada mudar; se foi o seu caso, pode deixar.",
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "1) Abra a pasta %LOCALAPPDATA%\\VALORANT\\Saved\\Config e entre na pasta da sua conta › WindowsClient. 2) Clique com o botão direito em GameUserSettings.ini › Propriedades. 3) Desmarque \"Somente leitura\" e clique em OK.",
+                Scored: false);
+        if (v.Scalability.Count > 0)
+        {
+            // Duas frases inteiras, uma por linha (o tradutor reconhece cada uma; a lista "conferido" mostra até 3 linhas).
+            var levels = string.Format("Grupos de gráfico: {0} em baixo, {1} em médio, {2} em alto ou mais.",
+                v.Scalability.Values.Count(level => level == 0), v.Scalability.Values.Count(level => level == 1),
+                v.Scalability.Values.Count(level => level >= 2));
+            var source = v.Accounts > 1
+                ? string.Format("Conta usada por último ({0} neste PC). O Hermes só lê; nada muda no jogo.", v.Accounts)
+                : "O Hermes só lê este arquivo; nada muda no jogo.";
+            yield return new DiagnosticFinding(ValorantPrefix + "graphics-info", "Gráficos do VALORANT", levels + "\n" + source,
+                DiagnosticSeverity.Good, DiagnosticFix.None, Scored: false);
+        }
+    }
+
+    /// <summary>Achado "em ordem" que só informa (id termina em "-info"): ícone de informação no app e INFO no relatório.</summary>
+    public static bool IsInfoOnly(DiagnosticFinding f) => f.Severity == DiagnosticSeverity.Good && f.Id.EndsWith("-info", StringComparison.Ordinal);
 
     /// <summary>Faixa da nota do PC, do pior ao melhor.</summary>
     public enum HealthBand { Weak, Fair, Good, Great }

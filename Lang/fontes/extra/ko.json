@@ -455,5 +455,18 @@
  "Sumiu depois que o winget instalou {0}; para reinstalar, desfaça em Restauração e rode a etapa 1 de novo.": "winget이 {0}을(를) 설치한 뒤 사라졌습니다. 다시 설치하려면 복원에서 되돌린 다음 1단계를 다시 실행하세요.",
  "O winget não respondeu a tempo; o componente não foi instalado.": "winget이 제시간에 응답하지 않았습니다. 구성 요소가 설치되지 않았습니다.",
  "1 componente seria instalado.": "구성 요소 1개가 설치될 예정입니다.",
- "{0} componentes seriam instalados.": "구성 요소 {0}개가 설치될 예정입니다."
+ "{0} componentes seriam instalados.": "구성 요소 {0}개가 설치될 예정입니다.",
+ "Trava de FPS no VALORANT": "VALORANT FPS 제한",
+ "O VALORANT está limitado a {0} FPS e a tela mostra até {1} Hz. Enquanto a trava existir, o jogo não passa de {0} FPS, mesmo otimizado. Se foi de propósito (calor ou bateria do notebook), pode deixar.": "VALORANT가 {0} FPS로 제한되어 있고 화면은 최대 {1} Hz까지 표시합니다. 제한이 있는 동안에는 최적화해도 게임이 {0} FPS를 넘지 않습니다. 일부러 설정했다면(노트북 발열이나 배터리) 그대로 두어도 됩니다.",
+ "1) No VALORANT, abra Configurações › Vídeo › Geral. 2) Na opção que limita o FPS sempre, desligue ou suba o limite (por exemplo, para {0}). 3) Saia do jogo pelo menu para ele salvar.": "1) VALORANT에서 설정 › 비디오 › 일반을 엽니다. 2) FPS를 항상 제한하는 옵션을 끄거나 제한을 올립니다(예: {0}). 3) 저장되도록 메뉴에서 게임을 종료합니다.",
+ "VSync ligado no VALORANT": "VALORANT에서 VSync 켜짐",
+ "A sincronização vertical (VSync) está ligada: ela segura o FPS na taxa da tela e aumenta o atraso entre o clique e a imagem.": "수직 동기화(VSync)가 켜져 있습니다. FPS를 화면 주사율에 묶고 클릭과 화면 사이의 지연을 늘립니다.",
+ "1) No VALORANT, abra Configurações › Vídeo › Qualidade dos gráficos. 2) Desligue a sincronização vertical (VSync). 3) Saia do jogo pelo menu para ele salvar.": "1) VALORANT에서 설정 › 비디오 › 그래픽 품질을 엽니다. 2) 수직 동기화(VSync)를 끕니다. 3) 저장되도록 메뉴에서 게임을 종료합니다.",
+ "Gráficos do VALORANT": "VALORANT 그래픽",
+ "Grupos de gráfico: {0} em baixo, {1} em médio, {2} em alto ou mais.": "그래픽 그룹: 낮음 {0}개, 중간 {1}개, 높음 이상 {2}개.",
+ "Conta usada por último ({0} neste PC). O Hermes só lê; nada muda no jogo.": "마지막으로 사용한 계정(이 PC에 {0}개). Hermes는 읽기만 하며 게임에서 바뀌는 것은 없습니다.",
+ "O Hermes só lê este arquivo; nada muda no jogo.": "Hermes는 이 파일을 읽기만 합니다. 게임에서 바뀌는 것은 없습니다.",
+ "Configurações do VALORANT travadas": "VALORANT 설정 잠김",
+ "O arquivo de configurações da conta está como somente leitura: o jogo não consegue salvar nele o que você muda no menu. Tem jogador que trava de propósito para nada mudar; se foi o seu caso, pode deixar.": "계정의 설정 파일이 읽기 전용입니다. 메뉴에서 바꾼 내용을 게임이 저장할 수 없습니다. 아무것도 바뀌지 않도록 일부러 잠그는 플레이어도 있습니다. 직접 그렇게 했다면 그대로 두어도 됩니다.",
+ "1) Abra a pasta %LOCALAPPDATA%\\VALORANT\\Saved\\Config e entre na pasta da sua conta › WindowsClient. 2) Clique com o botão direito em GameUserSettings.ini › Propriedades. 3) Desmarque \"Somente leitura\" e clique em OK.": "1) %LOCALAPPDATA%\\VALORANT\\Saved\\Config 폴더를 열고 내 계정 폴더 › WindowsClient로 들어갑니다. 2) GameUserSettings.ini를 마우스 오른쪽 버튼으로 클릭 › 속성. 3) \"읽기 전용\" 체크를 해제하고 확인을 클릭합니다."
 }
