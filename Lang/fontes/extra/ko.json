@@ -446,5 +446,14 @@
  "O Windows Update fica pausado até você religar em Restauração.": "Windows Update는 복원에서 다시 켤 때까지 일시 중지된 상태로 유지됩니다.",
  "Abra o Hermes como administrador para ele abrir com o Windows.": "Windows와 함께 시작되도록 Hermes를 관리자 권한으로 여세요.",
  "O Windows não informou a conta para a abertura automática.": "Windows가 자동 시작에 사용할 계정을 알려 주지 않았습니다.",
- "Só a versão instalada do Hermes abre com o Windows.": "설치된 Hermes만 Windows와 함께 시작됩니다."
+ "Só a versão instalada do Hermes abre com o Windows.": "설치된 Hermes만 Windows와 함께 시작됩니다.",
+ "1 componente instalado (fica no PC; o Desfazer não remove).": "구성 요소 1개를 설치했습니다(PC에 남으며 되돌리기로 제거되지 않습니다).",
+ "{0} componentes instalados (ficam no PC; o Desfazer não remove).": "구성 요소 {0}개를 설치했습니다(PC에 남으며 되돌리기로 제거되지 않습니다).",
+ "1 componente não instalado.": "구성 요소 1개를 설치하지 않았습니다.",
+ "{0} componentes não instalados.": "구성 요소 {0}개를 설치하지 않았습니다.",
+ "Componentes que faltarem (Visual C++ e DirectX) são instalados e ficam no PC.": "없는 구성 요소(Visual C++ 및 DirectX)는 설치되며 PC에 남습니다.",
+ "Sumiu depois que o winget instalou {0}; para reinstalar, desfaça em Restauração e rode a etapa 1 de novo.": "winget이 {0}을(를) 설치한 뒤 사라졌습니다. 다시 설치하려면 복원에서 되돌린 다음 1단계를 다시 실행하세요.",
+ "O winget não respondeu a tempo; o componente não foi instalado.": "winget이 제시간에 응답하지 않았습니다. 구성 요소가 설치되지 않았습니다.",
+ "1 componente seria instalado.": "구성 요소 1개가 설치될 예정입니다.",
+ "{0} componentes seriam instalados.": "구성 요소 {0}개가 설치될 예정입니다."
 }

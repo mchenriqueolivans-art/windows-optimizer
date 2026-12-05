@@ -443,11 +443,16 @@ public static class WingetLocator
         return end > 0 && Version.TryParse(rest[..end], out var version) ? version : null;
     }
 
-    /// <summary>Argumentos fixos de instalação silenciosa de um pacote do catálogo.</summary>
+    /// <summary>
+    /// Argumentos fixos de instalação silenciosa de um pacote do catálogo. "--force" é a instalação direta: sem ele o
+    /// winget transforma o pedido em "atualização" quando acha algo parecido instalado e, nos pacotes do Visual C++,
+    /// desinstala o que achou antes de instalar (o pacote 2005 x86 confunde o 2005 x64 e o removeria; revisão de
+    /// 5 Dez 2026). Com ele roda só o instalador oficial da Microsoft, que não mexe no que já está no PC.
+    /// </summary>
     public static ProcessStartInfo InstallStartInfo(string wingetPath, string packageId)
     {
-        if (!TweakCatalog.RuntimePackages.Any(package => package.PackageId == packageId))
-            throw new ArgumentException("Pacote fora do catálogo.", nameof(packageId));
+        var package = TweakCatalog.RuntimePackages.FirstOrDefault(candidate => candidate.PackageId == packageId)
+                      ?? throw new ArgumentException("Pacote fora do catálogo.", nameof(packageId));
         var info = new ProcessStartInfo
         {
             FileName = wingetPath,
@@ -458,10 +463,15 @@ public static class WingetLocator
         };
         foreach (var argument in new[]
                  {
-                     "install", "--id", packageId, "--exact", "--source", "winget", "--silent",
+                     "install", "--id", packageId, "--exact", "--source", "winget", "--silent", "--force",
                      "--accept-package-agreements", "--accept-source-agreements", "--disable-interactivity",
                  })
             info.ArgumentList.Add(argument);
+        if (package.InstallerType is { } installerType)
+        {
+            info.ArgumentList.Add("--installer-type");
+            info.ArgumentList.Add(installerType);
+        }
         return info;
     }
 }

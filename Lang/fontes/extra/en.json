@@ -445,5 +445,14 @@
  "O Windows Update fica pausado até você religar em Restauração.": "Windows Update stays paused until you turn it back on in Restore.",
  "Abra o Hermes como administrador para ele abrir com o Windows.": "Open Hermes as administrator so it can start with Windows.",
  "O Windows não informou a conta para a abertura automática.": "Windows did not report the account for automatic startup.",
- "Só a versão instalada do Hermes abre com o Windows.": "Only the installed version of Hermes starts with Windows."
+ "Só a versão instalada do Hermes abre com o Windows.": "Only the installed version of Hermes starts with Windows.",
+ "1 componente instalado (fica no PC; o Desfazer não remove).": "1 component installed (it stays on the PC; Undo doesn't remove it).",
+ "{0} componentes instalados (ficam no PC; o Desfazer não remove).": "{0} components installed (they stay on the PC; Undo doesn't remove them).",
+ "1 componente não instalado.": "1 component not installed.",
+ "{0} componentes não instalados.": "{0} components not installed.",
+ "Componentes que faltarem (Visual C++ e DirectX) são instalados e ficam no PC.": "Missing components (Visual C++ and DirectX) are installed and stay on the PC.",
+ "Sumiu depois que o winget instalou {0}; para reinstalar, desfaça em Restauração e rode a etapa 1 de novo.": "It disappeared after winget installed {0}; to reinstall it, undo in Restore and run step 1 again.",
+ "O winget não respondeu a tempo; o componente não foi instalado.": "winget didn't respond in time; the component was not installed.",
+ "1 componente seria instalado.": "1 component would be installed.",
+ "{0} componentes seriam instalados.": "{0} components would be installed."
 }

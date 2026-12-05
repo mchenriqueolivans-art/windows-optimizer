@@ -228,6 +228,56 @@ static class TweakCatalogChecks
               Item(limitedOutcomes, "vcredist-x64") is { Kind: ItemOutcomeKind.Skipped } noWinget && noWinget.Detail.Contains("winget"),
             "Preconditions: HAGS support, Windows 11, BitLocker (BCD untouched when unknown), System Protection off and missing winget are skipped with a reason");
 
+        // Visual C++ antigos no 1.3 (dono, 5 Dez 2026): só o que falta vai para o winget; o que já existe fica como está.
+        var runtimeIds = TweakCatalog.RuntimePackages.Select(package => package.Id).ToHashSet(StringComparer.Ordinal);
+        var vcPartial = Arrange("tweaks-runtimes-partial", desktop);
+        foreach (var id in runtimeIds.Where(id => id != "vcredist-2005-x86")) vcPartial.System.Installed.Add(id);
+        var vcPartialOutcomes = RunAll(vcPartial.Context, prepare.Where(step => step.Id == "1.3"));
+        check(vcPartial.System.Calls.Where(call => call.StartsWith("winget:", StringComparison.Ordinal)).SequenceEqual(new[] { "winget:Microsoft.VCRedist.2005.x86" }) &&
+              Item(vcPartialOutcomes, "vcredist-2005-x86").Kind == ItemOutcomeKind.Applied &&
+              vcPartialOutcomes.Count(outcome => runtimeIds.Contains(outcome.ItemId)) == runtimeIds.Count &&
+              vcPartialOutcomes.Where(outcome => runtimeIds.Contains(outcome.ItemId) && outcome.ItemId != "vcredist-2005-x86").All(outcome => outcome.Kind == ItemOutcomeKind.AlreadySet) &&
+              vcPartial.Journal.Load().Entries.Count(entry => entry.Target.Kind == ChangeKind.NonRestorable && entry.ActionId.StartsWith("componente-", StringComparison.Ordinal)) == 1,
+            "Step 1.3 sends only the missing runtime to winget (old Visual C++ included); installed ones are left alone and only the new one is journaled");
+        var vcRefused = Arrange("tweaks-runtimes-refused", desktop);
+        vcRefused.System.InstallSucceeds = false;
+        var vcRefusedOutcomes = RunAll(vcRefused.Context, prepare.Where(step => step.Id == "1.3"));
+        check(vcRefusedOutcomes.Where(outcome => runtimeIds.Contains(outcome.ItemId)).All(outcome => outcome.Kind == ItemOutcomeKind.Failed && outcome.Detail.Contains("código 1")) &&
+              vcRefused.System.Calls.Count(call => call.StartsWith("winget:", StringComparison.Ordinal)) == runtimeIds.Count &&
+              Item(vcRefusedOutcomes, "netfx3").Kind == ItemOutcomeKind.Applied && Item(vcRefusedOutcomes, "directplay").Kind == ItemOutcomeKind.Applied &&
+              !vcRefused.Journal.Load().Entries.Any(entry => entry.ActionId.StartsWith("componente-", StringComparison.Ordinal)),
+            "Step 1.3: a runtime winget could not install is reported as not applied with the exit code, never journaled, and .NET 3.5/DirectPlay still run");
+        // Rede de segurança: se uma instalação tirar um componente que já estava (o 2005 x86 do winget já "conheceu" o x64),
+        // o item que sumiu vira falha com o motivo, e o relatório não o conta mais como "já estava".
+        var vcLost = Arrange("tweaks-runtimes-lost", desktop);
+        foreach (var id in runtimeIds.Where(id => id != "vcredist-2005-x86")) vcLost.System.Installed.Add(id);
+        vcLost.System.RemovesOnInstall["Microsoft.VCRedist.2005.x86"] = "vcredist-2005-x64";
+        var vcLostOutcomes = RunAll(vcLost.Context, prepare.Where(step => step.Id == "1.3"));
+        var vcLostReport = StageReport.Build(prepare: true, vcLostOutcomes, TimeSpan.FromSeconds(30), simulated: false);
+        var vcLostRows = vcLostReport.Rows.Select(row => row.Text).ToArray();
+        check(Item(vcLostOutcomes, "vcredist-2005-x86").Kind == ItemOutcomeKind.Applied &&
+              vcLostOutcomes.Where(outcome => outcome.ItemId == "vcredist-2005-x64").Select(outcome => outcome.Kind)
+                  .SequenceEqual(new[] { ItemOutcomeKind.AlreadySet, ItemOutcomeKind.Failed }) &&
+              vcLostOutcomes.Last(outcome => outcome.ItemId == "vcredist-2005-x64").Detail
+                  .StartsWith("Sumiu depois que o winget instalou Visual C++ 2005 x86", StringComparison.Ordinal) &&
+              vcLostOutcomes.Count(outcome => outcome.Kind == ItemOutcomeKind.Failed) == 1 &&
+              vcLostRows.Contains("1 componente instalado (fica no PC; o Desfazer não remove).") &&
+              vcLostRows.Contains("11 já estavam no ponto certo (não foram mexidos).") &&
+              vcLostReport.Rows.Any(row => row.Warn && row.Text == "1 item não aplicado." &&
+                  row.Detail == "Visual C++ 2005 x64: Sumiu depois que o winget instalou Visual C++ 2005 x86; para reinstalar, desfaça em Restauração e rode a etapa 1 de novo."),
+            "Step 1.3 safety net: a component that vanished after another install is shown on screen with why and how to get it back, and no longer counted as already there");
+        // winget preso atrás de outra instalação: o primeiro passa do tempo e vira falha; os outros nem chamam o winget.
+        var vcStuck = Arrange("tweaks-runtimes-stuck", desktop);
+        vcStuck.System.InstallTimesOut = true;
+        var vcStuckOutcomes = RunAll(vcStuck.Context, prepare.Where(step => step.Id == "1.3"));
+        var vcStuckRuntimes = vcStuckOutcomes.Where(outcome => runtimeIds.Contains(outcome.ItemId)).ToArray();
+        check(vcStuck.System.Calls.Count(call => call.StartsWith("winget:", StringComparison.Ordinal)) == 1 &&
+              vcStuckRuntimes[0].Kind == ItemOutcomeKind.Failed &&
+              vcStuckRuntimes.Skip(1).All(outcome => outcome.Kind == ItemOutcomeKind.Skipped &&
+                  outcome.Detail == "O winget não respondeu a tempo; o componente não foi instalado.") &&
+              vcStuckRuntimes.Length == runtimeIds.Count && Item(vcStuckOutcomes, "netfx3").Kind == ItemOutcomeKind.Applied,
+            "Step 1.3: after one winget timeout the other components skip winget (no 15 min wait per package) and say why");
+
         var tightDisk = desktop with { SystemDriveTotalBytes = 100L << 30, SystemDriveFreeBytes = 10L << 30, SystemPagefileAllocatedBytes = 1L << 30 };
         var tight = Arrange("tweaks-pagefile-tight", tightDisk);
         var tightOutcome = RunAll(tight.Context, TweakCatalog.Prepare(tightDisk).Where(step => step.Id == "1.9")).Single();

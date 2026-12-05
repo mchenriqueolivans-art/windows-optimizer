@@ -2,7 +2,8 @@ using System.IO;
 
 namespace ResetExplode;
 
-public sealed record RuntimePackage(string Id, string Title, string PackageId);
+/// <param name="InstallerType">Tipo de instalador que o winget deve usar, quando o pacote tem mais de um.</param>
+public sealed record RuntimePackage(string Id, string Title, string PackageId, string? InstallerType = null);
 
 /// <summary>
 /// O conteúdo dos botões 1 (Preparar, 1.1–1.12) e 2 (Otimizar, 2.1–2.10), como em
@@ -21,7 +22,21 @@ public static class TweakCatalog
     {
         new RuntimePackage("vcredist-x64", "Visual C++ 2015-2022 x64", "Microsoft.VCRedist.2015+.x64"),
         new RuntimePackage("vcredist-x86", "Visual C++ 2015-2022 x86", "Microsoft.VCRedist.2015+.x86"),
-        new RuntimePackage("directx", "DirectX (componentes legados)", "Microsoft.DirectX"),
+        // Os antigos (dono, 5 Dez 2026): jogo feito com eles não abre sem os DLLs. Só entra o que FALTAR (qualquer versão
+        // instalada conta, ver RuntimeDetection), sempre o pacote oficial da Microsoft pelo winget.
+        new RuntimePackage("vcredist-2013-x64", "Visual C++ 2013 x64", "Microsoft.VCRedist.2013.x64"),
+        new RuntimePackage("vcredist-2013-x86", "Visual C++ 2013 x86", "Microsoft.VCRedist.2013.x86"),
+        new RuntimePackage("vcredist-2012-x64", "Visual C++ 2012 x64", "Microsoft.VCRedist.2012.x64"),
+        new RuntimePackage("vcredist-2012-x86", "Visual C++ 2012 x86", "Microsoft.VCRedist.2012.x86"),
+        new RuntimePackage("vcredist-2010-x64", "Visual C++ 2010 x64", "Microsoft.VCRedist.2010.x64"),
+        new RuntimePackage("vcredist-2010-x86", "Visual C++ 2010 x86", "Microsoft.VCRedist.2010.x86"),
+        new RuntimePackage("vcredist-2008-x64", "Visual C++ 2008 x64", "Microsoft.VCRedist.2008.x64"),
+        new RuntimePackage("vcredist-2008-x86", "Visual C++ 2008 x86", "Microsoft.VCRedist.2008.x86"),
+        new RuntimePackage("vcredist-2005-x64", "Visual C++ 2005 x64", "Microsoft.VCRedist.2005.x64"),
+        new RuntimePackage("vcredist-2005-x86", "Visual C++ 2005 x86", "Microsoft.VCRedist.2005.x86"),
+        // O pacote do DirectX tem também uma versão de loja (MSIX) que o winget escolhe sozinho e que não põe o
+        // d3dx9_43.dll no Windows; o "exe" é o dxwebsetup.exe oficial da Microsoft (revisão de 5 Dez 2026).
+        new RuntimePackage("directx", "DirectX (componentes legados)", "Microsoft.DirectX", InstallerType: "exe"),
     };
 
     public static IReadOnlyList<string> PrepareNames { get; } = new[]
@@ -70,7 +85,8 @@ public static class TweakCatalog
         {
             Step("1.1", 0, TimeSpan.FromSeconds(6), Baseline(profile, settings)),
             Step("1.2", 1, TimeSpan.FromSeconds(30), RestorePoint()),
-            Step("1.3", 2, TimeSpan.FromMinutes(3), Components()),
+            // 5 min: 13 pacotes pequenos pelo winget (2015-2022, 2005–2013 e DirectX) + .NET 3.5 e DirectPlay.
+            Step("1.3", 2, TimeSpan.FromMinutes(5), Components()),
             Step("1.4", 3, TimeSpan.FromSeconds(20), Cleanup()),
             Step("1.5", 4, TimeSpan.FromSeconds(3), Visual()),
             Step("1.6", 5, TimeSpan.FromSeconds(10), Privacy()),
@@ -138,7 +154,7 @@ public static class TweakCatalog
             yield return new TweakItem
             {
                 Id = package.Id, Title = package.Title, ActionId = "1.3." + package.Id,
-                Action = (context, item) => new[] { InstallRuntime(context, item, package) },
+                Action = (context, item) => InstallRuntime(context, item, package),
             };
 
         var netFx = WindowsFeatureAccessor.TargetFor("NetFx3");
@@ -167,19 +183,35 @@ public static class TweakCatalog
         };
     }
 
-    private static ItemOutcome InstallRuntime(TweakContext context, TweakItem item, RuntimePackage package)
+    private static IReadOnlyList<ItemOutcome> InstallRuntime(TweakContext context, TweakItem item, RuntimePackage package)
     {
         if (context.System.IsRuntimeInstalled(package.Id))
-            return Result(context, "1.3", item, ItemOutcomeKind.AlreadySet, "Já instalado.");
+            return new[] { Result(context, "1.3", item, ItemOutcomeKind.AlreadySet, "Já instalado.") };
         var winget = context.System.FindWinget();
         if (winget is null)
-            return Result(context, "1.3", item, ItemOutcomeKind.Skipped, "O winget não está disponível neste PC; o componente não foi instalado.");
-        var code = context.System.InstallPackage(winget, package.PackageId);
+            return new[] { Result(context, "1.3", item, ItemOutcomeKind.Skipped, "O winget não está disponível neste PC; o componente não foi instalado.") };
+        if (context.WingetTimedOut)
+            return new[] { Result(context, "1.3", item, ItemOutcomeKind.Skipped, "O winget não respondeu a tempo; o componente não foi instalado.") };
+
+        // Conferência de segurança: o que já estava no PC tem que continuar lá depois do winget. Se algo sumir, o
+        // relatório diz qual foi (nunca "Instalado." calado em cima de uma remoção).
+        var presentBefore = RuntimePackages.Where(other => other.Id != package.Id && context.System.IsRuntimeInstalled(other.Id)).ToArray();
+        int code;
+        try { code = context.System.InstallPackage(winget, package.PackageId); }
+        catch (TimeoutException) { context.WingetTimedOut = true; throw; } // este item vira falha; os próximos pulam
+        var outcomes = new List<ItemOutcome>();
         if (!context.System.IsRuntimeInstalled(package.Id))
-            return Result(context, "1.3", item, ItemOutcomeKind.Failed, $"O winget terminou com código {code} e o componente não aparece instalado.");
-        var note = context.RecordNonRestorable("componente-" + package.Id, package.Title,
-            "Instalado pelo winget. Componentes instalados ficam no PC (exceção declarada).");
-        return Result(context, "1.3", item, ItemOutcomeKind.Applied, "Instalado." + note);
+            outcomes.Add(Result(context, "1.3", item, ItemOutcomeKind.Failed, $"O winget terminou com código {code} e o componente não aparece instalado."));
+        else
+        {
+            var note = context.RecordNonRestorable("componente-" + package.Id, package.Title,
+                "Instalado pelo winget. Componentes instalados ficam no PC (exceção declarada).");
+            outcomes.Add(Result(context, "1.3", item, ItemOutcomeKind.Applied, "Instalado." + note));
+        }
+        foreach (var lost in presentBefore.Where(other => !context.System.IsRuntimeInstalled(other.Id)))
+            outcomes.Add(new ItemOutcome("1.3", lost.Id, lost.Title, ItemOutcomeKind.Failed,
+                string.Format("Sumiu depois que o winget instalou {0}; para reinstalar, desfaça em Restauração e rode a etapa 1 de novo.", package.Title)));
+        return outcomes;
     }
 
     private static IEnumerable<TweakItem> Cleanup()

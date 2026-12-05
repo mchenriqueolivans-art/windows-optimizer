@@ -259,7 +259,7 @@ public partial class MainWindow
             foreach (var tweak in _tweaks) tweak.Refresh();
             resultStatus = null; // o botão 1 vira CONCLUÍDO e a linha pede o reinício
             stageReport = StageReport.Build(prepare: true, run.Context.Outcomes, clock.Elapsed, simulated: false, Loc.T);
-            var failed = StageVerdict.FailedItems(run.Context.Outcomes);
+            var failed = StageVerdict.FailedItems(StageReport.FinalOutcomes(run.Context.Outcomes));
             if (failed > 0 || reportFailure is not null)
                 note = (failed > 0 ? NotAppliedText(failed) + " " : "") + (reportFailure is null ? "" : "Relatório não salvo. ") + "Reinicie o PC.";
         }
@@ -500,9 +500,11 @@ public partial class MainWindow
         var time = minutes > 0 ? Loc.T(string.Format("Leva cerca de {0} min.", minutes)) + " " : "";
         // A etapa 1 pausa o Windows Update (1.11); quem compra precisa saber antes de confirmar (revisão de 3 Dez 2026).
         var update = prepare ? " " + Loc.T("O Windows Update fica pausado até você religar em Restauração.") : "";
+        // O que a etapa 1 instala (Visual C++, DirectX) não sai pelo Desfazer; quem confirma precisa saber (5 Dez 2026).
+        var components = prepare ? " " + Loc.T("Componentes que faltarem (Visual C++ e DirectX) são instalados e ficam no PC.") : "";
         return time + Loc.T(prepare
             ? "No fim pede 1 reinício. O estado atual é salvo antes e tudo pode ser desfeito em Restauração."
-            : "No fim pede o último reinício. Os valores originais são salvos antes e tudo pode ser desfeito em Restauração.") + update;
+            : "No fim pede o último reinício. Os valores originais são salvos antes e tudo pode ser desfeito em Restauração.") + components + update;
     }
 
     /// <summary>Executa na linha da tela e devolve a falha para quem chamou (a trava do ciclo depende disso).</summary>

@@ -201,6 +201,7 @@ public sealed class WindowsTweakSystem : ITweakSystem
 
     public bool IsRuntimeInstalled(string runtimeId)
     {
+        if (RuntimeDetection.IsLegacy(runtimeId)) return RuntimeDetection.LegacyInstalled(runtimeId, InstalledProgramNames());
         try
         {
             using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64);
@@ -213,6 +214,32 @@ public sealed class WindowsTweakSystem : ITweakSystem
             };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { return false; }
+    }
+
+    /// <summary>O nome de cada programa em Programas e Recursos da máquina, nas duas visões (64 bits e WOW6432Node).</summary>
+    private static List<string> InstalledProgramNames()
+    {
+        var names = new List<string>();
+        foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
+        {
+            try
+            {
+                using var machine = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view);
+                using var uninstall = machine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall");
+                if (uninstall is null) continue;
+                foreach (var name in uninstall.GetSubKeyNames())
+                {
+                    try
+                    {
+                        using var key = uninstall.OpenSubKey(name);
+                        if (key?.GetValue("DisplayName") is string display) names.Add(display);
+                    }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+        }
+        return names;
     }
 
     private sealed class LocalFiles : WingetLocator.IFileSystem

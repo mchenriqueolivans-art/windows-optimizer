@@ -449,5 +449,14 @@
  "O Windows Update fica pausado até você religar em Restauração.": "Windows Update は、「復元」で再びオンにするまで一時停止したままです。",
  "Abra o Hermes como administrador para ele abrir com o Windows.": "Windows と一緒に起動するには、Hermes を管理者として開いてください。",
  "O Windows não informou a conta para a abertura automática.": "Windows が自動起動用のアカウントを返しませんでした。",
- "Só a versão instalada do Hermes abre com o Windows.": "Windows と一緒に起動するのはインストール済みの Hermes だけです。"
+ "Só a versão instalada do Hermes abre com o Windows.": "Windows と一緒に起動するのはインストール済みの Hermes だけです。",
+ "1 componente instalado (fica no PC; o Desfazer não remove).": "1 個のコンポーネントをインストールしました (PC に残り、「元に戻す」では削除されません)。",
+ "{0} componentes instalados (ficam no PC; o Desfazer não remove).": "{0} 個のコンポーネントをインストールしました (PC に残り、「元に戻す」では削除されません)。",
+ "1 componente não instalado.": "1 個のコンポーネントはインストールしていません。",
+ "{0} componentes não instalados.": "{0} 個のコンポーネントはインストールしていません。",
+ "Componentes que faltarem (Visual C++ e DirectX) são instalados e ficam no PC.": "不足しているコンポーネント (Visual C++ と DirectX) はインストールされ、PC に残ります。",
+ "Sumiu depois que o winget instalou {0}; para reinstalar, desfaça em Restauração e rode a etapa 1 de novo.": "winget が {0} をインストールした後に消えました。再インストールするには、「復元」で元に戻してからステップ 1 をもう一度実行してください。",
+ "O winget não respondeu a tempo; o componente não foi instalado.": "winget が時間内に応答しませんでした。コンポーネントはインストールされていません。",
+ "1 componente seria instalado.": "1 個のコンポーネントがインストールされる予定です。",
+ "{0} componentes seriam instalados.": "{0} 個のコンポーネントがインストールされる予定です。"
 }

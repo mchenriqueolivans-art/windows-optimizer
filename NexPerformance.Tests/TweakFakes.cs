@@ -121,9 +121,15 @@ sealed class FakeTweakSystem : ITweakSystem
     public RestorePointOutcome CreateRestorePoint(string description) { Log("restore-point:" + description); return new(RestorePoint, "ponto"); }
     public bool IsRuntimeInstalled(string runtimeId) => Installed.Contains(runtimeId);
     public string? FindWinget() => Winget;
+    /// <summary>Um winget preso atrás de outra instalação: a chamada passa do tempo limite.</summary>
+    public bool InstallTimesOut { get; set; }
+    /// <summary>Um winget que, ao instalar o pacote (chave), tira outro componente do PC (valor = id do catálogo).</summary>
+    public Dictionary<string, string> RemovesOnInstall { get; } = new(StringComparer.Ordinal);
     public int InstallPackage(string wingetPath, string packageId)
     {
         Log("winget:" + packageId);
+        if (RemovesOnInstall.TryGetValue(packageId, out var removed)) Installed.Remove(removed);
+        if (InstallTimesOut) throw new TimeoutException("winget.exe não terminou no tempo limite.");
         if (!InstallSucceeds) return 1;
         Installed.Add(TweakCatalog.RuntimePackages.Single(package => package.PackageId == packageId).Id);
         return 0;

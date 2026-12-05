@@ -820,6 +820,7 @@ FixTweakChecks.Run(Check, restoreRoot);
 Fix2Checks.Run(Check, restoreRoot);
 LauncherChecks.Run(Check);
 StartupAdvisorChecks.Run(Check);
+RuntimeDetectionChecks.Run(Check);
 Console.WriteLine($"{count} checks passed");
 
 sealed class FakeDnsBackend : INexDnsBackend

@@ -445,5 +445,14 @@
  "O Windows Update fica pausado até você religar em Restauração.": "Windows Update queda en pausa hasta que lo vuelvas a activar en Restauración.",
  "Abra o Hermes como administrador para ele abrir com o Windows.": "Abre Hermes como administrador para que se inicie con Windows.",
  "O Windows não informou a conta para a abertura automática.": "Windows no informó la cuenta para el inicio automático.",
- "Só a versão instalada do Hermes abre com o Windows.": "Solo la versión instalada de Hermes se inicia con Windows."
+ "Só a versão instalada do Hermes abre com o Windows.": "Solo la versión instalada de Hermes se inicia con Windows.",
+ "1 componente instalado (fica no PC; o Desfazer não remove).": "1 componente instalado (queda en el PC; Deshacer no lo quita).",
+ "{0} componentes instalados (ficam no PC; o Desfazer não remove).": "{0} componentes instalados (quedan en el PC; Deshacer no los quita).",
+ "1 componente não instalado.": "1 componente no instalado.",
+ "{0} componentes não instalados.": "{0} componentes no instalados.",
+ "Componentes que faltarem (Visual C++ e DirectX) são instalados e ficam no PC.": "Los componentes que falten (Visual C++ y DirectX) se instalan y quedan en el PC.",
+ "Sumiu depois que o winget instalou {0}; para reinstalar, desfaça em Restauração e rode a etapa 1 de novo.": "Desapareció después de que winget instaló {0}; para reinstalarlo, deshaz en Restauración y ejecuta la etapa 1 de nuevo.",
+ "O winget não respondeu a tempo; o componente não foi instalado.": "winget no respondió a tiempo; el componente no se instaló.",
+ "1 componente seria instalado.": "1 componente se instalaría.",
+ "{0} componentes seriam instalados.": "{0} componentes se instalarían."
 }

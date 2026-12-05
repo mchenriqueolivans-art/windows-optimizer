@@ -178,6 +178,12 @@ public sealed class TweakContext
     public Func<DateTimeOffset> Clock { get; }
     public List<ItemOutcome> Outcomes { get; } = new();
 
+    /// <summary>
+    /// O winget passou do tempo nesta execução (outra instalação segurando a vez dele): os próximos componentes nem
+    /// chamam o winget, para o passo 1.3 não esperar 15 min por pacote (segunda revisão, 5 Dez 2026).
+    /// </summary>
+    public bool WingetTimedOut { get; set; }
+
     /// <summary>Alvos que esta execução gravou (a reversão da transação só toca neles).</summary>
     public IReadOnlyCollection<ChangeTarget> Changed => _changed.Values;
     internal bool WasChanged(ChangeTarget target) => _changed.ContainsKey(target.Key);
