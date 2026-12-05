@@ -66,6 +66,7 @@
     <Compile Include="../RestorerDeployment.cs" Link="RestorerDeployment.cs" />
     <Compile Include="../TweakSafety.cs" Link="TweakSafety.cs" />
     <Compile Include="../TweakAccessors.cs" Link="TweakAccessors.cs" />
+    <Compile Include="../StartupAdvisor.cs" Link="StartupAdvisor.cs" />
     <Compile Include="../TweakSteps.cs" Link="TweakSteps.cs" />
     <Compile Include="../TweakCatalog.cs" Link="TweakCatalog.cs" />
     <Compile Include="../TweakSimulation.cs" Link="TweakSimulation.cs" />

@@ -241,6 +241,42 @@ public partial class MainWindow
         _gameResult = report with { Rows = rows };
     }
 
+    /// <summary>
+    /// Inicialização (dono, 5 Dez 2026: "não quero nada pesado em segundo plano depois de reiniciar"): os itens ligados que o
+    /// Hermes marca como "Pode desligar" param de abrir com o Windows. Cada um vai para o diário antes (Desfazer devolve);
+    /// "Você decide" e "Precisa" nunca são tocados. O resultado diz o que de fato mudou e o que o Windows recusou.
+    /// </summary>
+    private GameModeAfterStepOutcome StartupStep()
+    {
+        Dispatcher.InvokeAsync(() => ReportStageText("Ajustando a inicialização"));
+        IReadOnlyList<StartupEntry> suggested;
+        try { suggested = StartupManager.Suggested(StartupManager.List()); }
+        catch (Exception ex) { return new GameModeAfterStepOutcome(false, "Inicialização não lida: " + ex.Message); }
+        var done = new List<string>();
+        var failed = new List<string>();
+        foreach (var item in suggested)
+        {
+            try { StartupManager.SetEnabled(item, false); done.Add(item.Name); }
+            catch (Exception) { failed.Add(item.Name); }
+        }
+        return new GameModeAfterStepOutcome(failed.Count == 0, GameModePanelText.StartupResult(done, failed));
+    }
+
+    /// <summary>Prévia (só leitura) da inicialização: quantos "Pode desligar" estão ligados, os nomes e a memória deles agora.</summary>
+    private static GameLaunchRow PreviewStartup(bool simulation)
+    {
+        try
+        {
+            var suggested = StartupManager.Suggested(StartupManager.List());
+            var names = suggested.Select(e => e.Name).ToList();
+            if (simulation) return new("Ico.Power", GameModePanelText.StartupSimulation(names.Count), names.Count > 0 ? GameModePanelText.Names(names) : null);
+            long bytes = 0;
+            try { bytes = StartupAdvisor.MemoryNow(suggested.Select(e => e.ExePath), new WindowsProcessSource().Snapshot()); } catch (Exception) { }
+            return new("Ico.Power", GameModePanelText.StartupPreview(names.Count, bytes), names.Count > 0 ? GameModePanelText.Names(names) : null);
+        }
+        catch (Exception ex) { return new("Ico.Power", "Inicialização não lida: " + ex.Message); }
+    }
+
     /// <summary>Prévia (só leitura) dos temporários que o Modo de Jogo apagaria agora.</summary>
     private string PreviewTemporary()
     {
@@ -300,6 +336,7 @@ public partial class MainWindow
 
     private IReadOnlyList<GameModeAfterStep> AllGameModeAfterSteps() => new[]
     {
+        new GameModeAfterStep(GameModeSteps.Startup, "Programas com o Windows", StartupStep),
         new GameModeAfterStep(GameModeSteps.CleanTemp, "Limpar temporários", CleanTemporaryStep),
         new GameModeAfterStep(GameModeSteps.FreeMemory, "Liberar memória", () =>
         {
@@ -336,12 +373,15 @@ public partial class MainWindow
         IReadOnlyList<string>? wouldClose = null;
         string? failure = null;
         string temp = "";
+        GameLaunchRow? startup = null;
         try
         {
             ReportStageText("Lendo programas abertos");
             var plan = await Task.Run(() => GameModePlanner.Plan(CollectGameModeInput(game, library)));
             ReportStageText("Lendo temporários");
             temp = (await Task.Run(PreviewTemporary)).Replace("Apaga ", "Apagaria ");
+            ReportStageText("Lendo a inicialização");
+            startup = await Task.Run(() => PreviewStartup(simulation: true));
             await Task.Delay(600);
             wouldClose = GameModeText.WouldClose(plan);
             _optimizationTestSession = _optimizationTestSession.UseGameMode();
@@ -354,7 +394,7 @@ public partial class MainWindow
         }
 
         if (wouldClose is null) return new("Simulação não concluída: " + failure);
-        _gameResult = SimulationReport(wouldClose, temp);
+        _gameResult = SimulationReport(wouldClose, temp, startup);
         RefreshWorkflow();
         SetWorkflowStatus(GameModeText.PreviewLine(wouldClose));
         return new(GameModeText.PreviewLine(wouldClose));

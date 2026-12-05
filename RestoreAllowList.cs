@@ -133,7 +133,9 @@ public sealed class RestoreAllowList : IRestoreTargetPolicy
             ChangeKind.WindowsFeature => CatalogTargets.WindowsFeatures.Contains(target.Location, StringComparer.OrdinalIgnoreCase) &&
                                          value.Exists && value.Data is "Enabled" or "Disabled"
                 ? null : "Recurso do Windows que o aplicativo não altera.",
-            ChangeKind.ScheduledTaskState => CatalogTargets.ScheduledTasks.Contains(target.Location, StringComparer.OrdinalIgnoreCase) &&
+            // Catálogo de telemetria ou tarefa de inicialização de outro programa (Inicialização / Modo de Jogo, 5 Dez 2026).
+            ChangeKind.ScheduledTaskState => (CatalogTargets.ScheduledTasks.Contains(target.Location, StringComparer.OrdinalIgnoreCase) ||
+                                              StartupTaskRules.IsAllowed(target.Location)) &&
                                              value.Exists && value.Data is "Ready" or "Disabled" or "Enabled"
                 ? null : "Tarefa agendada que o aplicativo não altera.",
             ChangeKind.FileQuarantine => QuarantineRule(target, value),

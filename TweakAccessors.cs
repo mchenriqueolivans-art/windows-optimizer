@@ -331,7 +331,8 @@ public sealed class WindowsFeatureAccessor : ISystemStateAccessor
 
 /// <summary>
 /// Tarefa agendada ligada ou desligada (alvo = caminho completo da tarefa). Lê o XML da tarefa, que não é
-/// traduzido; grava com <c>schtasks /Change /ENABLE|/DISABLE</c>. Só as tarefas do catálogo.
+/// traduzido; grava com <c>schtasks /Change /ENABLE|/DISABLE</c>. Só as tarefas do catálogo e as de inicialização de
+/// outros programas (<see cref="StartupTaskRules"/>: fora de Microsoft e do próprio Hermes).
 /// </summary>
 public sealed class ScheduledTaskAccessor : ISystemStateAccessor
 {
@@ -392,6 +393,7 @@ public sealed class ScheduledTaskAccessor : ISystemStateAccessor
 
     private static string RequireTask(ChangeTarget target) =>
         CatalogTargets.ScheduledTasks.FirstOrDefault(known => known.Equals(target.Location, StringComparison.OrdinalIgnoreCase))
+        ?? (StartupTaskRules.IsAllowed(target.Location) ? target.Location : null)
         ?? throw new InvalidOperationException("Tarefa agendada que o aplicativo não altera.");
 }
 

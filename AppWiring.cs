@@ -470,6 +470,30 @@ public static class GameModePanelText
     public static string ClosePreview(int count) =>
         count == 0 ? "Nenhum programa precisa fechar." : count == 1 ? "Fecha 1 programa." : $"Fecha {count} programas.";
 
+    // ----- Inicialização dentro do Modo de Jogo (dono, 5 Dez 2026) -----
+
+    /// <summary>Prévia: os "Pode desligar" que deixam de abrir com o Windows e a memória que usam agora (0 = não medida).</summary>
+    public static string StartupPreview(int count, long bytesNow) =>
+        count == 0 ? "Nada pesado abre com o Windows."
+        : bytesNow <= 0 ? (count == 1 ? "1 programa para de abrir com o Windows." : $"{count} programas param de abrir com o Windows.")
+        : count == 1 ? $"1 programa para de abrir com o Windows ({GameModeExecutor.FormatBytes(bytesNow)} agora)."
+        : $"{count} programas param de abrir com o Windows ({GameModeExecutor.FormatBytes(bytesNow)} agora).";
+
+    /// <summary>Simulação: o que pararia de abrir com o Windows.</summary>
+    public static string StartupSimulation(int count) =>
+        count == 0 ? "Nada pesado abre com o Windows." : count == 1 ? "1 programa pararia de abrir com o Windows." : $"{count} programas parariam de abrir com o Windows.";
+
+    /// <summary>Resultado medido: quantos foram desligados de verdade (com os nomes) e os que o Windows recusou.</summary>
+    public static string StartupResult(IReadOnlyList<string> done, IReadOnlyList<string> failed)
+    {
+        var text = done.Count == 0 ? (failed.Count == 0 ? "Nada pesado abre com o Windows." : "")
+            : done.Count == 1 ? $"1 programa não abre mais com o Windows: {Names(done)}. Volta pelo Desfazer."
+            : $"{done.Count} programas não abrem mais com o Windows: {Names(done)}. Volta pelo Desfazer.";
+        // " · " separa os pedaços para a tradução valer em cada um.
+        if (failed.Count > 0) text = text.Length == 0 ? $"Não deu para desligar: {Names(failed)}." : text + $" · Não deu para desligar: {Names(failed)}.";
+        return text;
+    }
+
     /// <summary>Até <paramref name="max"/> nomes e "+N" (sem palavras: os nomes não se traduzem).</summary>
     public static string Names(IReadOnlyList<string> names, int max = 5) =>
         names.Count == 0 ? "" : string.Join(", ", names.Take(max)) + (names.Count > max ? $" +{names.Count - max}" : "");

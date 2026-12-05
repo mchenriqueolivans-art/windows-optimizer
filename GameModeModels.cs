@@ -201,6 +201,8 @@ public static class GameModeSteps
     /// <summary>Temporários do usuário (3 Dez 2026), medidos: arquivos e bytes apagados, e os que ficaram por estar em uso.</summary>
     public const string CleanTemp = "limpar-temporarios";
     public const string GpuReset = "reiniciar-video";
+    /// <summary>Programas "Pode desligar" deixam de abrir com o Windows (dono, 5 Dez 2026). Volta pelo Desfazer.</summary>
+    public const string Startup = "inicializacao";
 
     /// <summary>Etapas que sempre aparecem no resultado, nesta ordem, mesmo sem implementação ligada.</summary>
     public static readonly (string Id, string Label)[] Standard =

@@ -4,7 +4,7 @@ using Microsoft.Win32;
 
 namespace ResetExplode;
 
-/// <summary>Programa que abre junto com o Windows (chave Run do registro ou atalho na pasta Inicializar).</summary>
+/// <summary>Programa que abre junto com o Windows (chave Run do registro, atalho na pasta Inicializar ou tarefa agendada no logon).</summary>
 public sealed class StartupEntry
 {
     public string Name { get; init; } = "";
@@ -15,10 +15,19 @@ public sealed class StartupEntry
     public string Detail { get; init; } = "";          // descrição · fabricante
     public bool FileMissing { get; init; }
 
-    internal string Kind { get; init; } = "";          // Run | Run32 | Folder
+    internal string Kind { get; init; } = "";          // Run | Run32 | Folder | Task
     internal string? FilePath { get; init; }           // só para Folder
+    /// <summary>Caminho da tarefa no Agendador (só para Task), ex.: NoPingNoPing.</summary>
+    internal string? TaskPath { get; init; }
+    /// <summary>Executável que o item abre (nulo = não deu para saber). Usado para medir a memória e classificar.</summary>
+    public string? ExePath { get; init; }
 
     public string State => FileMissing ? "ARQUIVO NÃO EXISTE" : Enabled ? "ATIVADO" : "DESATIVADO";
+
+    /// <summary>Precisa / Pode desligar / Você decide (<see cref="StartupAdvisor"/>).</summary>
+    public StartupVerdict Verdict => StartupAdvisor.Classify(Name, ExePath, FileMissing);
+    public string AdviceTag => Verdict.Tag;
+    public string AdviceReason => Verdict.Reason;
 }
 
 /// <summary>Item removido, guardado para "Restaurar removidos".</summary>
@@ -42,6 +51,10 @@ public static class StartupManager
     private const string ApprovedPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
     public static string BackupFolder => Path.Combine(AppSettings.Folder, "Startup");
 
+    /// <summary>Os itens ligados que o Hermes desligaria no Modo de Jogo (só "Pode desligar"; "Você decide" nunca entra).</summary>
+    public static IReadOnlyList<StartupEntry> Suggested(IEnumerable<StartupEntry> entries) =>
+        entries.Where(e => e.Enabled && e.Verdict.Advice == StartupAdvice.Suggest).ToList();
+
     public static List<StartupEntry> List()
     {
         var list = new List<StartupEntry>();
@@ -50,6 +63,7 @@ public static class StartupManager
         ReadRun(list, RegistryHive.LocalMachine, RegistryView.Registry32, "Run32", true, "Registro · todos os usuários (32 bits)");
         ReadFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.Startup), false, "Pasta Inicializar · usuário");
         ReadFolder(list, Environment.GetFolderPath(Environment.SpecialFolder.CommonStartup), true, "Pasta Inicializar · todos os usuários");
+        ReadTasks(list);
         return list.OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
     }
 
@@ -66,7 +80,7 @@ public static class StartupManager
                 string? exe = ExeFromCommand(cmd);
                 list.Add(new StartupEntry
                 {
-                    Name = name, Command = cmd, Source = source, Machine = machine, Kind = kind,
+                    Name = name, Command = cmd, Source = source, Machine = machine, Kind = kind, ExePath = exe,
                     Enabled = IsApproved(machine, kind, name),
                     Detail = Describe(exe), FileMissing = exe != null && !File.Exists(exe),
                 });
@@ -89,11 +103,77 @@ public static class StartupManager
                 list.Add(new StartupEntry
                 {
                     Name = Path.GetFileNameWithoutExtension(fn), Command = target ?? file, Source = source, Machine = machine,
-                    Kind = "Folder", FilePath = file,
+                    Kind = "Folder", FilePath = file, ExePath = exe,
                     Enabled = IsApproved(machine, "StartupFolder", fn),
                     Detail = Describe(exe), FileMissing = target != null && exe != null && !File.Exists(exe),
                 });
             }
+        }
+        catch { }
+    }
+
+    // ----- tarefas agendadas que abrem no logon (5 Dez 2026: P3ninha e NoPing abriam por aqui e a tela não via) -----
+
+    /// <summary>
+    /// Tarefas de outros programas com gatilho de logon ou de inicialização do PC. As do Windows (Microsoft) e as do
+    /// próprio Hermes ficam de fora (<see cref="StartupTaskRules"/>). Lê pelo Agendador (COM), sem rodar nada.
+    /// </summary>
+    private static void ReadTasks(List<StartupEntry> list)
+    {
+        try
+        {
+            var type = Type.GetTypeFromProgID("Schedule.Service");
+            if (type == null) return;
+            dynamic service = Activator.CreateInstance(type)!;
+            service.Connect();
+            WalkTasks(service.GetFolder("\\"), list, 0);
+        }
+        catch { }
+    }
+
+    private static void WalkTasks(dynamic folder, List<StartupEntry> list, int depth)
+    {
+        if (depth > 6) return;
+        string folderPath = folder.Path;
+        if (folderPath.StartsWith(@"Microsoft", StringComparison.OrdinalIgnoreCase) || folderPath.StartsWith(@"BlackHole", StringComparison.OrdinalIgnoreCase)) return;
+        try
+        {
+            foreach (dynamic task in folder.GetTasks(1)) // 1 = inclui as ocultas
+            {
+                try
+                {
+                    string path = task.Path;
+                    if (!StartupTaskRules.IsAllowed(path)) continue;
+                    dynamic definition = task.Definition;
+                    bool atLogon = false;
+                    foreach (dynamic trigger in definition.Triggers)
+                    {
+                        int kind = trigger.Type;
+                        if (kind is 8 or 9) { atLogon = true; break; } // 8 = inicialização do PC, 9 = logon
+                    }
+                    if (!atLogon) continue;
+                    string command = "";
+                    string? exe = null;
+                    foreach (dynamic action in definition.Actions)
+                    {
+                        int kind = action.Type;
+                        if (kind != 0) continue; // 0 = abrir programa
+                        string program = (action.Path as string ?? "").Trim().Trim('"');
+                        string args = action.Arguments as string ?? "";
+                        command = args.Length == 0 ? program : $"\"{program}\" {args}";
+                        exe = program.Length == 0 ? null : ExeFromCommand($"\"{program}\"");
+                        break;
+                    }
+                    list.Add(new StartupEntry
+                    {
+                        Name = task.Name, Command = command, Source = "Tarefa agendada · " + path, Machine = true, Kind = "Task",
+                        TaskPath = path, ExePath = exe, Enabled = (bool)task.Enabled,
+                        Detail = Describe(exe), FileMissing = exe != null && !File.Exists(exe),
+                    });
+                }
+                catch { }
+            }
+            foreach (dynamic sub in folder.GetFolders(0)) WalkTasks(sub, list, depth + 1);
         }
         catch { }
     }
@@ -116,6 +196,16 @@ public static class StartupManager
 
     public static void SetEnabled(StartupEntry e, bool enabled)
     {
+        if (e.Kind == "Task")
+        {
+            // Tarefa agendada: liga/desliga pelo schtasks (/ENABLE, /DISABLE), com o estado anterior no diário (Desfazer).
+            var target = ScheduledTaskAccessor.TargetFor(e.TaskPath ?? "");
+            if (!StartupTaskRules.IsAllowed(target.Location)) throw new InvalidOperationException("Tarefa que o aplicativo não altera.");
+            Journaled("Inicialização · " + e.Name, new[] { target }, restoring: false, () =>
+                new ScheduledTaskAccessor(WindowsProcessRunner.Run).Write(target, ChangeValue.Of(enabled ? "Enabled" : "Disabled")));
+            e.Enabled = enabled;
+            return;
+        }
         var data = new byte[12];
         data[0] = enabled ? (byte)2 : (byte)3;
         if (!enabled) BitConverter.GetBytes(DateTime.UtcNow.ToFileTimeUtc()).CopyTo(data, 4);
@@ -159,6 +249,7 @@ public static class StartupManager
 
     public static StartupBackup Remove(StartupEntry e)
     {
+        if (e.Kind == "Task") throw new InvalidOperationException("Tarefa agendada só liga e desliga; nada foi removido.");
         StartupBackup b = null!;
         var targets = new List<ChangeTarget> { ApprovedTarget(e.Machine, ApprovedKind(e), ApprovedName(e)) };
         if (e.Kind != "Folder") targets.Add(RunTarget(e.Machine, e.Kind, e.Name));

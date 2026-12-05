@@ -80,10 +80,12 @@ public partial class MainWindow
         var library = LibraryOf(choices);
         var plan = await Task.Run(() => GameModePlanner.Plan(CollectGameModeInput(identity, library)));
         var temp = await Task.Run(PreviewTemporary);
+        var startup = await Task.Run(() => PreviewStartup(simulation: false));
         var wouldClose = GameModeText.WouldClose(plan);
         var rows = new List<GameLaunchRow>
         {
             new("Ico.Layers", GameModePanelText.ClosePreview(wouldClose.Count), wouldClose.Count > 0 ? GameModePanelText.Names(wouldClose) : null),
+            startup,
             new("Ico.Trash", temp),
             new("Ico.Ram", "Libera a memória em espera."),
             new("Ico.Globe", "Limpa o cache de DNS."),
@@ -117,6 +119,7 @@ public partial class MainWindow
                 GameModeSteps.FreeMemory => "Ico.Ram",
                 GameModeSteps.FlushDns => "Ico.Globe",
                 GameModeSteps.GpuReset => "Ico.Monitor",
+                GameModeSteps.Startup => "Ico.Power",
                 _ => "Ico.Check",
             };
             rows.Add(new(step.State == GameModeStepState.Failed ? "Ico.Alert" : icon, step.Detail, Warn: step.State == GameModeStepState.Failed));
@@ -124,13 +127,13 @@ public partial class MainWindow
         return new("Modo de Jogo online", rows, "Medido agora, nesta ativação. Para usar de novo, reinicie o PC.");
     }
 
-    private static GameModeReport SimulationReport(IReadOnlyList<string> wouldClose, string temp) => new("Simulação do Modo de Jogo", new[]
+    private static GameModeReport SimulationReport(IReadOnlyList<string> wouldClose, string temp, GameLaunchRow? startup = null) => new("Simulação do Modo de Jogo", new[]
     {
         new GameLaunchRow("Ico.Layers",
             wouldClose.Count == 0 ? "Nada seria fechado." : wouldClose.Count == 1 ? "1 programa seria fechado." : $"{wouldClose.Count} programas seriam fechados.",
             wouldClose.Count > 0 ? GameModePanelText.Names(wouldClose) : null),
         new GameLaunchRow("Ico.Trash", temp),
-    }, "Nada foi fechado, apagado nem reiniciado.");
+    }.Concat(startup is null ? Array.Empty<GameLaunchRow>() : new[] { startup }).ToArray(), "Nada foi fechado, apagado nem reiniciado.");
     /// <summary>Os passos para liberar: feito = círculo cheio com check; o próximo em destaque; os outros com o número.</summary>
     private void PaintUnlockSteps(Panel host, IReadOnlyList<GameModeUnlockStep> steps)
     {

@@ -1,0 +1,76 @@
+using ResetExplode;
+
+/// <summary>
+/// Inicialização no Modo de Jogo (dono, 5 Dez 2026): o classificador só desliga o que conhece, o anti-cheat nunca cai em
+/// "launcher", e as tarefas agendadas de outros programas entram no Desfazer sem abrir as do Windows nem as do Hermes.
+/// </summary>
+public static class StartupAdvisorChecks
+{
+    private const string QuarantineRoot = @"C:\Users\Teste\AppData\Roaming\NexPerformance\quarantine\clean";
+
+    public static void Run(Action<bool, string> check)
+    {
+        StartupAdvice A(string name, string? exe = null, bool missing = false) => StartupAdvisor.Classify(name, exe, missing).Advice;
+
+        check(A("Riot Vanguard", @"C:\Program Files\Riot Vanguard\vgtray.exe") == StartupAdvice.Keep
+              && A("Riot Client", @"C:\Riot Games\Riot Client\RiotClientServices.exe") == StartupAdvice.Suggest,
+            "Startup: Vanguard (anti-cheat) is needed; the Riot Client launcher can be turned off");
+        check(A("FACEIT") == StartupAdvice.Keep && A("RtkAudUService", @"C:\Windows\System32\RtkAudUService64.exe") == StartupAdvice.Keep
+              && A("SecurityHealth") == StartupAdvice.Keep && A("Logitech G HUB", @"C:\Program Files\LGHUB\lghub.exe") == StartupAdvice.Keep,
+            "Startup: anti-cheat, sound, security and mouse software are always kept");
+        check(A("Hermes Optimizer") == StartupAdvice.Keep, "Startup: Hermes never turns itself off");
+        check(A("Claude", @"C:\Users\x\AppData\Local\AnthropicClaude\claude.exe") == StartupAdvice.Suggest
+              && A("Discord") == StartupAdvice.Suggest && A("Steam") == StartupAdvice.Suggest
+              && A(@"\NoPing\NoPing") == StartupAdvice.Suggest && A("Docker Desktop") == StartupAdvice.Suggest,
+            "Startup: AI, chat, launchers, ping tools and VMs can be turned off");
+        check(A("Meu Programa", @"C:\Tools\meuprograma.exe") == StartupAdvice.Decide
+              && A("Meu Programa", @"C:\Tools\meuprograma.exe", missing: true) == StartupAdvice.Suggest,
+            "Startup: an unknown program is the person's call; a missing file can be turned off");
+        check(A("Jobs", @"C:\Tools\jobs.exe") == StartupAdvice.Decide && A("obs") == StartupAdvice.Suggest,
+            "Startup: short keys only match the whole name ('obs' does not hit 'jobs')");
+        check(StartupAdvisor.Classify("Discord", null).Tag == "PODE DESLIGAR" && StartupAdvisor.Classify("FACEIT", null).Tag == "PRECISA"
+              && StartupAdvisor.Classify("x", null).Tag == "VOCÊ DECIDE",
+            "Startup: tags read PRECISA / PODE DESLIGAR / VOCÊ DECIDE");
+
+        var procs = new[]
+        {
+            new ProcessSnapshot(1, "Discord", @"C:\Apps\Discord\Discord.exe", 0, true, 1, 300L << 20),
+            new ProcessSnapshot(2, "Discord", @"C:\Apps\Discord\Discord.exe", 1, false, 1, 100L << 20),
+            new ProcessSnapshot(3, "game", @"C:\Games\game.exe", 0, true, 1, 2000L << 20),
+        };
+        check(StartupAdvisor.MemoryNow(new[] { @"C:\Apps\Discord\Discord.exe", null }, procs) == 400L << 20
+              && StartupAdvisor.MemoryNow(Array.Empty<string?>(), procs) == 0,
+            "Startup: memory now sums only the processes of the startup programs");
+
+        check(StartupTaskRules.IsAllowed(@"\NoPing\NoPing") && StartupTaskRules.IsAllowed(@"\P3ninha")
+              && !StartupTaskRules.IsAllowed(@"\Microsoft\Windows\Defender\Scan") && !StartupTaskRules.IsAllowed(@"\BlackHole\HermesLogon")
+              && !StartupTaskRules.IsAllowed(@"\a\..\Microsoft\x") && !StartupTaskRules.IsAllowed("\\x\" /DELETE")
+              && !StartupTaskRules.IsAllowed("NoPing") && !StartupTaskRules.IsAllowed(@"\NoPing\") && !StartupTaskRules.IsAllowed(null),
+            "Startup tasks: third-party tasks only; never Windows, Hermes, '..', quotes or relative paths");
+
+        var allow = RestoreAllowList.ForApp(QuarantineRoot);
+        var third = ScheduledTaskAccessor.TargetFor(@"\NoPing\NoPing");
+        var windows = ScheduledTaskAccessor.TargetFor(@"\Microsoft\Windows\Defender\Scan");
+        check(allow.Reject(third, ChangeValue.Of("Enabled")) is null && allow.Reject(windows, ChangeValue.Of("Enabled")) is not null
+              && allow.Reject(third, ChangeValue.Of("Deleted")) is not null,
+            "Startup tasks: Undo may re-enable a third-party task, never a Windows task, and only to a task state");
+
+        var tools = new FakeTools();
+        tools.Tasks[@"\NoPing\NoPing"] = true;
+        var tasks = new ScheduledTaskAccessor(tools.Run, @"C:\Windows\System32", task => tools.Tasks.ContainsKey(task));
+        tasks.Write(third, ChangeValue.Of("Disabled"));
+        var refused = false;
+        try { tasks.Write(windows, ChangeValue.Of("Disabled")); } catch (InvalidOperationException) { refused = true; }
+        check(!tools.Tasks[@"\NoPing\NoPing"] && tasks.Read(third).SameAs(ChangeValue.Of("Disabled")) && refused,
+            "Startup tasks: a third-party task is turned off with schtasks; a Windows task outside the catalog is still refused");
+
+        check(GameModePanelText.StartupPreview(0, 0) == "Nada pesado abre com o Windows."
+              && GameModePanelText.StartupPreview(3, 0) == "3 programas param de abrir com o Windows."
+              && GameModePanelText.StartupPreview(1, 0) == "1 programa para de abrir com o Windows.",
+            "Game Mode preview: startup row counts the programs and never invents memory it did not measure");
+        var result = GameModePanelText.StartupResult(new[] { "Discord", "Steam" }, new[] { "Claude" });
+        check(result == "2 programas não abrem mais com o Windows: Discord, Steam. Volta pelo Desfazer. · Não deu para desligar: Claude."
+              && GameModePanelText.StartupResult(Array.Empty<string>(), Array.Empty<string>()) == "Nada pesado abre com o Windows.",
+            "Game Mode result: startup row says what really changed and what Windows refused");
+    }
+}

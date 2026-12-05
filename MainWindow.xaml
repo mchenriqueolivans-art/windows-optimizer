@@ -2387,6 +2387,8 @@
                                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="420"/>
                                                                 <TextBlock Text="{Binding State}" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Faint}"
                                                                            VerticalAlignment="Center" Margin="10,1,0,0"/>
+                                                                <TextBlock x:Name="advice" Text="{Binding AdviceTag}" ToolTip="{Binding AdviceReason}" FontSize="9.5" FontWeight="Bold"
+                                                                           Foreground="{DynamicResource Faint}" VerticalAlignment="Center" Margin="10,1,0,0"/>
                                                             </StackPanel>
                                                             <TextBlock Text="{Binding Detail}" Style="{StaticResource HideWhenEmpty}" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                                             <TextBlock Text="{Binding Source}" Foreground="{DynamicResource Faint}" FontSize="10.5" TextTrimming="CharacterEllipsis"
@@ -2397,6 +2399,12 @@
                                                 <DataTemplate.Triggers>
                                                     <DataTrigger Binding="{Binding RelativeSource={RelativeSource PreviousData}}" Value="{x:Null}">
                                                         <Setter TargetName="row" Property="BorderThickness" Value="0"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding AdviceTag}" Value="PRECISA">
+                                                        <Setter TargetName="advice" Property="Foreground" Value="{DynamicResource Ok}"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding AdviceTag}" Value="PODE DESLIGAR">
+                                                        <Setter TargetName="advice" Property="Foreground" Value="{DynamicResource Violet}"/>
                                                     </DataTrigger>
                                                 </DataTemplate.Triggers>
                                             </DataTemplate>
