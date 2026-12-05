@@ -28,6 +28,8 @@ public partial class LoginWindow : Window
 
     /// <summary>Verdadeiro quando a conta entrou (licença ativa, este PC): o app pode abrir.</summary>
     public bool LoggedIn { get; private set; }
+    /// <summary>Falso só quando entrou pelo recibo guardado, sem internet.</summary>
+    public bool CheckedOnline { get; private set; } = true;
     public HermesSession? Session { get; private set; }
 
     public LoginWindow(LoginStart start, string? notice = null)
@@ -124,6 +126,15 @@ public partial class LoginWindow : Window
         var reply = await HermesAuth.Renew(cts.Token);
         if (!IsLoaded) return;
         if (reply.Ok && HermesAuth.Load() is { } session) { Success(session, quick: true); return; }
+        // Sem internet: o recibo guardado (assinado pelo site na última conferência, desta conta e deste PC) segura
+        // até vencer. Site respondeu que acabou: nunca abre.
+        if (reply.Error == HermesErrors.Offline && HermesAuth.Load() is { } saved && HermesGate.Opens(HermesAuth.OfflineVerdict(saved)))
+        {
+            try { HermesAuth.SyncProtectedReceipt(saved); } catch (Exception) { }
+            CheckedOnline = false;
+            Success(saved, quick: true);
+            return;
+        }
         Handle(reply, null, false);
     }
 

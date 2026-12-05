@@ -13,7 +13,7 @@
     <Product>Hermes Optimizer</Product>
     <AssemblyTitle>Hermes Optimizer</AssemblyTitle>
     <Company>Hermes Optimizer</Company>
-    <Version>1.0.5</Version>
+    <Version>1.0.6</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);NexPerformance.Core\**;NexPerformance.Tests\**</DefaultItemExcludes>
     <!-- Sempre otimizado, também em Debug -->
     <Optimize>true</Optimize>

@@ -156,18 +156,13 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Abre direto com o recibo guardado (assinado pelo site, desta conta e deste PC, no prazo) — sem esperar a
-    /// internet; a janela principal renova logo depois e trava se o site disser que acabou. Sem recibo bom: telinha
-    /// de login (conferindo, se ainda há login salvo; senão, Entrar com Discord).
+    /// A tela principal só é montada DEPOIS do login (dono, 5 Dez 2026: "só montar o app depois de logado e com o
+    /// Hermes comprado"). Com login salvo: a telinha confere a licença no site antes; só sem internet o recibo guardado
+    /// (assinado pelo site, desta conta e deste PC, no prazo) abre o app. Sem login: Entrar com Discord.
     /// </summary>
     internal static bool PassesHermesLogin(string? notice = null)
     {
         var session = HermesAuth.Load();
-        if (notice is null && HermesGate.Opens(HermesAuth.OfflineVerdict(session)))
-        {
-            HermesAuth.SyncProtectedReceipt(session!);
-            return true;
-        }
         var previous = Current.ShutdownMode;
         Current.ShutdownMode = ShutdownMode.OnExplicitShutdown;
         try
@@ -175,10 +170,14 @@ public partial class App : Application
             var start = notice is null && session is { Token.Length: > 0 } ? LoginStart.Renew : LoginStart.SignIn;
             var window = new LoginWindow(start, notice);
             window.ShowDialog();
+            if (window.LoggedIn) LicenseCheckedOnline = window.CheckedOnline;
             return window.LoggedIn;
         }
         finally { Current.ShutdownMode = previous; }
     }
+
+    /// <summary>O login da abertura conferiu a licença no site (a janela principal não repete a conferência logo em seguida).</summary>
+    internal static bool LicenseCheckedOnline { get; private set; }
 
     /// <summary>Verdadeiro quando o app pode abrir. Travado: mostra a tela de ativação; só segue se a pessoa ativar (real ou teste).</summary>
     private static bool PassesActivationGate()

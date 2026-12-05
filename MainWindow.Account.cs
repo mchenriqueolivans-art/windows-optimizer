@@ -31,7 +31,8 @@ public partial class MainWindow
     private void StartLicenseWatch()
     {
         if (!App.LoginRequired || !RestoreRuntime.VerificationEnabled) return;
-        _licenseTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        // Conferida no login da abertura: a próxima é em 6 h. Entrou sem internet (recibo guardado): tenta logo.
+        _licenseTimer = new DispatcherTimer { Interval = App.LicenseCheckedOnline ? TimeSpan.FromHours(6) : TimeSpan.FromSeconds(30) };
         _licenseTimer.Tick += async (_, _) =>
         {
             _licenseTimer.Interval = TimeSpan.FromHours(6);

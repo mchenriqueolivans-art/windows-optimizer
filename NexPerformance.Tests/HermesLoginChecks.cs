@@ -101,5 +101,15 @@ static class HermesLoginChecks
               new HermesAccount(new HermesSession { Staff = true, Until = now }).ValidUntil is null &&
               AccountView.From(new HermesAccount(new HermesSession { Staff = true })).Plan == "Equipe BLACK HOLE",
             "Hermes: the account panel shows the Discord name, login and plan from the site");
+
+        // Dono, 5 Dez 2026: a tela principal só é montada depois do login conferido. Nada de abrir pelo recibo e pedir
+        // o login depois; o recibo guardado só vale quando o site não responde (sem internet).
+        var app = Fix2Checks.Source("App.xaml.cs");
+        var gate = app[app.IndexOf("internal static bool PassesHermesLogin", StringComparison.Ordinal)..];
+        gate = gate[..gate.IndexOf("new LoginWindow(", StringComparison.Ordinal)];
+        var login = Fix2Checks.Source("LoginWindow.xaml.cs");
+        check(!gate.Contains("return true", StringComparison.Ordinal) && !gate.Contains("OfflineVerdict", StringComparison.Ordinal) &&
+              login.Contains("reply.Error == HermesErrors.Offline && HermesAuth.Load() is { } saved", StringComparison.Ordinal),
+            "Hermes: the main window is built only after the login screen checks the license online (saved receipt only when offline)");
     }
 }
