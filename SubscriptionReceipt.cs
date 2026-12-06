@@ -101,8 +101,21 @@ public static class SubscriptionKeys
 /// </remarks>
 public static class SubscriptionCheck
 {
-    /// <summary>Tolerância depois do vencimento antes de restaurar.</summary>
+    /// <summary>Tolerância depois do vencimento antes de restaurar (só para recibos longos, ver <see cref="GraceFor"/>).</summary>
     public static readonly TimeSpan GracePeriod = TimeSpan.FromDays(3);
+
+    /// <summary>
+    /// Recibo curto: o site emite 24 h nos 7 dias depois da compra (janela de arrependimento). Recibo de até 1 dia
+    /// não tem tolerância (auditoria, item 18): pedir reembolso com o site bloqueado não ganha mais 3 dias de uso.
+    /// As duas datas estão no texto assinado, então o site não precisa de campo novo.
+    /// </summary>
+    public static readonly TimeSpan ShortReceiptMaxLength = TimeSpan.FromDays(1);
+
+    public const string ShortReceiptExpired =
+        "Assinatura vencida. Este recibo valia só 24 horas e não tem a tolerância de 3 dias sem internet.";
+
+    public static TimeSpan GraceFor(SubscriptionReceipt receipt) =>
+        receipt.ExpiresAtUtc - receipt.IssuedAtUtc <= ShortReceiptMaxLength ? TimeSpan.Zero : GracePeriod;
 
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
 
@@ -141,7 +154,10 @@ public static class SubscriptionCheck
 
         if (effective <= receipt.ExpiresAtUtc)
             return new(SubscriptionVerdict.Valid, "Assinatura válida.", receipt, state);
-        if (effective <= receipt.ExpiresAtUtc + GracePeriod)
+        var grace = GraceFor(receipt);
+        if (grace == TimeSpan.Zero)
+            return new(SubscriptionVerdict.Expired, ShortReceiptExpired, receipt, state);
+        if (effective <= receipt.ExpiresAtUtc + grace)
             return new(SubscriptionVerdict.InGrace, "Assinatura vencida, dentro da tolerância de 3 dias.", receipt, state);
         return new(SubscriptionVerdict.Expired, "Assinatura vencida há mais de 3 dias.", receipt, state);
     }

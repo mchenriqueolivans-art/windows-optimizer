@@ -245,13 +245,22 @@ public static class HermesGate
 {
     /// <summary>
     /// Recibo do site, conferido com a chave pública embutida: tem que ser desta conta e DESTE PC (peça "machine")
-    /// e estar no prazo (vale 7 dias + 3 de tolerância sem internet; online o app renova a cada abertura).
+    /// e estar no prazo (vale 7 dias + 3 de tolerância sem internet; nos 7 primeiros dias depois da compra o site
+    /// emite recibo de 24 h, que não tem tolerância; online o app renova a cada abertura).
     /// </summary>
-    public static SubscriptionVerdict Check(HermesSession? session, string publicKey, string machineHash, DateTimeOffset now)
+    public static SubscriptionVerdict Check(HermesSession? session, string publicKey, string machineHash, DateTimeOffset now) =>
+        Evaluate(session, publicKey, machineHash, now, clock: null).Verdict;
+
+    /// <summary>
+    /// Igual a <see cref="Check"/>, com a maior hora já vista para o recibo (selada na pasta protegida, item 18):
+    /// atrasar o relógio do Windows não estende o recibo. Quem chama grava o <see cref="SubscriptionDecision.ClockState"/> devolvido.
+    /// </summary>
+    public static SubscriptionDecision Evaluate(HermesSession? session, string publicKey, string machineHash, DateTimeOffset now, SubscriptionClockState? clock)
     {
-        if (session is null || string.IsNullOrEmpty(session.ReceiptJson)) return SubscriptionVerdict.Missing;
-        return SubscriptionCheck.Evaluate(session.ReceiptJson, publicKey, now, clock: null, machineId: machineHash,
-            expectedAccountId: session.AccountId.Length > 0 ? session.AccountId : SubscriptionAccountBinding.ExpectedAccount(null)).Verdict;
+        if (session is null || string.IsNullOrEmpty(session.ReceiptJson))
+            return new(SubscriptionVerdict.Missing, "Recibo da assinatura não encontrado.");
+        return SubscriptionCheck.Evaluate(session.ReceiptJson, publicKey, now, clock, machineId: machineHash,
+            expectedAccountId: session.AccountId.Length > 0 ? session.AccountId : SubscriptionAccountBinding.ExpectedAccount(null));
     }
 
     public static bool Opens(SubscriptionVerdict verdict) => verdict is SubscriptionVerdict.Valid or SubscriptionVerdict.InGrace;

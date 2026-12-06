@@ -351,6 +351,33 @@ public static class RestoreRuntime
         if (token.Length > 0) DurableFile.WriteAllBytes(Path.Combine(Root, LoginFileName), storage.Envelope.Seal(LoginPurpose, token));
     }
 
+    /// <summary>
+    /// Item 18: maior hora já vista para o recibo da sessão (login sem internet), selada na pasta protegida. Arquivo
+    /// próprio, separado do <see cref="ClockFileName"/> da tarefa de logon: uma sessão antiga posta de volta no perfil
+    /// grava aqui com o hash dela e nunca apaga a hora guardada para o recibo da pasta protegida.
+    /// </summary>
+    public const string SessionClockFileName = "relogio-sessao.bhse";
+    private const string SessionClockPurpose = "relogio-sessao";
+
+    /// <summary>Falha ao ler (arquivo ausente, estragado ou pasta indisponível): sem hora guardada, como antes.</summary>
+    public static SubscriptionClockState? ReadSessionClock()
+    {
+        try
+        {
+            var path = Path.Combine(Root, SessionClockFileName);
+            return File.Exists(path)
+                ? JsonSerializer.Deserialize<SubscriptionClockState>(Storage().Envelope.Open(SessionClockPurpose, File.ReadAllBytes(path)))
+                : null;
+        }
+        catch (Exception) { return null; }
+    }
+
+    public static void WriteSessionClock(SubscriptionClockState state)
+    {
+        try { DurableFile.WriteAllBytes(Path.Combine(Root, SessionClockFileName), Storage().Envelope.Seal(SessionClockPurpose, JsonSerializer.Serialize(state))); }
+        catch (Exception) { /* pasta protegida indisponível: o login vale mesmo assim; a próxima conferência tenta de novo */ }
+    }
+
     private static string? StoredLoginToken()
     {
         try

@@ -19,6 +19,7 @@ static class SecHermesAppChecks
         EnvironmentHookChecks(check);
         SignedReceiptChecks(check);
         PdfWorkFolderChecks(check);
+        ShortReceiptChecks(check);
     }
 
     private static bool Throws<T>(Action action) where T : Exception
@@ -298,6 +299,90 @@ static class SecHermesAppChecks
         check(save.Contains("NoFollowDirectory.OpenTrusted(work)", StringComparison.Ordinal) && save.Contains("folder.ReadAllBytes(\"relatorio.pdf\"", StringComparison.Ordinal) &&
               !save.Contains("File.Copy(", StringComparison.Ordinal),
             "Sec 16: the finished PDF is read through the folder handle (no link, junction or hard link followed), not copied by path");
+    }
+
+    // ---------------------------------------------------------------- 18: recibo curto (janela de arrependimento)
+
+    private static void ShortReceiptChecks(Action<bool, string> check)
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var publicKey = Convert.ToBase64String(key.ExportSubjectPublicKeyInfo());
+        var issued = new DateTimeOffset(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
+        var machine = HermesPc.Hash("machine", "3f2504e0-4f89-11d3-9a0c-0305e82c3301");
+        string Receipt(DateTimeOffset expires)
+        {
+            var payload = Encoding.UTF8.GetBytes(SubscriptionReceipt.CanonicalPayload("discord:1", machine, issued, expires));
+            var signature = Convert.ToBase64String(key.SignData(payload, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
+            return JsonSerializer.Serialize(new
+            {
+                accountId = "discord:1", machineId = machine,
+                issuedAtUtc = issued.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+                expiresAtUtc = expires.UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+                signature,
+            });
+        }
+        SubscriptionDecision Eval(string receipt, DateTimeOffset now, SubscriptionClockState? clock = null) =>
+            SubscriptionCheck.Evaluate(receipt, publicKey, now, clock, machineId: machine, expectedAccountId: "discord:1");
+
+        // O site emite 24 h nos 7 dias depois da compra: venceu, acabou (sem os 3 dias de tolerância).
+        var shortReceipt = Receipt(issued.AddHours(24));
+        var expired = Eval(shortReceipt, issued.AddHours(24).AddMinutes(1));
+        check(Eval(shortReceipt, issued.AddHours(24)).Verdict == SubscriptionVerdict.Valid &&
+              expired is { Verdict: SubscriptionVerdict.Expired, ShouldRestore: true } && expired.Reason == SubscriptionCheck.ShortReceiptExpired &&
+              Eval(shortReceipt, issued.AddDays(3)).Verdict == SubscriptionVerdict.Expired,
+            "Sec 18: a 24-hour receipt (refund window) has no 3-day grace: one minute after it ends it is Expired, not InGrace");
+        var longReceipt = Receipt(issued.AddDays(7));
+        check(Eval(longReceipt, issued.AddDays(9)).Verdict == SubscriptionVerdict.InGrace &&
+              Eval(longReceipt, issued.AddDays(10).AddMinutes(1)).Verdict == SubscriptionVerdict.Expired &&
+              Eval(Receipt(issued.AddDays(1).AddMinutes(1)), issued.AddDays(2)).Verdict == SubscriptionVerdict.InGrace &&
+              Eval(Receipt(issued.AddDays(1)), issued.AddDays(1).AddSeconds(1)).Verdict == SubscriptionVerdict.Expired &&
+              SubscriptionCheck.ShortReceiptMaxLength == TimeSpan.FromDays(1) && SubscriptionCheck.GracePeriod == TimeSpan.FromDays(3),
+            "Sec 18: receipts longer than 1 day keep the 3-day grace; exactly 1 day or less has none");
+        check(!SubscriptionCheck.ShortReceiptExpired.Contains("há mais de 3 dias", StringComparison.Ordinal) &&
+              SubscriptionCheck.ShortReceiptExpired.Contains("24 horas", StringComparison.Ordinal),
+            "Sec 18: the short-receipt message does not claim the 3-day grace passed");
+
+        var session = new HermesSession { Token = "t", AccountId = "discord:1", ReceiptJson = shortReceipt };
+        check(HermesGate.Opens(HermesGate.Check(session, publicKey, machine, issued.AddHours(23))) &&
+              !HermesGate.Opens(HermesGate.Check(session, publicKey, machine, issued.AddHours(25))) &&
+              !HermesGate.Opens(HermesGate.Check(session, publicKey, machine, issued.AddDays(3))),
+            "Sec 18: offline, the stored 24-hour receipt opens the app only until it ends (refund + blocked site no longer gives 3 more days)");
+
+        // Atrasar o relógio do Windows depois de ver o recibo vencido não o "desvence" (a hora vista fica selada).
+        var seen = HermesGate.Evaluate(session, publicKey, machine, issued.AddHours(25), clock: null);
+        var setBack = HermesGate.Evaluate(session, publicKey, machine, issued.AddHours(2), seen.ClockState);
+        check(seen.ClockState is { } state && state.LastSeenUtc == issued.AddHours(25) &&
+              setBack.Verdict == SubscriptionVerdict.Expired && setBack.ClockState?.LastSeenUtc == issued.AddHours(25) &&
+              HermesGate.Check(session, publicKey, machine, issued.AddHours(2)) == SubscriptionVerdict.Valid &&
+              HermesGate.Evaluate(session, publicKey, machine, issued.AddHours(2), seen.ClockState! with { ReceiptHash = "outro" }).Verdict == SubscriptionVerdict.Valid &&
+              HermesGate.Evaluate(null, publicKey, machine, issued, null) is { Verdict: SubscriptionVerdict.Missing, ClockState: null },
+            "Sec 18: with the sealed last-seen time, setting the Windows clock back does not extend the stored receipt (another receipt's time is ignored)");
+
+        var auth = Fix2Checks.Source("HermesAuth.cs");
+        var offline = auth[auth.IndexOf("public static SubscriptionVerdict OfflineVerdict(", StringComparison.Ordinal)..];
+        offline = offline[..offline.IndexOf("public static HermesPc Pc()", StringComparison.Ordinal)];
+        var runtime = Fix2Checks.Source("RestoreRuntime.cs");
+        check(offline.Contains("HermesGate.Evaluate(session,", StringComparison.Ordinal) &&
+              offline.Contains("RestoreRuntime.ReadSessionClock()", StringComparison.Ordinal) &&
+              offline.Contains("RestoreRuntime.WriteSessionClock(state)", StringComparison.Ordinal) &&
+              !offline.Contains("HermesGate.Check(", StringComparison.Ordinal) &&
+              runtime.Contains("SessionClockFileName = \"relogio-sessao.bhse\"", StringComparison.Ordinal) &&
+              runtime.Contains("ClockFileName = \"relogio-assinatura.bhse\"", StringComparison.Ordinal) &&
+              runtime.Contains("Storage().Envelope.Open(SessionClockPurpose,", StringComparison.Ordinal) &&
+              runtime.Contains("Storage().Envelope.Seal(SessionClockPurpose,", StringComparison.Ordinal),
+            "Sec 18: the offline login (LoginWindow and the 6-hour check) reads and saves the sealed clock in the protected folder, in its own file");
+
+        // Texto novo traduzido nos 5 idiomas, como o resto do app.
+        var langDir = Path.Combine(Path.GetDirectoryName(Fix2Checks.SourcePath("ResetExplode.csproj"))!, "Lang");
+        var refused = "A resposta do site não confere com este PC. Confira se a data e a hora do Windows estão certas e tente de novo.";
+        var invalid = HermesGate.RequireSignedReceipt(HermesReply.Parse("{\"ok\":true,\"token\":\"t\",\"recibo\":{}}"), null, publicKey, machine, issued);
+        foreach (var code in new[] { "en", "es", "hi", "ja", "ko" })
+        {
+            var raw = File.ReadAllText(Path.Combine(langDir, code + ".json"));
+            check(Loc.TranslateWith(raw, invalid.Message) is var t1 && t1 != refused && t1.Length > 0 && invalid.Message == refused &&
+                  Loc.TranslateWith(raw, SubscriptionCheck.ShortReceiptExpired) is var t2 && t2 != SubscriptionCheck.ShortReceiptExpired && t2.Contains("24"),
+                $"Sec 18: the 'site does not match this PC' and short-receipt messages are translated ({code})");
+        }
     }
 
     private static string ProtectedFoldersReportName(string source)

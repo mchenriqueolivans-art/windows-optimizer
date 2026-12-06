@@ -79,9 +79,18 @@ public static class HermesAuth
         catch (Exception) { /* pasta protegida indisponível: o login vale mesmo assim; a próxima abertura tenta de novo */ }
     }
 
-    /// <summary>Abre com a sessão guardada, sem internet (recibo assinado, desta conta e deste PC, no prazo).</summary>
-    public static SubscriptionVerdict OfflineVerdict(HermesSession? session) =>
-        HermesGate.Check(session, SubscriptionKeys.ProductionPublicKey, Pc().Machine, DateTimeOffset.UtcNow);
+    /// <summary>
+    /// Abre com a sessão guardada, sem internet (recibo assinado, desta conta e deste PC, no prazo). Item 18: o
+    /// relógio vale a maior hora já vista para o recibo, selada na pasta protegida; atrasar o Windows não estende nada.
+    /// </summary>
+    public static SubscriptionVerdict OfflineVerdict(HermesSession? session)
+    {
+        var protectedClock = App.IsElevated() && !RuntimeGuards.TestMode;
+        var decision = HermesGate.Evaluate(session, SubscriptionKeys.ProductionPublicKey, Pc().Machine, DateTimeOffset.UtcNow,
+            protectedClock ? RestoreRuntime.ReadSessionClock() : null);
+        if (protectedClock && decision.ClockState is { } state) RestoreRuntime.WriteSessionClock(state);
+        return decision.Verdict;
+    }
 
     // ---- peças do PC -------------------------------------------------------------------------------------
     public static HermesPc Pc()
