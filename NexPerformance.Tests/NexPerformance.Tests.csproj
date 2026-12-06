@@ -100,5 +100,6 @@
     <Compile Include="../TimerTuningPlan.cs" Link="TimerTuningPlan.cs" />
     <Compile Include="../HermesLogin.cs" Link="HermesLogin.cs" />
     <Compile Include="../ThemeColors.cs" Link="ThemeColors.cs" />
+    <Compile Include="../Nvml.cs" Link="Nvml.cs" />
   </ItemGroup>
 </Project>
