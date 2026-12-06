@@ -1,0 +1,104 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0-windows</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../AppWiring.cs" Link="AppWiring.cs" />
+    <Compile Include="../HardwareNames.cs" Link="HardwareNames.cs" />
+    <Compile Include="../HealthHistory.cs" Link="HealthHistory.cs" />
+    <Compile Include="../UiScale.cs" Link="UiScale.cs" />
+    <Compile Include="../DashNetwork.cs" Link="DashNetwork.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../OptimizationLifecycle.cs" Link="OptimizationLifecycle.cs" />
+    <Compile Include="../OptimizationPageState.cs" Link="OptimizationPageState.cs" />
+    <Compile Include="../OptimizationTestSession.cs" Link="OptimizationTestSession.cs" />
+    <Compile Include="../RestartPrompt.cs" Link="RestartPrompt.cs" />
+    <Compile Include="../NexOptimizationCatalog.cs" Link="NexOptimizationCatalog.cs" />
+    <Compile Include="../OptimizationTransaction.cs" Link="OptimizationTransaction.cs" />
+    <Compile Include="../OptimizationRunSnapshot.cs" Link="OptimizationRunSnapshot.cs" />
+    <Compile Include="../OptimizationPreparationService.cs" Link="OptimizationPreparationService.cs" />
+    <Compile Include="../GamePreferenceRestoreService.cs" Link="GamePreferenceRestoreService.cs" />
+    <Compile Include="../NexCleanQuarantineEngine.cs" Link="NexCleanQuarantineEngine.cs" />
+    <Compile Include="../NexDnsOptimizationEngine.cs" Link="NexDnsOptimizationEngine.cs" />
+    <Compile Include="../WindowsTweaks.cs" Link="WindowsTweaks.cs" />
+    <Compile Include="../AppSettings.cs" Link="AppSettings.cs" />
+    <Compile Include="../AccountInfo.cs" Link="AccountInfo.cs" />
+    <Compile Include="../Loc.cs" Link="Loc.cs" />
+    <Compile Include="../PartsAdvisor.cs" Link="PartsAdvisor.cs" />
+    <Compile Include="../Peripherals.cs" Link="Peripherals.cs" />
+    <Compile Include="../GameModeCatalog.cs" Link="GameModeCatalog.cs" />
+    <Compile Include="../GameModeModels.cs" Link="GameModeModels.cs" />
+    <Compile Include="../GpuDriverReset.cs" Link="GpuDriverReset.cs" />
+    <Compile Include="../DiagnosticShortcuts.cs" Link="DiagnosticShortcuts.cs" />
+    <Compile Include="../AntiCheat.cs" Link="AntiCheat.cs" />
+    <Compile Include="../Maintenance.cs" Link="Maintenance.cs" />
+    <Compile Include="../AutoStart.cs" Link="AutoStart.cs" />    <Compile Include="../Elevation.cs" Link="Elevation.cs" />    <Compile Include="../DemoBuild.cs" Link="DemoBuild.cs" />
+    <Compile Include="../HermesPlans.cs" Link="HermesPlans.cs" />
+    <Compile Include="../GameModePlanner.cs" Link="GameModePlanner.cs" />
+    <Compile Include="../GameModeExecutor.cs" Link="GameModeExecutor.cs" />
+    <Compile Include="../GameProcessFinder.cs" Link="GameProcessFinder.cs" />
+    <Compile Include="../KnownGames.cs" Link="KnownGames.cs" />
+    <Compile Include="../GameLibrary.cs" Link="GameLibrary.cs" />
+    <Compile Include="../GamePriority.cs" Link="GamePriority.cs" />
+    <Compile Include="../Vdf.cs" Link="Vdf.cs" />
+    <Compile Include="../ReportBuilder.cs" Link="ReportBuilder.cs" />
+    <Compile Include="../InfoNode.cs" Link="InfoNode.cs" />
+    <Compile Include="../DurableFile.cs" Link="DurableFile.cs" />
+    <Compile Include="../ChangeJournal.cs" Link="ChangeJournal.cs" />
+    <Compile Include="../SystemStateAccessor.cs" Link="SystemStateAccessor.cs" />
+    <Compile Include="../SetupPaths.cs" Link="SetupPaths.cs" />
+    <Compile Include="../SetupContracts.cs" Link="SetupContracts.cs" />
+    <Compile Include="../InstallPlanner.cs" Link="InstallPlanner.cs" />
+    <Compile Include="../DeferredDelete.cs" Link="DeferredDelete.cs" />
+    <Compile Include="../UninstallFlow.cs" Link="UninstallFlow.cs" />
+    <Compile Include="../SetupCommands.cs" Link="SetupCommands.cs" />
+    <Compile Include="../AppUpdate.cs" Link="AppUpdate.cs" />
+    <Compile Include="../MachineBaseline.cs" Link="MachineBaseline.cs" />
+    <Compile Include="../RestoreEngine.cs" Link="RestoreEngine.cs" />
+    <Compile Include="../ChangeRecorder.cs" Link="ChangeRecorder.cs" />
+    <Compile Include="../StateAccessors.cs" Link="StateAccessors.cs" />
+    <Compile Include="../CatalogTargets.cs" Link="CatalogTargets.cs" />
+    <Compile Include="../RestoreAllowList.cs" Link="RestoreAllowList.cs" />
+    <Compile Include="../SecureEnvelope.cs" Link="SecureEnvelope.cs" />
+    <Compile Include="../RestoreStorage.cs" Link="RestoreStorage.cs" />
+    <Compile Include="../SubscriptionReceipt.cs" Link="SubscriptionReceipt.cs" />
+    <Compile Include="../HeadlessCommands.cs" Link="HeadlessCommands.cs" />
+    <Compile Include="../RestoreTaskPlanner.cs" Link="RestoreTaskPlanner.cs" />
+    <Compile Include="../RestorerDeployment.cs" Link="RestorerDeployment.cs" />
+    <Compile Include="../TweakSafety.cs" Link="TweakSafety.cs" />
+    <Compile Include="../TweakAccessors.cs" Link="TweakAccessors.cs" />
+    <Compile Include="../StartupAdvisor.cs" Link="StartupAdvisor.cs" />
+    <Compile Include="../TweakSteps.cs" Link="TweakSteps.cs" />
+    <Compile Include="../RuntimeDetection.cs" Link="RuntimeDetection.cs" />
+    <Compile Include="../TweakCatalog.cs" Link="TweakCatalog.cs" />
+    <Compile Include="../TweakSimulation.cs" Link="TweakSimulation.cs" />
+    <Compile Include="../FlowRules.cs" Link="FlowRules.cs" />
+    <Compile Include="../StageReport.cs" Link="StageReport.cs" />
+    <Compile Include="../BootIdentity.cs" Link="BootIdentity.cs" />
+    <Compile Include="../CrashLog.cs" Link="CrashLog.cs" />
+    <Compile Include="../ProtectedFolders.cs" Link="ProtectedFolders.cs" />
+    <Compile Include="../CompanionManifest.cs" Link="CompanionManifest.cs" />
+    <Compile Include="../StartupRestoreRules.cs" Link="StartupRestoreRules.cs" />
+    <Compile Include="../RuntimeGuards.cs" Link="RuntimeGuards.cs" />
+    <Compile Include="../SafeFileDelete.cs" Link="SafeFileDelete.cs" />
+    <Compile Include="../NoFollowFs.cs" Link="NoFollowFs.cs" />
+    <Compile Include="../LauncherContract.cs" Link="LauncherContract.cs" />
+    <Compile Include="../ReportOpener.cs" Link="ReportOpener.cs" />    <Compile Include="../LinkOpener.cs" Link="LinkOpener.cs" />
+    <Compile Include="../Optimizer.cs" Link="Optimizer.cs" />
+    <Compile Include="../PowerCommands.cs" Link="PowerCommands.cs" />
+    <Compile Include="../RegistryReadRules.cs" Link="RegistryReadRules.cs" />
+    <Compile Include="../UpdateCacheCleanup.cs" Link="UpdateCacheCleanup.cs" />
+    <Compile Include="../PcDiagnostics.cs" Link="PcDiagnostics.cs" />
+    <Compile Include="../ValorantConfig.cs" Link="ValorantConfig.cs" />
+    <Compile Include="../DiagnosticsCache.cs" Link="DiagnosticsCache.cs" />
+    <Compile Include="../LicenseGate.cs" Link="LicenseGate.cs" />
+    <Compile Include="../TestActivation.cs" Link="TestActivation.cs" />
+    <Compile Include="../TrayBehavior.cs" Link="TrayBehavior.cs" />
+    <Compile Include="../BackgroundMode.cs" Link="BackgroundMode.cs" />
+    <Compile Include="../QuickFixes.cs" Link="QuickFixes.cs" />
+    <Compile Include="../PerfSnapshot.cs" Link="PerfSnapshot.cs" />
+    <Compile Include="../BenchmarkReport.cs" Link="BenchmarkReport.cs" />
+    <Compile Include="../TimerTuningPlan.cs" Link="TimerTuningPlan.cs" />
+    <Compile Include="../HermesLogin.cs" Link="HermesLogin.cs" />
+    <Compile Include="../ThemeColors.cs" Link="ThemeColors.cs" />
+  </ItemGroup>
+</Project>

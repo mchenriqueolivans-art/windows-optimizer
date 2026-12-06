@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Manifesto do app .NET publicado (BlackHole.Core.exe). asInvoker de proposito (auditoria R5): o administrador vem do
+  lancador nativo BlackHole.exe (requireAdministrator), que limpa CORECLR_*, COREHOST_*, DOTNET_* e COMPlus_* antes de
+  abrir este exe. Aberto direto, sem o lancador, ele roda sem administrador (uma variavel plantada so alcanca a conta
+  comum) e pede para ser aberto pelo BlackHole.exe. O build de desenvolvimento continua com app.manifest.
+-->
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <trustInfo xmlns="urn:schemas-microsoft-com:asm.v2">
+    <security>
+      <requestedPrivileges xmlns="urn:schemas-microsoft-com:asm.v3">
+        <requestedExecutionLevel level="asInvoker" uiAccess="false" />
+      </requestedPrivileges>
+    </security>
+  </trustInfo>
+</assembly>

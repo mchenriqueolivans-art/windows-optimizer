@@ -1,0 +1,962 @@
+[
+ {
+  "k": "PCIe 6.0",
+  "ctx": "GpuInfoCollector.cs: 1 => \"PCIe 1.1\", 2 => \"PCIe 2.0\", 3 => \"PCIe 3.0\", 4 => \"PCIe 4.0\", 5 => \"PCIe 5.0\", 6 => \"PCIe 6.0\","
+ },
+ {
+  "k": "Assinado · {0}",
+  "ctx": "GpuInfoCollector.cs: ? \"WHQL (Microsoft)\" : $\"Assinado · {signer}\";"
+ },
+ {
+  "k": "WHQL (Microsoft)",
+  "ctx": "GpuInfoCollector.cs: ? \"WHQL (Microsoft)\" : $\"Assinado · {signer}\";"
+ },
+ {
+  "k": "DirectX 12 ({0})",
+  "ctx": "GpuInfoCollector.cs: _ => $\"DirectX 12 ({fl.Replace('_', '.')})\""
+ },
+ {
+  "k": "PCIe gen {0}",
+  "ctx": "GpuInfoCollector.cs: _ => $\"PCIe gen {gen}\""
+ },
+ {
+  "k": "Memória do sistema",
+  "ctx": "GpuInfoCollector.cs: bool igpu = spec?.MemType.StartsWith(\"Memória do sistema\") == true;"
+ },
+ {
+  "k": "{0} MHz",
+  "ctx": "GpuInfoCollector.cs: clk.Add(\"Base (referência)\", $\"{spec.BaseMHz} MHz\");"
+ },
+ {
+  "k": "Base (referência)",
+  "ctx": "GpuInfoCollector.cs: clk.Add(\"Base (referência)\", $\"{spec.BaseMHz} MHz\");"
+ },
+ {
+  "k": "Boost (referência)",
+  "ctx": "GpuInfoCollector.cs: clk.Add(\"Boost (referência)\", $\"{spec.BoostMHz} MHz\");"
+ },
+ {
+  "k": "Assinatura digital",
+  "ctx": "GpuInfoCollector.cs: drv.Add(\"Assinatura digital\", DriverSigner(pnp));"
+ },
+ {
+  "k": "BIOS (VBIOS)",
+  "ctx": "GpuInfoCollector.cs: drv.Add(\"BIOS (VBIOS)\", vbios ?? \"—\");"
+ },
+ {
+  "k": "Data do driver",
+  "ctx": "GpuInfoCollector.cs: drv.Add(\"Data do driver\", ManagementDateTimeConverter.ToDateTime(dd).ToString(\"dd/MM/yyyy\"));"
+ },
+ {
+  "k": "Versão do driver",
+  "ctx": "GpuInfoCollector.cs: drv.Add(\"Versão do driver\", nvVer != null ? $\"{nvVer} ({wmiVer})\" : wmiVer);"
+ },
+ {
+  "k": "Falha ao ler",
+  "ctx": "GpuInfoCollector.cs: g.Sections.Add(new InfoNode { Header = \"ERRO\" }.Also(n => n.Add(\"Falha ao ler\", ex.Message)));"
+ },
+ {
+  "k": "Arquitetura",
+  "ctx": "GpuInfoCollector.cs: id.Add(\"Arquitetura\", spec?.Arch ?? \"—\");"
+ },
+ {
+  "k": "Chip",
+  "ctx": "GpuInfoCollector.cs: id.Add(\"Chip\", spec?.Chip ?? \"—\");"
+ },
+ {
+  "k": "Device ID",
+  "ctx": "GpuInfoCollector.cs: id.Add(\"Device ID\", $\"{ven} {dev} · {subVen} {subDev}\".Trim(' ', '·'));"
+ },
+ {
+  "k": "Fabricante da placa",
+  "ctx": "GpuInfoCollector.cs: id.Add(\"Fabricante da placa\", subVen.Length > 0 ? GpuSpecDb.SubvendorName(subVen) : \"—\");"
+ },
+ {
+  "k": "Lançamento",
+  "ctx": "GpuInfoCollector.cs: id.Add(\"Lançamento\", spec?.Release ?? \"—\");"
+ },
+ {
+  "k": "Nome",
+  "ctx": "GpuInfoCollector.cs: id.Add(\"Nome\", name);"
+ },
+ {
+  "k": "Revisão",
+  "ctx": "GpuInfoCollector.cs: id.Add(\"Revisão\", rev.Length > 0 ? rev : \"—\");"
+ },
+ {
+  "k": "{0} bilhões",
+  "ctx": "GpuInfoCollector.cs: id.Add(\"Transistores\", spec != null ? $\"{spec.TransistorsBi:0.#} bilhões\" : \"—\");"
+ },
+ {
+  "k": "Transistores",
+  "ctx": "GpuInfoCollector.cs: id.Add(\"Transistores\", spec != null ? $\"{spec.TransistorsBi:0.#} bilhões\" : \"—\");"
+ },
+ {
+  "k": "{0} mm²",
+  "ctx": "GpuInfoCollector.cs: id.Add(\"Área do die\", spec != null ? $\"{spec.DieMm2} mm²\" : \"—\");"
+ },
+ {
+  "k": "Área do die",
+  "ctx": "GpuInfoCollector.cs: id.Add(\"Área do die\", spec != null ? $\"{spec.DieMm2} mm²\" : \"—\");"
+ },
+ {
+  "k": "Não assinado",
+  "ctx": "GpuInfoCollector.cs: if (!signed) return \"Não assinado\";"
+ },
+ {
+  "k": "Térmico",
+  "ctx": "GpuInfoCollector.cs: if ((r & 0x60) != 0) parts.Add(\"Térmico\");"
+ },
+ {
+  "k": "HW slowdown",
+  "ctx": "GpuInfoCollector.cs: if ((r & 0x8) != 0) parts.Add(\"HW slowdown\");"
+ },
+ {
+  "k": "Power brake",
+  "ctx": "GpuInfoCollector.cs: if ((r & 0x80) != 0) parts.Add(\"Power brake\");"
+ },
+ {
+  "k": "Vulkan",
+  "ctx": "GpuInfoCollector.cs: if (File.Exists(Path.Combine(Environment.SystemDirectory, \"vulkan-1.dll\"))) apis.Add(\"Vulkan\");"
+ },
+ {
+  "k": "Compute capability",
+  "ctx": "GpuInfoCollector.cs: if (Nvml.ComputeCapability(h) is string cc) drv.Add(\"Compute capability\", cc);"
+ },
+ {
+  "k": "Versão CUDA",
+  "ctx": "GpuInfoCollector.cs: if (Nvml.CudaVersion() is string cuda) drv.Add(\"Versão CUDA\", cuda);"
+ },
+ {
+  "k": "PCIe em uso",
+  "ctx": "GpuInfoCollector.cs: if (Nvml.CurPcieGen(h) is uint g && Nvml.CurPcieWidth(h) is uint w) list.Add(new(\"PCIe em uso\", $\"{PcieName(g)} x{w}\"));"
+ },
+ {
+  "k": "Decoder (NVDEC)",
+  "ctx": "GpuInfoCollector.cs: if (Nvml.DecoderUtil(h) is uint dec) list.Add(new(\"Decoder (NVDEC)\", $\"{dec} %\"));"
+ },
+ {
+  "k": "Encoder (NVENC)",
+  "ctx": "GpuInfoCollector.cs: if (Nvml.EncoderUtil(h) is uint enc) list.Add(new(\"Encoder (NVENC)\", $\"{enc} %\"));"
+ },
+ {
+  "k": "Máximo (curva V/F)",
+  "ctx": "GpuInfoCollector.cs: if (Nvml.MaxClock(h, Nvml.ClockGraphics) is uint g) clk.Add(\"Máximo (curva V/F)\", $\"{g} MHz\");"
+ },
+ {
+  "k": "Video engine máx.",
+  "ctx": "GpuInfoCollector.cs: if (Nvml.MaxClock(h, Nvml.ClockVideo) is uint v) clk.Add(\"Video engine máx.\", $\"{v} MHz\");"
+ },
+ {
+  "k": "Estado de desempenho",
+  "ctx": "GpuInfoCollector.cs: if (Nvml.PState(h) is int p) list.Add(new(\"Estado de desempenho\", $\"P{p}\"));"
+ },
+ {
+  "k": "Faixa ajustável",
+  "ctx": "GpuInfoCollector.cs: if (Nvml.PowerConstraintsMw(h) is { } pc) pwr.Add(\"Faixa ajustável\", $\"{pc.Min / 1000.0:0} – {pc.Max / 1000.0:0} W\");"
+ },
+ {
+  "k": "Limite padrão da placa",
+  "ctx": "GpuInfoCollector.cs: if (Nvml.PowerDefaultMw(h) is uint def) pwr.Add(\"Limite padrão da placa\", $\"{def / 1000.0:0} W\");"
+ },
+ {
+  "k": "Limite atual",
+  "ctx": "GpuInfoCollector.cs: if (Nvml.PowerLimitMw(h) is uint lim) pwr.Add(\"Limite atual\", $\"{lim / 1000.0:0} W\");"
+ },
+ {
+  "k": "PerfCap (limitador)",
+  "ctx": "GpuInfoCollector.cs: if (Nvml.ThrottleReasons(h) is ulong r) list.Add(new(\"PerfCap (limitador)\", PerfCap(r)));"
+ },
+ {
+  "k": "Controlador de memória",
+  "ctx": "GpuInfoCollector.cs: if (Nvml.Util(h) is Nvml.Utilization u) list.Add(new(\"Controlador de memória\", $\"{u.Memory} %\"));"
+ },
+ {
+  "k": "{0} bits",
+  "ctx": "GpuInfoCollector.cs: if (bus is uint b) mem.Add(\"Barramento\", $\"{b} bits\");"
+ },
+ {
+  "k": "Barramento",
+  "ctx": "GpuInfoCollector.cs: if (bus is uint b) mem.Add(\"Barramento\", $\"{b} bits\");"
+ },
+ {
+  "k": "{0} GB/s",
+  "ctx": "GpuInfoCollector.cs: if (bus is uint bw) mem.Add(\"Largura de banda\", $\"{gbps * bw / 8:0.0} GB/s\");"
+ },
+ {
+  "k": "Largura de banda",
+  "ctx": "GpuInfoCollector.cs: if (bus is uint bw) mem.Add(\"Largura de banda\", $\"{gbps * bw / 8:0.0} GB/s\");"
+ },
+ {
+  "k": "Compartilhada do sistema",
+  "ctx": "GpuInfoCollector.cs: if (dx != null && dx.SharedSystem > 0) mem.Add(\"Compartilhada do sistema\", Bytes(dx.SharedSystem));"
+ },
+ {
+  "k": "Reservada (dedicada)",
+  "ctx": "GpuInfoCollector.cs: if (igpu || vram < 1UL << 30) mem.Add(igpu ? \"Reservada (dedicada)\" : \"Tamanho\", Bytes(vram));"
+ },
+ {
+  "k": "Tamanho",
+  "ctx": "GpuInfoCollector.cs: if (igpu || vram < 1UL << 30) mem.Add(igpu ? \"Reservada (dedicada)\" : \"Tamanho\", Bytes(vram));"
+ },
+ {
+  "k": "Interface",
+  "ctx": "GpuInfoCollector.cs: if (maxGen is uint mg && maxW is uint mw) pcie.Add(\"Interface\", $\"{GpuInfo.PcieName(mg)} x{mw}\");"
+ },
+ {
+  "k": "HardwareInformation.",
+  "ctx": "GpuInfoCollector.cs: if (n.StartsWith(\"HardwareInformation.\") && key.GetValue(n) is object v) dict[n] = v;"
+ },
+ {
+  "k": "Blackwell",
+  "ctx": "GpuInfoCollector.cs: if (nv && spec != null && spec.Arch is \"Blackwell\" or \"Ada Lovelace\" or \"Ampere\")"
+ },
+ {
+  "k": "Ada Lovelace",
+  "ctx": "GpuInfoCollector.cs: if (nv && spec != null && spec.Arch is \"Blackwell\" or \"Ada Lovelace\" or \"Ampere\")"
+ },
+ {
+  "k": "Ampere",
+  "ctx": "GpuInfoCollector.cs: if (nv && spec != null && spec.Arch is \"Blackwell\" or \"Ada Lovelace\" or \"Ampere\")"
+ },
+ {
+  "k": "Data",
+  "ctx": "GpuInfoCollector.cs: if (p[\"KeyName\"] is string k) dict[k] = p[\"Data\"];"
+ },
+ {
+  "k": "Ociosa",
+  "ctx": "GpuInfoCollector.cs: if (parts.Count == 0) return (r & 0x1) != 0 ? \"Ociosa\" : \"Nenhum\";"
+ },
+ {
+  "k": "Nenhum",
+  "ctx": "GpuInfoCollector.cs: if (parts.Count == 0) return (r & 0x1) != 0 ? \"Ociosa\" : \"Nenhum\";"
+ },
+ {
+  "k": "Localização",
+  "ctx": "GpuInfoCollector.cs: if (pnpProps.GetValueOrDefault(\"DEVPKEY_Device_LocationInfo\") is string loc) pcie.Add(\"Localização\", loc);"
+ },
+ {
+  "k": "Recursos da arquitetura",
+  "ctx": "GpuInfoCollector.cs: if (spec != null && GpuSpecDb.ArchFeatures.TryGetValue(spec.Arch, out var feats)) tech.Add(\"Recursos da arquitetura\", feats);"
+ },
+ {
+  "k": "TDP (referência)",
+  "ctx": "GpuInfoCollector.cs: if (spec?.TdpW > 0) pwr.Add(\"TDP (referência)\", $\"{spec.TdpW} W\");"
+ },
+ {
+  "k": "Sem dados",
+  "ctx": "GpuInfoCollector.cs: if (units.Children.Count == 0) units.Add(\"Sem dados\", \"GPU fora do banco de especificações\");"
+ },
+ {
+  "k": "GPU fora do banco de especificações",
+  "ctx": "GpuInfoCollector.cs: if (units.Children.Count == 0) units.Add(\"Sem dados\", \"GPU fora do banco de especificações\");"
+ },
+ {
+  "k": "Consumo / limite",
+  "ctx": "GpuInfoCollector.cs: list.Add(new(\"Consumo / limite\", $\"{pw / 1000.0:0.0} W · {100.0 * pw / lim:0} %\"));"
+ },
+ {
+  "k": "{0} MHz ({1} Gbps efetivos)",
+  "ctx": "GpuInfoCollector.cs: mem.Add(\"Clock da memória\", $\"{mc} MHz ({gbps:0.0} Gbps efetivos)\");"
+ },
+ {
+  "k": "Clock da memória",
+  "ctx": "GpuInfoCollector.cs: mem.Add(\"Clock da memória\", $\"{mc} MHz ({gbps:0.0} Gbps efetivos)\");"
+ },
+ {
+  "k": "Ativado (BAR1 {0})",
+  "ctx": "GpuInfoCollector.cs: mem.Add(\"Resizable BAR\", bar.Total > 256UL * 1024 * 1024 ? $\"Ativado (BAR1 {Bytes(bar.Total)})\" : \"Desativado\");"
+ },
+ {
+  "k": "Resizable BAR",
+  "ctx": "GpuInfoCollector.cs: mem.Add(\"Resizable BAR\", bar.Total > 256UL * 1024 * 1024 ? $\"Ativado (BAR1 {Bytes(bar.Total)})\" : \"Desativado\");"
+ },
+ {
+  "k": "{0} GB ({1} MB utilizáveis)",
+  "ctx": "GpuInfoCollector.cs: mem.Add(\"Tamanho\", $\"{Math.Ceiling(gib - 0.15):0} GB ({vram >> 20:N0} MB utilizáveis)\");"
+ },
+ {
+  "k": "Tipo",
+  "ctx": "GpuInfoCollector.cs: mem.Add(\"Tipo\", spec?.MemType ?? \"—\");"
+ },
+ {
+  "k": "Em uso agora",
+  "ctx": "GpuInfoCollector.cs: pcie.Add(\"Em uso agora\", $\"{GpuInfo.PcieName(cg)} x{cw}\" + (maxGen > curGen ? \" (economia de energia em repouso)\" : \"\"));"
+ },
+ {
+  "k": " (economia de energia em repouso)",
+  "ctx": "GpuInfoCollector.cs: pcie.Add(\"Em uso agora\", $\"{GpuInfo.PcieName(cg)} x{cw}\" + (maxGen > curGen ? \" (economia de energia em repouso)\" : \"\"));"
+ },
+ {
+  "k": "Windows Hardware Compatibility",
+  "ctx": "GpuInfoCollector.cs: return signer.Contains(\"Windows Hardware Compatibility\", StringComparison.OrdinalIgnoreCase)"
+ },
+ {
+  "k": "Signer",
+  "ctx": "GpuInfoCollector.cs: string signer = d[\"Signer\"]?.ToString() ?? \"\";"
+ },
+ {
+  "k": "10DE",
+  "ctx": "GpuInfoCollector.cs: string vendor = ven switch { \"10DE\" => \"NVIDIA\", \"1002\" => \"AMD\", \"8086\" => \"Intel\", _ => ven };"
+ },
+ {
+  "k": "APIs",
+  "ctx": "GpuInfoCollector.cs: tech.Add(\"APIs\", apis.Count > 0 ? string.Join(\" · \", apis) : \"—\");"
+ },
+ {
+  "k": "{0} TFLOPS",
+  "ctx": "GpuInfoCollector.cs: units.Add(\"FP32 (teórico)\", $\"{(shaders > 0 ? shaders : spec.Shaders) * 2.0 * spec.BoostMHz / 1e6:0.00} TFLOPS\");"
+ },
+ {
+  "k": "FP32 (teórico)",
+  "ctx": "GpuInfoCollector.cs: units.Add(\"FP32 (teórico)\", $\"{(shaders > 0 ? shaders : spec.Shaders) * 2.0 * spec.BoostMHz / 1e6:0.00} TFLOPS\");"
+ },
+ {
+  "k": "{0} GPixel/s",
+  "ctx": "GpuInfoCollector.cs: units.Add(\"Pixel fillrate\", $\"{spec.Rops * spec.BoostMHz / 1000.0:0.0} GPixel/s\");"
+ },
+ {
+  "k": "Pixel fillrate",
+  "ctx": "GpuInfoCollector.cs: units.Add(\"Pixel fillrate\", $\"{spec.Rops * spec.BoostMHz / 1000.0:0.0} GPixel/s\");"
+ },
+ {
+  "k": "ROPs / TMUs",
+  "ctx": "GpuInfoCollector.cs: units.Add(\"ROPs / TMUs\", $\"{spec.Rops} / {spec.Tmus}\");"
+ },
+ {
+  "k": "RT cores",
+  "ctx": "GpuInfoCollector.cs: units.Add(\"RT cores\", $\"{shaders / perUnit}\");"
+ },
+ {
+  "k": "Ray accelerators",
+  "ctx": "GpuInfoCollector.cs: units.Add(\"Ray accelerators\", $\"{shaders / perUnit}\");"
+ },
+ {
+  "k": "Tensor cores",
+  "ctx": "GpuInfoCollector.cs: units.Add(\"Tensor cores\", $\"{shaders / perUnit * 4}\");"
+ },
+ {
+  "k": "{0} GTexel/s",
+  "ctx": "GpuInfoCollector.cs: units.Add(\"Texture fillrate\", $\"{spec.Tmus * spec.BoostMHz / 1000.0:0.0} GTexel/s\");"
+ },
+ {
+  "k": "Texture fillrate",
+  "ctx": "GpuInfoCollector.cs: units.Add(\"Texture fillrate\", $\"{spec.Tmus * spec.BoostMHz / 1000.0:0.0} GTexel/s\");"
+ },
+ {
+  "k": "CUDA cores",
+  "ctx": "GpuInfoCollector.cs: units.Add(nv ? \"CUDA cores\" : \"Stream processors\", $\"{shaders:N0}\");"
+ },
+ {
+  "k": "Stream processors",
+  "ctx": "GpuInfoCollector.cs: units.Add(nv ? \"CUDA cores\" : \"Stream processors\", $\"{shaders:N0}\");"
+ },
+ {
+  "k": "SMs",
+  "ctx": "GpuInfoCollector.cs: units.Add(nv ? \"SMs\" : \"Compute units\", $\"{shaders / perUnit}\");"
+ },
+ {
+  "k": "Compute units",
+  "ctx": "GpuInfoCollector.cs: units.Add(nv ? \"SMs\" : \"Compute units\", $\"{shaders / perUnit}\");"
+ },
+ {
+  "k": "DRIVER E BIOS",
+  "ctx": "GpuInfoCollector.cs: var drv = Section(gpu, \"DRIVER E BIOS\");"
+ },
+ {
+  "k": "IDENTIFICAÇÃO",
+  "ctx": "GpuInfoCollector.cs: var id = Section(gpu, \"IDENTIFICAÇÃO\");"
+ },
+ {
+  "k": "MEMÓRIA",
+  "ctx": "GpuInfoCollector.cs: var mem = Section(gpu, \"MEMÓRIA\");"
+ },
+ {
+  "k": "UNIDADES DE PROCESSAMENTO",
+  "ctx": "GpuInfoCollector.cs: var units = Section(gpu, \"UNIDADES DE PROCESSAMENTO\");"
+ },
+ {
+  "k": "{0} GB {1}",
+  "ctx": "GpuInfoCollector.cs: vram >= 1UL << 30 && !igpu ? $\"{Math.Ceiling(vram / (double)(1UL << 30) - 0.15):0} GB {memLabel}\".Trim() : null,"
+ },
+ {
+  "k": "Memória do sistema (DDR5)",
+  "ctx": "GpuSpecDb.cs: [\"1002:164E\"] = new[] { new GpuSpec(\"Raphael (iGPU)\", \"RDNA 2\", \"TSMC 6 nm\", 122, 3.4, 128, 4, 8, \"Memória do sistema (DDR5)\", 400, 2200, 0,"
+ },
+ {
+  "k": "Radeon RX",
+  "ctx": "HardwareNames.cs: if (s.Contains(\"Radeon RX\")) s = s.Replace(\"Radeon\", \"\");             // \"Radeon RX 9070 XT\" → \"RX 9070 XT\""
+ },
+ {
+  "k": "Radeon",
+  "ctx": "HardwareNames.cs: if (s.Contains(\"Radeon RX\")) s = s.Replace(\"Radeon\", \"\");             // \"Radeon RX 9070 XT\" → \"RX 9070 XT\""
+ },
+ {
+  "k": "Arc",
+  "ctx": "HardwareNames.cs: if (s.StartsWith(\"Arc\") && s.EndsWith(\" Graphics\")) s = s[..^9];        // \"Arc B580 Graphics\" → \"Arc B580\""
+ },
+ {
+  "k": " Graphics",
+  "ctx": "HardwareNames.cs: if (s.StartsWith(\"Arc\") && s.EndsWith(\" Graphics\")) s = s[..^9];        // \"Arc B580 Graphics\" → \"Arc B580\""
+ },
+ {
+  "k": "Processor",
+  "ctx": "HardwareNames.cs: s = s.Replace(\"Processor\", \"\").Replace(\"CPU\", \"\");"
+ },
+ {
+  "k": "(TM)",
+  "ctx": "HardwareNames.cs: string s = name.Replace(\"(TM)\", \"\").Replace(\"(R)\", \"\");"
+ },
+ {
+  "k": "Intel(R)",
+  "ctx": "HardwareNames.cs: string s = name.Replace(\"AMD\", \"\").Replace(\"Intel(R)\", \"\").Replace(\"(R)\", \"\").Replace(\"(TM)\", \"\").Replace(\"Core(TM)\", \"Core\");"
+ },
+ {
+  "k": "Core(TM)",
+  "ctx": "HardwareNames.cs: string s = name.Replace(\"AMD\", \"\").Replace(\"Intel(R)\", \"\").Replace(\"(R)\", \"\").Replace(\"(TM)\", \"\").Replace(\"Core(TM)\", \"Core\");"
+ },
+ {
+  "k": "Core",
+  "ctx": "HardwareNames.cs: string s = name.Replace(\"AMD\", \"\").Replace(\"Intel(R)\", \"\").Replace(\"(R)\", \"\").Replace(\"(TM)\", \"\").Replace(\"Core(TM)\", \"Core\");"
+ },
+ {
+  "k": "{0} (por segurança, nada é desfeito sem um recibo válido vencido)",
+  "ctx": "HeadlessCommands.cs: SubscriptionVerdict.Missing or SubscriptionVerdict.Invalid => subscription.Reason + \" (por segurança, nada é desfeito sem um recibo válido v"
+ },
+ {
+  "k": "Assinatura não conferida: o app ainda usa a chave pública provisória (o app continua instalado).",
+  "ctx": "HeadlessCommands.cs: if (!armed) return new(false, \"Assinatura não conferida: o app ainda usa a chave pública provisória (o app continua instalado).\");"
+ },
+ {
+  "k": "Pedido explícito (--restore-all).",
+  "ctx": "HeadlessCommands.cs: if (command == HeadlessCommand.RestoreAll) reason = \"Pedido explícito (--restore-all).\";"
+ },
+ {
+  "k": "O aplicativo foi removido deste PC.",
+  "ctx": "HeadlessCommands.cs: if (presence == AppPresence.Removed) return new(true, \"O aplicativo foi removido deste PC.\");"
+ },
+ {
+  "k": "Assinatura não conferida; nada foi restaurado.",
+  "ctx": "HeadlessCommands.cs: if (subscription is null) return new(false, \"Assinatura não conferida; nada foi restaurado.\");"
+ },
+ {
+  "k": "A limpeza final do app removido não pôde rodar: {0}",
+  "ctx": "HeadlessCommands.cs: log(\"A limpeza final do app removido não pôde rodar: \" + ex.Message);"
+ },
+ {
+  "k": "A restauração não pôde rodar: {0}",
+  "ctx": "HeadlessCommands.cs: log(\"A restauração não pôde rodar: \" + ex.Message);"
+ },
+ {
+  "k": "A restauração precisa rodar como administrador; nada foi alterado.",
+  "ctx": "HeadlessCommands.cs: log(\"A restauração precisa rodar como administrador; nada foi alterado.\");"
+ },
+ {
+  "k": "Argumentos inválidos. Use --restore-all ou --subscription-check, sozinhos.",
+  "ctx": "HeadlessCommands.cs: log(\"Argumentos inválidos. Use --restore-all ou --subscription-check, sozinhos.\");"
+ },
+ {
+  "k": "Outra restauração já está em andamento; nada foi feito.",
+  "ctx": "HeadlessCommands.cs: log(\"Outra restauração já está em andamento; nada foi feito.\");"
+ },
+ {
+  "k": "Limpeza final do app removido (--uninstall --quiet): código {0}.",
+  "ctx": "HeadlessCommands.cs: log($\"Limpeza final do app removido (--uninstall --quiet): código {code}.\");"
+ },
+ {
+  "k": "Restauração completa.",
+  "ctx": "HeadlessCommands.cs: log(result.Succeeded ? \"Restauração completa.\" : \"Restauração incompleta; será tentada de novo no próximo logon.\");"
+ },
+ {
+  "k": "Restauração incompleta; será tentada de novo no próximo logon.",
+  "ctx": "HeadlessCommands.cs: log(result.Succeeded ? \"Restauração completa.\" : \"Restauração incompleta; será tentada de novo no próximo logon.\");"
+ },
+ {
+  "k": "pix",
+  "ctx": "HermesPlans.cs: $\"{StoreUrl}/loja?produto={Uri.EscapeDataString(plan.Slug)}&pagamento={(method == PaymentMethodChoice.Pix ? \"pix\" : \"cartao\")}\";"
+ },
+ {
+  "k": "cartao",
+  "ctx": "HermesPlans.cs: $\"{StoreUrl}/loja?produto={Uri.EscapeDataString(plan.Slug)}&pagamento={(method == PaymentMethodChoice.Pix ? \"pix\" : \"cartao\")}\";"
+ },
+ {
+  "k": "PAGAR COM PIX · ",
+  "ctx": "HermesPlans.cs: (method == PaymentMethodChoice.Pix ? \"PAGAR COM PIX · \" : \"PAGAR COM CARTÃO · \") + Money(plan.PriceCents);"
+ },
+ {
+  "k": "PAGAR COM CARTÃO · ",
+  "ctx": "HermesPlans.cs: (method == PaymentMethodChoice.Pix ? \"PAGAR COM PIX · \" : \"PAGAR COM CARTÃO · \") + Money(plan.PriceCents);"
+ },
+ {
+  "k": "1 ano",
+  "ctx": "HermesPlans.cs: new HermesPlan(\"hermes-1-ano\", \"1 ano\", 365, 12, 27990, BestValue: true),"
+ },
+ {
+  "k": "15 dias",
+  "ctx": "HermesPlans.cs: new HermesPlan(\"hermes-15-dias\", \"15 dias\", 15, 0, 1729),"
+ },
+ {
+  "k": "3 meses",
+  "ctx": "HermesPlans.cs: new HermesPlan(\"hermes-3-meses\", \"3 meses\", 90, 3, 8990),"
+ },
+ {
+  "k": "30 dias",
+  "ctx": "HermesPlans.cs: new HermesPlan(\"hermes-30-dias\", \"30 dias\", 30, 1, 3458),"
+ },
+ {
+  "k": "6 meses",
+  "ctx": "HermesPlans.cs: new HermesPlan(\"hermes-6-meses\", \"6 meses\", 180, 6, 15990),"
+ },
+ {
+  "k": "{0} dias de acesso",
+  "ctx": "HermesPlans.cs: plan.Days < 30 ? $\"{plan.Days} dias de acesso\" : $\"equivale a {Money(plan.MonthlyCents)}/mês\";"
+ },
+ {
+  "k": "equivale a {0}/mês",
+  "ctx": "HermesPlans.cs: plan.Days < 30 ? $\"{plan.Days} dias de acesso\" : $\"equivale a {Money(plan.MonthlyCents)}/mês\";"
+ },
+ {
+  "k": "Ausentes: {0}",
+  "ctx": "InstallPlanner.cs: \"Ausentes: \" + string.Join(\", \", payload.Missing));"
+ },
+ {
+  "k": "Hermes Optimizer instalado. Os atalhos estão na área de trabalho e no menu Iniciar.",
+  "ctx": "InstallPlanner.cs: : \"Hermes Optimizer instalado. Os atalhos estão na área de trabalho e no menu Iniciar.\";"
+ },
+ {
+  "k": "Hermes Optimizer atualizado para a versão {0}. Suas configurações foram mantidas.",
+  "ctx": "InstallPlanner.cs: ? $\"Hermes Optimizer atualizado para a versão {version}. Suas configurações foram mantidas.\""
+ },
+ {
+  "k": "Arquivos de Programas",
+  "ctx": "InstallPlanner.cs: Path.Combine(SetupPaths.RequireLocalAbsolute(programFiles, \"Arquivos de Programas\"), SetupPaths.InstallFolderName),"
+ },
+ {
+  "k": "Área de trabalho",
+  "ctx": "InstallPlanner.cs: SetupPaths.RequireLocalAbsolute(commonDesktop, \"Área de trabalho\"));"
+ },
+ {
+  "k": "Menu Iniciar",
+  "ctx": "InstallPlanner.cs: SetupPaths.RequireLocalAbsolute(commonStartMenuPrograms, \"Menu Iniciar\"),"
+ },
+ {
+  "k": "O instalador está num caminho que não pode ser usado.",
+  "ctx": "InstallPlanner.cs: catch (ArgumentException ex) { return Fail(\"O instalador está num caminho que não pode ser usado.\", ex.Message); }"
+ },
+ {
+  "k": "Não foi possível ler o estado da instalação.",
+  "ctx": "InstallPlanner.cs: catch (Exception ex) { return Fail(\"Não foi possível ler o estado da instalação.\", ex.Message); }"
+ },
+ {
+  "k": "Publisher",
+  "ctx": "InstallPlanner.cs: new RegistryValueSpec(\"Publisher\", SetupPaths.Publisher),"
+ },
+ {
+  "k": "A instalação não terminou. Nada do Windows foi alterado; rode o instalador de novo.",
+  "ctx": "InstallPlanner.cs: return Fail(\"A instalação não terminou. Nada do Windows foi alterado; rode o instalador de novo.\", ex.Message);"
+ },
+ {
+  "k": "Faltam arquivos do instalador. Extraia a pasta inteira do Hermes Optimizer e tente de novo.",
+  "ctx": "InstallPlanner.cs: return Fail(\"Faltam arquivos do instalador. Extraia a pasta inteira do Hermes Optimizer e tente de novo.\","
+ },
+ {
+  "k": "Instância aberta não fechou.",
+  "ctx": "InstallPlanner.cs: return new SetupResult(SetupBusy.ExitCode, SetupBusy.Message, new[] { \"Instância aberta não fechou.\" });"
+ },
+ {
+  "k": "Instalador",
+  "ctx": "InstallPlanner.cs: var exe = SetupPaths.RequireLocalAbsolute(runningExecutable, \"Instalador\");"
+ },
+ {
+  "k": "Jogo (executável genérico)",
+  "ctx": "KnownGames.cs: Amb(\"Game\", \"Jogo (executável genérico)\"),"
+ },
+ {
+  "k": "Está dentro da pasta de um jogo da biblioteca.",
+  "ctx": "KnownGames.cs: candidate = new RunningGame(p, g.Name, g.Store, 80, \"Está dentro da pasta de um jogo da biblioteca.\");"
+ },
+ {
+  "k": "Nome genérico de jogo, com janela aberta.",
+  "ctx": "KnownGames.cs: else if (p.HasVisibleWindow) candidate = new RunningGame(p, known.Title, \"\", 40, \"Nome genérico de jogo, com janela aberta.\");"
+ },
+ {
+  "k": "O executável está na lista de jogos conhecidos.",
+  "ctx": "KnownGames.cs: if (!known.Ambiguous) candidate = new RunningGame(p, known.Title, \"\", 70, \"O executável está na lista de jogos conhecidos.\");"
+ },
+ {
+  "k": "É o executável de um jogo da biblioteca.",
+  "ctx": "KnownGames.cs: { candidate = new RunningGame(p, g.Name, g.Store, 100, \"É o executável de um jogo da biblioteca.\"); break; }"
+ },
+ {
+  "k": "leitura-inicial.copia.bhse",
+  "ctx": "MachineBaseline.cs: public string BackupPath => Path.Combine(_directory, IsProtected ? \"leitura-inicial.copia.bhse\" : BackupFileName);"
+ },
+ {
+  "k": "leitura-inicial.bhse",
+  "ctx": "MachineBaseline.cs: public string MainPath => Path.Combine(_directory, IsProtected ? \"leitura-inicial.bhse\" : FileName);"
+ },
+ {
+  "k": "A leitura inicial da máquina não pôde ser lida; os arquivos foram preservados.",
+  "ctx": "MachineBaseline.cs: throw new InvalidDataException(\"A leitura inicial da máquina não pôde ser lida; os arquivos foram preservados.\");"
+ },
+ {
+  "k": "Antes de remover, tudo o que ele alterou no Windows volta ao original. Depois saem o programa, os atalhos e a tarefa de restauração.",
+  "ctx": "MainWindow.Account.cs: \"Antes de remover, tudo o que ele alterou no Windows volta ao original. Depois saem o programa, os atalhos e a tarefa de restauração.\","
+ },
+ {
+  "k": "O Windows Update volta aos padrões do Windows e fica assim (desinstalar ou desfazer não o desliga de novo). O resto da otimização continua.",
+  "ctx": "MainWindow.Account.cs: \"O Windows Update volta aos padrões do Windows e fica assim (desinstalar ou desfazer não o desliga de novo). O resto da otimização continua."
+ },
+ {
+  "k": "Tudo o que o Hermes Optimizer alterou no Windows volta ao original. O app continua instalado.",
+  "ctx": "MainWindow.Account.cs: \"Tudo o que o Hermes Optimizer alterou no Windows volta ao original. O app continua instalado.\", \"DESFAZER\")) return;"
+ },
+ {
+  "k": "Desinstalar",
+  "ctx": "MainWindow.Account.cs: GlassDialog.Tell(this, \"Desinstalar\", \"Não foi possível encontrar o desinstalador do Hermes Optimizer.\");"
+ },
+ {
+  "k": "Não foi possível encontrar o desinstalador do Hermes Optimizer.",
+  "ctx": "MainWindow.Account.cs: GlassDialog.Tell(this, \"Desinstalar\", \"Não foi possível encontrar o desinstalador do Hermes Optimizer.\");"
+ },
+ {
+  "k": "O desinstalador não abriu: {0}",
+  "ctx": "MainWindow.Account.cs: GlassDialog.Tell(this, \"Desinstalar\", \"O desinstalador não abriu: \" + ex.Message);"
+ },
+ {
+  "k": "Relatório não salvo",
+  "ctx": "MainWindow.Account.cs: GlassDialog.Tell(this, \"Relatório não salvo\", ex.Message);"
+ },
+ {
+  "k": "Desfazendo…",
+  "ctx": "MainWindow.Account.cs: ShowAccountStatus(\"Desfazendo…\");"
+ },
+ {
+  "k": "O Windows Update não pôde ser religado: {0}",
+  "ctx": "MainWindow.Account.cs: ShowAccountStatus(\"O Windows Update não pôde ser religado: \" + ex.Message);"
+ },
+ {
+  "k": "Outra restauração já está em andamento. Tente de novo em instantes.",
+  "ctx": "MainWindow.Account.cs: ShowAccountStatus(\"Outra restauração já está em andamento. Tente de novo em instantes.\");"
+ },
+ {
+  "k": "Simulação: ciclo voltou à etapa 1.",
+  "ctx": "MainWindow.Account.cs: ShowAccountStatus(\"Simulação: ciclo voltou à etapa 1.\");"
+ },
+ {
+  "k": "Simulação: o Windows Update seria religado. Nada foi alterado.",
+  "ctx": "MainWindow.Account.cs: ShowAccountStatus(\"Simulação: o Windows Update seria religado. Nada foi alterado.\");"
+ },
+ {
+  "k": "{0} Relatório salvo.",
+  "ctx": "MainWindow.Account.cs: ShowAccountStatus(line + \" Relatório salvo.\");"
+ },
+ {
+  "k": "Salvar relatório da restauração",
+  "ctx": "MainWindow.Account.cs: Title = \"Salvar relatório da restauração\","
+ },
+ {
+  "k": "Ok",
+  "ctx": "MainWindow.Account.cs: WindowsUpdateState.Active => \"Ok\","
+ },
+ {
+  "k": "Warn",
+  "ctx": "MainWindow.Account.cs: WindowsUpdateState.Blocked => \"Warn\","
+ },
+ {
+  "k": "O ciclo não pôde voltar à etapa 1: {0}",
+  "ctx": "MainWindow.Account.cs: catch (Exception ex) { legacyFailure ??= \"O ciclo não pôde voltar à etapa 1: \" + ex.Message; }"
+ },
+ {
+  "k": "Desfazer otimização",
+  "ctx": "MainWindow.Account.cs: if (!GlassDialog.Ask(this, \"Desfazer otimização\", \"Simulação: o ciclo volta à etapa 1. Nada do Windows é tocado.\", \"DESFAZER\")) return;"
+ },
+ {
+  "k": "Simulação: o ciclo volta à etapa 1. Nada do Windows é tocado.",
+  "ctx": "MainWindow.Account.cs: if (!GlassDialog.Ask(this, \"Desfazer otimização\", \"Simulação: o ciclo volta à etapa 1. Nada do Windows é tocado.\", \"DESFAZER\")) return;"
+ },
+ {
+  "k": "SALVAR RELATÓRIO",
+  "ctx": "MainWindow.Account.cs: if (!GlassDialog.Ask(this, title, line, \"SALVAR RELATÓRIO\", \"FECHAR\")) return;"
+ },
+ {
+  "k": "Desinstalar o Hermes Optimizer?",
+  "ctx": "MainWindow.Account.cs: if (!GlassDialog.AskDanger(this, \"Desinstalar o Hermes Optimizer?\","
+ },
+ {
+  "k": "Otimização desfeita",
+  "ctx": "MainWindow.Account.cs: if (result.Items.Count > 0) OfferRestoreReport(result.Succeeded ? \"Otimização desfeita\" : \"Restauração incompleta\", line, result);"
+ },
+ {
+  "k": "Restauração incompleta",
+  "ctx": "MainWindow.Account.cs: if (result.Items.Count > 0) OfferRestoreReport(result.Succeeded ? \"Otimização desfeita\" : \"Restauração incompleta\", line, result);"
+ },
+ {
+  "k": "Desfazer otimização (pedido na conta).",
+  "ctx": "MainWindow.Account.cs: try { result = await RunAccountRestoreAsync(() => RestoreRuntime.RestoreAll(\"Desfazer otimização (pedido na conta).\")); }"
+ },
+ {
+  "k": "O desinstalador não iniciou.",
+  "ctx": "MainWindow.Account.cs: using var _ = Process.Start(start) ?? throw new InvalidOperationException(\"O desinstalador não iniciou.\");"
+ },
+ {
+  "k": " Reinicie o PC para concluir.",
+  "ctx": "MainWindow.Account.cs: var line = RestoreSummaryText.Line(result) + (RestoreSummaryText.NeedsRestart(result) ? \" Reinicie o PC para concluir.\" : \"\");"
+ },
+ {
+  "k": "Danger",
+  "ctx": "MainWindow.AntiCheat.cs: \"Pode bloquear jogos\" => (Res(\"Danger\"), Res(\"DangerWash\")),"
+ },
+ {
+  "k": "TPM 2.0, Secure Boot, assinatura de drivers e o modo normal do Windows já estão do jeito que os anti-cheats pedem. Não há nada para ligar.",
+  "ctx": "MainWindow.AntiCheat.cs: \"TPM 2.0, Secure Boot, assinatura de drivers e o modo normal do Windows já estão do jeito que os anti-cheats pedem. Não há nada para ligar.\""
+ },
+ {
+  "k": "Analisando…",
+  "ctx": "MainWindow.AntiCheat.cs: AcWhen.Text = \"Analisando…\";"
+ },
+ {
+  "k": "Lido hoje às {0}",
+  "ctx": "MainWindow.AntiCheat.cs: AcWhen.Text = $\"Lido hoje às {DateTime.Now:HH:mm}\";"
+ },
+ {
+  "k": "{0} Nada foi reiniciado.",
+  "ctx": "MainWindow.AntiCheat.cs: GlassDialog.Tell(this, \"Não deu para desligar\", failed + \" Nada foi reiniciado.\");"
+ },
+ {
+  "k": "Não deu para desligar",
+  "ctx": "MainWindow.AntiCheat.cs: GlassDialog.Tell(this, \"Não deu para desligar\", failed + \" Nada foi reiniciado.\");"
+ },
+ {
+  "k": "O que falta é com você",
+  "ctx": "MainWindow.AntiCheat.cs: GlassDialog.Tell(this, \"O que falta é com você\", plan.ConfirmText());"
+ },
+ {
+  "k": "Faria isto:\n{0}\n\nNada foi alterado.",
+  "ctx": "MainWindow.AntiCheat.cs: GlassDialog.Tell(this, \"Simulação\", \"Faria isto:\\n\" + plan.ConfirmText() + \"\\n\\nNada foi alterado.\");"
+ },
+ {
+  "k": "Simulação",
+  "ctx": "MainWindow.AntiCheat.cs: GlassDialog.Tell(this, \"Simulação\", \"Faria isto:\\n\" + plan.ConfirmText() + \"\\n\\nNada foi alterado.\");"
+ },
+ {
+  "k": "Tudo ativado",
+  "ctx": "MainWindow.AntiCheat.cs: GlassDialog.Tell(this, \"Tudo ativado\","
+ },
+ {
+  "k": "Não deu para ler o PC agora: {0}",
+  "ctx": "MainWindow.AntiCheat.cs: catch (Exception ex) { AcSummary.Text = \"Não deu para ler o PC agora: \" + ex.Message; }"
+ },
+ {
+  "k": "{0}\n\nSalve o que estiver aberto: o PC reinicia em 10 segundos.",
+  "ctx": "MainWindow.AntiCheat.cs: if (!GlassDialog.Ask(this, \"Corrigir tudo\", plan.ConfirmText() + \"\\n\\nSalve o que estiver aberto: o PC reinicia em 10 segundos.\", go, \"AGORA"
+ },
+ {
+  "k": "Corrigir tudo",
+  "ctx": "MainWindow.AntiCheat.cs: if (!GlassDialog.Ask(this, \"Corrigir tudo\", plan.ConfirmText() + \"\\n\\nSalve o que estiver aberto: o PC reinicia em 10 segundos.\", go, \"AGORA"
+ },
+ {
+  "k": "AGORA NÃO",
+  "ctx": "MainWindow.AntiCheat.cs: if (!GlassDialog.Ask(this, \"Corrigir tudo\", plan.ConfirmText() + \"\\n\\nSalve o que estiver aberto: o PC reinicia em 10 segundos.\", go, \"AGORA"
+ },
+ {
+  "k": "Reinicie você mesmo",
+  "ctx": "MainWindow.AntiCheat.cs: if (restart is not null) GlassDialog.Tell(this, \"Reinicie você mesmo\", restart);"
+ },
+ {
+  "k": "REINICIAR NA BIOS",
+  "ctx": "MainWindow.AntiCheat.cs: string go = plan.NeedsFirmware ? \"REINICIAR NA BIOS\" : \"CORRIGIR E REINICIAR\";"
+ },
+ {
+  "k": "CORRIGIR E REINICIAR",
+  "ctx": "MainWindow.AntiCheat.cs: string go = plan.NeedsFirmware ? \"REINICIAR NA BIOS\" : \"CORRIGIR E REINICIAR\";"
+ },
+ {
+  "k": "COMO LIGAR",
+  "ctx": "MainWindow.AntiCheat.cs: var text = item.Level == AntiCheatLevel.Info ? \"COMO LIGAR\" : \"COMO RESOLVER\";"
+ },
+ {
+  "k": "COMO RESOLVER",
+  "ctx": "MainWindow.AntiCheat.cs: var text = item.Level == AntiCheatLevel.Info ? \"COMO LIGAR\" : \"COMO RESOLVER\";"
+ },
+ {
+  "k": "Medir desempenho",
+  "ctx": "MainWindow.Bench.cs: App.ReportUnexpected(ex, \"Medir desempenho\");"
+ },
+ {
+  "k": "Salvar medição (antes)",
+  "ctx": "MainWindow.Bench.cs: catch (Exception ex) { App.ReportUnexpected(ex, \"Salvar medição (antes)\"); }"
+ },
+ {
+  "k": "Índice {0} · engasgo {1} µs · timer {2} ms · CPU em repouso {3}% · RAM livre {4} MB",
+  "ctx": "MainWindow.Bench.cs: return $\"Índice {BenchmarkReport.Responsiveness(s)} · engasgo {Math.Round(s.JitterP99Us)} µs · \""
+ },
+ {
+  "k": "quarantine",
+  "ctx": "MainWindow.Clean.cs: private readonly NexCleanQuarantineEngine _cleanEngine = new(Path.Combine(AppSettings.Folder, \"quarantine\", \"clean\"));"
+ },
+ {
+  "k": "clean",
+  "ctx": "MainWindow.Clean.cs: private readonly NexCleanQuarantineEngine _cleanEngine = new(Path.Combine(AppSettings.Folder, \"quarantine\", \"clean\"));"
+ },
+ {
+  "k": "A GPU usa a memória do sistema. Em jogos, qualidade gráfica no médio ou baixo rende mais FPS.",
+  "ctx": "MainWindow.Dash.cs: \"A GPU usa a memória do sistema. Em jogos, qualidade gráfica no médio ou baixo rende mais FPS.\","
+ },
+ {
+  "k": "A etapa 1 está pronta. Rode a etapa 2 em Otimizações e reinicie o PC para liberar o Modo de Jogo.",
+  "ctx": "MainWindow.Dash.cs: \"A etapa 1 está pronta. Rode a etapa 2 em Otimizações e reinicie o PC para liberar o Modo de Jogo.\"),"
+ },
+ {
+  "k": "A etapa 1 já foi feita. Reinicie o PC para liberar a etapa 2. Depois dela e de mais um reinício, o Modo de Jogo libera aqui.",
+  "ctx": "MainWindow.Dash.cs: \"A etapa 1 já foi feita. Reinicie o PC para liberar a etapa 2. Depois dela e de mais um reinício, o Modo de Jogo libera aqui.\"),"
+ },
+ {
+  "k": "Abrem junto com o Windows. Revise em Inicialização o que não precisa.",
+  "ctx": "MainWindow.Dash.cs: \"Abrem junto com o Windows. Revise em Inicialização o que não precisa.\","
+ },
+ {
+  "k": "As 2 etapas estão feitas. Reinicie o PC e o Modo de Jogo libera aqui.",
+  "ctx": "MainWindow.Dash.cs: \"As 2 etapas estão feitas. Reinicie o PC e o Modo de Jogo libera aqui.\"),"
+ },
+ {
+  "k": "O Modo de Jogo usa o Windows já otimizado. Faça as 2 etapas em Otimizações (com um reinício entre elas) e ele libera aqui.",
+  "ctx": "MainWindow.Dash.cs: \"O Modo de Jogo usa o Windows já otimizado. Faça as 2 etapas em Otimizações (com um reinício entre elas) e ele libera aqui.\"),"
+ },
+ {
+  "k": "Aplicada em {0}. Volta a recomendar em {1}.",
+  "ctx": "MainWindow.Dash.cs: $\"Aplicada em {ShortDate.Day(done!.Value.ToLocalTime())}. Volta a recomendar em {ShortDate.Day(done.Value.Add(OptimizationRecommendAgain).To"
+ },
+ {
+  "k": "Só {0} livres de {1}. Com o disco quase cheio, o Windows demora mais para atualizar e gravar cache.",
+  "ctx": "MainWindow.Dash.cs: $\"Só {DriveCard.Fmt(c.Free)} livres de {DriveCard.Fmt(c.Total)}. Com o disco quase cheio, o Windows demora mais para atualizar e gravar cach"
+ },
+ {
+  "k": "Ver os módulos da otimização",
+  "ctx": "MainWindow.Dash.cs: (\"OTIMIZAR AGORA\", \"Ver os módulos da otimização\");"
+ },
+ {
+  "k": "Purple",
+  "ctx": "MainWindow.Dash.cs: (Geometry)FindResource(\"Ico.Gpu\"), Res(\"Purple\"), PurpleWash));"
+ },
+ {
+  "k": "Violet",
+  "ctx": "MainWindow.Dash.cs: (Geometry)FindResource(\"Ico.Search\"), Res(\"Violet\"), Res(\"VioletWash\")) };"
+ },
+ {
+  "k": "A última foi em {0}, há mais de 10 dias. Clique em OTIMIZAR AGORA para refazer.",
+  "ctx": "MainWindow.Dash.cs: : $\"A última foi em {ShortDate.Day(done.Value.ToLocalTime())}, há mais de 10 dias. Clique em OTIMIZAR AGORA para refazer.\","
+ },
+ {
+  "k": "{0} medições desde {1} · nota mais baixa {2}, mais alta {3}",
+  "ctx": "MainWindow.Dash.cs: ? $\"{values.Count} medições desde {_healthHistory[0].At:dd/MM} · nota mais baixa {values.Min()}, mais alta {values.Max()}\""
+ },
+ {
+  "k": "Uma etapa está rodando",
+  "ctx": "MainWindow.Dash.cs: ? (\"Uma etapa está rodando\", \"Espere a etapa da otimização terminar. O Modo de Jogo libera depois das 2 etapas e do reinício.\")"
+ },
+ {
+  "k": "Espere a etapa da otimização terminar. O Modo de Jogo libera depois das 2 etapas e do reinício.",
+  "ctx": "MainWindow.Dash.cs: ? (\"Uma etapa está rodando\", \"Espere a etapa da otimização terminar. O Modo de Jogo libera depois das 2 etapas e do reinício.\")"
+ },
+ {
+  "k": "{0} livres de {1}",
+  "ctx": "MainWindow.Dash.cs: DashDiskFree.Text = $\"{DriveCard.Fmt(c.Free)} livres de {DriveCard.Fmt(c.Total)}\";"
+ },
+ {
+  "k": "Hermes Optimizer {0}  •  Tudo o que muda no Windows pede confirmação e pode ser desfeito em Restauração",
+  "ctx": "MainWindow.Dash.cs: DashFooter.Text = $\"Hermes Optimizer {version}  •  Tudo o que muda no Windows pede confirmação e pode ser desfeito em Restauração\";"
+ },
+ {
+  "k": "Analisando o PC…",
+  "ctx": "MainWindow.Dash.cs: DashHealthSub.Text = \"Analisando o PC…\";"
+ },
+ {
+  "k": "Fabricante: {0}",
+  "ctx": "MainWindow.Dash.cs: DashHwBoardSub.Text = f?.BoardMaker is { Length: > 0 } maker ? \"Fabricante: \" + maker : \"\";"
+ },
+ {
+  "k": "{0} núcleos / {1} threads",
+  "ctx": "MainWindow.Dash.cs: DashHwCpuSub.Text = f is { Cores: > 0 } ? $\"{f.Cores} núcleos / {f.Threads} threads\" : \"\";"
+ },
+ {
+  "k": "{0}% usado",
+  "ctx": "MainWindow.Dash.cs: DashHwDiskSub.Text = string.Join(\"  •  \", new[] { media, DriveCard.Fmt(c.Total), $\"{pct:0}% usado\" }.Where(s => !string.IsNullOrWhiteSpace(s"
+ },
+ {
+  "k": "{0} GB{1}",
+  "ctx": "MainWindow.Dash.cs: DashHwRam.Text = total > 0 ? $\"{Math.Round(total / 1073741824.0):0} GB\" + (f?.RamType is { Length: > 0 } t ? $\" {t}\" : \"\") : reading;"
+ },
+ {
+  "k": "{0} usados ({1}%)",
+  "ctx": "MainWindow.Dash.cs: DashHwRamSub.Text = $\"{Gb(used)} usados ({pct:0}%)\";"
+ },
+ {
+  "k": "Total {0} GB{1}",
+  "ctx": "MainWindow.Dash.cs: DashRamMeta.Text = total > 0 ? $\"Total {Math.Round(total / 1073741824.0):0} GB\" + (ramKind.Length > 0 ? $\"  •  {ramKind}\" : \"\") : \"\";"
+ },
+ {
+  "k": "{0} em uso  •  {1} livres",
+  "ctx": "MainWindow.Dash.cs: DashRamUsed.Text = $\"{Gb(used)} em uso  •  {Gb(available)} livres\";"
+ },
+ {
+  "k": "Lendo os pontos que custam desempenho.",
+  "ctx": "MainWindow.Dash.cs: DashRecs.ItemsSource = new[] { new RecRow(\"Analisando o PC…\", \"Lendo os pontos que custam desempenho.\","
+ },
+ {
+  "k": "Lido em {0}, {1}",
+  "ctx": "MainWindow.Dash.cs: DiagWhen.Text = local.Date == DateTime.Today ? $\"Lido hoje às {local:HH:mm}\" : $\"Lido em {ShortDate.Day(local)}, {local:HH:mm}\";"
+ },
+ {
+  "k": "Dedicada  •  {0}",
+  "ctx": "MainWindow.Dash.cs: HardwareNames.IsIntegratedGpu(gpu.Name) ? \"Integrada\" : gpu.VramBytes > 0 ? $\"Dedicada  •  {Gb((long)gpu.VramBytes)}\" : gpu.Vendor,"
+ },
+ {
+  "k": "Integrada",
+  "ctx": "MainWindow.Dash.cs: HardwareNames.IsIntegratedGpu(gpu.Name) ? \"Integrada\" : gpu.VramBytes > 0 ? $\"Dedicada  •  {Gb((long)gpu.VramBytes)}\" : gpu.Vendor,"
+ },
+ {
+  "k": "Abre: {0}\nComando: {1}",
+  "ctx": "MainWindow.Dash.cs: HowToCommand.Text = $\"Abre: {s.Where}\\nComando: {s.Command}\";"
+ },
+ {
+  "k": "Não abriu ({0}). Digite no Executar (Win + R): {1}",
+  "ctx": "MainWindow.Dash.cs: HowToCommand.Text = $\"Não abriu ({ex.Message}). Digite no Executar (Win + R): {s.Command}\";"
+ },
+ {
+  "k": "Só falta reiniciar",
+  "ctx": "MainWindow.Dash.cs: OptimizationStage.AwaitingSecondRestart => (\"Só falta reiniciar\","
+ },
+ {
+  "k": "Falta a etapa 2",
+  "ctx": "MainWindow.Dash.cs: OptimizationStage.Finish => (\"Falta a etapa 2\","
+ },
+ {
+  "k": "Build {0}",
+  "ctx": "MainWindow.Dash.cs: Or(f.OsBuild.Length > 0 ? $\"Build {f.OsBuild}\" : \"\");"
+ },
+ {
+  "k": "Razoável  •  Há o que melhorar",
+  "ctx": "MainWindow.Dash.cs: PcDiagnostics.HealthBand.Fair => \"Razoável  •  Há o que melhorar\","
+ },
+ {
+  "k": "Bom  •  Poucos pontos de atenção",
+  "ctx": "MainWindow.Dash.cs: PcDiagnostics.HealthBand.Good => \"Bom  •  Poucos pontos de atenção\","
+ },
+ {
+  "k": "Fraco  •  Precisa de atenção",
+  "ctx": "MainWindow.Dash.cs: PcDiagnostics.HealthBand.Weak => \"Fraco  •  Precisa de atenção\","
+ },
+ {
+  "k": "Abrir o Modo de Jogo",
+  "ctx": "MainWindow.Dash.cs: SideGameMode.ToolTip = _gameLock is null ? \"Abrir o Modo de Jogo\" : \"Bloqueado: libera depois das 2 etapas\";"
+ },
+ {
+  "k": "Bloqueado: libera depois das 2 etapas",
+  "ctx": "MainWindow.Dash.cs: SideGameMode.ToolTip = _gameLock is null ? \"Abrir o Modo de Jogo\" : \"Bloqueado: libera depois das 2 etapas\";"
+ },
+ {
+  "k": "Clique para escolher o jogo",
+  "ctx": "MainWindow.Dash.cs: StageButtonState.Available => (\"Pronto\", \"Clique para escolher o jogo\", false),"
+ }
+]

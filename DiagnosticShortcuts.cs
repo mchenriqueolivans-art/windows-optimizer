@@ -1,0 +1,92 @@
+using System.Diagnostics;
+using System.IO;
+using System.Text.RegularExpressions;
+
+namespace ResetExplode;
+
+/// <summary>Atalho que abre no Windows a tela certa para resolver um achado. Command = o que roda (mostrado na tela).</summary>
+public sealed record DiagnosticShortcut(string ButtonText, string File, string Arguments, string Where)
+{
+    /// <summary>Como aparece para a pessoa: o comando exato que o botão roda (o mesmo que daria para digitar no Executar).</summary>
+    public string Command => string.IsNullOrEmpty(Arguments) ? File : File + " " + Arguments;
+}
+
+/// <summary>
+/// Pedido do dono (3 Dez 2026): o "Como resolver" abre um painel no meio da tela com o passo a passo e, quando existe,
+/// um botão que leva direto à tela do Windows (ms-settings:, painel de controle, Gerenciador de Dispositivos) ou ao site
+/// oficial do driver. Só ABRE a tela: nada é alterado pelo app. BIOS/hardware não têm atalho (não dá para abrir daqui).
+/// </summary>
+public static class DiagnosticShortcuts
+{
+    public static DiagnosticShortcut? For(DiagnosticFinding f) => f.Id switch
+    {
+        "mouse-acceleration" => new("ABRIR OPÇÕES DO MOUSE", "control.exe", "main.cpl,,2", "Propriedades do Mouse › Opções de ponteiro"),
+        "keyboard-filter-keys" or "keyboard-accessibility-hotkeys" =>
+            new("ABRIR CONFIGURAÇÕES DO TECLADO", "ms-settings:easeofaccess-keyboard", "", "Configurações › Acessibilidade › Teclado"),
+        "monitor-low-hz" => new("ABRIR VÍDEO AVANÇADO", "ms-settings:display-advanced", "", "Configurações › Sistema › Tela › Vídeo avançado"),
+        "devices-error" or "network-generic-driver" =>
+            new("ABRIR GERENCIADOR DE DISPOSITIVOS", "devmgmt.msc", "", "Gerenciador de Dispositivos"),
+        "stability-bsod" or "stability-shutdown" or "stability-whea" =>
+            new("ABRIR MONITOR DE CONFIABILIDADE", "perfmon.exe", "/rel", "Monitor de Confiabilidade (histórico de falhas, dia a dia)"),
+        "security-tpm-secureboot" => new("VER O TPM DESTE PC", "tpm.msc", "", "Gerenciamento do TPM (só leitura)"),
+        "gpu-old-driver" or "gpu-no-driver" => GpuSite(f.Detail),
+        // Página Anti-Cheat (3 Dez 2026). Modo de teste e Vanguard não têm botão: pedem administrador ou reinício.
+        "ac-drivers" => new("ABRIR GERENCIADOR DE DISPOSITIVOS", "devmgmt.msc", "", "Gerenciador de Dispositivos"),
+        "ac-hvci" => new("ABRIR ISOLAMENTO DE NÚCLEO", "windowsdefender://coreisolation", "", "Segurança do Windows › Isolamento de Núcleo"),
+        "ac-tpm" => new("VER O TPM DESTE PC", "tpm.msc", "", "Gerenciamento do TPM (só leitura)"),
+        "ac-secureboot" => new("VER NAS INFORMAÇÕES DO SISTEMA", "msinfo32.exe", "", "Informações do Sistema › Estado da Inicialização Segura"),
+        _ => null,
+    };
+
+    /// <summary>Site oficial de drivers pelo fabricante citado no achado (o nome da placa vem no texto).</summary>
+    private static DiagnosticShortcut? GpuSite(string detail) =>
+        detail.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ? new("ABRIR SITE DA NVIDIA", "https://www.nvidia.com/pt-br/drivers/", "", "Site oficial de drivers da NVIDIA")
+        : Regex.IsMatch(detail, @"\b(AMD|Radeon)\b", RegexOptions.IgnoreCase) ? new("ABRIR SITE DA AMD", "https://www.amd.com/pt/support/download/drivers.html", "", "Site oficial de drivers da AMD")
+        : detail.Contains("Intel", StringComparison.OrdinalIgnoreCase) ? new("ABRIR SITE DA INTEL", "https://www.intel.com.br/content/www/br/pt/support/detect.html", "", "Assistente de Driver e Suporte da Intel")
+        : new("ABRIR WINDOWS UPDATE", "ms-settings:windowsupdate-optionalupdates", "", "Windows Update › Atualizações opcionais (drivers)");
+
+    private static readonly Regex UriTarget = new(@"^(ms-settings|windowsdefender|https):[A-Za-z0-9/\-._:?=&%]*$", RegexOptions.CultureInvariant);
+    private static readonly Regex SystemFile = new(@"^[a-z0-9]+\.(exe|msc)$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
+
+    /// <summary>
+    /// Como o botão abre a tela, sem ShellExecute (o app roda como administrador; auditoria I6). ShellExecute leria
+    /// a associação de <c>ms-settings:</c> e de <c>.msc</c> em HKCU\Software\Classes, que qualquer programa da conta
+    /// troca, e rodaria o que estiver lá como administrador. Endereços (ms-settings:, windowsdefender:, https) vão pelo
+    /// <c>explorer.exe</c>, que abre sem administrador; .msc abre no <c>mmc.exe</c> de System32; .exe é o de System32.
+    /// </summary>
+    public static ProcessStartInfo StartInfo(DiagnosticShortcut s)
+    {
+        string windows = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+        string system = Environment.SystemDirectory;
+        ProcessStartInfo info;
+        if (UriTarget.IsMatch(s.File) && s.Arguments.Length == 0)
+        {
+            if (s.File.StartsWith("https:", StringComparison.Ordinal)) return LinkOpener.StartInfo(s.File);
+            info = new ProcessStartInfo(Path.Combine(windows, "explorer.exe"));
+            info.ArgumentList.Add(s.File);
+        }
+        else if (SystemFile.IsMatch(s.File) && s.File.EndsWith(".msc", StringComparison.OrdinalIgnoreCase) && s.Arguments.Length == 0)
+        {
+            info = new ProcessStartInfo(Path.Combine(system, "mmc.exe"));
+            info.ArgumentList.Add(Path.Combine(system, s.File));
+        }
+        else if (SystemFile.IsMatch(s.File) && s.File.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        {
+            info = new ProcessStartInfo(Path.Combine(system, s.File), s.Arguments);
+        }
+        else throw new ArgumentException("Atalho não reconhecido: " + s.Command, nameof(s));
+        info.UseShellExecute = false;
+        info.WorkingDirectory = system;
+        return info;
+    }
+
+    /// <summary>O passo a passo em linhas: "1) ... 2) ..." vira uma linha por passo; senão, uma linha só.</summary>
+    public static IReadOnlyList<string> Steps(string? howTo)
+    {
+        if (string.IsNullOrWhiteSpace(howTo)) return Array.Empty<string>();
+        var parts = Regex.Split(howTo.Trim(), @"\s*(?=\b\d\)\s)")
+            .Select(p => Regex.Replace(p, @"^\d\)\s*", "").Trim())
+            .Where(p => p.Length > 0).ToList();
+        return parts.Count > 0 ? parts : new List<string> { howTo.Trim() };
+    }
+}

@@ -1,0 +1,962 @@
+[
+ {
+  "k": "Sem pagamentos",
+  "ctx": "AccountInfo.cs: \"Sem pagamentos\");"
+ },
+ {
+  "k": "Ativo",
+  "ctx": "AccountInfo.cs: WindowsUpdateState.Active => \"Ativo\","
+ },
+ {
+  "k": "Bloqueado",
+  "ctx": "AccountInfo.cs: WindowsUpdateState.Blocked => \"Bloqueado\","
+ },
+ {
+  "k": "Indisponível",
+  "ctx": "AccountInfo.cs: account.ValidUntil is { } until ? ShortDate.Day(until.ToLocalTime()) : \"Indisponível\","
+ },
+ {
+  "k": "Start",
+  "ctx": "AccountInfo.cs: if (service?.GetValue(\"Start\") is not int start) return WindowsUpdateState.Unknown;"
+ },
+ {
+  "k": "Jan",
+  "ctx": "AccountInfo.cs: private static readonly string[] Months = { \"Jan\", \"Fev\", \"Mar\", \"Abr\", \"Mai\", \"Jun\", \"Jul\", \"Ago\", \"Set\", \"Out\", \"Nov\", \"Dez\" };"
+ },
+ {
+  "k": "Fev",
+  "ctx": "AccountInfo.cs: private static readonly string[] Months = { \"Jan\", \"Fev\", \"Mar\", \"Abr\", \"Mai\", \"Jun\", \"Jul\", \"Ago\", \"Set\", \"Out\", \"Nov\", \"Dez\" };"
+ },
+ {
+  "k": "Mar",
+  "ctx": "AccountInfo.cs: private static readonly string[] Months = { \"Jan\", \"Fev\", \"Mar\", \"Abr\", \"Mai\", \"Jun\", \"Jul\", \"Ago\", \"Set\", \"Out\", \"Nov\", \"Dez\" };"
+ },
+ {
+  "k": "Abr",
+  "ctx": "AccountInfo.cs: private static readonly string[] Months = { \"Jan\", \"Fev\", \"Mar\", \"Abr\", \"Mai\", \"Jun\", \"Jul\", \"Ago\", \"Set\", \"Out\", \"Nov\", \"Dez\" };"
+ },
+ {
+  "k": "Mai",
+  "ctx": "AccountInfo.cs: private static readonly string[] Months = { \"Jan\", \"Fev\", \"Mar\", \"Abr\", \"Mai\", \"Jun\", \"Jul\", \"Ago\", \"Set\", \"Out\", \"Nov\", \"Dez\" };"
+ },
+ {
+  "k": "Jun",
+  "ctx": "AccountInfo.cs: private static readonly string[] Months = { \"Jan\", \"Fev\", \"Mar\", \"Abr\", \"Mai\", \"Jun\", \"Jul\", \"Ago\", \"Set\", \"Out\", \"Nov\", \"Dez\" };"
+ },
+ {
+  "k": "Jul",
+  "ctx": "AccountInfo.cs: private static readonly string[] Months = { \"Jan\", \"Fev\", \"Mar\", \"Abr\", \"Mai\", \"Jun\", \"Jul\", \"Ago\", \"Set\", \"Out\", \"Nov\", \"Dez\" };"
+ },
+ {
+  "k": "Ago",
+  "ctx": "AccountInfo.cs: private static readonly string[] Months = { \"Jan\", \"Fev\", \"Mar\", \"Abr\", \"Mai\", \"Jun\", \"Jul\", \"Ago\", \"Set\", \"Out\", \"Nov\", \"Dez\" };"
+ },
+ {
+  "k": "Set",
+  "ctx": "AccountInfo.cs: private static readonly string[] Months = { \"Jan\", \"Fev\", \"Mar\", \"Abr\", \"Mai\", \"Jun\", \"Jul\", \"Ago\", \"Set\", \"Out\", \"Nov\", \"Dez\" };"
+ },
+ {
+  "k": "Out",
+  "ctx": "AccountInfo.cs: private static readonly string[] Months = { \"Jan\", \"Fev\", \"Mar\", \"Abr\", \"Mai\", \"Jun\", \"Jul\", \"Ago\", \"Set\", \"Out\", \"Nov\", \"Dez\" };"
+ },
+ {
+  "k": "Nov",
+  "ctx": "AccountInfo.cs: private static readonly string[] Months = { \"Jan\", \"Fev\", \"Mar\", \"Abr\", \"Mai\", \"Jun\", \"Jul\", \"Ago\", \"Set\", \"Out\", \"Nov\", \"Dez\" };"
+ },
+ {
+  "k": "Dez",
+  "ctx": "AccountInfo.cs: private static readonly string[] Months = { \"Jan\", \"Fev\", \"Mar\", \"Abr\", \"Mai\", \"Jun\", \"Jul\", \"Ago\", \"Set\", \"Out\", \"Nov\", \"Dez\" };"
+ },
+ {
+  "k": "Não conectado",
+  "ctx": "AccountInfo.cs: public const string NotConnected = \"Não conectado\";"
+ },
+ {
+  "k": "NÃO CONECTADO",
+  "ctx": "AccountInfo.cs: return new AccountView(\"NÃO CONECTADO\", NotConnected, NotConnected, NotConnected,"
+ },
+ {
+  "k": "Enabled",
+  "ctx": "AccretionView.cs: \"Enabled\", typeof(bool), typeof(Pulse), new PropertyMetadata(false, OnEnabledChanged));"
+ },
+ {
+  "k": "From",
+  "ctx": "AccretionView.cs: \"From\", typeof(double), typeof(Pulse), new PropertyMetadata(0.15));"
+ },
+ {
+  "k": "To",
+  "ctx": "AccretionView.cs: \"To\", typeof(double), typeof(Pulse), new PropertyMetadata(0.6));"
+ },
+ {
+  "k": "Segoe Fluent Icons, Segoe MDL2 Assets",
+  "ctx": "AccretionView.cs: FontFamily = new FontFamily(\"Segoe Fluent Icons, Segoe MDL2 Assets\"), Visibility = Visibility.Collapsed,"
+ },
+ {
+  "k": "Segoe UI Variable Display, Segoe UI",
+  "ctx": "AccretionView.cs: FontFamily = new FontFamily(\"Segoe UI Variable Display, Segoe UI\"), Visibility = Visibility.Collapsed,"
+ },
+ {
+  "k": "Não consegui abrir o navegador. Acesse {0} para ativar.",
+  "ctx": "ActivationWindow.xaml.cs: GlassDialog.Tell(this, \"Abra a loja\", \"Não consegui abrir o navegador. Acesse \" + StoreUrl + \" para ativar.\");"
+ },
+ {
+  "k": "Abra a loja",
+  "ctx": "ActivationWindow.xaml.cs: GlassDialog.Tell(this, \"Abra a loja\", \"Não consegui abrir o navegador. Acesse \" + StoreUrl + \" para ativar.\");"
+ },
+ {
+  "k": "PAGAR E ATIVAR",
+  "ctx": "ActivationWindow.xaml: <Button Content>"
+ },
+ {
+  "k": "LIBERAR NO MODO TESTE (PAGAMENTO FAKE)",
+  "ctx": "ActivationWindow.xaml: <Button Content>"
+ },
+ {
+  "k": "Ative para usar",
+  "ctx": "ActivationWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Baixar é grátis, mas o Hermes Optimizer só abre depois de ativado. A licença fica presa a ESTE computador e ao seu e-mail — não dá pra repassar para outra pessoa.",
+  "ctx": "ActivationWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "ESTE PC (IDENTIFICAÇÃO)",
+  "ctx": "ActivationWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Pagamento e servidor ainda em configuração. Por enquanto, use o modo teste (pagamento fake) para liberar — a trava real entra junto com a chave do servidor.",
+  "ctx": "ActivationWindow.xaml: <TextBlock Text>"
+ },
+ {
+  "k": "Ative o Hermes Optimizer",
+  "ctx": "ActivationWindow.xaml: <Window Title>"
+ },
+ {
+  "k": "1) Clique no botão abaixo (abre o Gerenciador de Dispositivos). 2) Ache o dispositivo citado e atualize o driver pelo site do fabricante. 3) Se for de um programa que você não usa mais, desinstale o programa.",
+  "ctx": "AntiCheat.cs: \"1) Clique no botão abaixo (abre o Gerenciador de Dispositivos). 2) Ache o dispositivo citado e atualize o driver pelo site do fabricante. 3"
+ },
+ {
+  "k": "1) Entre na BIOS/UEFI (tecla Del ou F2 ao ligar). 2) Em Boot ou Security, ligue \"Secure Boot\" (se pedir, deixe o modo em \"Standard\" e desligue o CSM). 3) Salve e reinicie.",
+  "ctx": "AntiCheat.cs: \"1) Entre na BIOS/UEFI (tecla Del ou F2 ao ligar). 2) Em Boot ou Security, ligue \\\"Secure Boot\\\" (se pedir, deixe o modo em \\\"Standard\\\" e d"
+ },
+ {
+  "k": "1) Entre na BIOS/UEFI (tecla Del ou F2 ao ligar). 2) Procure fTPM (AMD) ou PTT (Intel) e ative: é o TPM 2.0 do processador. 3) Salve e reinicie.",
+  "ctx": "AntiCheat.cs: \"1) Entre na BIOS/UEFI (tecla Del ou F2 ao ligar). 2) Procure fTPM (AMD) ou PTT (Intel) e ative: é o TPM 2.0 do processador. 3) Salve e rein"
+ },
+ {
+  "k": "1) Entre na BIOS/UEFI (tecla Del ou F2 ao ligar). 2) Procure fTPM (AMD) ou PTT/Intel Platform Trust (Intel) e ative. 3) Salve e reinicie.",
+  "ctx": "AntiCheat.cs: \"1) Entre na BIOS/UEFI (tecla Del ou F2 ao ligar). 2) Procure fTPM (AMD) ou PTT/Intel Platform Trust (Intel) e ative. 3) Salve e reinicie.\")"
+ },
+ {
+  "k": "1) O disco precisa estar em GPT: Gerenciamento de Disco › propriedades do disco › Volumes. 2) Se for MBR, converta com o MBR2GPT da Microsoft (faça backup antes). 3) Na BIOS, troque CSM/Legacy por UEFI e ligue o Secure Boot.",
+  "ctx": "AntiCheat.cs: \"1) O disco precisa estar em GPT: Gerenciamento de Disco › propriedades do disco › Volumes. 2) Se for MBR, converta com o MBR2GPT da Microso"
+ },
+ {
+  "k": "1) Reinicie o PC (Iniciar › Energia › Reiniciar, não só desligar). 2) Se continuar, reinstale o Riot Vanguard pelo Riot Client.",
+  "ctx": "AntiCheat.cs: \"1) Reinicie o PC (Iniciar › Energia › Reiniciar, não só desligar). 2) Se continuar, reinstale o Riot Vanguard pelo Riot Client.\"),"
+ },
+ {
+  "k": "Desligada (normal, rende mais FPS). Só o Vanguard pede ligar, em conta com restrição (VAN: Restriction).",
+  "ctx": "AntiCheat.cs: \"Desligada (normal, rende mais FPS). Só o Vanguard pede ligar, em conta com restrição (VAN: Restriction).\", AntiCheatLevel.Info, 0, 0,"
+ },
+ {
+  "k": "Foi ligada, mas só começa depois de reiniciar o PC.",
+  "ctx": "AntiCheat.cs: \"Foi ligada, mas só começa depois de reiniciar o PC.\", AntiCheatLevel.Info, 0, 0),"
+ },
+ {
+  "k": "Instalado, mas o driver (vgk) não está ligado: o Vanguard só liga na inicialização. Sem reiniciar, o VALORANT avisa que o Vanguard não foi iniciado.",
+  "ctx": "AntiCheat.cs: \"Instalado, mas o driver (vgk) não está ligado: o Vanguard só liga na inicialização. Sem reiniciar, o VALORANT avisa que o Vanguard não foi "
+ },
+ {
+  "k": "Ligada. Proteção extra do Windows; em alguns jogos custa um pouco de FPS.",
+  "ctx": "AntiCheat.cs: \"Ligada. Proteção extra do Windows; em alguns jogos custa um pouco de FPS.\", AntiCheatLevel.Info, 0, 0),"
+ },
+ {
+  "k": "O Windows inicia em modo Legacy/BIOS, sem Secure Boot. VALORANT (Windows 11), Battlefield 6 e Call of Duty exigem.",
+  "ctx": "AntiCheat.cs: \"O Windows inicia em modo Legacy/BIOS, sem Secure Boot. VALORANT (Windows 11), Battlefield 6 e Call of Duty exigem.\", AntiCheatLevel.Blockin"
+ },
+ {
+  "k": "Só ligue se o VALORANT pedir (aviso \"VAN: Restriction\"): custa um pouco de FPS. 1) Clique no botão abaixo (abre Isolamento de Núcleo). 2) Ligue \"Integridade de Memória\". 3) Reinicie o PC.",
+  "ctx": "AntiCheat.cs: \"Só ligue se o VALORANT pedir (aviso \\\"VAN: Restriction\\\"): custa um pouco de FPS. 1) Clique no botão abaixo (abre Isolamento de Núcleo). 2)"
+ },
+ {
+  "k": "VALORANT no Windows 11, Battlefield 6 e Call of Duty não abrem com o Secure Boot desligado.",
+  "ctx": "AntiCheat.cs: \"VALORANT no Windows 11, Battlefield 6 e Call of Duty não abrem com o Secure Boot desligado.\", AntiCheatLevel.Blocking, 5, 25,"
+ },
+ {
+  "k": "1) Abra o menu Iniciar, digite \"cmd\", clique com o botão direito em Prompt de Comando › Executar como administrador. 2) Digite {0} e aperte Enter. 3) Reinicie o PC.",
+  "ctx": "AntiCheat.cs: $\"1) Abra o menu Iniciar, digite \\\"cmd\\\", clique com o botão direito em Prompt de Comando › Executar como administrador. 2) Digite {cmds} e "
+ },
+ {
+  "k": "Ligado: {0}. Vanguard, Easy Anti-Cheat, BattlEye e FACEIT recusam abrir assim.",
+  "ctx": "AntiCheat.cs: $\"Ligado: {string.Join(\" e \", on)}. Vanguard, Easy Anti-Cheat, BattlEye e FACEIT recusam abrir assim.\", AntiCheatLevel.Blocking, 0, 20,"
+ },
+ {
+  "k": "Sem assinatura: {0}{1}. Anti-cheat pode bloquear o jogo ou o driver.",
+  "ctx": "AntiCheat.cs: $\"Sem assinatura: {string.Join(\", \", i.UnsignedSample.Take(3))}{(i.UnsignedSample.Count > 3 ? \"…\" : \"\")}. Anti-cheat pode bloquear o jogo ou"
+ },
+ {
+  "k": "Desligada",
+  "ctx": "AntiCheat.cs: (false, _) or (null, false) => new(\"ac-hvci\", \"Integridade de Memória\", \"Desligada\","
+ },
+ {
+  "k": "Reinício pendente",
+  "ctx": "AntiCheat.cs: (false, true) => new(\"ac-hvci\", \"Integridade de Memória\", \"Reinício pendente\","
+ },
+ {
+  "k": "bcdedit /debug off",
+  "ctx": "AntiCheat.cs: (i.KernelDebug == true ? \"bcdedit /debug off\" : \"\");"
+ },
+ {
+  "k": " e depois ",
+  "ctx": "AntiCheat.cs: (i.TestSigning == true && i.KernelDebug == true ? \" e depois \" : \"\") +"
+ },
+ {
+  "k": "Integridade de Memória",
+  "ctx": "AntiCheat.cs: (true, _) => new(\"ac-hvci\", \"Integridade de Memória\", \"Ligada\","
+ },
+ {
+  "k": "Ligada",
+  "ctx": "AntiCheat.cs: (true, _) => new(\"ac-hvci\", \"Integridade de Memória\", \"Ligada\","
+ },
+ {
+  "k": "Nenhum driver sem assinatura.",
+  "ctx": "AntiCheat.cs: 0 => new(\"ac-drivers\", \"Drivers assinados\", \"OK\", \"Nenhum driver sem assinatura.\", AntiCheatLevel.Ok, 15, 15),"
+ },
+ {
+  "k": "Desligado",
+  "ctx": "AntiCheat.cs: 0 => new(\"ac-tpm\", \"TPM 2.0\", \"Desligado\", \"O Windows não encontrou TPM. VALORANT (Windows 11), Battlefield 6 e Call of Duty não abrem assim"
+ },
+ {
+  "k": "O Windows não encontrou TPM. VALORANT (Windows 11), Battlefield 6 e Call of Duty não abrem assim.",
+  "ctx": "AntiCheat.cs: 0 => new(\"ac-tpm\", \"TPM 2.0\", \"Desligado\", \"O Windows não encontrou TPM. VALORANT (Windows 11), Battlefield 6 e Call of Duty não abrem assim"
+ },
+ {
+  "k": "Versão 1.2",
+  "ctx": "AntiCheat.cs: 1 => new(\"ac-tpm\", \"TPM 2.0\", \"Versão 1.2\", \"O chip é TPM 1.2. Jogos que exigem TPM 2.0 não abrem.\", AntiCheatLevel.Blocking, 5, 25,"
+ },
+ {
+  "k": "O chip é TPM 1.2. Jogos que exigem TPM 2.0 não abrem.",
+  "ctx": "AntiCheat.cs: 1 => new(\"ac-tpm\", \"TPM 2.0\", \"Versão 1.2\", \"O chip é TPM 1.2. Jogos que exigem TPM 2.0 não abrem.\", AntiCheatLevel.Blocking, 5, 25,"
+ },
+ {
+  "k": "TPM 2.0",
+  "ctx": "AntiCheat.cs: 2 => new(\"ac-tpm\", \"TPM 2.0\", \"OK\", \"Ativo. VALORANT no Windows 11, Battlefield 6 e Call of Duty exigem.\", AntiCheatLevel.Ok, 25, 25),"
+ },
+ {
+  "k": "Ativo. VALORANT no Windows 11, Battlefield 6 e Call of Duty exigem.",
+  "ctx": "AntiCheat.cs: 2 => new(\"ac-tpm\", \"TPM 2.0\", \"OK\", \"Ativo. VALORANT no Windows 11, Battlefield 6 e Call of Duty exigem.\", AntiCheatLevel.Ok, 25, 25),"
+ },
+ {
+  "k": "Pode melhorar",
+  "ctx": "AntiCheat.cs: : all.Any(x => x.Level == AntiCheatLevel.Warning) ? \"Pode melhorar\""
+ },
+ {
+  "k": "Não lido",
+  "ctx": "AntiCheat.cs: : score is null ? \"Não lido\" : \"Pronto\";"
+ },
+ {
+  "k": "Pronto",
+  "ctx": "AntiCheat.cs: : score is null ? \"Não lido\" : \"Pronto\";"
+ },
+ {
+  "k": "Reinicie o PC",
+  "ctx": "AntiCheat.cs: AntiCheatPresence.NeedsRestart => new(\"ac-vanguard\", \"Riot Vanguard\", \"Reinicie o PC\","
+ },
+ {
+  "k": "Normal se você não joga {0}.",
+  "ctx": "AntiCheat.cs: AntiCheatPresence.NotInstalled => new(id, name, \"Não instalado\", $\"Normal se você não joga {games}.\", AntiCheatLevel.Info, 0, 0),"
+ },
+ {
+  "k": "Instalado e rodando agora ({0}).",
+  "ctx": "AntiCheat.cs: AntiCheatPresence.Running => new(id, name, \"Ativo\", $\"Instalado e rodando agora ({games}).\", AntiCheatLevel.Ok, 0, 0),"
+ },
+ {
+  "k": "PUBG, Rainbow Six, DayZ e outros",
+  "ctx": "AntiCheat.cs: Game(\"ac-battleye\", \"BattlEye\", i.BattlEye, \"PUBG, Rainbow Six, DayZ e outros\"),"
+ },
+ {
+  "k": "Easy Anti-Cheat",
+  "ctx": "AntiCheat.cs: Game(\"ac-eac\", \"Easy Anti-Cheat\", i.EasyAntiCheat, \"Fortnite, Apex, Rust e outros\"),"
+ },
+ {
+  "k": "Fortnite, Apex, Rust e outros",
+  "ctx": "AntiCheat.cs: Game(\"ac-eac\", \"Easy Anti-Cheat\", i.EasyAntiCheat, \"Fortnite, Apex, Rust e outros\"),"
+ },
+ {
+  "k": "CS2 na FACEIT",
+  "ctx": "AntiCheat.cs: Game(\"ac-faceit\", \"FACEIT\", i.Faceit, \"CS2 na FACEIT\"),"
+ },
+ {
+  "k": "O Windows não informou.",
+  "ctx": "AntiCheat.cs: _ => new(\"ac-hvci\", \"Integridade de Memória\", \"Não lido\", \"O Windows não informou.\", AntiCheatLevel.Unread, 0, 0),"
+ },
+ {
+  "k": "O Windows não informou o estado do Secure Boot.",
+  "ctx": "AntiCheat.cs: _ => new(\"ac-secureboot\", \"Secure Boot\", \"Não lido\", \"O Windows não informou o estado do Secure Boot.\", AntiCheatLevel.Unread, 0, 25),"
+ },
+ {
+  "k": "O Windows não respondeu sobre o TPM.",
+  "ctx": "AntiCheat.cs: _ => new(\"ac-tpm\", \"TPM 2.0\", \"Não lido\", \"O Windows não respondeu sobre o TPM.\", AntiCheatLevel.Unread, 0, 25),"
+ },
+ {
+  "k": "Não instalado",
+  "ctx": "AntiCheat.cs: _ => new(\"ac-vanguard\", \"Riot Vanguard\", \"Não instalado\", \"Normal se você não joga VALORANT nem LoL.\", AntiCheatLevel.Info, 0, 0),"
+ },
+ {
+  "k": "Normal se você não joga VALORANT nem LoL.",
+  "ctx": "AntiCheat.cs: _ => new(\"ac-vanguard\", \"Riot Vanguard\", \"Não instalado\", \"Normal se você não joga VALORANT nem LoL.\", AntiCheatLevel.Info, 0, 0),"
+ },
+ {
+  "k": "Instalado. Liga sozinho quando o jogo abre ({0}).",
+  "ctx": "AntiCheat.cs: _ => new(id, name, \"Pronto\", $\"Instalado. Liga sozinho quando o jogo abre ({games}).\", AntiCheatLevel.Ok, 0, 0),"
+ },
+ {
+  "k": "{0}) Reiniciar o PC para valer.",
+  "ctx": "AntiCheat.cs: else if (NeedsRestart) lines.Add($\"{n++}) Reiniciar o PC para valer.\");"
+ },
+ {
+  "k": "Modo BIOS antigo",
+  "ctx": "AntiCheat.cs: false when i.Uefi == false => new(\"ac-secureboot\", \"Secure Boot\", \"Modo BIOS antigo\","
+ },
+ {
+  "k": "TPM (fTPM na AMD, PTT na Intel)",
+  "ctx": "AntiCheat.cs: if (Bad(Get(\"ac-tpm\"))) parts.Add(\"TPM (fTPM na AMD, PTT na Intel)\");"
+ },
+ {
+  "k": "{0}) Reiniciar direto na tela da BIOS.",
+  "ctx": "AntiCheat.cs: if (NeedsFirmware) lines.Add($\"{n++}) Reiniciar direto na tela da BIOS.\");"
+ },
+ {
+  "k": "{0}) Desligar o modo de teste e a depuração do kernel do Windows.",
+  "ctx": "AntiCheat.cs: if (TurnOffTestMode) lines.Add($\"{n++}) Desligar o modo de teste e a depuração do kernel do Windows.\");"
+ },
+ {
+  "k": "depuração do kernel (DEBUG)",
+  "ctx": "AntiCheat.cs: if (i.KernelDebug == true) on.Add(\"depuração do kernel (DEBUG)\");"
+ },
+ {
+  "k": "assinatura de teste (TESTSIGNING)",
+  "ctx": "AntiCheat.cs: if (i.TestSigning == true) on.Add(\"assinatura de teste (TESTSIGNING)\");"
+ },
+ {
+  "k": "Drivers sem assinatura: atualize pelo site do fabricante ou desinstale o programa que os trouxe (\"Como resolver\" em Drivers assinados).",
+  "ctx": "AntiCheat.cs: manual.Add(\"Drivers sem assinatura: atualize pelo site do fabricante ou desinstale o programa que os trouxe (\\\"Como resolver\\\" em Drivers as"
+ },
+ {
+  "k": "Seu Windows está em modo BIOS antigo: o Secure Boot só liga depois de converter o disco para GPT (mbr2gpt). Veja \"Como resolver\" no Secure Boot.",
+  "ctx": "AntiCheat.cs: manual.Add(\"Seu Windows está em modo BIOS antigo: o Secure Boot só liga depois de converter o disco para GPT (mbr2gpt). Veja \\\"Como resolver"
+ },
+ {
+  "k": "Na BIOS, ligue {0}, salve (geralmente F10) e saia.",
+  "ctx": "AntiCheat.cs: manual.Add($\"Na BIOS, ligue {string.Join(\" e \", parts)}, salve (geralmente F10) e saia.\");"
+ },
+ {
+  "k": "Riot Vanguard",
+  "ctx": "AntiCheat.cs: new(\"ac-vanguard\", \"Riot Vanguard\", \"Pronto\", \"Instalado e com o driver ligado (VALORANT e LoL).\", AntiCheatLevel.Ok, 15, 15),"
+ },
+ {
+  "k": "Instalado e com o driver ligado (VALORANT e LoL).",
+  "ctx": "AntiCheat.cs: new(\"ac-vanguard\", \"Riot Vanguard\", \"Pronto\", \"Instalado e com o driver ligado (VALORANT e LoL).\", AntiCheatLevel.Ok, 15, 15),"
+ },
+ {
+  "k": "Drivers assinados",
+  "ctx": "AntiCheat.cs: null => new(\"ac-drivers\", \"Drivers assinados\", \"Não lido\", \"A lista de drivers não respondeu.\", AntiCheatLevel.Unread, 0, 15),"
+ },
+ {
+  "k": "A lista de drivers não respondeu.",
+  "ctx": "AntiCheat.cs: null => new(\"ac-drivers\", \"Drivers assinados\", \"Não lido\", \"A lista de drivers não respondeu.\", AntiCheatLevel.Unread, 0, 15),"
+ },
+ {
+  "k": "TUDO ATIVADO · NADA A CORRIGIR",
+  "ctx": "AntiCheat.cs: public string ButtonText => IsEmpty ? \"TUDO ATIVADO · NADA A CORRIGIR\" : \"ATIVAR O QUE ESTÁ DESLIGADO\";"
+ },
+ {
+  "k": "ATIVAR O QUE ESTÁ DESLIGADO",
+  "ctx": "AntiCheat.cs: public string ButtonText => IsEmpty ? \"TUDO ATIVADO · NADA A CORRIGIR\" : \"ATIVAR O QUE ESTÁ DESLIGADO\";"
+ },
+ {
+  "k": "Falta {0}, que VALORANT (Windows 11), Battlefield 6 e Call of Duty exigem. Os dois se ligam na BIOS, sem formatar.",
+  "ctx": "AntiCheat.cs: return \"Falta \" + (i.SecureBoot == false && i.TpmMajorVersion is 0 or 1 ? \"TPM 2.0 e Secure Boot\" : i.SecureBoot == false ? \"Secure Boot\" : "
+ },
+ {
+  "k": "TPM 2.0 e Secure Boot",
+  "ctx": "AntiCheat.cs: return \"Falta \" + (i.SecureBoot == false && i.TpmMajorVersion is 0 or 1 ? \"TPM 2.0 e Secure Boot\" : i.SecureBoot == false ? \"Secure Boot\" : "
+ },
+ {
+  "k": "Não deu para ler o PC agora. Tente analisar de novo.",
+  "ctx": "AntiCheat.cs: return \"Não deu para ler o PC agora. Tente analisar de novo.\";"
+ },
+ {
+  "k": "O Vanguard está instalado mas desligado: reinicie o PC antes de abrir o VALORANT.",
+  "ctx": "AntiCheat.cs: return \"O Vanguard está instalado mas desligado: reinicie o PC antes de abrir o VALORANT.\";"
+ },
+ {
+  "k": "O modo de teste do Windows está ligado: quase todo anti-cheat recusa abrir assim. É o primeiro a desligar.",
+  "ctx": "AntiCheat.cs: return \"O modo de teste do Windows está ligado: quase todo anti-cheat recusa abrir assim. É o primeiro a desligar.\";"
+ },
+ {
+  "k": "Seu PC abre os jogos competitivos, mas tem um ponto para revisar abaixo.",
+  "ctx": "AntiCheat.cs: return \"Seu PC abre os jogos competitivos, mas tem um ponto para revisar abaixo.\";"
+ },
+ {
+  "k": "Seu PC está pronto para os anti-cheats atuais. Mantenha Windows, drivers e jogos atualizados.",
+  "ctx": "AntiCheat.cs: return \"Seu PC está pronto para os anti-cheats atuais. Mantenha Windows, drivers e jogos atualizados.\";"
+ },
+ {
+  "k": "Ligado",
+  "ctx": "AntiCheat.cs: return new(\"ac-testmode\", \"Modo de teste do Windows\", \"Ligado\","
+ },
+ {
+  "k": "Modo de teste do Windows",
+  "ctx": "AntiCheat.cs: return new(\"ac-testmode\", \"Modo de teste do Windows\", \"Não lido\", \"Não deu para ler as opções de inicialização.\", AntiCheatLevel.Unread, 0, "
+ },
+ {
+  "k": "Não deu para ler as opções de inicialização.",
+  "ctx": "AntiCheat.cs: return new(\"ac-testmode\", \"Modo de teste do Windows\", \"Não lido\", \"Não deu para ler as opções de inicialização.\", AntiCheatLevel.Unread, 0, "
+ },
+ {
+  "k": "Desligado: drivers só entram assinados.",
+  "ctx": "AntiCheat.cs: return new(\"ac-testmode\", \"Modo de teste do Windows\", \"OK\", \"Desligado: drivers só entram assinados.\", AntiCheatLevel.Ok, 20, 20);"
+ },
+ {
+  "k": "Pode bloquear jogos",
+  "ctx": "AntiCheat.cs: string status = all.Any(x => x.Level == AntiCheatLevel.Blocking) ? \"Pode bloquear jogos\""
+ },
+ {
+  "k": "Ligado{0}",
+  "ctx": "AntiCheat.cs: true => new(\"ac-secureboot\", \"Secure Boot\", \"OK\", \"Ligado\" + (i.Uefi == true ? \" (UEFI).\" : \".\"), AntiCheatLevel.Ok, 25, 25),"
+ },
+ {
+  "k": "Secure Boot",
+  "ctx": "AntiCheat.cs: true => new(\"ac-secureboot\", \"Secure Boot\", \"OK\", \"Ligado\" + (i.Uefi == true ? \" (UEFI).\" : \".\"), AntiCheatLevel.Ok, 25, 25),"
+ },
+ {
+  "k": " (UEFI).",
+  "ctx": "AntiCheat.cs: true => new(\"ac-secureboot\", \"Secure Boot\", \"OK\", \"Ligado\" + (i.Uefi == true ? \" (UEFI).\" : \".\"), AntiCheatLevel.Ok, 25, 25),"
+ },
+ {
+  "k": "bcdedit /set testsigning off",
+  "ctx": "AntiCheat.cs: var cmds = (i.TestSigning == true ? \"bcdedit /set testsigning off\" : \"\") +"
+ },
+ {
+  "k": "{0} sem assinatura",
+  "ctx": "AntiCheat.cs: var n => new(\"ac-drivers\", \"Drivers assinados\", n == 1 ? \"1 sem assinatura\" : $\"{n} sem assinatura\","
+ },
+ {
+  "k": "1 sem assinatura",
+  "ctx": "AntiCheat.cs: var n => new(\"ac-drivers\", \"Drivers assinados\", n == 1 ? \"1 sem assinatura\" : $\"{n} sem assinatura\","
+ },
+ {
+  "k": "vgk",
+  "ctx": "AntiCheatCollector.cs: AntiCheatRules.VanguardFrom(Has(\"vgk\"), Runs(\"vgk\"), Has(\"vgc\")),"
+ },
+ {
+  "k": "vgc",
+  "ctx": "AntiCheatCollector.cs: AntiCheatRules.VanguardFrom(Has(\"vgk\"), Runs(\"vgk\"), Has(\"vgc\")),"
+ },
+ {
+  "k": "beservice",
+  "ctx": "AntiCheatCollector.cs: Simple(\"beservice\"),"
+ },
+ {
+  "k": "easyanticheat",
+  "ctx": "AntiCheatCollector.cs: Simple(\"easyanticheat\", \"easyanticheat_eos\"),"
+ },
+ {
+  "k": "faceit",
+  "ctx": "AntiCheatCollector.cs: Simple(\"faceit\", \"faceitservice\")));"
+ },
+ {
+  "k": "faceitservice",
+  "ctx": "AntiCheatCollector.cs: Simple(\"faceit\", \"faceitservice\")));"
+ },
+ {
+  "k": "State",
+  "ctx": "AntiCheatCollector.cs: found[name.ToLowerInvariant()] = string.Equals(s[\"State\"]?.ToString(), \"Running\", StringComparison.OrdinalIgnoreCase);"
+ },
+ {
+  "k": "Running",
+  "ctx": "AntiCheatCollector.cs: found[name.ToLowerInvariant()] = string.Equals(s[\"State\"]?.ToString(), \"Running\", StringComparison.OrdinalIgnoreCase);"
+ },
+ {
+  "k": "Name",
+  "ctx": "AntiCheatCollector.cs: if (s[\"Name\"]?.ToString() is { } name)"
+ },
+ {
+  "k": " OR ",
+  "ctx": "AntiCheatCollector.cs: var where = string.Join(\" OR \", wanted.Select(n => $\"Name='{n}'\"));"
+ },
+ {
+  "k": "O Windows não aceitou o reinício ({0}). Reinicie pelo menu Iniciar.",
+  "ctx": "AntiCheatFixer.cs: : \"O Windows não aceitou o reinício (\" + output.Trim() + \"). Reinicie pelo menu Iniciar.\";"
+ },
+ {
+  "k": "O Windows não aceitou reiniciar direto na BIOS ({0}). Reinicie e aperte Del ou F2 enquanto o PC liga.",
+  "ctx": "AntiCheatFixer.cs: ? \"O Windows não aceitou reiniciar direto na BIOS (\" + output.Trim() + \"). Reinicie e aperte Del ou F2 enquanto o PC liga.\""
+ },
+ {
+  "k": "{{current}}",
+  "ctx": "AntiCheatFixer.cs: foreach (var args in new[] { new[] { \"/set\", \"{current}\", \"testsigning\", \"off\" }, new[] { \"/debug\", \"{current}\", \"off\" } })"
+ },
+ {
+  "k": "testsigning",
+  "ctx": "AntiCheatFixer.cs: foreach (var args in new[] { new[] { \"/set\", \"{current}\", \"testsigning\", \"off\" }, new[] { \"/debug\", \"{current}\", \"off\" } })"
+ },
+ {
+  "k": "off",
+  "ctx": "AntiCheatFixer.cs: foreach (var args in new[] { new[] { \"/set\", \"{current}\", \"testsigning\", \"off\" }, new[] { \"/debug\", \"{current}\", \"off\" } })"
+ },
+ {
+  "k": "não respondeu",
+  "ctx": "AntiCheatFixer.cs: if (!p.WaitForExit(15000)) { try { p.Kill(); } catch { } return (-1, \"não respondeu\"); }"
+ },
+ {
+  "k": "O bcdedit recusou ({0}): {1}",
+  "ctx": "AntiCheatFixer.cs: if (code != 0) return $\"O bcdedit recusou ({string.Join(' ', args)}): {output.Trim()}\";"
+ },
+ {
+  "k": "Fica em Arquivos de Programas, com atalhos na área de trabalho e no menu Iniciar.",
+  "ctx": "App.xaml.cs: \"Fica em Arquivos de Programas, com atalhos na área de trabalho e no menu Iniciar.\", \"INSTALAR\", \"SÓ ABRIR\"))"
+ },
+ {
+  "k": "SÓ ABRIR",
+  "ctx": "App.xaml.cs: \"Fica em Arquivos de Programas, com atalhos na área de trabalho e no menu Iniciar.\", \"INSTALAR\", \"SÓ ABRIR\"))"
+ },
+ {
+  "k": "O erro foi registrado em {0}.",
+  "ctx": "App.xaml.cs: : \"O erro foi registrado em \" + logPath + \".\");"
+ },
+ {
+  "k": "O Hermes Optimizer encontrou um erro e não conseguiu registrá-lo.",
+  "ctx": "App.xaml.cs: ? \"O Hermes Optimizer encontrou um erro e não conseguiu registrá-lo.\""
+ },
+ {
+  "k": "Erro inesperado",
+  "ctx": "App.xaml.cs: GlassDialog.Tell(owner, \"Erro inesperado\", logPath is null"
+ },
+ {
+  "k": "Hermes Optimizer",
+  "ctx": "App.xaml.cs: IntPtr h = FindWindow(null, \"Hermes Optimizer\");"
+ },
+ {
+  "k": "Tela",
+  "ctx": "App.xaml.cs: ShowCrashNotice(CrashLog.Write(CrashLog.DefaultFolder, e.Exception, \"Tela\", DateTimeOffset.UtcNow));"
+ },
+ {
+  "k": "Instalar o Hermes Optimizer?",
+  "ctx": "App.xaml.cs: if (!GlassDialog.Ask(null, \"Instalar o Hermes Optimizer?\","
+ },
+ {
+  "k": "Processo",
+  "ctx": "App.xaml.cs: if (e.ExceptionObject is Exception error) CrashLog.Write(CrashLog.DefaultFolder, error, \"Processo\", DateTimeOffset.UtcNow);"
+ },
+ {
+  "k": "Tarefa em segundo plano",
+  "ctx": "App.xaml.cs: var path = CrashLog.Write(CrashLog.DefaultFolder, e.Exception, \"Tarefa em segundo plano\", DateTimeOffset.UtcNow);"
+ },
+ {
+  "k": "O arquivo não contém configurações válidas.",
+  "ctx": "AppSettings.cs: ?? throw new JsonException(\"O arquivo não contém configurações válidas.\");"
+ },
+ {
+  "k": "O arquivo de configurações está danificado e não pôde ser guardado à parte; feche o que estiver usando a pasta e abra o Hermes Optimizer de novo. {0}",
+  "ctx": "AppSettings.cs: LoadFailure = \"O arquivo de configurações está danificado e não pôde ser guardado à parte; feche o que estiver usando \" +"
+ },
+ {
+  "k": "{0}.corrompido-{1}-{2}",
+  "ctx": "AppSettings.cs: for (var suffix = 2; File.Exists(aside); suffix++) aside = fullPath + \".corrompido-\" + DateTime.UtcNow.ToString(\"yyyyMMdd-HHmmss\") + \"-\" + s"
+ },
+ {
+  "k": "O caminho das configurações é inválido.",
+  "ctx": "AppSettings.cs: if (directory is null) throw new InvalidOperationException(\"O caminho das configurações é inválido.\");"
+ },
+ {
+  "k": "{0}.copia",
+  "ctx": "AppSettings.cs: public static string BackupPathFor(string path) => Path.GetFullPath(path) + \".copia\";"
+ },
+ {
+  "k": "normal",
+  "ctx": "AppSettings.cs: public string Priority { get; set; } = \"normal\";   // normal | above | high"
+ },
+ {
+  "k": "source",
+  "ctx": "AppSettings.cs: public string Style { get; set; } = \"source\";      // source | unity | unreal"
+ },
+ {
+  "k": "default",
+  "ctx": "AppSettings.cs: public string WinMode { get; set; } = \"default\";   // default | full | borderless | window"
+ },
+ {
+  "k": "Configurações recomeçadas.",
+  "ctx": "AppSettings.cs: settings = new AppSettings { RecoveryNote = \"Configurações recomeçadas.\" };"
+ },
+ {
+  "k": "Configurações recuperadas da última cópia.",
+  "ctx": "AppSettings.cs: settings.RecoveryNote = \"Configurações recuperadas da última cópia.\";"
+ },
+ {
+  "k": "As configurações estão em estado de recuperação; nada é gravado por cima do arquivo original.",
+  "ctx": "AppSettings.cs: throw new InvalidOperationException(\"As configurações estão em estado de recuperação; nada é gravado por cima do arquivo original.\");"
+ },
+ {
+  "k": "{0}.corrompido-{1}",
+  "ctx": "AppSettings.cs: var aside = fullPath + \".corrompido-\" + DateTime.UtcNow.ToString(\"yyyyMMdd-HHmmss\");"
+ },
+ {
+  "k": "yyyyMMdd-HHmmss",
+  "ctx": "AppSettings.cs: var aside = fullPath + \".corrompido-\" + DateTime.UtcNow.ToString(\"yyyyMMdd-HHmmss\");"
+ },
+ {
+  "k": "AUOptions",
+  "ctx": "AppWiring.cs: \"NoAutoUpdate\", \"AUOptions\", \"DoNotConnectToWindowsUpdateInternetLocations\", \"SetDisableUXWUAccess\","
+ },
+ {
+  "k": "SetDisableUXWUAccess",
+  "ctx": "AppWiring.cs: \"NoAutoUpdate\", \"AUOptions\", \"DoNotConnectToWindowsUpdateInternetLocations\", \"SetDisableUXWUAccess\","
+ },
+ {
+  "k": "Padrões do Windows Update gravados por escolha da pessoa ({0}); não são desfeitos ao desinstalar, ao vencer nem no Desfazer.",
+  "ctx": "AppWiring.cs: $\"Padrões do Windows Update gravados por escolha da pessoa ({string.Join(\", \", plan.Select(value => value.Target.Describe()))}); \" +"
+ },
+ {
+  "k": " (e outros no relatório).",
+  "ctx": "AppWiring.cs: (reenable.Failed.Count > 1 ? \" (e outros no relatório).\" : \".\"));"
+ },
+ {
+  "k": "Ficaram políticas do Windows Update que o Hermes Optimizer não gravou: {0}.",
+  "ctx": "AppWiring.cs: : \"Ficaram políticas do Windows Update que o Hermes Optimizer não gravou: \" + string.Join(\", \", result.ForeignPolicies.Select(p => p[(p.Last"
+ },
+ {
+  "k": "Simulação: {0} programas seriam fechados.",
+  "ctx": "AppWiring.cs: : $\"Simulação: {wouldClose.Count} programas seriam fechados.\";"
+ },
+ {
+  "k": "{0} ajustes do Windows Update voltaram ao padrão do Windows.",
+  "ctx": "AppWiring.cs: : $\"{reenable.Changed.Count} ajustes do Windows Update voltaram ao padrão do Windows.\");"
+ },
+ {
+  "k": "Simulação: 1 programa seria fechado.",
+  "ctx": "AppWiring.cs: : wouldClose.Count == 1 ? \"Simulação: 1 programa seria fechado.\""
+ },
+ {
+  "k": "Ajuste",
+  "ctx": "AppWiring.cs: Clean(string.IsNullOrWhiteSpace(entry.Title) ? \"Ajuste\" : entry.Title.Trim()),"
+ },
+ {
+  "k": "Automático",
+  "ctx": "AppWiring.cs: ServiceStartTypeAccessor.Auto => \"Automático\","
+ },
+ {
+  "k": "Inicialização",
+  "ctx": "AppWiring.cs: ServiceStartTypeAccessor.Boot => \"Inicialização\","
+ },
+ {
+  "k": "Automático (atraso)",
+  "ctx": "AppWiring.cs: ServiceStartTypeAccessor.DelayedAuto => \"Automático (atraso)\","
+ },
+ {
+  "k": "Manual",
+  "ctx": "AppWiring.cs: ServiceStartTypeAccessor.Demand => \"Manual\","
+ },
+ {
+  "k": "Desativado",
+  "ctx": "AppWiring.cs: ServiceStartTypeAccessor.Disabled => \"Desativado\","
+ },
+ {
+  "k": "Sistema",
+  "ctx": "AppWiring.cs: ServiceStartTypeAccessor.System => \"Sistema\","
+ },
+ {
+  "k": "%USERPROFILE%",
+  "ctx": "AppWiring.cs: UserSid.Replace(UserProfile.Replace(text.ReplaceLineEndings(\" \"), \"%USERPROFILE%\"), \"(usuário)\").Trim();"
+ },
+ {
+  "k": "(usuário)",
+  "ctx": "AppWiring.cs: UserSid.Replace(UserProfile.Replace(text.ReplaceLineEndings(\" \"), \"%USERPROFILE%\"), \"(usuário)\").Trim();"
+ },
+ {
+  "k": "{0}: não foi possível listar as políticas ({1}).",
+  "ctx": "AppWiring.cs: failed.Add(location + \": não foi possível listar as políticas (\" + ex.Message + \").\");"
+ },
+ {
+  "k": "{0}: o Windows não confirmou.",
+  "ctx": "AppWiring.cs: if (!accessor.Read(target).SameAs(value.Value)) failed.Add(target.Describe() + \": o Windows não confirmou.\");"
+ },
+ {
+  "k": "não existia",
+  "ctx": "AppWiring.cs: if (!value.Exists) return \"não existia\";"
+ },
+ {
+  "k": "vazio",
+  "ctx": "AppWiring.cs: if (data.Length == 0) return \"vazio\";"
+ },
+ {
+  "k": "{0} não voltaram",
+  "ctx": "AppWiring.cs: if (missing > 0) parts.Add(missing == 1 ? \"1 não voltou\" : $\"{missing} não voltaram\");"
+ },
+ {
+  "k": "1 não voltou",
+  "ctx": "AppWiring.cs: if (missing > 0) parts.Add(missing == 1 ? \"1 não voltou\" : $\"{missing} não voltaram\");"
+ },
+ {
+  "k": "nada",
+  "ctx": "AppWiring.cs: if (names.Count == 0) return \"nada\";"
+ },
+ {
+  "k": " · {0} ficaram abertos",
+  "ctx": "AppWiring.cs: if (open > 0) line += open == 1 ? \" · 1 ficou aberto\" : $\" · {open} ficaram abertos\";"
+ },
+ {
+  "k": " · 1 ficou aberto",
+  "ctx": "AppWiring.cs: if (open > 0) line += open == 1 ? \" · 1 ficou aberto\" : $\" · {open} ficaram abertos\";"
+ },
+ {
+  "k": "O Windows Update já estava nos padrões do Windows; nada foi mudado.",
+  "ctx": "AppWiring.cs: if (parts.Count == 0) return \"O Windows Update já estava nos padrões do Windows; nada foi mudado.\";"
+ },
+ {
+  "k": "Nada para desfazer.",
+  "ctx": "AppWiring.cs: if (result.Items.Count == 0) return \"Nada para desfazer.\";"
+ },
+ {
+  "k": "Não foi possível ler o diário; nada foi alterado.",
+  "ctx": "AppWiring.cs: if (result.JournalFailure is not null && result.Items.Count == 0) return \"Não foi possível ler o diário; nada foi alterado.\";"
+ },
+ {
+  "k": "{0} mantidos (mudados fora do app)",
+  "ctx": "AppWiring.cs: if (result.Kept.Count > 0) parts.Add(result.Kept.Count == 1 ? \"1 mantido (mudado fora do app)\" : $\"{result.Kept.Count} mantidos (mudados for"
+ },
+ {
+  "k": "1 mantido (mudado fora do app)",
+  "ctx": "AppWiring.cs: if (result.Kept.Count > 0) parts.Add(result.Kept.Count == 1 ? \"1 mantido (mudado fora do app)\" : $\"{result.Kept.Count} mantidos (mudados for"
+ },
+ {
+  "k": "dados binários",
+  "ctx": "AppWiring.cs: if (string.Equals(value.DataKind, ChangeDataKinds.Binary, StringComparison.OrdinalIgnoreCase)) return \"dados binários\";"
+ },
+ {
+  "k": "arquivos na quarentena",
+  "ctx": "AppWiring.cs: if (target.Kind == ChangeKind.FileQuarantine) return \"arquivos na quarentena\";"
+ },
+ {
+  "k": " · {0} liberados",
+  "ctx": "AppWiring.cs: line += freed > 0 ? $\" · {GameModeExecutor.FormatBytes(freed)} liberados\" : memory?.State == GameModeStepState.Failed ? \" · memória não libe"
+ },
+ {
+  "k": " · memória não liberada",
+  "ctx": "AppWiring.cs: line += freed > 0 ? $\" · {GameModeExecutor.FormatBytes(freed)} liberados\" : memory?.State == GameModeStepState.Failed ? \" · memória não libe"
+ },
+ {
+  "k": "Os padrões do Windows não foram gravados: {0}",
+  "ctx": "AppWiring.cs: parts.Add(\"Os padrões do Windows não foram gravados: \" + (result.ReenableProblem ?? \"motivo desconhecido.\"));"
+ },
+ {
+  "k": "motivo desconhecido.",
+  "ctx": "AppWiring.cs: parts.Add(\"Os padrões do Windows não foram gravados: \" + (result.ReenableProblem ?? \"motivo desconhecido.\"));"
+ },
+ {
+  "k": "{0} não voltaram: ",
+  "ctx": "AppWiring.cs: parts.Add((reenable.Failed.Count == 1 ? \"1 não voltou: \" : $\"{reenable.Failed.Count} não voltaram: \") + reenable.Failed[0] +"
+ },
+ {
+  "k": "1 não voltou: ",
+  "ctx": "AppWiring.cs: parts.Add((reenable.Failed.Count == 1 ? \"1 não voltou: \" : $\"{reenable.Failed.Count} não voltaram: \") + reenable.Failed[0] +"
+ },
+ {
+  "k": "1 ajuste do Windows Update voltou ao padrão do Windows.",
+  "ctx": "AppWiring.cs: parts.Add(reenable.Changed.Count == 1 ? \"1 ajuste do Windows Update voltou ao padrão do Windows.\""
+ },
+ {
+  "k": "Jogo de navegador",
+  "ctx": "AppWiring.cs: private static GamePickerItem BrowserItem() => new(BrowserKey, \"Jogo de navegador\", \"Navegador\", null, null, false);"
+ },
+ {
+  "k": "Navegador",
+  "ctx": "AppWiring.cs: private static GamePickerItem BrowserItem() => new(BrowserKey, \"Jogo de navegador\", \"Navegador\", null, null, false);"
+ },
+ {
+  "k": "browser:default",
+  "ctx": "AppWiring.cs: public const string BrowserKey = \"browser:default\";"
+ },
+ {
+  "k": "exe:",
+  "ctx": "AppWiring.cs: public const string RunningKeyPrefix = \"exe:\";"
+ },
+ {
+  "k": "wuauserv",
+  "ctx": "AppWiring.cs: public static readonly IReadOnlyList<string> Services = new[] { \"wuauserv\", \"UsoSvc\", \"WaaSMedicSvc\" };"
+ },
+ {
+  "k": "WaaSMedicSvc",
+  "ctx": "AppWiring.cs: public static readonly IReadOnlyList<string> Services = new[] { \"wuauserv\", \"UsoSvc\", \"WaaSMedicSvc\" };"
+ },
+ {
+  "k": "Religar o Windows Update",
+  "ctx": "AppWiring.cs: recorder.RecordNonRestorable(ActionId + \"-\" + Guid.NewGuid().ToString(\"N\")[..12], \"Religar o Windows Update\","
+ },
+ {
+  "k": "{0} e mais {1}",
+  "ctx": "AppWiring.cs: return names.Count > max ? $\"{shown} e mais {names.Count - max}\" : shown;"
+ },
+ {
+  "k": "{0} Reinicie o PC para concluir.",
+  "ctx": "AppWiring.cs: return restart ? text + \" Reinicie o PC para concluir.\" : text;"
+ },
+ {
+  "k": "{0} programas fechados",
+  "ctx": "AppWiring.cs: var line = closed == 0 ? \"Nada precisou fechar\" : closed == 1 ? \"1 programa fechado\" : $\"{closed} programas fechados\";"
+ },
+ {
+  "k": "Nada precisou fechar",
+  "ctx": "AppWiring.cs: var line = closed == 0 ? \"Nada precisou fechar\" : closed == 1 ? \"1 programa fechado\" : $\"{closed} programas fechados\";"
+ },
+ {
+  "k": "1 programa fechado",
+  "ctx": "AppWiring.cs: var line = closed == 0 ? \"Nada precisou fechar\" : closed == 1 ? \"1 programa fechado\" : $\"{closed} programas fechados\";"
+ },
+ {
+  "k": "{0} ajustes voltaram ao original",
+  "ctx": "AppWiring.cs: var parts = new List<string> { back == 1 ? \"1 ajuste voltou ao original\" : $\"{back} ajustes voltaram ao original\" };"
+ },
+ {
+  "k": "1 ajuste voltou ao original",
+  "ctx": "AppWiring.cs: var parts = new List<string> { back == 1 ? \"1 ajuste voltou ao original\" : $\"{back} ajustes voltaram ao original\" };"
+ },
+ {
+  "k": "Simulação: nada seria fechado.",
+  "ctx": "AppWiring.cs: wouldClose.Count == 0 ? \"Simulação: nada seria fechado.\""
+ },
+ {
+  "k": "Só a versão instalada do Hermes abre com o Windows.",
+  "ctx": "AutoStart.cs: if (launcher is null) return \"Só a versão instalada do Hermes abre com o Windows.\";"
+ },
+ {
+  "k": "O Windows não deixou registrar a abertura automática: {0}",
+  "ctx": "AutoStart.cs: return \"O Windows não deixou registrar a abertura automática: \" + ex.Message;"
+ },
+ {
+  "k": "máximo",
+  "ctx": "BatteryInfo.cs: && !plan.Contains(\"máximo\", StringComparison.OrdinalIgnoreCase) && !plan.Contains(\"ultimate\", StringComparison.OrdinalIgnoreCase)"
+ },
+ {
+  "k": "ultimate",
+  "ctx": "BatteryInfo.cs: && !plan.Contains(\"máximo\", StringComparison.OrdinalIgnoreCase) && !plan.Contains(\"ultimate\", StringComparison.OrdinalIgnoreCase)"
+ },
+ {
+  "k": " O consumo da fonte (PSU) não é medido pelo Windows; os valores abaixo são dos sensores de CPU e GPU.",
+  "ctx": "BatteryInfo.cs: + (count == 0 ? \" O consumo da fonte (PSU) não é medido pelo Windows; os valores abaixo são dos sensores de CPU e GPU.\" : \"\"),"
+ },
+ {
+  "k": "Descarregando",
+  "ctx": "BatteryInfo.cs: 1 => \"Descarregando\", 2 => \"Na tomada\", 3 => \"Totalmente carregada\", 4 => \"Carga baixa\", 5 => \"Carga crítica\","
+ },
+ {
+  "k": "Na tomada",
+  "ctx": "BatteryInfo.cs: 1 => \"Descarregando\", 2 => \"Na tomada\", 3 => \"Totalmente carregada\", 4 => \"Carga baixa\", 5 => \"Carga crítica\","
+ },
+ {
+  "k": "Totalmente carregada",
+  "ctx": "BatteryInfo.cs: 1 => \"Descarregando\", 2 => \"Na tomada\", 3 => \"Totalmente carregada\", 4 => \"Carga baixa\", 5 => \"Carga crítica\","
+ },
+ {
+  "k": "Carga baixa",
+  "ctx": "BatteryInfo.cs: 1 => \"Descarregando\", 2 => \"Na tomada\", 3 => \"Totalmente carregada\", 4 => \"Carga baixa\", 5 => \"Carga crítica\","
+ },
+ {
+  "k": "Carga crítica",
+  "ctx": "BatteryInfo.cs: 1 => \"Descarregando\", 2 => \"Na tomada\", 3 => \"Totalmente carregada\", 4 => \"Carga baixa\", 5 => \"Carga crítica\","
+ },
+ {
+  "k": "Chumbo-ácido",
+  "ctx": "BatteryInfo.cs: 3 => \"Chumbo-ácido\", 4 => \"NiCd\", 5 => \"NiMH\", 6 => \"Íon-lítio\", 7 => \"Zinco-ar\", 8 => \"Polímero de lítio\", _ => \"—\""
+ },
+ {
+  "k": "Íon-lítio",
+  "ctx": "BatteryInfo.cs: 3 => \"Chumbo-ácido\", 4 => \"NiCd\", 5 => \"NiMH\", 6 => \"Íon-lítio\", 7 => \"Zinco-ar\", 8 => \"Polímero de lítio\", _ => \"—\""
+ },
+ {
+  "k": "Zinco-ar",
+  "ctx": "BatteryInfo.cs: 3 => \"Chumbo-ácido\", 4 => \"NiCd\", 5 => \"NiMH\", 6 => \"Íon-lítio\", 7 => \"Zinco-ar\", 8 => \"Polímero de lítio\", _ => \"—\""
+ },
+ {
+  "k": "Polímero de lítio",
+  "ctx": "BatteryInfo.cs: 3 => \"Chumbo-ácido\", 4 => \"NiCd\", 5 => \"NiMH\", 6 => \"Íon-lítio\", 7 => \"Zinco-ar\", 8 => \"Polímero de lítio\", _ => \"—\""
+ },
+ {
+  "k": "Carregando",
+  "ctx": "BatteryInfo.cs: 6 or 7 or 8 or 9 => \"Carregando\", 11 => \"Parcialmente carregada\", _ => \"—\""
+ },
+ {
+  "k": "Parcialmente carregada",
+  "ctx": "BatteryInfo.cs: 6 or 7 or 8 or 9 => \"Carregando\", 11 => \"Parcialmente carregada\", _ => \"—\""
+ },
+ {
+  "k": " Para jogos e benchmarks, o plano Alto desempenho (aba OTIMIZAR) evita que o PC diminua o clock.",
+  "ctx": "BatteryInfo.cs: ? \" Para jogos e benchmarks, o plano Alto desempenho (aba OTIMIZAR) evita que o PC diminua o clock.\" : \"\";"
+ },
+ {
+  "k": "{0} Wh",
+  "ctx": "BatteryInfo.cs: Add(\"Capacidade de projeto\", design != null ? $\"{design / 1000.0:0.0} Wh\" : null);"
+ },
+ {
+  "k": "Capacidade de projeto",
+  "ctx": "BatteryInfo.cs: Add(\"Capacidade de projeto\", design != null ? $\"{design / 1000.0:0.0} Wh\" : null);"
+ },
+ {
+  "k": "Capacidade máxima atual",
+  "ctx": "BatteryInfo.cs: Add(\"Capacidade máxima atual\", fullCap != null ? $\"{fullCap / 1000.0:0.0} Wh\" : null);"
+ },
+ {
+  "k": "Carga atual",
+  "ctx": "BatteryInfo.cs: Add(\"Carga atual\", pct != null ? $\"{pct}%\" : null);"
+ },
+ {
+  "k": "Ciclos de carga",
+  "ctx": "BatteryInfo.cs: Add(\"Ciclos de carga\", cycles?.ToString());"
+ },
+ {
+  "k": "Desgaste",
+  "ctx": "BatteryInfo.cs: Add(\"Desgaste\", wear != null ? $\"{wear:0.0}%\" : null);"
+ },
+ {
+  "k": "Estado",
+  "ctx": "BatteryInfo.cs: Add(\"Estado\", Status(bstat) is var s1 && s1 != \"—\" ? s1 : (charging ? \"Carregando\" : discharging ? \"Descarregando\" : null));"
+ },
+ {
+  "k": "Fabricante",
+  "ctx": "BatteryInfo.cs: Add(\"Fabricante\", S(st, \"ManufactureName\"));"
+ },
+ {
+  "k": "Modelo",
+  "ctx": "BatteryInfo.cs: Add(\"Modelo\", S(st, \"DeviceName\") ?? S(w, \"Name\"));"
+ },
+ {
+  "k": "Química",
+  "ctx": "BatteryInfo.cs: Add(\"Química\", Chemistry(L(w, \"Chemistry\")) is var ch && ch != \"—\" ? ch : null);"
+ },
+ {
+  "k": "Chemistry",
+  "ctx": "BatteryInfo.cs: Add(\"Química\", Chemistry(L(w, \"Chemistry\")) is var ch && ch != \"—\" ? ch : null);"
+ },
+ {
+  "k": " · {0}% de carga",
+  "ctx": "BatteryInfo.cs: Meta = (S(st, \"ManufactureName\") ?? \"\") + (pct != null ? $\" · {pct}% de carga\" : \"\"),"
+ },
+ {
+  "k": "Nenhuma bateria detectada",
+  "ctx": "BatteryInfo.cs: Meta = count == 0 ? \"Nenhuma bateria detectada\" : \"Fonte, plano e consumo\","
+ },
+ {
+  "k": "Fonte, plano e consumo",
+  "ctx": "BatteryInfo.cs: Meta = count == 0 ? \"Nenhuma bateria detectada\" : \"Fonte, plano e consumo\","
+ },
+ {
+  "k": "Plano de energia ativo: {0}.",
+  "ctx": "BatteryInfo.cs: Reasons = (plan != null ? $\"Plano de energia ativo: {plan}.\" : \"Plano de energia não identificado.\") + advice"
+ },
+ {
+  "k": "Plano de energia não identificado.",
+  "ctx": "BatteryInfo.cs: Reasons = (plan != null ? $\"Plano de energia ativo: {plan}.\" : \"Plano de energia não identificado.\") + advice"
+ }
+]

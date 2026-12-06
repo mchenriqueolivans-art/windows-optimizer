@@ -1,0 +1,962 @@
+[
+ {
+  "k": "Rodando nesta sessão",
+  "ctx": "MainWindow.Dash.cs: StageButtonState.Done => (\"Ativado\", \"Rodando nesta sessão\", true),"
+ },
+ {
+  "k": "Ativando…",
+  "ctx": "MainWindow.Dash.cs: StageButtonState.Running => (\"Ativando…\", \"Abrindo o jogo escolhido\", true),"
+ },
+ {
+  "k": "Abrindo o jogo escolhido",
+  "ctx": "MainWindow.Dash.cs: StageButtonState.Running => (\"Ativando…\", \"Abrindo o jogo escolhido\", true),"
+ },
+ {
+  "k": "Ativado",
+  "ctx": "MainWindow.Dash.cs: StageButtonState.WaitingRestart when used => (\"Ativado\", \"Reinicie para usar de novo\", true),"
+ },
+ {
+  "k": "Reinicie para usar de novo",
+  "ctx": "MainWindow.Dash.cs: StageButtonState.WaitingRestart when used => (\"Ativado\", \"Reinicie para usar de novo\", true),"
+ },
+ {
+  "k": "Dashboard: leitura falhou: {0}",
+  "ctx": "MainWindow.Dash.cs: System.Diagnostics.Debug.WriteLine(\"Dashboard: leitura falhou: \" + ex.Message);"
+ },
+ {
+  "k": "Excelente  •  Sistema saudável",
+  "ctx": "MainWindow.Dash.cs: _ => \"Excelente  •  Sistema saudável\","
+ },
+ {
+  "k": "Ainda bloqueado",
+  "ctx": "MainWindow.Dash.cs: _ => (\"Ainda bloqueado\", \"Abra Otimizações para ver o que falta para liberar o Modo de Jogo.\"),"
+ },
+ {
+  "k": "Abra Otimizações para ver o que falta para liberar o Modo de Jogo.",
+  "ctx": "MainWindow.Dash.cs: _ => (\"Ainda bloqueado\", \"Abra Otimizações para ver o que falta para liberar o Modo de Jogo.\"),"
+ },
+ {
+  "k": "Veja o que falta",
+  "ctx": "MainWindow.Dash.cs: _ => (\"Bloqueado\", \"Veja o que falta\", false),"
+ },
+ {
+  "k": "Módulo 2 liberado · Aplicar a otimização",
+  "ctx": "MainWindow.Dash.cs: available == StageAction.Finish ? (\"OTIMIZAR AGORA\", \"Módulo 2 liberado · Aplicar a otimização\") :"
+ },
+ {
+  "k": "Etapas concluídas · Modo de Jogo pronto",
+  "ctx": "MainWindow.Dash.cs: available == StageAction.GameMode ? (\"OTIMIZAR AGORA\", \"Etapas concluídas · Modo de Jogo pronto\") :"
+ },
+ {
+  "k": "OTIMIZAR AGORA",
+  "ctx": "MainWindow.Dash.cs: available == StageAction.Prepare ? (\"OTIMIZAR AGORA\", \"Módulo 1 liberado · Preparar o Windows\") :"
+ },
+ {
+  "k": "Módulo 1 liberado · Preparar o Windows",
+  "ctx": "MainWindow.Dash.cs: available == StageAction.Prepare ? (\"OTIMIZAR AGORA\", \"Módulo 1 liberado · Preparar o Windows\") :"
+ },
+ {
+  "k": "Dashboard: status não lido: {0}",
+  "ctx": "MainWindow.Dash.cs: catch (Exception ex) { System.Diagnostics.Debug.WriteLine(\"Dashboard: status não lido: \" + ex.Message); }"
+ },
+ {
+  "k": "As 2 etapas ainda não foram aplicadas neste PC. Clique em OTIMIZAR AGORA.",
+  "ctx": "MainWindow.Dash.cs: done is null ? \"As 2 etapas ainda não foram aplicadas neste PC. Clique em OTIMIZAR AGORA.\""
+ },
+ {
+  "k": "{0} (Build {1}{2})",
+  "ctx": "MainWindow.Dash.cs: f.OsDisplayVersion.Length > 0 && f.OsBuild.Length > 0 ? $\"{f.OsDisplayVersion} (Build {f.OsBuild}{(f.OsRevision > 0 ? \".\" + f.OsRevision : \""
+ },
+ {
+  "k": "Etapas concluídas · Modo de Jogo ativado",
+  "ctx": "MainWindow.Dash.cs: gameModeUsed ? (\"OTIMIZAR AGORA\", \"Etapas concluídas · Modo de Jogo ativado\") :"
+ },
+ {
+  "k": "{0} núcleos",
+  "ctx": "MainWindow.Dash.cs: if (f is { Cores: > 0 }) cpuMeta.Add($\"{f.Cores} núcleos\");"
+ },
+ {
+  "k": "base {0} GHz",
+  "ctx": "MainWindow.Dash.cs: if (f is { MaxClockMhz: > 0 }) cpuMeta.Add($\"base {f.MaxClockMhz / 1000.0:0.0#} GHz\");"
+ },
+ {
+  "k": "{0} threads",
+  "ctx": "MainWindow.Dash.cs: if (f is { Threads: > 0 }) cpuMeta.Add($\"{f.Threads} threads\");"
+ },
+ {
+  "k": "outra placa",
+  "ctx": "MainWindow.Dash.cs: if (gpus.Count > 1) gpuParts.Add($\"+ {gpus.Count - 1} {(gpus.Count == 2 ? \"outra placa\" : \"outras placas\")}\");"
+ },
+ {
+  "k": "outras placas",
+  "ctx": "MainWindow.Dash.cs: if (gpus.Count > 1) gpuParts.Add($\"+ {gpus.Count - 1} {(gpus.Count == 2 ? \"outra placa\" : \"outras placas\")}\");"
+ },
+ {
+  "k": "Otimize primeiro",
+  "ctx": "MainWindow.Dash.cs: private (string Title, string Text)? _gameLock = (\"Otimize primeiro\", \"\");"
+ },
+ {
+  "k": "Gráficos integrados",
+  "ctx": "MainWindow.Dash.cs: recs.Add(new RecRow(\"Gráficos integrados\","
+ },
+ {
+  "k": "Otimização do Windows",
+  "ctx": "MainWindow.Dash.cs: recs.Add(new RecRow(\"Otimização do Windows\","
+ },
+ {
+  "k": "Pouco espaço no disco C:",
+  "ctx": "MainWindow.Dash.cs: recs.Add(new RecRow(\"Pouco espaço no disco C:\","
+ },
+ {
+  "k": "Sistema saudável",
+  "ctx": "MainWindow.Dash.cs: recs.Add(new RecRow(\"Sistema saudável\", \"O diagnóstico não encontrou nada que custe desempenho neste PC.\","
+ },
+ {
+  "k": "O diagnóstico não encontrou nada que custe desempenho neste PC.",
+  "ctx": "MainWindow.Dash.cs: recs.Add(new RecRow(\"Sistema saudável\", \"O diagnóstico não encontrou nada que custe desempenho neste PC.\","
+ },
+ {
+  "k": "{0} programas na inicialização",
+  "ctx": "MainWindow.Dash.cs: recs.Add(new RecRow(startup == 1 ? \"1 programa na inicialização\" : $\"{startup} programas na inicialização\","
+ },
+ {
+  "k": "1 programa na inicialização",
+  "ctx": "MainWindow.Dash.cs: recs.Add(new RecRow(startup == 1 ? \"1 programa na inicialização\" : $\"{startup} programas na inicialização\","
+ },
+ {
+  "k": "Otimização do Windows em dia",
+  "ctx": "MainWindow.Dash.cs: recs.Insert(0, new RecRow(\"Otimização do Windows em dia\","
+ },
+ {
+  "k": "Modo teste: as 2 etapas foram simuladas. Nada foi alterado.",
+  "ctx": "MainWindow.Dash.cs: recs.Insert(0, new RecRow(\"Otimização do Windows em dia\", \"Modo teste: as 2 etapas foram simuladas. Nada foi alterado.\","
+ },
+ {
+  "k": "VER ANDAMENTO",
+  "ctx": "MainWindow.Dash.cs: running != StageAction.None ? (\"VER ANDAMENTO\", \"Uma etapa está rodando agora\") :"
+ },
+ {
+  "k": "Uma etapa está rodando agora",
+  "ctx": "MainWindow.Dash.cs: running != StageAction.None ? (\"VER ANDAMENTO\", \"Uma etapa está rodando agora\") :"
+ },
+ {
+  "k": "Lendo…",
+  "ctx": "MainWindow.Dash.cs: string reading = f is null ? \"Lendo…\" : na;"
+ },
+ {
+  "k": "{0} MT/s",
+  "ctx": "MainWindow.Dash.cs: var ramKind = string.Join(\" \", new[] { f?.RamType ?? \"\", f is { RamSpeedMts: > 0 } ? $\"{f.RamSpeedMts} MT/s\" : \"\" }.Where(s => s.Length > 0)"
+ },
+ {
+  "k": "Reinicie o PC para liberar o próximo módulo",
+  "ctx": "MainWindow.Dash.cs: waitingRestart ? (\"OTIMIZAR AGORA\", \"Reinicie o PC para liberar o próximo módulo\") :"
+ },
+ {
+  "k": "{0} Hz  •  {1} x {2}",
+  "ctx": "MainWindow.DashExtras.cs: DashMonValue.Text = mode is { } m && m.Hz > 1 ? $\"{m.Hz} Hz  •  {m.Width} x {m.Height}\" : \"Não informado\";"
+ },
+ {
+  "k": "Não informado",
+  "ctx": "MainWindow.DashExtras.cs: DashMonValue.Text = mode is { } m && m.Hz > 1 ? $\"{m.Hz} Hz  •  {m.Width} x {m.Height}\" : \"Não informado\";"
+ },
+ {
+  "k": "Conectado por Ethernet",
+  "ctx": "MainWindow.DashExtras.cs: DashNetSub.Text = \"Conectado por Ethernet\";"
+ },
+ {
+  "k": "Wi-Fi e cabo desconectados",
+  "ctx": "MainWindow.DashExtras.cs: DashNetSub.Text = \"Wi-Fi e cabo desconectados\";"
+ },
+ {
+  "k": "Conectado, {0}  •  {1}%",
+  "ctx": "MainWindow.DashExtras.cs: DashNetSub.Text = wlan.Signal is int s ? $\"Conectado, {DashNetwork.SignalWord(s)}  •  {s}%\" : \"Conectado\";"
+ },
+ {
+  "k": "Conectado",
+  "ctx": "MainWindow.DashExtras.cs: DashNetSub.Text = wlan.Signal is int s ? $\"Conectado, {DashNetwork.SignalWord(s)}  •  {s}%\" : \"Conectado\";"
+ },
+ {
+  "k": "Cabo",
+  "ctx": "MainWindow.DashExtras.cs: DashNetValue.Text = \"Cabo\";"
+ },
+ {
+  "k": "Sem rede",
+  "ctx": "MainWindow.DashExtras.cs: DashNetValue.Text = \"Sem rede\";"
+ },
+ {
+  "k": "Sem resposta da internet",
+  "ctx": "MainWindow.DashExtras.cs: DashPingSub.Text = ms is int w ? DashNetwork.PingWord(w) : \"Sem resposta da internet\";"
+ },
+ {
+  "k": "Indisp.",
+  "ctx": "MainWindow.DashExtras.cs: DashPingValue.Text = ms is int v ? $\"{v} ms\" : \"Indisp.\";"
+ },
+ {
+  "k": "Sensor só com administrador",
+  "ctx": "MainWindow.DashExtras.cs: DashTempSub.Text = !SensorMonitor.IsElevated ? \"Sensor só com administrador\" : \"Sensor indisponível\";"
+ },
+ {
+  "k": "Sensor indisponível",
+  "ctx": "MainWindow.DashExtras.cs: DashTempSub.Text = !SensorMonitor.IsElevated ? \"Sensor só com administrador\" : \"Sensor indisponível\";"
+ },
+ {
+  "k": "CPU muito quente",
+  "ctx": "MainWindow.DashExtras.cs: DashTempSub.Text = t >= 90 ? \"CPU muito quente\" : t >= 80 ? \"CPU quente\" : \"CPU\";"
+ },
+ {
+  "k": "CPU quente",
+  "ctx": "MainWindow.DashExtras.cs: DashTempSub.Text = t >= 90 ? \"CPU muito quente\" : t >= 80 ? \"CPU quente\" : \"CPU\";"
+ },
+ {
+  "k": "Faixa do Dashboard: {0}",
+  "ctx": "MainWindow.DashExtras.cs: catch (Exception ex) { System.Diagnostics.Debug.WriteLine(\"Faixa do Dashboard: \" + ex.Message); }"
+ },
+ {
+  "k": "{0} disco(s) · {1} precisa(m) de atenção · lido às {2}",
+  "ctx": "MainWindow.Disks.cs: : $\"{cards.Count} disco(s) · {bad} precisa(m) de atenção · lido às {DateTime.Now:HH:mm:ss}\";"
+ },
+ {
+  "k": "Nenhum disco encontrado.",
+  "ctx": "MainWindow.Disks.cs: ? \"Nenhum disco encontrado.\""
+ },
+ {
+  "k": "{0} disco(s) · nenhum problema encontrado · lido às {1}",
+  "ctx": "MainWindow.Disks.cs: ? $\"{cards.Count} disco(s) · nenhum problema encontrado · lido às {DateTime.Now:HH:mm:ss}\""
+ },
+ {
+  "k": "EXPORTAR RELATÓRIO",
+  "ctx": "MainWindow.Disks.cs: BtnReport.Content = \"EXPORTAR RELATÓRIO\";"
+ },
+ {
+  "k": "GERANDO…",
+  "ctx": "MainWindow.Disks.cs: BtnReport.Content = \"GERANDO…\";"
+ },
+ {
+  "k": "Lendo os discos…",
+  "ctx": "MainWindow.Disks.cs: DiskHealthStatus.Text = \"Lendo os discos…\";"
+ },
+ {
+  "k": "BLACK-HOLE-relatorio-{0}",
+  "ctx": "MainWindow.Disks.cs: FileName = $\"BLACK-HOLE-relatorio-{DateTime.Now:yyyyMMdd-HHmm}\","
+ },
+ {
+  "k": "Relatório não gerado",
+  "ctx": "MainWindow.Disks.cs: GlassDialog.Tell(this, \"Relatório não gerado\", ex.Message);"
+ },
+ {
+  "k": "Relatório salvo em {0}",
+  "ctx": "MainWindow.Disks.cs: SystemSub.Text = $\"Relatório salvo em {path}\";"
+ },
+ {
+  "k": "Exportar relatório",
+  "ctx": "MainWindow.Disks.cs: Title = \"Exportar relatório\","
+ },
+ {
+  "k": "Iniciar preparação",
+  "ctx": "MainWindow.Dns.cs: \"Iniciar preparação\", \"Preparando…\", \"Ico.Power\");"
+ },
+ {
+  "k": "O DNS da rede passa para {0} ({1}). O atual é salvo antes e pode ser desfeito em Restauração.",
+  "ctx": "MainWindow.Dns.cs: $\"O DNS da rede passa para {name} ({addresses}). O atual é salvo antes e pode ser desfeito em Restauração.\", \"APLICAR\"))"
+ },
+ {
+  "k": "Modo teste: {0} ({1}) seria aplicado. Nada foi alterado.",
+  "ctx": "MainWindow.Dns.cs: ? $\"Modo teste: {name} ({addresses}) seria aplicado. Nada foi alterado.\""
+ },
+ {
+  "k": "Otimização concluída",
+  "ctx": "MainWindow.Dns.cs: ? (\"Otimização concluída\", (Geometry)FindResource(\"Ico.CheckCircle\"))"
+ },
+ {
+  "k": "Escolha não salva: {0}",
+  "ctx": "MainWindow.Dns.cs: DnsNote.Text = \"Escolha não salva: \" + ex.Message;"
+ },
+ {
+  "k": "Nada foi alterado.",
+  "ctx": "MainWindow.Dns.cs: DnsNote.Text = \"Nada foi alterado.\";"
+ },
+ {
+  "k": "Nenhum provedor respondeu. Nada foi alterado.",
+  "ctx": "MainWindow.Dns.cs: DnsNote.Text = \"Nenhum provedor respondeu. Nada foi alterado.\";"
+ },
+ {
+  "k": "Aplicando {0}…",
+  "ctx": "MainWindow.Dns.cs: DnsNote.Text = $\"Aplicando {name}…\";"
+ },
+ {
+  "k": "{0} aplicado. Pode ser desfeito em Restauração.",
+  "ctx": "MainWindow.Dns.cs: DnsNote.Text = $\"{name} aplicado. Pode ser desfeito em Restauração.\";"
+ },
+ {
+  "k": "Medindo os 5 provedores…",
+  "ctx": "MainWindow.Dns.cs: DnsNote.Text = chosen is null ? \"Medindo os 5 provedores…\" : \"Preparando…\";"
+ },
+ {
+  "k": "Preparando…",
+  "ctx": "MainWindow.Dns.cs: DnsNote.Text = chosen is null ? \"Medindo os 5 provedores…\" : \"Preparando…\";"
+ },
+ {
+  "k": "Concluído",
+  "ctx": "MainWindow.Dns.cs: StageButtonState.Done => (\"Concluído\", \"Ico.Check\", ok, CtaDone, CtaDoneEdge),"
+ },
+ {
+  "k": "cloudflare",
+  "ctx": "MainWindow.Dns.cs: [\"cloudflare\"] = \"Cloudflare\", [\"google\"] = \"Google\", [\"opendns\"] = \"OpenDNS\", [\"quad9\"] = \"Quad9\", [\"adguard\"] = \"AdGuard\","
+ },
+ {
+  "k": "Cloudflare",
+  "ctx": "MainWindow.Dns.cs: [\"cloudflare\"] = \"Cloudflare\", [\"google\"] = \"Google\", [\"opendns\"] = \"OpenDNS\", [\"quad9\"] = \"Quad9\", [\"adguard\"] = \"AdGuard\","
+ },
+ {
+  "k": "google",
+  "ctx": "MainWindow.Dns.cs: [\"cloudflare\"] = \"Cloudflare\", [\"google\"] = \"Google\", [\"opendns\"] = \"OpenDNS\", [\"quad9\"] = \"Quad9\", [\"adguard\"] = \"AdGuard\","
+ },
+ {
+  "k": "Google",
+  "ctx": "MainWindow.Dns.cs: [\"cloudflare\"] = \"Cloudflare\", [\"google\"] = \"Google\", [\"opendns\"] = \"OpenDNS\", [\"quad9\"] = \"Quad9\", [\"adguard\"] = \"AdGuard\","
+ },
+ {
+  "k": "opendns",
+  "ctx": "MainWindow.Dns.cs: [\"cloudflare\"] = \"Cloudflare\", [\"google\"] = \"Google\", [\"opendns\"] = \"OpenDNS\", [\"quad9\"] = \"Quad9\", [\"adguard\"] = \"AdGuard\","
+ },
+ {
+  "k": "quad9",
+  "ctx": "MainWindow.Dns.cs: [\"cloudflare\"] = \"Cloudflare\", [\"google\"] = \"Google\", [\"opendns\"] = \"OpenDNS\", [\"quad9\"] = \"Quad9\", [\"adguard\"] = \"AdGuard\","
+ },
+ {
+  "k": "Quad9",
+  "ctx": "MainWindow.Dns.cs: [\"cloudflare\"] = \"Cloudflare\", [\"google\"] = \"Google\", [\"opendns\"] = \"OpenDNS\", [\"quad9\"] = \"Quad9\", [\"adguard\"] = \"AdGuard\","
+ },
+ {
+  "k": "adguard",
+  "ctx": "MainWindow.Dns.cs: [\"cloudflare\"] = \"Cloudflare\", [\"google\"] = \"Google\", [\"opendns\"] = \"OpenDNS\", [\"quad9\"] = \"Quad9\", [\"adguard\"] = \"AdGuard\","
+ },
+ {
+  "k": "Clique em Otimizar tudo para concluir.",
+  "ctx": "MainWindow.Dns.cs: buttons.Finish == StageButtonState.Available ? \"Clique em Otimizar tudo para concluir.\" :"
+ },
+ {
+  "k": "Etapa 2 liberada",
+  "ctx": "MainWindow.Dns.cs: buttons.Finish == StageButtonState.Available ? (\"Etapa 2 liberada\", (Geometry)FindResource(\"Ico.Rocket\")) :"
+ },
+ {
+  "k": "Aguardando reinício",
+  "ctx": "MainWindow.Dns.cs: buttons.Finish == StageButtonState.WaitingRestart ? (\"Aguardando reinício\", (Geometry)FindResource(\"Ico.Refresh\")) :"
+ },
+ {
+  "k": "Comece pela etapa 1 e siga a ordem da tela.",
+  "ctx": "MainWindow.Dns.cs: buttons.Prepare == StageButtonState.Available ? \"Comece pela etapa 1 e siga a ordem da tela.\" :"
+ },
+ {
+  "k": "Pronto para começar",
+  "ctx": "MainWindow.Dns.cs: buttons.Prepare == StageButtonState.Available ? (\"Pronto para começar\", (Geometry)FindResource(\"Ico.Zap\")) :"
+ },
+ {
+  "k": "O Modo de Jogo fica em Modo Gamer, no menu.",
+  "ctx": "MainWindow.Dns.cs: buttons.Prepare == StageButtonState.Done && buttons.Finish == StageButtonState.Done ? \"O Modo de Jogo fica em Modo Gamer, no menu.\" :"
+ },
+ {
+  "k": "Em andamento",
+  "ctx": "MainWindow.Dns.cs: buttons.RunningAction != StageAction.None || busy ? (\"Em andamento\", (Geometry)FindResource(\"Ico.Activity\")) :"
+ },
+ {
+  "k": "Não aplicado: {0}",
+  "ctx": "MainWindow.Dns.cs: else DnsNote.Text = \"Não aplicado: \" + run.Message;"
+ },
+ {
+  "k": "Aplicar DNS",
+  "ctx": "MainWindow.Dns.cs: if (!GlassDialog.Ask(this, \"Aplicar DNS\","
+ },
+ {
+  "k": "Tentar de novo",
+  "ctx": "MainWindow.Dns.cs: retry ? \"Tentar de novo\" : \"Otimizar tudo\", \"Otimizando…\", \"Ico.Rocket\");"
+ },
+ {
+  "k": "Otimizar tudo",
+  "ctx": "MainWindow.Dns.cs: retry ? \"Tentar de novo\" : \"Otimizar tudo\", \"Otimizando…\", \"Ico.Rocket\");"
+ },
+ {
+  "k": "Otimizando…",
+  "ctx": "MainWindow.Dns.cs: retry ? \"Tentar de novo\" : \"Otimizar tudo\", \"Otimizando…\", \"Ico.Rocket\");"
+ },
+ {
+  "k": ", {0} em uso ficaram.",
+  "ctx": "MainWindow.GameMode.cs: (left > 0 ? $\", {left} em uso ficaram.\" : \".\");"
+ },
+ {
+  "k": "{0} {1} No fim reiniciaria o driver de vídeo. Nada foi fechado, apagado nem reiniciado.",
+  "ctx": "MainWindow.GameMode.cs: (wouldClose.Count == 0"
+ },
+ {
+  "k": "O Windows recusou o pedido de reiniciar o vídeo (atalho Win + Ctrl + Shift + B).",
+  "ctx": "MainWindow.GameMode.cs: : \"O Windows recusou o pedido de reiniciar o vídeo (atalho Win + Ctrl + Shift + B).\");"
+ },
+ {
+  "k": "Apaga {0} ({1}). Temporários não voltam.",
+  "ctx": "MainWindow.GameMode.cs: : $\"Apaga {Plural(scan.Candidates.Count, \"temporário\", \"temporários\")} ({SizeText(scan.TotalBytes)}). Temporários não voltam.\";"
+ },
+ {
+  "k": "temporário",
+  "ctx": "MainWindow.GameMode.cs: : $\"Apaga {Plural(scan.Candidates.Count, \"temporário\", \"temporários\")} ({SizeText(scan.TotalBytes)}). Temporários não voltam.\";"
+ },
+ {
+  "k": "temporários",
+  "ctx": "MainWindow.GameMode.cs: : $\"Apaga {Plural(scan.Candidates.Count, \"temporário\", \"temporários\")} ({SizeText(scan.TotalBytes)}). Temporários não voltam.\";"
+ },
+ {
+  "k": "Memória em espera não liberada: {0}",
+  "ctx": "MainWindow.GameMode.cs: : $\"Memória em espera não liberada: {memory.StandbyError}\","
+ },
+ {
+  "k": "Temporários: {0} ({1}){2}",
+  "ctx": "MainWindow.GameMode.cs: : $\"Temporários: {Plural(deleted.Count, \"arquivo apagado\", \"arquivos apagados\")} ({SizeText(bytes)})\" +"
+ },
+ {
+  "k": "arquivo apagado",
+  "ctx": "MainWindow.GameMode.cs: : $\"Temporários: {Plural(deleted.Count, \"arquivo apagado\", \"arquivos apagados\")} ({SizeText(bytes)})\" +"
+ },
+ {
+  "k": "arquivos apagados",
+  "ctx": "MainWindow.GameMode.cs: : $\"Temporários: {Plural(deleted.Count, \"arquivo apagado\", \"arquivos apagados\")} ({SizeText(bytes)})\" +"
+ },
+ {
+  "k": "{0}. Fecha: {1}. Salve o que estiver aberto.",
+  "ctx": "MainWindow.GameMode.cs: : $\"{game.Name}. Fecha: {GameModeText.List(wouldClose)}. Salve o que estiver aberto.\") + \" \" + temp +"
+ },
+ {
+  "k": "{0}. Fecharia: {1}.",
+  "ctx": "MainWindow.GameMode.cs: : $\"{name}. Fecharia: {GameModeText.List(wouldClose, 12)}.\") +"
+ },
+ {
+  "k": "Não há temporários para apagar.",
+  "ctx": "MainWindow.GameMode.cs: ? \"Não há temporários para apagar.\""
+ },
+ {
+  "k": "Pedido de reiniciar o driver de vídeo enviado (a tela pisca e volta).",
+  "ctx": "MainWindow.GameMode.cs: ? \"Pedido de reiniciar o driver de vídeo enviado (a tela pisca e volta).\""
+ },
+ {
+  "k": "Temporários: nenhum apagado ({0} em uso ou mudaram).",
+  "ctx": "MainWindow.GameMode.cs: ? $\"Temporários: nenhum apagado ({Plural(left, \"arquivo\", \"arquivos\")} em uso ou mudaram).\""
+ },
+ {
+  "k": "arquivos",
+  "ctx": "MainWindow.GameMode.cs: ? $\"Temporários: nenhum apagado ({Plural(left, \"arquivo\", \"arquivos\")} em uso ou mudaram).\""
+ },
+ {
+  "k": "{0}: nada precisa fechar. A memória é liberada e o cache de DNS limpo.",
+  "ctx": "MainWindow.GameMode.cs: ? $\"{game.Name}: nada precisa fechar. A memória é liberada e o cache de DNS limpo.\""
+ },
+ {
+  "k": "{0}: nada seria fechado.",
+  "ctx": "MainWindow.GameMode.cs: ? $\"{name}: nada seria fechado.\""
+ },
+ {
+  "k": "Liberando memória",
+  "ctx": "MainWindow.GameMode.cs: Dispatcher.InvokeAsync(() => ReportStageText(\"Liberando memória\"));"
+ },
+ {
+  "k": "Limpando o cache de DNS",
+  "ctx": "MainWindow.GameMode.cs: Dispatcher.InvokeAsync(() => ReportStageText(\"Limpando o cache de DNS\"));"
+ },
+ {
+  "k": "Limpando temporários",
+  "ctx": "MainWindow.GameMode.cs: Dispatcher.InvokeAsync(() => ReportStageText(\"Limpando temporários\"));"
+ },
+ {
+  "k": "Reiniciando o vídeo",
+  "ctx": "MainWindow.GameMode.cs: Dispatcher.InvokeAsync(() => ReportStageText(\"Reiniciando o vídeo\"));"
+ },
+ {
+  "k": "Feche antes de usar",
+  "ctx": "MainWindow.GameMode.cs: GlassDialog.Tell(this, \"Feche antes de usar\", GpuDriverReset.CloseFirstText(mustClose));"
+ },
+ {
+  "k": "Simulação do Modo de Jogo",
+  "ctx": "MainWindow.GameMode.cs: GlassDialog.Tell(this, \"Simulação do Modo de Jogo\","
+ },
+ {
+  "k": "Fechando programas",
+  "ctx": "MainWindow.GameMode.cs: ReportStageText(\"Fechando programas\");"
+ },
+ {
+  "k": "Lendo programas abertos",
+  "ctx": "MainWindow.GameMode.cs: ReportStageText(\"Lendo programas abertos\");"
+ },
+ {
+  "k": "Lendo temporários",
+  "ctx": "MainWindow.GameMode.cs: ReportStageText(\"Lendo temporários\");"
+ },
+ {
+  "k": "Temporários: nada para apagar.",
+  "ctx": "MainWindow.GameMode.cs: _lastTempClean = \"Temporários: nada para apagar.\";"
+ },
+ {
+  "k": "Jogo escolhido, mas não foi possível lembrar: {0}",
+  "ctx": "MainWindow.GameMode.cs: catch (Exception ex) { SetWorkflowStatus(\"Jogo escolhido, mas não foi possível lembrar: \" + ex.Message); }"
+ },
+ {
+  "k": "Modo de Jogo não iniciado: {0}",
+  "ctx": "MainWindow.GameMode.cs: catch (Exception ex) { outcome = new(\"Modo de Jogo não iniciado: \" + ex.Message); }"
+ },
+ {
+  "k": "Temporários não lidos: {0}",
+  "ctx": "MainWindow.GameMode.cs: catch (Exception ex) { return \"Temporários não lidos: \" + ex.Message; }"
+ },
+ {
+  "k": "Não foi possível trocar o jogo: {0}",
+  "ctx": "MainWindow.GameMode.cs: catch (Exception ex) { status = \"Não foi possível trocar o jogo: \" + ex.Message; }"
+ },
+ {
+  "k": "Modo de Jogo",
+  "ctx": "MainWindow.GameMode.cs: if (!GlassDialog.Ask(this, \"Modo de Jogo\", question, \"ATIVAR\")) return new(null);"
+ },
+ {
+  "k": "Jogo: {0}.",
+  "ctx": "MainWindow.GameMode.cs: if ((await ResolveGameAsync(forcePick: true)).Game is { } game) status = \"Jogo: \" + game.Name + \".\";"
+ },
+ {
+  "k": "Simulação não concluída: {0}",
+  "ctx": "MainWindow.GameMode.cs: if (wouldClose is null) return new(\"Simulação não concluída: \" + failure);"
+ },
+ {
+  "k": "Memória em espera liberada.",
+  "ctx": "MainWindow.GameMode.cs: memory.StandbyPurged ? \"Memória em espera liberada.\""
+ },
+ {
+  "k": "Limpar temporários",
+  "ctx": "MainWindow.GameMode.cs: new GameModeAfterStep(GameModeSteps.CleanTemp, \"Limpar temporários\", CleanTemporaryStep),"
+ },
+ {
+  "k": "Reiniciar o driver de vídeo",
+  "ctx": "MainWindow.GameMode.cs: new GameModeAfterStep(GameModeSteps.GpuReset, \"Reiniciar o driver de vídeo\", () =>"
+ },
+ {
+  "k": "Jogo de navegador: não encontrei o navegador padrão. Defina um navegador padrão no Windows.",
+  "ctx": "MainWindow.GameMode.cs: return new(\"Jogo de navegador: não encontrei o navegador padrão. Defina um navegador padrão no Windows.\");"
+ },
+ {
+  "k": "Modo de Jogo não iniciado: feche {0} e tente de novo.",
+  "ctx": "MainWindow.GameMode.cs: return new(\"Modo de Jogo não iniciado: feche \" + string.Join(\", \", mustClose) + \" e tente de novo.\");"
+ },
+ {
+  "k": "Modo de Jogo interrompido: {0}",
+  "ctx": "MainWindow.GameMode.cs: return result is null ? new(\"Modo de Jogo interrompido: \" + failure)"
+ },
+ {
+  "k": "Apaga ",
+  "ctx": "MainWindow.GameMode.cs: temp = (await Task.Run(PreviewTemporary)).Replace(\"Apaga \", \"Apagaria \");"
+ },
+ {
+  "k": "Apagaria ",
+  "ctx": "MainWindow.GameMode.cs: temp = (await Task.Run(PreviewTemporary)).Replace(\"Apaga \", \"Apagaria \");"
+ },
+ {
+  "k": "Não foi possível confirmar a inicialização atual do Windows.",
+  "ctx": "MainWindow.GameMode.cs: throw new InvalidOperationException(\"Não foi possível confirmar a inicialização atual do Windows.\");"
+ },
+ {
+  "k": "{0} {1} No fim o driver de vídeo reinicia (a tela pisca 1 ou 2 segundos).",
+  "ctx": "MainWindow.GameMode.cs: var question = (wouldClose.Count == 0"
+ },
+ {
+  "k": "Ligue ao lado para fazer: {0} ({1}).",
+  "ctx": "MainWindow.Maintenance.cs: : $\"Ligue ao lado para fazer: {MaintenanceRules.ScheduleText(Mt)} ({tasks}).\";"
+ },
+ {
+  "k": "Saúde: {0} {1} de atenção (veja em Diagnóstico)",
+  "ctx": "MainWindow.Maintenance.cs: : $\"Saúde: {attention} {(attention == 1 ? \"ponto\" : \"pontos\")} de atenção (veja em Diagnóstico)\";"
+ },
+ {
+  "k": "ponto",
+  "ctx": "MainWindow.Maintenance.cs: : $\"Saúde: {attention} {(attention == 1 ? \"ponto\" : \"pontos\")} de atenção (veja em Diagnóstico)\";"
+ },
+ {
+  "k": "pontos",
+  "ctx": "MainWindow.Maintenance.cs: : $\"Saúde: {attention} {(attention == 1 ? \"ponto\" : \"pontos\")} de atenção (veja em Diagnóstico)\";"
+ },
+ {
+  "k": "Temporários: {0} apagados ({1}){2}",
+  "ctx": "MainWindow.Maintenance.cs: : $\"Temporários: {deleted.Count:N0} apagados ({MaintenanceRules.FormatBytes(step.Bytes)})\" + (left > 0 ? $\", {left} em uso ficaram\" : \"\");"
+ },
+ {
+  "k": ", {0} em uso ficaram",
+  "ctx": "MainWindow.Maintenance.cs: : $\"Temporários: {deleted.Count:N0} apagados ({MaintenanceRules.FormatBytes(step.Bytes)})\" + (left > 0 ? $\", {left} em uso ficaram\" : \"\");"
+ },
+ {
+  "k": "Escolha ao menos uma tarefa em \"O que fazer\".",
+  "ctx": "MainWindow.Maintenance.cs: ? \"Escolha ao menos uma tarefa em \\\"O que fazer\\\".\""
+ },
+ {
+  "k": "Temporários: {0}",
+  "ctx": "MainWindow.Maintenance.cs: ? \"Temporários: \" + result.Actions[0].Message"
+ },
+ {
+  "k": "Temporários: nada apagado ({0} em uso)",
+  "ctx": "MainWindow.Maintenance.cs: ? $\"Temporários: nada apagado ({left} em uso)\""
+ },
+ {
+  "k": "Escolha o que fazer",
+  "ctx": "MainWindow.Maintenance.cs: GlassDialog.Tell(this, \"Escolha o que fazer\", \"Ligue ao menos uma tarefa em \\\"O que fazer\\\" antes de ligar a manutenção automática.\");"
+ },
+ {
+  "k": "Ligue ao menos uma tarefa em \"O que fazer\" antes de ligar a manutenção automática.",
+  "ctx": "MainWindow.Maintenance.cs: GlassDialog.Tell(this, \"Escolha o que fazer\", \"Ligue ao menos uma tarefa em \\\"O que fazer\\\" antes de ligar a manutenção automática.\");"
+ },
+ {
+  "k": "Daqui a pouco",
+  "ctx": "MainWindow.Maintenance.cs: MtNext.Text = late ? \"Daqui a pouco\" : MaintenanceRules.WhenText(MaintenanceRules.NextSlot(Mt, now), now);"
+ },
+ {
+  "k": "MANUTENÇÃO AUTOMÁTICA",
+  "ctx": "MainWindow.Maintenance.cs: MtNextLabel.Text = \"MANUTENÇÃO AUTOMÁTICA\";"
+ },
+ {
+  "k": "PRÓXIMA MANUTENÇÃO",
+  "ctx": "MainWindow.Maintenance.cs: MtNextLabel.Text = \"PRÓXIMA MANUTENÇÃO\";"
+ },
+ {
+  "k": "  ·  Esta cópia não abre com o Windows: só roda com o Hermes aberto.",
+  "ctx": "MainWindow.Maintenance.cs: MtStatus.Text += \"  ·  Esta cópia não abre com o Windows: só roda com o Hermes aberto.\";"
+ },
+ {
+  "k": "Ainda não rodou nenhuma vez.",
+  "ctx": "MainWindow.Maintenance.cs: MtStatus.Text = \"Ainda não rodou nenhuma vez.\";"
+ },
+ {
+  "k": "Fazendo agora ({0} de {1}): {2}…",
+  "ctx": "MainWindow.Maintenance.cs: MtStatus.Text = $\"Fazendo agora ({i + 1} de {tasks.Count}): {info.Title}…\";"
+ },
+ {
+  "k": "Última: {0} ({1}) · {2}",
+  "ctx": "MainWindow.Maintenance.cs: MtStatus.Text = $\"Última: {MaintenanceRules.PastText(last.At, now)} ({(last.Automatic ? \"automática\" : \"manual\")}) · {MaintenanceRules.Summa"
+ },
+ {
+  "k": "automática",
+  "ctx": "MainWindow.Maintenance.cs: MtStatus.Text = $\"Última: {MaintenanceRules.PastText(last.At, now)} ({(last.Automatic ? \"automática\" : \"manual\")}) · {MaintenanceRules.Summa"
+ },
+ {
+  "k": "manual",
+  "ctx": "MainWindow.Maintenance.cs: MtStatus.Text = $\"Última: {MaintenanceRules.PastText(last.At, now)} ({(last.Automatic ? \"automática\" : \"manual\")}) · {MaintenanceRules.Summa"
+ },
+ {
+  "k": "Manutenção ligada",
+  "ctx": "MainWindow.Maintenance.cs: Toast(\"Manutenção ligada\", MaintenanceRules.ScheduleText(Mt) +"
+ },
+ {
+  "k": "Não deu para salvar a manutenção: {0}",
+  "ctx": "MainWindow.Maintenance.cs: catch (Exception ex) { Toast(\"Configurações\", \"Não deu para salvar a manutenção: \" + ex.Message, \"\"); }"
+ },
+ {
+  "k": "Configurações",
+  "ctx": "MainWindow.Maintenance.cs: catch (Exception ex) { Toast(\"Configurações\", \"Não deu para salvar a manutenção: \" + ex.Message, \"\"); }"
+ },
+ {
+  "k": "{0}: não deu ({1})",
+  "ctx": "MainWindow.Maintenance.cs: catch (Exception ex) { step = new MaintenanceStepRecord { Task = tasks[i], Ok = false, Text = info.Title + \": não deu (\" + ex.Message + \")\" "
+ },
+ {
+  "k": "AUTOMÁTICA",
+  "ctx": "MainWindow.Maintenance.cs: return new MtHistoryRow(MaintenanceRules.PastText(run.At, now), run.Automatic ? \"AUTOMÁTICA\" : \"MANUAL\","
+ },
+ {
+  "k": "Temporários: já estava limpo",
+  "ctx": "MainWindow.Maintenance.cs: step.Text = \"Temporários: já estava limpo\";"
+ },
+ {
+  "k": "Saúde: tudo em ordem",
+  "ctx": "MainWindow.Maintenance.cs: step.Text = attention == 0 ? \"Saúde: tudo em ordem\""
+ },
+ {
+  "k": "Anti-Cheat: {0}",
+  "ctx": "MainWindow.Maintenance.cs: step.Text = report.Score is { } score ? $\"Anti-Cheat: nota {score}/100, {report.Status.ToLowerInvariant()}\" : \"Anti-Cheat: \" + report.Status"
+ },
+ {
+  "k": "Anti-Cheat: nota {0}/100, {1}",
+  "ctx": "MainWindow.Maintenance.cs: step.Text = report.Score is { } score ? $\"Anti-Cheat: nota {score}/100, {report.Status.ToLowerInvariant()}\" : \"Anti-Cheat: \" + report.Status"
+ },
+ {
+  "k": "Internet: {0}",
+  "ctx": "MainWindow.Maintenance.cs: step.Text = step.Ok ? \"Internet: cache de DNS renovado\" : \"Internet: \" + result.Message;"
+ },
+ {
+  "k": "Internet: cache de DNS renovado",
+  "ctx": "MainWindow.Maintenance.cs: step.Text = step.Ok ? \"Internet: cache de DNS renovado\" : \"Internet: \" + result.Message;"
+ },
+ {
+  "k": "{0} tarefas",
+  "ctx": "MainWindow.Maintenance.cs: string tasks = count == 0 ? \"nenhuma tarefa escolhida\" : count == 1 ? \"1 tarefa\" : $\"{count} tarefas\";"
+ },
+ {
+  "k": "nenhuma tarefa escolhida",
+  "ctx": "MainWindow.Maintenance.cs: string tasks = count == 0 ? \"nenhuma tarefa escolhida\" : count == 1 ? \"1 tarefa\" : $\"{count} tarefas\";"
+ },
+ {
+  "k": "1 tarefa",
+  "ctx": "MainWindow.Maintenance.cs: string tasks = count == 0 ? \"nenhuma tarefa escolhida\" : count == 1 ? \"1 tarefa\" : $\"{count} tarefas\";"
+ },
+ {
+  "k": "{0}. Clique no ícone para ver.",
+  "ctx": "MainWindow.Maintenance.cs: try { _tray?.ShowBalloon(title, body + \". Clique no ícone para ver.\"); }"
+ },
+ {
+  "k": "Manutenção feita",
+  "ctx": "MainWindow.Maintenance.cs: var title = run.Steps.All(step => step.Ok) ? \"Manutenção feita\" : \"Manutenção feita com avisos\";"
+ },
+ {
+  "k": "Manutenção feita com avisos",
+  "ctx": "MainWindow.Maintenance.cs: var title = run.Steps.All(step => step.Ok) ? \"Manutenção feita\" : \"Manutenção feita com avisos\";"
+ },
+ {
+  "k": "{0} FALHARAM",
+  "ctx": "MainWindow.Modules.cs: ModuleFinishRetry.Text = retry ? (state.FinishFailedItems == 1 ? \"1 FALHOU\" : $\"{state.FinishFailedItems} FALHARAM\") : \"\";"
+ },
+ {
+  "k": "1 FALHOU",
+  "ctx": "MainWindow.Modules.cs: ModuleFinishRetry.Text = retry ? (state.FinishFailedItems == 1 ? \"1 FALHOU\" : $\"{state.FinishFailedItems} FALHARAM\") : \"\";"
+ },
+ {
+  "k": "MODO GAMER",
+  "ctx": "MainWindow.Modules.cs: OptEyebrow.Text = \"MODO GAMER\";"
+ },
+ {
+  "k": "OTIMIZAÇÕES",
+  "ctx": "MainWindow.Modules.cs: OptEyebrow.Text = \"OTIMIZAÇÕES\";"
+ },
+ {
+  "k": "Duas etapas com um reinício no meio. Tudo é salvo antes e pode ser desfeito em Restauração.",
+  "ctx": "MainWindow.Modules.cs: OptSub.Text = \"Duas etapas com um reinício no meio. Tudo é salvo antes e pode ser desfeito em Restauração.\";"
+ },
+ {
+  "k": "Ajusta o PC para o jogo escolhido. Libera depois das 2 etapas de Otimizações e do 2º reinício; a otimização vale {0} dias.",
+  "ctx": "MainWindow.Modules.cs: OptSub.Text = $\"Ajusta o PC para o jogo escolhido. Libera depois das 2 etapas de Otimizações e do 2º reinício; \" +"
+ },
+ {
+  "k": "Otimizar o PC",
+  "ctx": "MainWindow.Modules.cs: OptTitle.Text = \"Otimizar o PC\";"
+ },
+ {
+  "k": "Módulo 2 liberado. Depois dele, o 2º reinício libera o Modo de Jogo.",
+  "ctx": "MainWindow.Modules.cs: StageAction.Finish => \"Módulo 2 liberado. Depois dele, o 2º reinício libera o Modo de Jogo.\","
+ },
+ {
+  "k": "Módulo 1 liberado. O 2 libera depois do reinício.",
+  "ctx": "MainWindow.Modules.cs: StageAction.Prepare => \"Módulo 1 liberado. O 2 libera depois do reinício.\","
+ },
+ {
+  "k": "As 2 etapas estão concluídas.",
+  "ctx": "MainWindow.Modules.cs: _ => gameStage ? \"As 2 etapas estão concluídas.\" : \"\","
+ },
+ {
+  "k": "Lendo bateria e energia…",
+  "ctx": "MainWindow.Net.cs: EnergyStatus.Text = \"Lendo bateria e energia…\";"
+ },
+ {
+  "k": "{0} · lido às {1}",
+  "ctx": "MainWindow.Net.cs: EnergyStatus.Text = (hasBattery ? \"Bateria detectada\" : \"Nenhuma bateria (PC de mesa)\") + $\" · lido às {DateTime.Now:HH:mm:ss}\";"
+ },
+ {
+  "k": "Bateria detectada",
+  "ctx": "MainWindow.Net.cs: EnergyStatus.Text = (hasBattery ? \"Bateria detectada\" : \"Nenhuma bateria (PC de mesa)\") + $\" · lido às {DateTime.Now:HH:mm:ss}\";"
+ },
+ {
+  "k": "Nenhuma bateria (PC de mesa)",
+  "ctx": "MainWindow.Net.cs: EnergyStatus.Text = (hasBattery ? \"Bateria detectada\" : \"Nenhuma bateria (PC de mesa)\") + $\" · lido às {DateTime.Now:HH:mm:ss}\";"
+ },
+ {
+  "k": "Concluído às {0}. O resultado entra no relatório exportado.",
+  "ctx": "MainWindow.Net.cs: NetStatus.Text = $\"Concluído às {DateTime.Now:HH:mm:ss}. O resultado entra no relatório exportado.\";"
+ },
+ {
+  "k": "Teste cancelado.",
+  "ctx": "MainWindow.Net.cs: catch (OperationCanceledException) { NetStatus.Text = \"Teste cancelado.\"; NetProgress.ScaleX = 0; }"
+ },
+ {
+  "k": "Integridade",
+  "ctx": "MainWindow.OptimizationAnimation.cs: Name = action == StageAction.Prepare && name == \"Integridade\" ? \"Integridade (realizando 43 configurações secretas)\" : name })"
+ },
+ {
+  "k": "Integridade (realizando 43 configurações secretas)",
+  "ctx": "MainWindow.OptimizationAnimation.cs: Name = action == StageAction.Prepare && name == \"Integridade\" ? \"Integridade (realizando 43 configurações secretas)\" : name })"
+ },
+ {
+  "k": "ETAPA 2 · OTIMIZAR",
+  "ctx": "MainWindow.OptimizationAnimation.cs: StageAction.Finish => \"ETAPA 2 · OTIMIZAR\","
+ },
+ {
+  "k": "ETAPA 1 · PREPARAR",
+  "ctx": "MainWindow.OptimizationAnimation.cs: StageAction.Prepare => \"ETAPA 1 · PREPARAR\","
+ },
+ {
+  "k": "{0} de {1}",
+  "ctx": "MainWindow.OptimizationAnimation.cs: WorkflowAnimationDetail.Text = $\"{index + 1} de {_stageRows.Count}\";"
+ },
+ {
+  "k": "MODO DE JOGO",
+  "ctx": "MainWindow.OptimizationAnimation.cs: _ => \"MODO DE JOGO\","
+ },
+ {
+  "k": "Done",
+  "ctx": "MainWindow.OptimizationAnimation.cs: _stageRows[i].State = i < index ? \"Done\" : i == index ? \"Current\" : \"Pending\";"
+ },
+ {
+  "k": "Current",
+  "ctx": "MainWindow.OptimizationAnimation.cs: _stageRows[i].State = i < index ? \"Done\" : i == index ? \"Current\" : \"Pending\";"
+ },
+ {
+  "k": "Pending",
+  "ctx": "MainWindow.OptimizationAnimation.cs: private string _state = \"Pending\";"
+ },
+ {
+  "k": "O estado atual é salvo antes. Tudo pode ser desfeito.",
+  "ctx": "MainWindow.OptimizationPage.cs: \"O estado atual é salvo antes. Tudo pode ser desfeito.\", \"PREPARAR\")));"
+ },
+ {
+  "k": "clock",
+  "ctx": "MainWindow.OptimizationPage.cs: \"clock\" => OptimizationPageState.From(completed, now.AddDays(-1), currentBootId: \"boot-3\"),"
+ },
+ {
+  "k": "retry",
+  "ctx": "MainWindow.OptimizationPage.cs: \"retry\" => OptimizationPageState.From(prepared.RecordFinishAttempt(\"preview\", 3), now, canFinish: true, currentBootId: \"boot-2\"),"
+ },
+ {
+  "k": "unknown",
+  "ctx": "MainWindow.OptimizationPage.cs: \"unknown\" => OptimizationPageState.From(prepared, now, currentBootId: null),"
+ },
+ {
+  "k": "used",
+  "ctx": "MainWindow.OptimizationPage.cs: \"used\" => OptimizationPageState.From(completed.UseGameMode(\"boot-3\", now), now, currentBootId: \"boot-3\"),"
+ },
+ {
+  "k": "wait1",
+  "ctx": "MainWindow.OptimizationPage.cs: \"wait1\" => OptimizationPageState.From(prepared, now, currentBootId: \"boot-1\"),"
+ },
+ {
+  "k": "wait2",
+  "ctx": "MainWindow.OptimizationPage.cs: \"wait2\" => OptimizationPageState.From(completed, now, currentBootId: \"boot-2\"),"
+ },
+ {
+  "k": "2º e último reinício: ele libera o Modo de Jogo. Depois não pede mais.",
+  "ctx": "MainWindow.OptimizationPage.cs: : \"2º e último reinício: ele libera o Modo de Jogo. Depois não pede mais.\";"
+ },
+ {
+  "k": "Libera depois das 2 etapas de Otimizações e do 2º reinício.",
+  "ctx": "MainWindow.OptimizationPage.cs: ? \"Libera depois das 2 etapas de Otimizações e do 2º reinício.\" : line;"
+ },
+ {
+  "k": "Modo de jogo ativado. Se quiser usar de novo, reinicie.",
+  "ctx": "MainWindow.OptimizationPage.cs: ? \"Modo de jogo ativado. Se quiser usar de novo, reinicie.\""
+ },
+ {
+  "k": " e valem até {0}",
+  "ctx": "MainWindow.OptimizationPage.cs: ? $\" e valem até {ShortDate.Day(done.Add(OptimizationLifecycle.GameAccessWindow).ToLocalTime())}\" : \"\";"
+ },
+ {
+  "k": "Etapa 1 · Preparar",
+  "ctx": "MainWindow.OptimizationPage.cs: Dispatcher.BeginInvoke(new Action(() => GlassDialog.Ask(this, \"Etapa 1 · Preparar\","
+ },
+ {
+  "k": "Pendrive conectado",
+  "ctx": "MainWindow.OptimizationPage.cs: Toast(\"Pendrive conectado\", \"SANDISK (E:) · 28,4 GB livres de 29,8 GB\", \"\");"
+ },
+ {
+  "k": "SANDISK (E:) · 28,4 GB livres de 29,8 GB",
+  "ctx": "MainWindow.OptimizationPage.cs: Toast(\"Pendrive conectado\", \"SANDISK (E:) · 28,4 GB livres de 29,8 GB\", \"\");"
+ },
+ {
+  "k": "confirm",
+  "ctx": "MainWindow.OptimizationPage.cs: case \"confirm\":"
+ },
+ {
+  "k": "restart",
+  "ctx": "MainWindow.OptimizationPage.cs: case \"restart\":"
+ },
+ {
+  "k": "toast",
+  "ctx": "MainWindow.OptimizationPage.cs: case \"toast\":"
+ },
+ {
+  "k": "Reinicie para liberar a etapa 2 (são 2 reinícios no total).",
+  "ctx": "MainWindow.OptimizationPage.cs: if (buttons.Finish == StageButtonState.WaitingRestart) return \"Reinicie para liberar a etapa 2 (são 2 reinícios no total).\";"
+ },
+ {
+  "k": "Ajuste a data e hora do Windows.",
+  "ctx": "MainWindow.OptimizationPage.cs: if (state.Stage == OptimizationStage.ClockBehind) return \"Ajuste a data e hora do Windows.\";"
+ },
+ {
+  "k": "Etapa 1 concluída. Reinicie para liberar a etapa 2.",
+  "ctx": "MainWindow.OptimizationPage.cs: new RestartPromptWindow(\"Etapa 1 concluída. Reinicie para liberar a etapa 2.\") { Owner = this }.ShowDialog()));"
+ },
+ {
+  "k": "Tente de novo no botão 2.",
+  "ctx": "MainWindow.OptimizationPage.cs: return \"Tente de novo no botão 2.\";"
+ },
+ {
+  "k": "As 2 etapas estão concluídas{0}. O Modo de Jogo fica em Modo Gamer, no menu.",
+  "ctx": "MainWindow.OptimizationPage.cs: return $\"As 2 etapas estão concluídas{until}. O Modo de Jogo fica em Modo Gamer, no menu.\";"
+ },
+ {
+  "k": "Otimização válida até {0}.",
+  "ctx": "MainWindow.OptimizationPage.cs: return $\"Otimização válida até {ShortDate.Day(completed.Add(OptimizationLifecycle.GameAccessWindow).ToLocalTime())}.\";"
+ },
+ {
+  "k": "preview",
+  "ctx": "MainWindow.OptimizationPage.cs: var prepared = new OptimizationLifecycle().Prepare(now.AddMinutes(-20), \"boot-1\", \"preview\");"
+ },
+ {
+  "k": "Diagnóstico e Anti-Cheat do PC",
+  "ctx": "MainWindow.Plans.cs: \"Diagnóstico e Anti-Cheat do PC\","
+ },
+ {
+  "k": "Modo de Jogo na hora da partida",
+  "ctx": "MainWindow.Plans.cs: \"Modo de Jogo na hora da partida\","
+ },
+ {
+  "k": "Otimização em 2 etapas, com Desfazer",
+  "ctx": "MainWindow.Plans.cs: \"Otimização em 2 etapas, com Desfazer\","
+ },
+ {
+  "k": "Ping e desempenho medidos de verdade",
+  "ctx": "MainWindow.Plans.cs: \"Ping e desempenho medidos de verdade\","
+ },
+ {
+  "k": "Acesso por {0} · {1}/mês",
+  "ctx": "MainWindow.Plans.cs: ? $\"Acesso por {_selectedPlan.Name} · {HermesPlans.Money(_selectedPlan.MonthlyCents)}/mês\""
+ },
+ {
+  "k": "Cartão",
+  "ctx": "MainWindow.Plans.cs: PayCard.Content = MethodPill(\"Cartão\", \"Ico.Shield\", _payMethod == PaymentMethodChoice.Card);"
+ },
+ {
+  "k": "Pix",
+  "ctx": "MainWindow.Plans.cs: PayPix.Content = MethodPill(\"Pix\", \"Ico.Zap\", _payMethod == PaymentMethodChoice.Pix);"
+ },
+ {
+  "k": "Abrimos o pagamento no seu navegador. Depois de pagar, volte aqui.",
+  "ctx": "MainWindow.Plans.cs: PlanPayNote.Text = \"Abrimos o pagamento no seu navegador. Depois de pagar, volte aqui.\";"
+ },
+ {
+  "k": "Modo teste: abriria {0}. Nada foi cobrado.",
+  "ctx": "MainWindow.Plans.cs: PlanPayNote.Text = $\"Modo teste: abriria {url}. Nada foi cobrado.\";"
+ },
+ {
+  "k": "Não abriu o navegador ({0}). Acesse {1}/loja.",
+  "ctx": "MainWindow.Plans.cs: PlanPayNote.Text = $\"Não abriu o navegador ({ex.Message}). Acesse {HermesPlans.StoreUrl}/loja.\";"
+ },
+ {
+  "k": "RENOVAR OU SUBIR DE PLANO",
+  "ctx": "MainWindow.Plans.cs: PlansHeading.Text = pill == \"ATIVO\" ? \"RENOVAR OU SUBIR DE PLANO\" : \"ESCOLHA O PLANO\";"
+ },
+ {
+  "k": "ESCOLHA O PLANO",
+  "ctx": "MainWindow.Plans.cs: PlansHeading.Text = pill == \"ATIVO\" ? \"RENOVAR OU SUBIR DE PLANO\" : \"ESCOLHA O PLANO\";"
+ },
+ {
+  "k": "{0} por mês",
+  "ctx": "MainWindow.Plans.cs: Text = plan.Months > 0 ? $\"{HermesPlans.Money(plan.MonthlyCents)} por mês\" : $\"Acesso por {plan.Name}\","
+ },
+ {
+  "k": "Acesso por {0}",
+  "ctx": "MainWindow.Plans.cs: Text = plan.Months > 0 ? $\"{HermesPlans.Money(plan.MonthlyCents)} por mês\" : $\"Acesso por {plan.Name}\","
+ }
+]
