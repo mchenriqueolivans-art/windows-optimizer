@@ -41,7 +41,12 @@ public partial class MainWindow
     {
         var extras = ReadExtras();
         // Para mostrar a tela com outro PC (teste): HERMES_PARTS_DEMO="Ryzen 5 3600;RTX 4070 Super;1920x1080[;notebook]".
+        // Só no build de desenvolvimento (DEBUG); o app publicado sempre lê o PC de verdade.
+#if DEBUG
         var demo = Environment.GetEnvironmentVariable("HERMES_PARTS_DEMO");
+#else
+        string? demo = null;
+#endif
         if (!string.IsNullOrWhiteSpace(demo))
         {
             var p = demo.Split(';');

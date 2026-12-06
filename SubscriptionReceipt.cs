@@ -81,6 +81,14 @@ public static class SubscriptionKeys
     public const string ProductionPublicKey =
         "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEx3h6UfCozRUVWyW0qohvAInDGdjbU2LZoK8VjV85EOjt26QLIavzApGVQ1ghSI4zR5+WoRpe9RkNQs7/5uohNA==";
 
+    /// <summary>
+    /// Chave pública SÓ das atualizações do app (auditoria 11/12, 6 Dez 2026), separada da dos recibos. A privada nunca
+    /// vai para o servidor: fica fora dele, com o dono, e o publish.ps1 -Atualizacao assina o pacote no PC dele
+    /// ("assinaturaPublicacao" no HermesApp.json). O site só repassa a assinatura; sozinho não consegue publicar versão.
+    /// </summary>
+    public const string UpdatePublicKey =
+        "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEW1hMjg4jFpJhg9jOnj80wubuxwqjyKPaR5ZC/N1FfB6eZa2tLMdr6KJH6SAqhpo6UlpxDnG7+TSsNz68HhgyQQ==";
+
     public static bool IsPlaceholder(string? publicKey) =>
         string.IsNullOrWhiteSpace(publicKey) || publicKey.StartsWith("PLACEHOLDER", StringComparison.Ordinal);
 }

@@ -22,6 +22,12 @@
 .PARAMETER Notas
   Novidades (ate 600 caracteres) que o app mostra antes de atualizar. Ex.: -Notas "Modo de Jogo mais rapido."
 
+.PARAMETER ChaveAtualizacao
+  So com -Atualizacao: caminho da chave PRIVADA de publicacao (PKCS#8 PEM, P-256) que assina o pacote AQUI, fora do
+  servidor (auditoria 11/12). Padrao: variavel HERMES_UPDATE_KEY_PATH ou a copia em Backups do dono. A chave tem de
+  corresponder a SubscriptionKeys.UpdatePublicKey do app. Sem ela o -Atualizacao falha: nunca sai indice sem assinatura.
+  Precisa do Node.js (node no PATH). O conteudo da chave nunca e lido nem mostrado por este script (so o node a abre).
+
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File .\publish.ps1
   powershell -NoProfile -ExecutionPolicy Bypass -File .\publish.ps1 -Output D:\saida\BlackHole -Zip
@@ -34,6 +40,8 @@ param(
     [switch]$Atualizacao,
     # Novidades mostradas no app antes de atualizar (ate 600 caracteres).
     [string]$Notas = '',
+    # Chave privada de publicacao (PKCS#8 PEM) que assina a atualizacao localmente. Ver .PARAMETER ChaveAtualizacao.
+    [string]$ChaveAtualizacao = '',
     # So para teste interno: publica mesmo com a chave publica PROVISORIA do recibo (a assinatura nunca e conferida).
     [switch]$AllowPlaceholderKey
 )
@@ -53,6 +61,61 @@ if ($placeholder -and -not $AllowPlaceholderKey) {
     throw 'A chave publica do recibo ainda e a PROVISORIA (PLACEHOLDER). Troque SubscriptionKeys.ProductionPublicKey pela chave do servidor de licencas, ou passe -AllowPlaceholderKey para uma publicacao de teste.'
 }
 if ($placeholder) { Write-Warning 'Publicando com a chave PROVISORIA (-AllowPlaceholderKey): a assinatura nao e conferida nesta versao.' }
+
+# Auditoria 11/12: a atualizacao e assinada AQUI, com a chave de publicacao (a privada nunca vai para o servidor). O app so
+# aceita "assinaturaPublicacao" conferida com SubscriptionKeys.UpdatePublicKey. Conferido ANTES de compilar: sem chave
+# valida (e igual a do app) o -Atualizacao para aqui e nenhum indice sem assinatura e gerado.
+$updateSignerJs = @'
+const crypto = require('crypto');
+const fs = require('fs');
+const [keyPath, expectedPublic, textBase64] = process.argv.slice(-3);
+let key;
+try { key = crypto.createPrivateKey(fs.readFileSync(keyPath)); }
+catch (e) { console.error('Chave de publicacao ilegivel (esperado PKCS#8 PEM P-256).'); process.exit(2); }
+const details = key.asymmetricKeyDetails || {};
+if (key.asymmetricKeyType !== 'ec' || details.namedCurve !== 'prime256v1') { console.error('A chave de publicacao nao e P-256.'); process.exit(3); }
+const publicKey = crypto.createPublicKey(key);
+if (publicKey.export({ type: 'spki', format: 'der' }).toString('base64') !== expectedPublic) {
+  console.error('A chave de publicacao nao corresponde a SubscriptionKeys.UpdatePublicKey do app.'); process.exit(4);
+}
+const data = Buffer.from(textBase64, 'base64');
+const signature = crypto.sign('sha256', data, { key, dsaEncoding: 'ieee-p1363' });
+if (signature.length !== 64 || !crypto.verify('sha256', data, { key: publicKey, dsaEncoding: 'ieee-p1363' }, signature)) {
+  console.error('A assinatura gerada nao confere.'); process.exit(5);
+}
+process.stdout.write(signature.toString('base64'));
+'@
+$updateKeyPath = $null
+$updatePublicKey = $null
+$node = $null
+function Get-UpdateSignature([string]$text) {
+    # So o node abre a chave; aqui passa so o caminho. A saida e so a assinatura (Base64 de 64 bytes, formato IEEE P1363).
+    $textBase64 = [Convert]::ToBase64String((New-Object System.Text.UTF8Encoding($false)).GetBytes($text))
+    $out = $updateSignerJs | & $node - $updateKeyPath $updatePublicKey $textBase64
+    if ($LASTEXITCODE -ne 0) { throw "A assinatura da atualizacao falhou (node saiu com $LASTEXITCODE). Nada foi gerado." }
+    $sig = ([string](@($out) -join '')).Trim()
+    $raw = $null
+    try { $raw = [Convert]::FromBase64String($sig) } catch { $raw = $null }
+    if ($null -eq $raw -or $raw.Length -ne 64) { throw 'A assinatura da atualizacao saiu fora do formato (64 bytes em Base64).' }
+    return $sig
+}
+if ($Atualizacao) {
+    $updKeyLine = [regex]::Match($receiptSource, 'UpdatePublicKey\s*=\s*"(?<value>[A-Za-z0-9+/=]+)"\s*;')
+    if (-not $updKeyLine.Success) { throw 'SubscriptionKeys.UpdatePublicKey nao encontrada em SubscriptionReceipt.cs.' }
+    $updatePublicKey = $updKeyLine.Groups['value'].Value
+    $updateKeyPath = $ChaveAtualizacao
+    if (-not $updateKeyPath) { $updateKeyPath = $env:HERMES_UPDATE_KEY_PATH }
+    if (-not $updateKeyPath) { $updateKeyPath = 'C:\Users\Henrique\Videos\Black-Hole-Cup\Backups\HERMES_UPDATE_KEY-GUARDAR-FORA-DO-SERVIDOR.pem' }
+    if (-not (Test-Path -LiteralPath $updateKeyPath -PathType Leaf)) {
+        throw "Chave de publicacao da atualizacao nao encontrada em '$updateKeyPath'. Sem ela nao sai atualizacao (o app recusaria). Passe -ChaveAtualizacao <arquivo.pem>."
+    }
+    $updateKeyPath = (Resolve-Path -LiteralPath $updateKeyPath).ProviderPath
+    $nodeCommand = Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $nodeCommand) { throw 'Node.js (node) nao encontrado no PATH: e ele que assina a atualizacao. Nada foi publicado.' }
+    $node = $nodeCommand.Source
+    # Ensaio: a chave abre, e P-256 e e a mesma do app (senao para agora, antes de compilar).
+    [void](Get-UpdateSignature 'BLACKHOLE-ATUALIZACAO-v1-ensaio')
+}
 $project = Join-Path $root 'ResetExplode.csproj'
 $marker = '.blackhole-dist'
 $Output = [System.IO.Path]::GetFullPath($Output)
@@ -221,13 +284,17 @@ if ($Atualizacao) {
     $notesText = ''
     if ($Notas) { $notesText = $Notas.Trim() }
     if ($notesText.Length -gt 600) { $notesText = $notesText.Substring(0, 600) }
-    $index = [ordered]@{ version = $plain; size = $updSize; sha256 = $updSha; notes = $notesText; parts = @($parts) }
+    # Mesmo texto que o app confere (AppUpdate.SignedText): versao, tamanho e sha256 em minusculas, separados por \n.
+    $signedText = [string]::Join("`n", @('BLACKHOLE-ATUALIZACAO-v1', $plain, $updSize.ToString([System.Globalization.CultureInfo]::InvariantCulture), $updSha))
+    $updSignature = Get-UpdateSignature $signedText
+    $index = [ordered]@{ version = $plain; size = $updSize; sha256 = $updSha; notes = $notesText; parts = @($parts); assinaturaPublicacao = $updSignature }
     $json = $index | ConvertTo-Json -Compress
     [System.IO.File]::WriteAllText((Join-Path $updDir 'HermesApp.json'), $json, (New-Object System.Text.UTF8Encoding($false)))
 
     Write-Host ''
     Write-Host "Atualizacao $plain pronta em $updDir"
     Write-Host ('  {0} pedaco(s), {1:N1} MB, SHA-256 {2}' -f $parts.Count, ($updSize / 1MB), $updSha)
+    Write-Host '  Assinada aqui com a chave de publicacao (campo assinaturaPublicacao do HermesApp.json).'
     Write-Host '  Subir para data/hermes-app/ do site: os pedacos primeiro e o HermesApp.json POR ULTIMO.'
 }
 

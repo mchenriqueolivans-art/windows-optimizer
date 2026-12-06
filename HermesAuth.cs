@@ -25,18 +25,23 @@ public static class HermesAuth
     private static HermesPc? _pc;
     private static readonly object Gate = new();
 
-    public static string SessionPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HermesOptimizer", "sessao.bin");
+    public static string SessionPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HermesOptimizer", SessionFileName);
 
     public static string AppVersion =>
         typeof(HermesAuth).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "1.0.0";
 
     // ---- sessão guardada ------------------------------------------------------------------------------
+    // A pasta é do usuário e o app roda como administrador: ler, gravar e apagar sessao.bin sempre pelo handle da pasta,
+    // sem seguir junção nem link (auditoria R2). Uma pasta trocada por redirecionamento faz a operação falhar, nunca ir longe.
+    private const string SessionFileName = "sessao.bin";
+
     public static HermesSession? Load()
     {
         try
         {
-            if (!File.Exists(SessionPath)) return null;
-            var plain = ProtectedData.Unprotect(File.ReadAllBytes(SessionPath), Entropy, DataProtectionScope.CurrentUser);
+            using var folder = SafeUserFiles.OpenFolder(Path.GetDirectoryName(SessionPath)!, create: false);
+            if (!folder.Exists(SessionFileName)) return null;
+            var plain = ProtectedData.Unprotect(folder.ReadAllBytes(SessionFileName, 1024 * 1024), Entropy, DataProtectionScope.CurrentUser);
             return HermesSession.FromJson(Encoding.UTF8.GetString(plain));
         }
         catch (Exception ex) when (ex is IOException or CryptographicException or UnauthorizedAccessException) { return null; }
@@ -44,15 +49,18 @@ public static class HermesAuth
 
     public static void Save(HermesSession session)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(SessionPath)!);
         var sealedBytes = ProtectedData.Protect(Encoding.UTF8.GetBytes(session.ToJson()), Entropy, DataProtectionScope.CurrentUser);
-        DurableFile.WriteAllBytes(SessionPath, sealedBytes);
+        SafeUserFiles.WriteAllBytes(SessionPath, sealedBytes);
         SyncProtectedReceipt(session);
     }
 
     public static void Clear()
     {
-        try { if (File.Exists(SessionPath)) File.Delete(SessionPath); }
+        try
+        {
+            using var folder = SafeUserFiles.OpenFolder(Path.GetDirectoryName(SessionPath)!, create: false);
+            if (folder.Exists(SessionFileName)) folder.DeleteEntry(SessionFileName); // um link plantado some como link
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
@@ -175,11 +183,20 @@ public static class HermesAuth
         }
     }
 
-    public static Task<HermesReply> Activate(string code, bool swap, CancellationToken ct)
+    public static async Task<HermesReply> Activate(string code, bool swap, CancellationToken ct)
     {
         var pc = Pc();
-        return Post("/api/hermes/ativar", new { codigo = code, pc = pc.Payload(), nome_pc = pc.Label, versao = AppVersion, trocar = swap }, null, ct);
+        var reply = await Post("/api/hermes/ativar", new { codigo = code, pc = pc.Payload(), nome_pc = pc.Label, versao = AppVersion, trocar = swap }, null, ct)
+            .ConfigureAwait(false);
+        return SignedOnly(reply, keepToken: null);
     }
+
+    /// <summary>
+    /// Ponto central (login, renovação, conferência de 6 h e tarefa de logon): "ok" do site só vale com o recibo novo
+    /// assinado pela chave embutida, deste PC e no prazo; senão vira "recibo_invalido" (nunca abre o app).
+    /// </summary>
+    private static HermesReply SignedOnly(HermesReply reply, string? keepToken) =>
+        HermesGate.RequireSignedReceipt(reply, keepToken, SubscriptionKeys.ProductionPublicKey, Pc().Machine, DateTimeOffset.UtcNow);
 
     /// <summary>
     /// Confere a licença no site e guarda o recibo novo. Site disse que acabou: apaga a sessão. Sem internet:
@@ -196,8 +213,8 @@ public static class HermesAuth
     }
 
     /// <summary>Só a chamada ao site (a tarefa de logon usa com o token da pasta protegida, sem a sessão do usuário).</summary>
-    public static Task<HermesReply> RenewWithToken(string token, CancellationToken ct) =>
-        Post("/api/hermes/renovar", new { pc = Pc().Payload(), versao = AppVersion }, token, ct);
+    public static async Task<HermesReply> RenewWithToken(string token, CancellationToken ct) =>
+        SignedOnly(await Post("/api/hermes/renovar", new { pc = Pc().Payload(), versao = AppVersion }, token, ct).ConfigureAwait(false), token);
 
     private static readonly HttpClient DownloadHttp = new() { Timeout = Timeout.InfiniteTimeSpan };
 

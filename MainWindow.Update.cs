@@ -20,7 +20,8 @@ public partial class MainWindow
     /// <summary>Chamado a cada renovação que deu certo. Oferta nova (versão diferente) → avisa uma vez.</summary>
     private void TakeUpdateOffer(HermesUpdateJson? json)
     {
-        var offer = AppUpdate.Accept(json, HermesAuth.AppVersion, SubscriptionKeys.ProductionPublicKey);
+        // Só a chave de publicação (privada fora do servidor) vale para atualização; a dos recibos, não (auditoria 11/12).
+        var offer = AppUpdate.Accept(json, HermesAuth.AppVersion, SubscriptionKeys.UpdatePublicKey);
         var isNew = offer is not null && offer.Version != _updateOffer?.Version;
         if (_updateRunning) return; // baixando: a oferta em uso não troca no meio
         _updateOffer = offer;
@@ -132,22 +133,25 @@ public partial class MainWindow
                 await Task.Delay(TimeSpan.FromSeconds(5));
                 try
                 {
-                    if (ClearFolder(ProtectedFolders.EnsureUpdateFolder()) && ClearFolder(CrashLog.DefaultFolder, onlyFiles: true)) return;
+                    // Pacote: pasta protegida (só ADM). Erros: pasta do usuário, apagados pelo handle sem seguir junção (R2).
+                    if (ClearFolder(ProtectedFolders.EnsureUpdateFolder()) && AppUpdate.ClearCrashLogs(CrashLog.DefaultFolder)) return;
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             }
         });
     }
 
-    /// <summary>Esvazia a pasta (não segue atalhos de pasta). Devolve se ficou vazia.</summary>
-    private static bool ClearFolder(string folder, bool onlyFiles = false)
+    /// <summary>
+    /// Esvazia a pasta protegida da atualização (não segue atalhos de pasta). Devolve se ficou vazia. Só para pastas que
+    /// só administrador grava: pasta do usuário passa por <see cref="AppUpdate.ClearCrashLogs"/> (pelo handle).
+    /// </summary>
+    private static bool ClearFolder(string folder)
     {
         if (!Directory.Exists(folder)) return true;
         var clean = true;
         foreach (var file in Directory.EnumerateFiles(folder))
             try { File.Delete(file); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { clean = false; }
-        if (onlyFiles) return clean;
         foreach (var directory in Directory.EnumerateDirectories(folder))
             try
             {

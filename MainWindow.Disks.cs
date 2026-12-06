@@ -57,8 +57,13 @@ public partial class MainWindow
             AddExtension = true,
             FileName = $"Hermes-relatorio-{DateTime.Now:yyyyMMdd-HHmm}",
         };
-        // Para testar sem a janela de salvar: HERMES_REPORT_TO="C:\pasta\relatorio.pdf".
+        // Para testar sem a janela de salvar: HERMES_REPORT_TO="C:\pasta\relatorio.pdf". Só no build de desenvolvimento
+        // (DEBUG): o app publicado é administrador e só grava onde a pessoa escolheu na janela de salvar.
+#if DEBUG
         var testPath = Environment.GetEnvironmentVariable("HERMES_REPORT_TO");
+#else
+        string? testPath = null;
+#endif
         if (string.IsNullOrWhiteSpace(testPath) && dlg.ShowDialog(this) != true) return;
         string path = string.IsNullOrWhiteSpace(testPath) ? dlg.FileName : testPath;
         string ext = Path.GetExtension(path).ToLowerInvariant();

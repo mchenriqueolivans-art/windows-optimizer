@@ -12,6 +12,7 @@ public static class HealthHistory
     public sealed record Sample(DateTime At, int Score);
 
     public const int MaxSamples = 30;
+    private const long MaxFileBytes = 256 * 1024;
     public static readonly TimeSpan SameScoreGap = TimeSpan.FromHours(6);
 
     public static string DefaultFile =>
@@ -32,9 +33,12 @@ public static class HealthHistory
     {
         try
         {
-            var path = file ?? DefaultFile;
-            if (!File.Exists(path)) return Array.Empty<Sample>();
-            var list = JsonSerializer.Deserialize<List<Sample>>(File.ReadAllText(path)) ?? new List<Sample>();
+            // App elevado numa pasta do perfil: lê pelo handle da pasta, sem seguir junção nem link (auditoria R2).
+            var path = Path.GetFullPath(file ?? DefaultFile);
+            using var folder = SafeUserFiles.OpenFolder(Path.GetDirectoryName(path)!, create: false);
+            var name = Path.GetFileName(path);
+            if (!folder.Exists(name)) return Array.Empty<Sample>();
+            var list = JsonSerializer.Deserialize<List<Sample>>(folder.ReadAllBytes(name, MaxFileBytes)) ?? new List<Sample>();
             return list.Where(s => s.Score is >= 0 and <= 100).OrderBy(s => s.At).TakeLast(MaxSamples).ToList();
         }
         catch { return Array.Empty<Sample>(); } // arquivo estragado: começa de novo, sem travar o app
@@ -44,11 +48,8 @@ public static class HealthHistory
     {
         try
         {
-            var path = file ?? DefaultFile;
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var tmp = path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(history));
-            File.Move(tmp, path, overwrite: true);
+            // Gravação atômica pelo handle da pasta, temporário de nome aleatório, sem seguir redirecionamento (R2).
+            SafeUserFiles.WriteAllText(file ?? DefaultFile, JsonSerializer.Serialize(history));
         }
         catch { /* sem disco gravável: o gráfico só não guarda o ponto */ }
     }

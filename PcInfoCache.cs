@@ -55,8 +55,11 @@ public sealed record PcInfoCache
     {
         try
         {
-            var path = file ?? DefaultFile;
-            return File.Exists(path) ? JsonSerializer.Deserialize<PcInfoCache>(File.ReadAllText(path)) : null;
+            // App elevado numa pasta do perfil: lê pelo handle da pasta, sem seguir junção nem link (auditoria R2).
+            var path = Path.GetFullPath(file ?? DefaultFile);
+            using var folder = SafeUserFiles.OpenFolder(Path.GetDirectoryName(path)!, create: false);
+            var name = Path.GetFileName(path);
+            return folder.Exists(name) ? JsonSerializer.Deserialize<PcInfoCache>(folder.ReadAllBytes(name, 4 * 1024 * 1024)) : null;
         }
         catch { return null; } // cache corrompido: só lê de novo
     }
@@ -65,11 +68,8 @@ public sealed record PcInfoCache
     {
         try
         {
-            var path = file ?? DefaultFile;
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var temp = path + ".tmp";
-            File.WriteAllText(temp, JsonSerializer.Serialize(cache));
-            File.Move(temp, path, overwrite: true);
+            // Gravação atômica pelo handle da pasta, temporário de nome aleatório, sem seguir redirecionamento (R2).
+            SafeUserFiles.WriteAllText(file ?? DefaultFile, JsonSerializer.Serialize(cache));
         }
         catch { } // sem cache, o app só lê de novo na próxima abertura
     }

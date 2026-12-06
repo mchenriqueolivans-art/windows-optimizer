@@ -13,12 +13,25 @@ namespace ResetExplode;
 public static class HermesLogin
 {
     public const string ServerBase = "https://blackholecup.com.br";
-    /// <summary>Só para testar com o site local. Recibo de outro servidor não passa: a chave pública é a embutida.</summary>
+    /// <summary>
+    /// Só para testar com o site local, e só no build de desenvolvimento (DEBUG): o app publicado nunca lê esta variável
+    /// (qualquer programa da conta a grava em HKCU\Environment). Recibo de outro servidor não passa: a chave pública é a embutida.
+    /// </summary>
     public const string ServerOverrideVariable = "HERMES_SERVIDOR";
     public const string CallbackPath = "/hermes-login";
 
-    public static string Server() =>
-        Environment.GetEnvironmentVariable(ServerOverrideVariable) is { Length: > 0 } custom &&
+    public static string Server()
+    {
+#if DEBUG
+        return ServerFrom(Environment.GetEnvironmentVariable(ServerOverrideVariable));
+#else
+        return ServerBase;
+#endif
+    }
+
+    /// <summary>O endereço pedido (https, ou http só em 127.0.0.1/localhost), ou o site oficial.</summary>
+    public static string ServerFrom(string? custom) =>
+        custom is { Length: > 0 } &&
         Uri.TryCreate(custom.TrimEnd('/'), UriKind.Absolute, out var uri) && (uri.Scheme == Uri.UriSchemeHttps || uri.IsLoopback)
             ? uri.GetLeftPart(UriPartial.Authority)
             : ServerBase;
@@ -113,7 +126,10 @@ public sealed class HermesUpdateJson
     [JsonPropertyName("tamanho")] public long Size { get; set; }
     [JsonPropertyName("sha256")] public string Sha256 { get; set; } = "";
     [JsonPropertyName("notas")] public string Notes { get; set; } = "";
+    /// <summary>Assinatura antiga, feita pelo site com a chave dos recibos: não vale mais para atualizar (auditoria 11/12).</summary>
     [JsonPropertyName("assinatura")] public string Signature { get; set; } = "";
+    /// <summary>Assinatura da publicação, feita fora do servidor (publish.ps1 -Atualizacao) e conferida com <see cref="SubscriptionKeys.UpdatePublicKey"/>.</summary>
+    [JsonPropertyName("assinaturaPublicacao")] public string PublisherSignature { get; set; } = "";
 }
 
 /// <summary>Resposta do site (/api/hermes/*): sucesso traz token/recibo; recusa traz erro + o que mostrar.</summary>
@@ -158,6 +174,8 @@ public static class HermesErrors
     public const string SessionEnded = "sessao_encerrada";
     public const string OtherPc = "outro_pc";
     public const string CodeExpired = "codigo_invalido";
+    /// <summary>"ok" sem recibo assinado pela chave embutida, deste PC e no prazo: não abre (e não é "sem internet").</summary>
+    public const string InvalidReceipt = "recibo_invalido";
 }
 
 /// <summary>Sessão guardada no PC (cifrada pelo Windows para este usuário): só precisa logar 1 vez.</summary>
@@ -237,4 +255,21 @@ public static class HermesGate
     }
 
     public static bool Opens(SubscriptionVerdict verdict) => verdict is SubscriptionVerdict.Valid or SubscriptionVerdict.InGrace;
+
+    /// <summary>
+    /// Resposta online (login e renovação): "ok" só vale com o recibo NOVO assinado pela chave embutida, desta conta,
+    /// DESTE PC e no prazo. Sem isso (servidor falso, HERMES_SERVIDOR, proxy), vira o erro "recibo_invalido" — nunca
+    /// "sem internet", para não cair no recibo guardado sem aviso. Recusa do site passa como veio.
+    /// </summary>
+    public static HermesReply RequireSignedReceipt(HermesReply reply, string? keepToken, string publicKey, string machineHash, DateTimeOffset now)
+    {
+        if (!reply.Ok) return reply;
+        var session = HermesSession.FromReply(reply, keepToken, now);
+        if (session is not null && Check(session, publicKey, machineHash, now) == SubscriptionVerdict.Valid) return reply;
+        return new HermesReply
+        {
+            Error = HermesErrors.InvalidReceipt,
+            Message = "A resposta do site não confere com este PC. Confira se a data e a hora do Windows estão certas e tente de novo.",
+        };
+    }
 }
