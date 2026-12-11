@@ -352,7 +352,7 @@ public partial class MainWindow
     /// <summary>Depois de otimizar, o Dashboard mostra "em dia" por este tempo e então volta a recomendar.</summary>
     private static readonly TimeSpan OptimizationRecommendAgain = TimeSpan.FromDays(10);
 
-    /// <summary>Se as 2 otimizações já estão aplicadas (estágio Modo de Jogo = janela de 6 dias ativa).</summary>
+    /// <summary>Se as 2 otimizações já estão aplicadas (estágio Modo de Jogo = janela de 10 dias ativa).</summary>
     private bool OptimizationApplied()
     {
         try { return CurrentPageState().Stage == OptimizationStage.GameMode; }
@@ -650,6 +650,44 @@ public partial class MainWindow
         SideGameModeKnob.HorizontalAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left;
         SideGameModeLockIcon.Visibility = _gameLock is null ? Visibility.Collapsed : Visibility.Visible;
         SideGameMode.ToolTip = _gameLock is not null ? "Bloqueado: libera depois das 2 etapas" : online ? "Ver o resultado do Modo de Jogo" : "Abrir o Modo de Jogo";
+        PaintGameHub(state, used, online);
+    }
+
+    /// <summary>Painel de vidro do Modo de Jogo na aba Otimização: só aparece com as 2 etapas feitas (pedido do dono, 11 Dez 2026).</summary>
+    private void PaintGameHub(StageButtonState state, bool used, bool online)
+    {
+        if (GameHub is null) return;
+        // HIDRA_PREVIEW_GAMEHUB=1: só mostra o painel para conferência visual (não libera nada).
+        bool show = OptimizationApplied() || Environment.GetEnvironmentVariable("HIDRA_PREVIEW_GAMEHUB") == "1";
+        GameHub.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        // Com as 2 etapas feitas, os cartões das etapas somem e fica só o Modo de Jogo (voltam quando a janela de 10 dias acaba).
+        if (StageCards is not null) StageCards.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        if (!show) return;
+        var done = IsOptimizationTestMode ? null : _settings.OptimizationWorkflow?.CompletedAtUtc;
+        GameHubBody.Text = done is { } d
+            ? $"As 2 etapas foram aplicadas em {ShortDate.Day(d.ToLocalTime())}. Antes de jogar, ative o Modo de Jogo: ele deixa o Windows no ponto e abre o seu jogo."
+            : "As 2 etapas foram aplicadas neste PC. Antes de jogar, ative o Modo de Jogo: ele deixa o Windows no ponto e abre o seu jogo.";
+        GameHubRenew.Text = done is { } r
+            ? $"Etapas 1 e 2 liberam de novo em {ShortDate.Day(r.Add(OptimizationLifecycle.GameAccessWindow).ToLocalTime())}"
+            : "Etapas 1 e 2 liberam de novo em 10 dias";
+        (string text, bool enabled, string hint) = state switch
+        {
+            StageButtonState.Running => ("Ativando…", false, ""),
+            StageButtonState.Available => ("Ativar Modo de Jogo", true, ""),
+            _ when online => ("Ver resultado", true, "Online · ativo até reiniciar o PC"),
+            StageButtonState.WaitingRestart => ("Reinicie para ativar", false, "Já usado nesta inicialização"),
+            _ => ("Ativar Modo de Jogo", false, ""),
+        };
+        GameHubButtonText.Text = text;
+        GameHubButton.IsEnabled = enabled || !OptimizationApplied();
+        bool live = GameHubButton.IsEnabled;
+        var fg = live ? Brushes.White : Res("Muted");
+        GameHubButtonText.Foreground = fg;
+        GameHubButtonIcon.Foreground = fg;
+        GameHubButton.Background = live ? CtaBlue : CtaMuted;
+        GameHubButton.BorderBrush = live ? CtaBlue : CtaMutedEdge;
+        GameHubState.Text = hint;
+        GameHubState.Visibility = hint.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
 }

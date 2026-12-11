@@ -139,7 +139,7 @@ public partial class MainWindow
         {
             var until = !IsOptimizationTestMode && _settings.OptimizationWorkflow?.CompletedAtUtc is { } done
                 ? $" e valem até {ShortDate.Day(done.Add(OptimizationLifecycle.GameAccessWindow).ToLocalTime())}" : "";
-            return $"As 2 etapas estão concluídas{until}. Clique em Modo de Jogo, no menu ao lado.";
+            return $"As 2 etapas estão concluídas{until}. Ative o Modo de Jogo logo abaixo.";
         }
         return line;
     }

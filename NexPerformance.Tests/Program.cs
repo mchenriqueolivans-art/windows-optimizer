@@ -143,14 +143,14 @@ Check(!preparationRollbackFailure.Succeeded && preparationRollbackFailure.Compen
     "Compensation failure is surfaced without claiming the original state was restored");
 
 Check(completed.HasGameAccess(completedAt), "Verified completion unlocks");
-Check(completed.HasGameAccess(completedAt.AddDays(6).AddTicks(-1)), "Access before expiry");
-Check(!completed.HasGameAccess(completedAt.AddDays(6)), "Exact six-day expiry");
+Check(completed.HasGameAccess(completedAt.AddDays(10).AddTicks(-1)), "Access before expiry");
+Check(!completed.HasGameAccess(completedAt.AddDays(10)), "Exact ten-day expiry");
 Check(!completed.HasGameAccess(now), "Future completion rejected");
 Check(!(completed with { VerificationReportId = null }).HasGameAccess(completedAt), "Missing evidence rejected");
 Reject(() => completed.Prepare(completedAt.AddDays(5), "boot-3", "snapshot-prepare-2"),
     "New optimization is blocked during the six-day validity window");
-var renewed = completed.Prepare(completedAt.AddDays(6), "boot-3", "snapshot-prepare-2");
-Check(!renewed.HasGameAccess(completedAt.AddDays(6)) && renewed.PreparedAtUtc == completedAt.AddDays(6),
+var renewed = completed.Prepare(completedAt.AddDays(10), "boot-3", "snapshot-prepare-2");
+Check(!renewed.HasGameAccess(completedAt.AddDays(10)) && renewed.PreparedAtUtc == completedAt.AddDays(10),
     "New optimization is allowed at exact six-day expiry");
 var restored = JsonSerializer.Deserialize<OptimizationLifecycle>(JsonSerializer.Serialize(completed))!;
 Check(restored.HasGameAccess(completedAt), "JSON roundtrip retains access evidence");
@@ -167,7 +167,7 @@ Check(usedGameMode.GameModeUsedBootId == "boot-3" && !usedGameMode.CanActivateGa
 Check(usedGameMode.CanActivateGameMode("boot-4", completedAt), "Next boot allows Game Mode again");
 Reject(() => usedGameMode.UseGameMode("boot-3", completedAt), "Second activation in the same boot rejected");
 Reject(() => completed.UseGameMode("boot-2", completedAt), "Activation before second restart rejected");
-Check(!completed.CanActivateGameMode("boot-3", completedAt.AddDays(7)), "Expired access cannot activate Game Mode");
+Check(!completed.CanActivateGameMode("boot-3", completedAt.AddDays(11)), "Expired access cannot activate Game Mode");
 Check(!completed.CanActivateGameMode("boot-3", completedAt.AddMinutes(-1)), "Clock before completion cannot activate Game Mode");
 var legacyCompleted = completed with { CompletionBootId = null };
 Check(!legacyCompleted.AwaitsSecondRestart("boot-2", completedAt) && legacyCompleted.CanActivateGameMode("boot-2", completedAt),
@@ -217,7 +217,7 @@ Check(stageUnknownBoot.Stage == OptimizationStage.RestartUnconfirmed && !stageUn
 var stageUnknownBootCompleted = OptimizationPageState.From(completed, completedAt, currentBootId: null);
 Check(stageUnknownBootCompleted.Stage == OptimizationStage.RestartUnconfirmed && !stageUnknownBootCompleted.ShowGameMode,
     "Unreadable boot id keeps Game Mode hidden");
-var stageExpiredWhileWaiting = OptimizationPageState.From(completed, completedAt.AddDays(7), currentBootId: "boot-2");
+var stageExpiredWhileWaiting = OptimizationPageState.From(completed, completedAt.AddDays(11), currentBootId: "boot-2");
 Check(stageExpiredWhileWaiting.Stage == OptimizationStage.Prepare && stageExpiredWhileWaiting.CanPrepare,
     "Expiry during the second wait returns to Prepare");
 var stageClockBack = OptimizationPageState.From(prepared, now.AddHours(-1), currentBootId: "boot-2");
@@ -255,10 +255,10 @@ Check(stageGameUsed.Buttons == new StageButtons(StageButtonState.Done, StageButt
     "Buttons: Game Mode used in this boot is locked until the next restart");
 Check(OptimizationPageState.From(usedGameMode, completedAt, currentBootId: "boot-4").Buttons == new StageButtons(StageButtonState.Done, StageButtonState.Done, StageButtonState.Available),
     "Buttons: the next boot offers Game Mode again");
-var stageReopened = OptimizationPageState.From(usedGameMode, completedAt.AddDays(6), currentBootId: "boot-9");
+var stageReopened = OptimizationPageState.From(usedGameMode, completedAt.AddDays(10), currentBootId: "boot-9");
 Check(stageReopened.Buttons == new StageButtons(StageButtonState.Available, StageButtonState.Locked, StageButtonState.Locked) && stageReopened.CanPrepare,
     "Buttons: six days after completion the cycle reopens at 1");
-Check(OptimizationPageState.From(completed, completedAt.AddDays(6).AddTicks(-1), currentBootId: "boot-9").Buttons.Prepare == StageButtonState.Done,
+Check(OptimizationPageState.From(completed, completedAt.AddDays(10).AddTicks(-1), currentBootId: "boot-9").Buttons.Prepare == StageButtonState.Done,
     "Buttons: one tick before six days 1 is still locked");
 var runningPrepare = OptimizationPageState.From(initial, now, workflowActionInProgress: true, currentBootId: "boot-1");
 Check(runningPrepare.Buttons.AvailableCount == 0
@@ -345,10 +345,10 @@ Check(operationParameters.Any(parameter => parameter.Name == "workflowActionInPr
       operationParameters.Any(parameter => parameter.Name == "canFinish") &&
       applyingPage?.GetType().GetProperty("CanFinish")?.GetValue(applyingPage) is false,
     "An in-flight apply disables the finish action against duplicate transactions");
-var expiredCyclePage = OptimizationPageState.From(completed, completedAt.AddDays(7));
+var expiredCyclePage = OptimizationPageState.From(completed, completedAt.AddDays(11));
 Check(typeof(OptimizationPageState).GetProperty("CanPrepare")?.GetValue(expiredCyclePage) is true,
     "Real prepare action is re-enabled at the exact seven-day expiry");
-var expiredPage = OptimizationPageState.From(completed, completedAt.AddDays(7));
+var expiredPage = OptimizationPageState.From(completed, completedAt.AddDays(11));
 Check(expiredPage.NavigationLabel == "Otimizar" && !expiredPage.ShowGameMode,
     "Expired completion returns the shared page to optimization");
 var testSession = new OptimizationTestSession();

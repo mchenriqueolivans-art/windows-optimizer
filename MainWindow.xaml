@@ -714,7 +714,7 @@
 
                             <!-- Rodapé: o Modo de Jogo mora neste cartão (pedido do dono, 3 Dez 2026; saiu do menu) + versão e conta -->
                             <StackPanel Grid.Row="2" Margin="16,0,16,16">
-                                <Button x:Name="SideGameMode" Click="SideGameMode_Click" Cursor="Hand" AutomationProperties.Name="Modo de Jogo"
+                                <Button x:Name="SideGameMode" Visibility="Collapsed" Click="SideGameMode_Click" Cursor="Hand" AutomationProperties.Name="Modo de Jogo"
                                         FocusVisualStyle="{StaticResource FocusRingLarge}" ToolTip="Abrir o Modo Gamer">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
@@ -1668,7 +1668,7 @@
                       <!-- Painel Otimizações no estilo NEX: topo + status, escolha de DNS e as duas etapas com o que cada uma faz -->
                       <ScrollViewer x:Name="OptPanel" VerticalScrollBarVisibility="Auto" Margin="0,-12,-12,0" Padding="0,12,12,0">
                         <Grid>
-                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <!-- Topo (título + status) removido a pedido do dono, 11 Dez 2026; nomes mantidos para o código -->
                             <Grid Visibility="Collapsed">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="1.6*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -1726,7 +1726,7 @@
                                 </Grid>
                             </ContentControl>
 
-                            <Grid Grid.Row="2" Margin="0,34,0,0">
+                            <Grid x:Name="StageCards" Grid.Row="2" Margin="0,34,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <ContentControl Grid.Column="0" Style="{StaticResource GlassCard}" Padding="24,22,24,22">
                                     <Grid>
@@ -1825,6 +1825,44 @@
                                     </Grid>
                                 </ContentControl>
                             </Grid>
+                            <!-- Modo de Jogo (pedido do dono, 11 Dez 2026): sai do rodapé e só aparece aqui, depois das 2 etapas -->
+                            <ContentControl x:Name="GameHub" Grid.Row="3" Style="{StaticResource GlassCard}" Margin="0,34,0,0" Padding="34,30,34,30" Visibility="Collapsed">
+                                <Grid>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <Grid Width="92" Height="92" VerticalAlignment="Top" Margin="0,2,28,0">
+                                        <Ellipse Fill="{DynamicResource VioletWash}" Stroke="{DynamicResource Violet}" StrokeThickness="1.5">
+                                            <Ellipse.Effect><DropShadowEffect Color="#10B981" BlurRadius="34" ShadowDepth="0" Opacity="0.55"/></Ellipse.Effect>
+                                        </Ellipse>
+                                        <local:LineIcon Data="{StaticResource Ico.Gamepad}" Foreground="{DynamicResource Violet}" Width="44" Height="44" StrokeThickness="1.7"/>
+                                    </Grid>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="OTIMIZAÇÃO CONCLUÍDA" Style="{StaticResource Eyebrow}"/>
+                                        <TextBlock Text="Modo de Jogo liberado" FontSize="26" FontWeight="Bold" Margin="0,6,0,0"/>
+                                        <TextBlock x:Name="GameHubBody" FontSize="14" LineHeight="22" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,10,0,0" MaxWidth="760" HorizontalAlignment="Left"
+                                                   Text="As 2 etapas foram aplicadas neste PC. Antes de jogar, ative o Modo de Jogo: ele deixa o Windows no ponto e abre o seu jogo."/>
+                                        <WrapPanel Margin="0,18,0,0">
+                                            <Border Style="{StaticResource OptChip}" MinHeight="40" Margin="0,0,10,8"><StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <local:LineIcon Data="{StaticResource Ico.Power}" Foreground="{DynamicResource Violet}" Width="15" Height="15" StrokeThickness="2" Margin="0,0,9,0"/>
+                                                <TextBlock Text="Vale até reiniciar o PC" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel></Border>
+                                            <Border Style="{StaticResource OptChip}" MinHeight="40" Margin="0,0,10,8"><StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <local:LineIcon Data="{StaticResource Ico.Refresh}" Foreground="{DynamicResource Violet}" Width="15" Height="15" StrokeThickness="2" Margin="0,0,9,0"/>
+                                                <TextBlock Text="Reiniciou? Ative de novo" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel></Border>
+                                            <Border Style="{StaticResource OptChip}" MinHeight="40" Margin="0,0,10,8"><StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                <local:LineIcon Data="{StaticResource Ico.CalendarClock}" Foreground="{DynamicResource Violet}" Width="15" Height="15" StrokeThickness="2" Margin="0,0,9,0"/>
+                                                <TextBlock x:Name="GameHubRenew" Text="Etapas 1 e 2 liberam de novo em 10 dias" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel></Border>
+                                        </WrapPanel>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Center" Margin="28,0,0,0" MinWidth="250">
+                                        <Button x:Name="GameHubButton" Style="{StaticResource OptCta}" Click="SideGameMode_Click" AutomationProperties.Name="Ativar Modo de Jogo">
+                                            <StackPanel Orientation="Horizontal">
+                                                <local:LineIcon x:Name="GameHubButtonIcon" Data="{StaticResource Ico.Gamepad}" Width="20" Height="20" StrokeThickness="2" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                                                <TextBlock x:Name="GameHubButtonText" Text="Ativar Modo de Jogo" FontSize="15.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                        <TextBlock x:Name="GameHubState" Text="" FontSize="12" Foreground="{DynamicResource Muted}" HorizontalAlignment="Center" Margin="0,10,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                            </ContentControl>
                         </Grid>
                       </ScrollViewer>
                     </Grid>

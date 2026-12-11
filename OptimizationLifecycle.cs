@@ -65,8 +65,8 @@ public sealed record OptimizationLifecycle
         !string.IsNullOrWhiteSpace(PreparationSnapshotId) &&
         !string.IsNullOrWhiteSpace(currentBootId) && currentBootId != PreparationBootId;
 
-    /// <summary>Janela em que a otimização vale: só o Modo de Jogo fica; os botões 1 e 2 somem e voltam quando ela expira (pedido do dono: 6 dias).</summary>
-    public static readonly TimeSpan GameAccessWindow = TimeSpan.FromDays(6);
+    /// <summary>Janela em que a otimização vale: só o Modo de Jogo fica; os botões 1 e 2 somem e voltam quando ela expira (pedido do dono: 10 dias, 11 Dez 2026).</summary>
+    public static readonly TimeSpan GameAccessWindow = TimeSpan.FromDays(10);
 
     public bool HasGameAccess(DateTimeOffset now) =>
         CompletedAtUtc is { } completed && completed <= now &&

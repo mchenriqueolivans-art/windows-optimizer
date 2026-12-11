@@ -106,7 +106,7 @@ public partial class MainWindow
 
     private void CloseModules() => ModulesSheet.Visibility = Visibility.Collapsed;
 
-    /// <summary>Os dois módulos com a trava de agora, a linha de estado e, na janela de 6 dias, o atalho para o Modo Gamer.</summary>
+    /// <summary>Os dois módulos com a trava de agora, a linha de estado e, na janela de 10 dias, o atalho para o Modo Gamer.</summary>
     private void PaintModules(OptimizationPageState state, StageButtons buttons)
     {
         PaintStageButton(ModulePrepare, buttons.Prepare);
