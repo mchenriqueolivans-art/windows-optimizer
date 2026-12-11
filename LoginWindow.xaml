@@ -8,24 +8,30 @@
     <Window.Resources>
         <!-- Anel: azul forte que some no fim (cauda de cometa) -->
         <LinearGradientBrush x:Key="RingA" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#2563EB" Offset="0"/>
-            <GradientStop Color="#602F6FF0" Offset="0.55"/>
-            <GradientStop Color="#002F6FF0" Offset="1"/>
+            <GradientStop Color="#10B981" Offset="0"/>
+            <GradientStop Color="#6010B981" Offset="0.55"/>
+            <GradientStop Color="#0010B981" Offset="1"/>
         </LinearGradientBrush>
         <LinearGradientBrush x:Key="RingB" StartPoint="1,0" EndPoint="0,1">
-            <GradientStop Color="#7C9CF5" Offset="0"/>
-            <GradientStop Color="#007C9CF5" Offset="0.7"/>
+            <GradientStop Color="#6EE7B7" Offset="0"/>
+            <GradientStop Color="#006EE7B7" Offset="0.7"/>
         </LinearGradientBrush>
         <RadialGradientBrush x:Key="Halo">
-            <GradientStop Color="#5A2563EB" Offset="0"/>
-            <GradientStop Color="#222563EB" Offset="0.55"/>
-            <GradientStop Color="#002563EB" Offset="1"/>
+            <GradientStop Color="#5A10B981" Offset="0"/>
+            <GradientStop Color="#2210B981" Offset="0.55"/>
+            <GradientStop Color="#0010B981" Offset="1"/>
         </RadialGradientBrush>
+        <LinearGradientBrush x:Key="VioletFill" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#34D399" Offset="0"/><GradientStop Color="#059669" Offset="1"/></LinearGradientBrush>
+        <SolidColorBrush x:Key="Violet" Color="#10B981"/>
+        <SolidColorBrush x:Key="VioletEdge" Color="#34D399"/>
+        <RadialGradientBrush x:Key="VioletGlow"><GradientStop Color="#6610B981" Offset="0"/><GradientStop Color="#0010B981" Offset="1"/></RadialGradientBrush>
+        <LinearGradientBrush x:Key="GlassRaised" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#F0161C1A" Offset="0"/><GradientStop Color="#F00C1A14" Offset="1"/></LinearGradientBrush>
+        <SolidColorBrush x:Key="GlassRaisedEdge" Color="#3310B981"/>
     </Window.Resources>
 
     <Grid x:Name="Body" Margin="30">
         <Border Margin="-24" CornerRadius="52" Background="{StaticResource VioletGlow}" Opacity="0.45" IsHitTestVisible="False"/>
-        <Border CornerRadius="24" Background="#FFFFFF" Effect="{StaticResource SoftShadow}" Width="372"/>
+        <Border CornerRadius="24" Background="#0A0F0D" Effect="{StaticResource SoftShadow}" Width="372"/>
         <Border CornerRadius="24" Background="{StaticResource GlassRaised}" BorderBrush="{StaticResource GlassRaisedEdge}"
                 BorderThickness="1" Width="372" Padding="28,18,28,22">
             <Grid>
@@ -50,13 +56,13 @@
                         </Ellipse>
                         <Grid x:Name="Orbit" Width="134" Height="134" RenderTransformOrigin="0.5,0.5">
                             <Grid.RenderTransform><RotateTransform x:Name="OrbitTurn"/></Grid.RenderTransform>
-                            <Ellipse Width="9" Height="9" Fill="#2563EB" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,-3,0,0">
-                                <Ellipse.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="0" Color="#2F6FF0" Opacity="0.9"/></Ellipse.Effect>
+                            <Ellipse Width="9" Height="9" Fill="#10B981" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="0,-3,0,0">
+                                <Ellipse.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="0" Color="#10B981" Opacity="0.9"/></Ellipse.Effect>
                             </Ellipse>
                         </Grid>
-                        <Border x:Name="Core" Width="86" Height="86" CornerRadius="43" Background="#FFFFFF"
-                                BorderBrush="#D9E4FB" BorderThickness="1" RenderTransformOrigin="0.5,0.5">
-                            <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Color="#1E3A8A" Opacity="0.16"/></Border.Effect>
+                        <Border x:Name="Core" Width="86" Height="86" CornerRadius="43" Background="#0B1512" BorderBrush="#3310B981" BorderThickness="1.5"
+                                RenderTransformOrigin="0.5,0.5">
+                            <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Color="#000000" Opacity="0.16"/></Border.Effect>
                             <Border.RenderTransform><ScaleTransform x:Name="CoreScale" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
                             <Grid>
                                 <Image x:Name="LogoImage" Source="{StaticResource HidraSymbol}" Width="58" Height="58" RenderOptions.BitmapScalingMode="HighQuality"/>

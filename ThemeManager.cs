@@ -66,7 +66,7 @@ public static class ThemeManager
 
     private static ResourceDictionary Build(ResourceDictionary hermes, string id)
     {
-        var file = id == ThemeColors.SingularityId ? "Singularity" : "Hidra";
+        const string file = "Hidra";
         var curated = new ResourceDictionary { Source = new Uri($"pack://application:,,,/Themes/{file}.xaml", UriKind.Absolute) };
         var palette = ThemeColors.For(id);
         var result = new ResourceDictionary();

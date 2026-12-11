@@ -22,10 +22,8 @@ public partial class MainWindow
 
     private void InitThemeToggle()
     {
-        TitleLogo.Cursor = Cursors.Hand;
-        TitleLogo.MouseLeftButtonUp += TitleLogo_Click;
+        // Clique na logo não troca mais de tema (o roxo saiu, 11 Dez 2026).
         ThemeManager.Changed += (_, _) => RepaintForTheme();
-        PaintThemeHint();
     }
 
     private void PaintThemeHint() =>

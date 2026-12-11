@@ -20,7 +20,7 @@ public static class ThemeColors
 
     /// <summary>Normaliza o valor salvo nas configurações (qualquer coisa estranha, inclusive o antigo "hermes", abre o HIDRA).</summary>
     public static string Normalize(string? id) =>
-        string.Equals(id, SingularityId, StringComparison.OrdinalIgnoreCase) ? SingularityId : HidraId;
+        HidraId; // tema roxo (Singularity) removido a pedido do dono, 11 Dez 2026: só o HIDRA verde
 
     public static string Toggle(string? id) => Normalize(id) == SingularityId ? HidraId : SingularityId;
 

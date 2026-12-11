@@ -8,10 +8,9 @@ static class ThemeChecks
 
     public static void Run(Action<bool, string> check)
     {
-        check(ThemeColors.Normalize("SINGULARITY") == "singularity" && ThemeColors.Normalize(null) == "hidra" &&
-              ThemeColors.Normalize("qualquer") == "hidra" && ThemeColors.Normalize("hermes") == "hidra" &&
-              ThemeColors.Toggle("hidra") == "singularity" && ThemeColors.Toggle("singularity") == "hidra",
-            "Theme: saved value is normalized (the old white 'hermes' opens HIDRA) and the logo click toggles HIDRA/Singularity");
+        check(ThemeColors.Normalize("SINGULARITY") == "hidra" && ThemeColors.Normalize(null) == "hidra" &&
+              ThemeColors.Normalize("qualquer") == "hidra" && ThemeColors.Normalize("hermes") == "hidra",
+            "Theme: only HIDRA exists now (the purple Singularity and the old white hermes both open HIDRA)");
 
         var hWhite = ThemeColors.ToHidra(0xFF, 0xFF, 0xFF, 0xFF, ColorRole.Background);
         var hBlue = ThemeColors.ToHidra(0xFF, 0x25, 0x63, 0xEB, ColorRole.Background);

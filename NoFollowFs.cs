@@ -271,7 +271,7 @@ public sealed class NoFollowDirectory : IDisposable
         try
         {
             var final = NoFollowNative.FinalPath(handle);
-            if (!IsSameOrInside(final, FinalPath) || string.Equals(final, FinalPath, StringComparison.OrdinalIgnoreCase))
+            if (!IsSameOrInside(final, FinalPath) || string.Equals(NoFollowNative.UnvirtualizedPackagePath(final), FinalPath, StringComparison.OrdinalIgnoreCase))
                 throw new IOException($"O caminho real de {name} saiu da pasta; nada foi feito.");
             return handle;
         }
@@ -294,7 +294,8 @@ public sealed class NoFollowDirectory : IDisposable
 
     public static bool IsSameOrInside(string candidate, string root)
     {
-        var c = Path.TrimEndingDirectorySeparator(candidate);
+        // Cópia virtualizada pelo Windows (app aberto por um app de pacote/MSIX) conta como o caminho original.
+        var c = Path.TrimEndingDirectorySeparator(NoFollowNative.UnvirtualizedPackagePath(candidate));
         var r = Path.TrimEndingDirectorySeparator(root);
         return string.Equals(c, r, StringComparison.OrdinalIgnoreCase) ||
                c.StartsWith(r.EndsWith(Path.DirectorySeparatorChar) ? r : r + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
@@ -499,6 +500,23 @@ internal static class NoFollowNative
             var status = NtCreateFile(out var handle, access | Synchronize, ref attributes, out _, IntPtr.Zero, 0, share, disposition,
                 options | FileSynchronousIoNonAlert | FileOpenReparsePointOption, IntPtr.Zero, 0);
             if (status >= 0) return handle;
+            if (status == StatusReparsePointEncountered)
+            {
+                // Pasta virtualizada pelo Windows (apps de pacote/MSIX, filtro bindflt): o OBJ_DONT_REPARSE recusa até
+                // o redirecionamento do próprio sistema. Segunda tentativa sem ele, mas o item continua aberto SEM seguir
+                // link (FILE_OPEN_REPARSE_POINT) e só vale se o caminho real ficou exatamente dentro da mesma pasta.
+                handle.Dispose();
+                attributes.Attributes = ObjCaseInsensitive;
+                var retry = NtCreateFile(out handle, access | Synchronize, ref attributes, out _, IntPtr.Zero, 0, share, disposition,
+                    options | FileSynchronousIoNonAlert | FileOpenReparsePointOption, IntPtr.Zero, 0);
+                if (retry >= 0)
+                {
+                    if (StaysDirectlyInside(directory, handle, name)) return handle;
+                    handle.Dispose();
+                    throw new IOException(Path.Combine(where, name) + " é um redirecionamento; nada foi feito.");
+                }
+                status = retry;
+            }
             handle.Dispose();
             var message = $"{Path.Combine(where, name)}: {new Win32Exception((int)RtlNtStatusToDosError(status)).Message}";
             throw status switch
@@ -515,6 +533,34 @@ internal static class NoFollowNative
             Marshal.FreeHGlobal(unicode);
             Marshal.FreeHGlobal(nameBuffer);
         }
+    }
+
+    /// <summary>O item aberto é um filho direto da pasta (pelos caminhos reais) e não é um link.</summary>
+    private static bool StaysDirectlyInside(SafeFileHandle directory, SafeFileHandle item, string name)
+    {
+        try
+        {
+            if (name.Contains('\\') || name.Contains('/') || name is "." or "..") return false;
+            if (GetFileInformationByHandle(item, out var info) && (info.FileAttributes & AttributeReparsePoint) != 0) return false;
+            var parent = FinalPath(directory).TrimEnd('\\');
+            var child = FinalPath(item);
+            var childParent = Path.GetDirectoryName(child)?.TrimEnd('\\') ?? "";
+            return string.Equals(childParent, parent, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(UnvirtualizedPackagePath(childParent), parent, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception) { return false; }
+    }
+
+    /// <summary>
+    /// App aberto por um app de pacote (MSIX, ex.: da Microsoft Store): o Windows grava a cópia em
+    /// AppData\Local\Packages\&lt;pacote&gt;\LocalCache\Local|Roaming\... Devolve o caminho original; outro caminho volta igual.
+    /// </summary>
+    internal static string UnvirtualizedPackagePath(string path)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(path,
+            @"^(?<root>.+\\AppData)\\Local\\Packages\\[^\\]+\\LocalCache\\(?<kind>Local|Roaming|LocalLow)(?<rest>\\.*)?$",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        return m.Success ? m.Groups["root"].Value + "\\" + m.Groups["kind"].Value + m.Groups["rest"].Value : path;
     }
 
     public static ByHandleFileInformation Information(SafeFileHandle handle)

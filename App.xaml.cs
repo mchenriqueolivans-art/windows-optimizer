@@ -10,7 +10,7 @@ public partial class App : Application
 
     /// <summary>Pede o login do Hermes: o app normal e a versão de teste (que tem login, mas não altera nada).</summary>
     /// <summary>Login do Hermes desligado por enquanto (pedido do dono, 11 Dez 2026). Para religar: true.</summary>
-    internal const bool LoginEnabled = false;
+    internal const bool LoginEnabled = true;
 
     internal static bool LoginRequired => !StartInOptimizationTestMode || DemoBuild.IsOn;
 
