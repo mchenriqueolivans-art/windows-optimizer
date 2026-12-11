@@ -175,7 +175,7 @@ public partial class MainWindow : Window
             {
                 var info = await Task.Run(SystemInfoCollector.Collect);
                 ShowSystemInfo(info);
-                SystemSub.Text = $"{Environment.MachineName} · {info.Count} categorias";
+                SystemSub.Text = "O que não aparece nos painéis acima, lido do Windows.";
             }
             catch (Exception ex) { SystemSub.Text = $"Não foi possível ler as informações do sistema: {ex.Message}"; }
         }
@@ -390,7 +390,7 @@ public partial class MainWindow : Window
     {
         _systemInfo = info;
         var storage = StorageNode;
-        SystemCards.ItemsSource = info.Where(n => n != storage).ToList();
+        SystemCards.ItemsSource = InfoDedup.ForDisplay(info.Where(n => n != storage));
         if (storage == null) return;
         StorageTitle.Text = storage.HeaderUpper;
         StorageDetails.ItemsSource = storage.Children;

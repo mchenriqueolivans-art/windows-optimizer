@@ -2168,7 +2168,7 @@
                             <StackPanel x:Name="SecSystem" Margin="0,24,0,0">
                                 <Grid Margin="0,0,0,16">
                                     <StackPanel >
-                                        <TextBlock Text="Sistema" Style="{StaticResource SectionTitle}"/>
+                                        <TextBlock Text="Mais detalhes" Style="{StaticResource SectionTitle}"/>
                                         <TextBlock x:Name="SystemSub" Text="Lendo…" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </Grid>

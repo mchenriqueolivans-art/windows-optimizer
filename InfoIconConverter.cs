@@ -18,7 +18,7 @@ public sealed class InfoIconConverter : IValueConverter
         (new[] { "monitor", "tela", "resolução", "hz", "dpi", "escala" }, "Ico.Monitor"),
         (new[] { "gpu", "vídeo", "video", "vram", "driver", "directx" }, "Ico.Gpu"),
         (new[] { "cpu", "processador", "núcleo", "nucleo", "thread", "clock", "cache", "ghz" }, "Ico.Cpu"),
-        (new[] { "memória", "memoria", "ram", "pente", "slot" }, "Ico.Ram"),
+        (new[] { "memória", "memoria", "ram", "pente", "slot", "módulo", "modulo", "ecc", "timings", "xmp", "expo", "canais", "tensão" }, "Ico.Ram"),
         (new[] { "disco", "ssd", "hd", "unidade", "armazen", "partição", "volume", "nvme" }, "Ico.Disk"),
         (new[] { "placa-mãe", "placa mãe", "bios", "uefi", "fabricante", "modelo", "série", "serial", "tpm" }, "Ico.Board"),
         (new[] { "segurança", "antivírus", "antivirus", "secure", "defender", "firewall" }, "Ico.Shield"),
@@ -33,7 +33,8 @@ public sealed class InfoIconConverter : IValueConverter
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         var text = (value as string ?? "").ToLowerInvariant();
-        var key = Rules.FirstOrDefault(r => r.Words.Any(text.Contains)).Icon ?? "Ico.Box";
+        // Só no começo de palavra: "ip" não acende em "tipo".
+        var key = Rules.FirstOrDefault(r => r.Words.Any(w => System.Text.RegularExpressions.Regex.IsMatch(text, @"(^|[^\p{L}])" + System.Text.RegularExpressions.Regex.Escape(w)))).Icon ?? "Ico.Box";
         return Application.Current?.TryFindResource(key);
     }
 
