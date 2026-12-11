@@ -15,16 +15,22 @@
 
     <Window.Resources>
         <!-- Linha chave/valor (Sistema); um grupo vira título + filhos -->
+        <local:InfoIconConverter x:Key="InfoIcon"/>
         <DataTemplate DataType="{x:Type local:InfoNode}">
             <StackPanel>
                 <Border x:Name="leaf" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="0,9">
                     <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="240"/>
+                            <ColumnDefinition Width="34"/>
+                            <ColumnDefinition Width="230"/>
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding Header}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,0,16,0"/>
-                        <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap"/>
+                        <!-- Ícone por campo (InfoIconConverter, pedido do dono 11 Dez 2026) -->
+                        <Border Width="24" Height="24" CornerRadius="7" Background="{DynamicResource VioletWash}" VerticalAlignment="Top" HorizontalAlignment="Left">
+                            <local:LineIcon Data="{Binding Header, Converter={StaticResource InfoIcon}}" Foreground="{DynamicResource Violet}" Width="14" Height="14"/>
+                        </Border>
+                        <TextBlock Grid.Column="1" Text="{Binding Header}" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,3,16,0"/>
+                        <TextBlock Grid.Column="2" Text="{Binding Value}" TextWrapping="Wrap" Margin="0,3,0,0"/>
                     </Grid>
                 </Border>
                 <StackPanel x:Name="group" Visibility="Collapsed" Margin="0,18,0,0">
@@ -1991,9 +1997,44 @@
                     <!-- ===== MEU PC ===== -->
                     <ScrollViewer x:Name="PageMyPc" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="0,30,0,0">
                         <StackPanel Margin="36,10,32,24" MaxWidth="1400">
-                            <TextBlock Text="MEU PC" Style="{StaticResource Eyebrow}"/>
-                            <TextBlock Text="Tudo sobre este computador" Style="{StaticResource H1}"/>
-                            <TextBlock Text="Sistema, placa de vídeo, discos, energia e rede — lidos do Windows, sem alterar nada." Style="{StaticResource Sub}"/>
+                            <!-- Exportar relatório sempre no topo (pedido do dono, 11 Dez 2026) -->
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="MEU PC" Style="{StaticResource Eyebrow}"/>
+                                    <TextBlock Text="Tudo sobre este computador" Style="{StaticResource H1}"/>
+                                    <TextBlock Text="Sistema, placa de vídeo, discos, energia e rede — lidos do Windows, sem alterar nada." Style="{StaticResource Sub}"/>
+                                </StackPanel>
+                                <!-- Vidro (pedido do dono, 3 Dez 2026): a frase e o botão num painel translúcido. A sombra fica numa
+                                     camada à parte para não borrar o texto. -->
+                                <Grid Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="24,0,0,0">
+                                    <Border CornerRadius="18" Background="{DynamicResource B.bg.B8FFFFFF}" Effect="{DynamicResource SoftShadow}"/>
+                                    <Border CornerRadius="18" BorderThickness="1" IsHitTestVisible="False">
+                                        <Border.BorderBrush>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                                <GradientStop Color="{DynamicResource C.bd.FFFFFFFF}" Offset="0"/>
+                                                <GradientStop Color="{DynamicResource C.bd.FFC7D6F2}" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Border.BorderBrush>
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                <GradientStop Color="{DynamicResource C.bg.99FFFFFF}" Offset="0"/>
+                                                <GradientStop Color="{DynamicResource C.bg.33EAF2FF}" Offset="0.6"/>
+                                                <GradientStop Color="{DynamicResource C.bg.55DCE8FF}" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                    </Border>
+                                    <Border CornerRadius="18,18,0,0" Height="16" VerticalAlignment="Top" Margin="1,1,1,0" Background="{DynamicResource CardSheen}" IsHitTestVisible="False"/>
+                                    <StackPanel Orientation="Horizontal" Margin="18,8,8,8">
+                                        <local:LineIcon Data="{StaticResource Ico.Info}" Foreground="{DynamicResource Violet}" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,9,0"/>
+                                        <TextBlock Text="Precisa passar suas informações para uma IA ou um técnico? Baixe:" FontSize="12.5"
+                                                   Foreground="{DynamicResource B.fg.FF24324A}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                        <Button x:Name="BtnReport" Style="{StaticResource OutlineButton}" Content="EXPORTAR RELATÓRIO" Padding="16,9"
+                                                Click="BtnReport_Click"
+                                                ToolTip="Números de série ficam de fora." AutomationProperties.Name="Exportar relatório"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Grid>
 
                             <!-- Resumo em vidro (vindo do Dashboard, pedido do dono 11 Dez 2026): Sistema, Hardware detalhado e Recomendações -->
                             <Grid Margin="0,24,0,0">
@@ -2126,39 +2167,10 @@
 
                             <StackPanel x:Name="SecSystem" Margin="0,24,0,0">
                                 <Grid Margin="0,0,0,16">
-                                    <StackPanel Margin="0,0,560,0">
+                                    <StackPanel >
                                         <TextBlock Text="Sistema" Style="{StaticResource SectionTitle}"/>
                                         <TextBlock x:Name="SystemSub" Text="Lendo…" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                                     </StackPanel>
-                                    <!-- Vidro (pedido do dono, 3 Dez 2026): a frase e o botão num painel translúcido. A sombra fica numa
-                                         camada à parte para não borrar o texto. -->
-                                    <Grid HorizontalAlignment="Right" VerticalAlignment="Top">
-                                        <Border CornerRadius="18" Background="{DynamicResource B.bg.B8FFFFFF}" Effect="{DynamicResource SoftShadow}"/>
-                                        <Border CornerRadius="18" BorderThickness="1" IsHitTestVisible="False">
-                                            <Border.BorderBrush>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                                    <GradientStop Color="{DynamicResource C.bd.FFFFFFFF}" Offset="0"/>
-                                                    <GradientStop Color="{DynamicResource C.bd.FFC7D6F2}" Offset="1"/>
-                                                </LinearGradientBrush>
-                                            </Border.BorderBrush>
-                                            <Border.Background>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                    <GradientStop Color="{DynamicResource C.bg.99FFFFFF}" Offset="0"/>
-                                                    <GradientStop Color="{DynamicResource C.bg.33EAF2FF}" Offset="0.6"/>
-                                                    <GradientStop Color="{DynamicResource C.bg.55DCE8FF}" Offset="1"/>
-                                                </LinearGradientBrush>
-                                            </Border.Background>
-                                        </Border>
-                                        <Border CornerRadius="18,18,0,0" Height="16" VerticalAlignment="Top" Margin="1,1,1,0" Background="{DynamicResource CardSheen}" IsHitTestVisible="False"/>
-                                        <StackPanel Orientation="Horizontal" Margin="18,8,8,8">
-                                            <local:LineIcon Data="{StaticResource Ico.Info}" Foreground="{DynamicResource Violet}" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,9,0"/>
-                                            <TextBlock Text="Precisa passar suas informações para uma IA ou um técnico? Baixe:" FontSize="12.5"
-                                                       Foreground="{DynamicResource B.fg.FF24324A}" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                            <Button x:Name="BtnReport" Style="{StaticResource OutlineButton}" Content="EXPORTAR RELATÓRIO" Padding="16,9"
-                                                    Click="BtnReport_Click"
-                                                    ToolTip="Números de série ficam de fora." AutomationProperties.Name="Exportar relatório"/>
-                                        </StackPanel>
-                                    </Grid>
                                 </Grid>
 
                                 <ItemsControl x:Name="SystemCards" ItemTemplate="{StaticResource SystemCard}"/>
