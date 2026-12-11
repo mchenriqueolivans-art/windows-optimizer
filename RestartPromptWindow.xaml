@@ -12,7 +12,31 @@
         <Border CornerRadius="22" Background="{StaticResource GlassRaised}" BorderBrush="{StaticResource GlassRaisedEdge}"
                 BorderThickness="1" Padding="28,26,28,22" Width="460">
             <StackPanel>
-                <Grid Margin="0,0,0,18">
+                <!-- Etapa 1 (pedido do dono, 11 Dez 2026): dragão animado comemorando antes do reinício -->
+                <StackPanel x:Name="Hero" Visibility="Collapsed" Margin="0,0,0,18">
+                    <Grid Width="170" Height="170" HorizontalAlignment="Center">
+                        <Ellipse x:Name="HeroGlow" Width="150" Height="150" Opacity="0.5" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.Fill>
+                                <RadialGradientBrush><GradientStop Color="#AA10B981" Offset="0"/><GradientStop Color="#0010B981" Offset="1"/></RadialGradientBrush>
+                            </Ellipse.Fill>
+                            <Ellipse.RenderTransform><ScaleTransform x:Name="HeroGlowScale"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <Image x:Name="HeroDragon" Source="pack://application:,,,/Assets/hidra-simbolo-transparente.png" Width="140" Height="140"
+                               RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5">
+                            <Image.RenderTransform><TransformGroup><ScaleTransform x:Name="HeroScale"/><RotateTransform x:Name="HeroTilt"/><TranslateTransform x:Name="HeroFloat"/></TransformGroup></Image.RenderTransform>
+                            <Image.Effect><DropShadowEffect Color="#10B981" BlurRadius="30" ShadowDepth="0" Opacity="0.8"/></Image.Effect>
+                        </Image>
+                    </Grid>
+                    <TextBlock x:Name="HeroTitle" Text="Seu PC foi turbinado!" FontFamily="{StaticResource Display}" FontSize="24" FontWeight="Bold"
+                               Foreground="{StaticResource Fg}" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                    <TextBlock x:Name="HeroText" Foreground="{StaticResource Muted}" FontSize="13.5" TextWrapping="Wrap" TextAlignment="Center" Margin="0,6,0,0"
+                               Text="A etapa 1 deixou a base do Windows no ponto. Depois do reinício vem a etapa 2, que completa a otimização."/>
+                    <Border Background="{StaticResource VioletWash}" CornerRadius="12" Padding="14,11" Margin="0,14,0,0">
+                        <TextBlock x:Name="HeroNote" Foreground="{StaticResource Fg}" FontSize="12.5" TextWrapping="Wrap" TextAlignment="Center"
+                                   Text="A otimização vale por 10 dias. Depois disso, o HIDRA lê o seu PC de novo e libera uma otimização nova, ajustada ao que encontrar."/>
+                    </Border>
+                </StackPanel>
+                <Grid x:Name="PromptHeader" Margin="0,0,0,18">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
                         <ColumnDefinition Width="*"/>
@@ -37,12 +61,12 @@
                 </Border>
 
                 <Border Background="{StaticResource VioletWash}" CornerRadius="10" Padding="14,11" Margin="0,0,0,18">
-                    <StackPanel Orientation="Horizontal">
+                    <DockPanel>
                         <TextBlock Text="&#xE823;" FontFamily="{StaticResource Icons}" FontSize="15" Foreground="{StaticResource VioletSoft}"
-                                   VerticalAlignment="Center" Margin="0,0,11,0"/>
+                                   VerticalAlignment="Center" Margin="0,0,11,0" DockPanel.Dock="Left"/>
                         <TextBlock x:Name="CountdownText" Foreground="{StaticResource Fg}" FontSize="13.5" TextWrapping="Wrap"
                                    VerticalAlignment="Center"/>
-                    </StackPanel>
+                    </DockPanel>
                 </Border>
 
                 <Grid>

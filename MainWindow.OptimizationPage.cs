@@ -152,9 +152,13 @@ public partial class MainWindow
     {
         switch (StagePreview.Dialog(IsOptimizationTestMode))
         {
+            case "restart2":
+                Dispatcher.BeginInvoke(new Action(() =>
+                    new RestartPromptWindow("Otimização concluída.", celebrateStage: 2) { Owner = this }.ShowDialog()));
+                break;
             case "restart":
                 Dispatcher.BeginInvoke(new Action(() =>
-                    new RestartPromptWindow("Etapa 1 concluída. Reinicie para liberar a etapa 2.") { Owner = this }.ShowDialog()));
+                    new RestartPromptWindow("Etapa 1 concluída. Reinicie para liberar a etapa 2.", celebrateStage: 1) { Owner = this }.ShowDialog()));
                 break;
             case "confirm":
                 Dispatcher.BeginInvoke(new Action(() => GlassDialog.Ask(this, "Etapa 1 · Preparar",

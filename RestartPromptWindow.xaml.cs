@@ -19,11 +19,25 @@ public partial class RestartPromptWindow : Window
 
     public RestartChoice Choice { get; private set; } = RestartPrompt.ClosedWithoutChoice;
 
-    public RestartPromptWindow(string message)
+    public RestartPromptWindow(string message, int celebrateStage = 0)
     {
         InitializeComponent();
         PromptText.Text = message;
-        var apps = OpenWindowNames();
+        if (celebrateStage is 1 or 2)
+        {
+            if (celebrateStage == 2)
+            {
+                HeroTitle.Text = "Seu PC foi otimizado!";
+                HeroText.Text = "Agora deixe ele respirar: depois do reinício o Windows se acostuma com as mudanças e você vai notar a diferença nas próximas partidas.";
+                HeroNote.Text = "O ganho principal não é só FPS: é fluidez. Menos travadinhas e uma resposta mais direta entre você e o jogo.";
+            }
+            // Etapa 1: o dragão comemora no topo (flutua, respira e brilha); o cabeçalho pequeno sai.
+            Hero.Visibility = Visibility.Visible;
+            PromptHeader.Visibility = Visibility.Collapsed;
+            Loaded += (_, _) => AnimateDragon();
+        }
+        // Lista de programas abertos removida (dono, 11 Dez 2026: "info inútil").
+        var apps = new List<string>();
         if (apps.Count == 0)
         {
             PromptAppsBox.Visibility = Visibility.Collapsed;
@@ -55,8 +69,27 @@ public partial class RestartPromptWindow : Window
         Closed += (_, _) => _countdown.Stop();
     }
 
+    private void AnimateDragon()
+    {
+        static System.Windows.Media.Animation.DoubleAnimation Loop(double from, double to, double seconds) => new(from, to, TimeSpan.FromSeconds(seconds))
+        {
+            AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever,
+            EasingFunction = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut },
+        };
+        // Entrada: cresce de 0,6 a 1 com um leve quique.
+        var pop = new System.Windows.Media.Animation.DoubleAnimation(0.6, 1, TimeSpan.FromMilliseconds(650))
+        { EasingFunction = new System.Windows.Media.Animation.BackEase { Amplitude = 0.5, EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } };
+        HeroScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, pop);
+        HeroScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, pop);
+        HeroFloat.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Loop(4, -6, 1.6));
+        HeroTilt.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, Loop(-3, 3, 2.2));
+        HeroGlowScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, Loop(0.85, 1.15, 1.3));
+        HeroGlowScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Loop(0.85, 1.15, 1.3));
+        HeroGlow.BeginAnimation(OpacityProperty, Loop(0.35, 0.75, 1.3));
+    }
+
     private void UpdateCountdownText() =>
-        CountdownText.Text = $"O PC reinicia sozinho em {RestartPrompt.FormatCountdown(_secondsLeft)}. Clique em Adiar para ganhar mais tempo.";
+        CountdownText.Text = $"O PC reinicia sozinho em {RestartPrompt.FormatCountdown(_secondsLeft)}";
 
     /// <summary>Names of the other programs that currently have a visible main window.</summary>
     private static List<string> OpenWindowNames()
