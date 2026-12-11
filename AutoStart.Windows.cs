@@ -51,9 +51,9 @@ public static partial class AutoStart
                 if (IsRegistered()) WindowsProcess.Run("schtasks.exe", "/Delete", "/TN", TaskName, "/F");
                 return null;
             }
-            if (!Elevation.IsElevated) return "Abra o Hermes como administrador para ele abrir com o Windows.";
+            if (!Elevation.IsElevated) return "Abra o HIDRA como administrador para ele abrir com o Windows.";
             var launcher = InstalledLauncher();
-            if (launcher is null || !IsProtectedInstall(launcher)) return "Só a versão instalada do Hermes abre com o Windows.";
+            if (launcher is null || !IsProtectedInstall(launcher)) return "Só a versão instalada do HIDRA abre com o Windows.";
             var sid = WindowsIdentity.GetCurrent().User?.Value;
             if (sid is null || !UserSid.IsMatch(sid)) return "O Windows não informou a conta para a abertura automática.";
 

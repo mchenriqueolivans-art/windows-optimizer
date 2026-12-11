@@ -55,7 +55,7 @@ public partial class MainWindow
             FilterIndex = 1,
             DefaultExt = ".pdf",
             AddExtension = true,
-            FileName = $"Hermes-relatorio-{DateTime.Now:yyyyMMdd-HHmm}",
+            FileName = $"HIDRA-relatorio-{DateTime.Now:yyyyMMdd-HHmm}",
         };
         // Para testar sem a janela de salvar: HERMES_REPORT_TO="C:\pasta\relatorio.pdf". Só no build de desenvolvimento
         // (DEBUG): o app publicado é administrador e só grava onde a pessoa escolheu na janela de salvar.

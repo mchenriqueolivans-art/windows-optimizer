@@ -29,6 +29,6 @@ public static class TrayBehavior
     public const string Tooltip = "HIDRA Optimizer";
     public const string OpenLabel = "Abrir HIDRA Optimizer";
     public const string ExitLabel = "Sair";
-    public const string HintTitle = "Hermes está dando uma atenção especial ao seu PC";
+    public const string HintTitle = "HIDRA está dando uma atenção especial ao seu PC";
     public const string HintBody = "Fique tranquilo, estamos te protegendo. Clique no ícone da bandeja para abrir de novo.";
 }

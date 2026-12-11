@@ -97,7 +97,7 @@ public partial class LoginWindow : Window
         _cts = new CancellationTokenSource();
         _cancelled = false;
         Show("Termine no navegador",
-            "Abrimos o site da BLACK HOLE. Entre com o Discord e clique em Conectar ao Hermes.",
+            "Abrimos o site da BLACK HOLE. Entre com o Discord e clique em Conectar ao HIDRA.",
             "ABRIR O SITE DE NOVO", ReopenBrowser, secondary: "CANCELAR", secondaryAction: CancelSignIn, speed: 1.8);
         var code = await HermesAuth.WaitBrowserCode(url => _browserUrl = url, _cts.Token);
         if (!IsLoaded) return;
@@ -199,7 +199,7 @@ public partial class LoginWindow : Window
     {
         var account = reply.Account?.Name is { Length: > 0 } n ? n : null;
         Show("Sem licença ativa",
-            reply.Message.Length > 0 ? reply.Message : "Esta conta não tem o Hermes ativo.",
+            reply.Message.Length > 0 ? reply.Message : "Esta conta não tem o HIDRA ativo.",
             "VER PLANOS", OpenPlans, secondary: "ENTRAR COM OUTRA CONTA", secondaryAction: () => _ = SignInAsync(),
             detailLabel: account is null ? null : "CONTA", detail: account, speed: 0.4);
         FootText.Text = Loc.T("Assinou agora? Clique em Entrar com outra conta e entre de novo.");

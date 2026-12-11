@@ -429,8 +429,8 @@ public partial class MainWindow
                 (Geometry)FindResource("Ico.CheckCircle"), Res("Ok"), Res("OkWash")));
         else
             recs.Add(new RecRow("Otimização do Windows",
-                done is null ? "As 2 etapas ainda não foram aplicadas neste PC. Clique em OTIMIZAR AGORA."
-                             : $"A última foi em {ShortDate.Day(done.Value.ToLocalTime())}, há mais de 10 dias. Clique em OTIMIZAR AGORA para refazer.",
+                done is null ? "As 2 etapas ainda não foram aplicadas neste PC. Abra a aba Otimização."
+                             : $"A última foi em {ShortDate.Day(done.Value.ToLocalTime())}, há mais de 10 dias. Abra a aba Otimização para refazer.",
                 (Geometry)FindResource("Ico.Zap"), Res("Violet"), Res("VioletWash")));
         if (_startupEnabled is int startup and > 0 && !_lastFindings.Any(f => f.Id == "startup-heavy"))
             recs.Add(new RecRow(startup == 1 ? "1 programa na inicialização" : $"{startup} programas na inicialização",

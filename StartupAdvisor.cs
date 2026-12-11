@@ -58,7 +58,7 @@ public static class StartupAdvisor
             "synaptics", "etdctrl", "elan", "precision touchpad", "lghub", "logitech g hub", "razer", "synapse", "icue",
             "corsair", "steelseries", "wooting", "ngenuity", "bluetooth", "ctfmon",
         }),
-        new(StartupAdvice.Keep, "É o Hermes", new[] { "hermes", "nex-performance", "nexperformance", "abrircomwindows" }),
+        new(StartupAdvice.Keep, "É o HIDRA", new[] { "hermes", "nex-performance", "nexperformance", "abrircomwindows" }),
 
         new(StartupAdvice.Suggest, "Assistente de IA: abra quando for usar", new[] { "claude", "chatgpt", "codex", "copilot" }),
         new(StartupAdvice.Suggest, "Navegador: abra quando for usar", new[]
@@ -115,7 +115,7 @@ public static class StartupAdvisor
         }
         return fileMissing
             ? new StartupVerdict(StartupAdvice.Suggest, "O programa não existe mais")
-            : new StartupVerdict(StartupAdvice.Decide, "Programa que o Hermes não conhece");
+            : new StartupVerdict(StartupAdvice.Decide, "Programa que o HIDRA não conhece");
     }
 
     /// <summary>

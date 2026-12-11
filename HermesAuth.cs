@@ -359,7 +359,7 @@ public static class HermesAuth
     private static async Task Respond(NetworkStream stream, bool ok)
     {
         var title = ok ? Loc.T("Pronto!") : "HIDRA Optimizer";
-        var text = ok ? Loc.T("Pode fechar esta aba e voltar para o Hermes.") : Loc.T("Este link não é do login atual. Volte para o Hermes e clique em Entrar com Discord.");
+        var text = ok ? Loc.T("Pode fechar esta aba e voltar para o HIDRA.") : Loc.T("Este link não é do login atual. Volte para o HIDRA e clique em Entrar com Discord.");
         var html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>HIDRA Optimizer</title><style>" +
                    "body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(70% 60% at 50% 25%,#dbe7ff,#f3f6fb 70%);font-family:Segoe UI,system-ui,sans-serif;color:#172033}" +
                    "main{text-align:center;padding:2.2rem 2.4rem;border-radius:22px;border:1px solid #c7d8fa;background:#fff;box-shadow:0 30px 80px -34px rgba(37,99,235,.55)}" +

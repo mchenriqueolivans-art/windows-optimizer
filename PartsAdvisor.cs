@@ -291,7 +291,7 @@ public static class PartsAdvisor
                 Headline = "Sem estimativa para este processador",
                 Detail = string.IsNullOrWhiteSpace(shownCpu)
                     ? "O Windows não informou o nome do processador."
-                    : $"O {shownCpu} ainda não está na tabela do Hermes, então não calculamos nada para não chutar.",
+                    : $"O {shownCpu} ainda não está na tabela do HIDRA, então não calculamos nada para não chutar.",
             };
 
         double C = cpu.Score;
@@ -317,7 +317,7 @@ public static class PartsAdvisor
                 Headline = "Sem estimativa para esta placa de vídeo",
                 Detail = string.IsNullOrWhiteSpace(shownGpu)
                     ? "O Windows não informou a placa de vídeo."
-                    : $"A {shownGpu} ainda não está na tabela do Hermes, então não calculamos nada para não chutar.",
+                    : $"A {shownGpu} ainda não está na tabela do HIDRA, então não calculamos nada para não chutar.",
             };
 
         double G = gpu.Score * f;           // o quanto a placa "pede" do processador nesta resolução

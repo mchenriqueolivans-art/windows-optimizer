@@ -383,7 +383,7 @@ public static class PcDiagnostics
             yield return new DiagnosticFinding(QuickFixes.PowerSaver, "Plano de energia em economia",
                 "O Windows está no plano \"Economia de energia\": o processador e a placa de vídeo ficam limitados mesmo na tomada, e os jogos rodam com menos FPS.",
                 DiagnosticSeverity.Warning, DiagnosticFix.AutoFix,
-                "Abra Painel de Controle › Opções de Energia e escolha \"Equilibrado\" (ou rode a otimização do Hermes).");
+                "Abra Painel de Controle › Opções de Energia e escolha \"Equilibrado\" (ou rode a otimização do HIDRA).");
     }
 
     /// <summary>Prefixo dos achados do VALORANT: lidos de novo a cada abertura (fora do cache de 24 h).</summary>
@@ -428,8 +428,8 @@ public static class PcDiagnostics
                 v.Scalability.Values.Count(level => level == 0), v.Scalability.Values.Count(level => level == 1),
                 v.Scalability.Values.Count(level => level >= 2));
             var source = v.Accounts > 1
-                ? string.Format("Conta usada por último ({0} neste PC). O Hermes só lê; nada muda no jogo.", v.Accounts)
-                : "O Hermes só lê este arquivo; nada muda no jogo.";
+                ? string.Format("Conta usada por último ({0} neste PC). O HIDRA só lê; nada muda no jogo.", v.Accounts)
+                : "O HIDRA só lê este arquivo; nada muda no jogo.";
             yield return new DiagnosticFinding(ValorantPrefix + "graphics-info", "Gráficos do VALORANT", levels + "\n" + source,
                 DiagnosticSeverity.Good, DiagnosticFix.None, Scored: false);
         }

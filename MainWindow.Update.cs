@@ -56,10 +56,10 @@ public partial class MainWindow
 
         var megabytes = Math.Max(1, (int)Math.Round(offer.Size / 1048576.0));
         var text = Loc.T(string.Format(
-            "Versão {0} ({1} MB). O Hermes baixa a versão nova, fecha, instala por cima e abre sozinho. " +
+            "Versão {0} ({1} MB). O HIDRA baixa a versão nova, fecha, instala por cima e abre sozinho. " +
             "Configurações, login e o histórico do Desfazer continuam; os arquivos da versão antiga são apagados.", offer.Version, megabytes));
         if (offer.Notes.Length > 0) text += "\n\n" + Loc.T("Novidades:") + "\n" + offer.Notes;
-        if (!GlassDialog.Ask(this, "Atualizar o Hermes?", text, "ATUALIZAR", "AGORA NÃO")) return;
+        if (!GlassDialog.Ask(this, "Atualizar o HIDRA?", text, "ATUALIZAR", "AGORA NÃO")) return;
 
         _updateRunning = true;
         SetUpdateStatus(0);
@@ -101,7 +101,7 @@ public partial class MainWindow
         }
         _updateRunning = false;
         RefreshOptimizationPageState();
-        GlassDialog.Tell(this, "Não deu para atualizar", Loc.T("O Hermes instalado não foi alterado.") + "\n\n" + error);
+        GlassDialog.Tell(this, "Não deu para atualizar", Loc.T("O HIDRA instalado não foi alterado.") + "\n\n" + error);
     }
 
     private void SetUpdateStatus(double fraction)
@@ -117,7 +117,7 @@ public partial class MainWindow
     private void FinishUpdateCleanup()
     {
         if (!Environment.GetCommandLineArgs().Any(arg => string.Equals(arg, AppUpdate.UpdatedFlag, StringComparison.OrdinalIgnoreCase))) return;
-        Toast("Hermes atualizado", string.Format("Versão {0} instalada. Os arquivos da versão antiga foram apagados.", HermesAuth.AppVersion), "");
+        Toast("HIDRA atualizado", string.Format("Versão {0} instalada. Os arquivos da versão antiga foram apagados.", HermesAuth.AppVersion), "");
         _ = Task.Run(async () =>
         {
             // O instalador que abriu este app ainda pode estar saindo da pasta do pacote: tenta algumas vezes.

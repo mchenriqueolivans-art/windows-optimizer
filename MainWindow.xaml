@@ -894,7 +894,7 @@
                                             <Border Style="{StaticResource MetricIconCircle}" Width="38" Height="38" CornerRadius="11" Margin="0,0,12,0">
                                                 <local:LineIcon Data="{StaticResource Ico.Disk}" Style="{StaticResource PanelIcon}" Width="19" Height="19" HorizontalAlignment="Center"/>
                                             </Border>
-                                            <TextBlock x:Name="DashDiskLabel" Text="DISCO PRINCIPAL (C:)" Style="{StaticResource MetricLabel}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock x:Name="DashDiskLabel" Text="DISCO (C:)" Style="{StaticResource MetricLabel}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                                         </StackPanel>
                                         <TextBlock Grid.Row="1" x:Name="DashDiskValue" Text="–" Style="{StaticResource MetricValue}" Margin="0,14,0,0"/>
                                         <local:Sparkline Grid.Row="1" Grid.Column="1" x:Name="DashDiskSpark" Width="96" Height="36" VerticalAlignment="Bottom" Margin="8,0,0,6"/>
@@ -956,134 +956,6 @@
                                 </Grid>
                             </ContentControl>
 
-                            <!-- Sistema, Hardware detalhado e Recomendações: saem do Dashboard (vão para Meu PC, em vidro). Escondidos, nomes mantidos -->
-                            <Grid Grid.Row="3" Margin="0,0,0,14" Visibility="Collapsed">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="16"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="16"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-
-                                <!-- SISTEMA -->
-                                <Border Style="{StaticResource InfoPanel}">
-                                    <Grid>
-                                        <StackPanel>
-                                            <TextBlock Text="SISTEMA" Style="{StaticResource PanelTitle}"/>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="44"/>
-                                                    <ColumnDefinition Width="124"/>
-                                                    <ColumnDefinition Width="*"/>
-                                                </Grid.ColumnDefinitions>
-                                                <Grid.RowDefinitions>
-                                                    <RowDefinition Height="Auto" MinHeight="46"/>
-                                                    <RowDefinition Height="Auto" MinHeight="46"/>
-                                                    <RowDefinition Height="Auto" MinHeight="46"/>
-                                                    <RowDefinition Height="Auto" MinHeight="46"/>
-                                                    <RowDefinition Height="Auto" MinHeight="46"/>
-                                                    <RowDefinition Height="Auto" MinHeight="46"/>
-                                                </Grid.RowDefinitions>
-                                                <local:LineIcon Data="{StaticResource Ico.Tower}" Style="{StaticResource PanelIcon}" Width="25" Height="25" HorizontalAlignment="Left"/>
-                                                <TextBlock Grid.Column="1" Text="Computador:" Style="{StaticResource SysLabel}"/>
-                                                <TextBlock Grid.Column="2" x:Name="DashSysName" Style="{StaticResource SysValue}"/>
-
-                                                <local:LineIcon Grid.Row="1" Data="{StaticResource Ico.Windows}" Filled="True" Style="{StaticResource PanelIcon}" Width="23" Height="23" HorizontalAlignment="Left"/>
-                                                <TextBlock Grid.Row="1" Grid.Column="1" Text="Sistema:" Style="{StaticResource SysLabel}"/>
-                                                <TextBlock Grid.Row="1" Grid.Column="2" x:Name="DashSysOs" Text="Lendo…" Style="{StaticResource SysValue}"/>
-
-                                                <local:LineIcon Grid.Row="2" Data="{StaticResource Ico.Layers}" Style="{StaticResource PanelIcon}" Width="25" Height="25" HorizontalAlignment="Left"/>
-                                                <TextBlock Grid.Row="2" Grid.Column="1" Text="Versão:" Style="{StaticResource SysLabel}"/>
-                                                <TextBlock Grid.Row="2" Grid.Column="2" x:Name="DashSysVersion" Style="{StaticResource SysValue}"/>
-
-                                                <local:LineIcon Grid.Row="3" Data="{StaticResource Ico.Box}" Style="{StaticResource PanelIcon}" Width="25" Height="25" HorizontalAlignment="Left"/>
-                                                <TextBlock Grid.Row="3" Grid.Column="1" Text="Arquitetura:" Style="{StaticResource SysLabel}"/>
-                                                <TextBlock Grid.Row="3" Grid.Column="2" x:Name="DashSysArch" Style="{StaticResource SysValue}"/>
-
-                                                <local:LineIcon Grid.Row="4" Data="{StaticResource Ico.Clock}" Style="{StaticResource PanelIcon}" Width="25" Height="25" HorizontalAlignment="Left"/>
-                                                <TextBlock Grid.Row="4" Grid.Column="1" Text="Tempo ligado:" Style="{StaticResource SysLabel}"/>
-                                                <TextBlock Grid.Row="4" Grid.Column="2" x:Name="DashSysUptime" Style="{StaticResource SysValue}"/>
-
-                                                <local:LineIcon Grid.Row="5" Data="{StaticResource Ico.Monitor}" Style="{StaticResource PanelIcon}" Width="25" Height="25" HorizontalAlignment="Left"/>
-                                                <TextBlock Grid.Row="5" Grid.Column="1" Text="Monitor:" Style="{StaticResource SysLabel}"/>
-                                                <TextBlock Grid.Row="5" Grid.Column="2" x:Name="DashMonValue" Text="Lendo…" Style="{StaticResource SysValue}"/>
-
-                                            </Grid>
-                                        </StackPanel>
-                                    </Grid>
-                                </Border>
-
-                                <!-- HARDWARE DETALHADO -->
-                                <Border Grid.Column="2" Style="{StaticResource InfoPanel}">
-                                    <StackPanel>
-                                        <TextBlock Text="HARDWARE DETALHADO" Style="{StaticResource PanelTitle}"/>
-                                        <Border Style="{StaticResource HwRow}">
-                                            <Grid VerticalAlignment="Center">
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                <local:LineIcon Data="{StaticResource Ico.Cpu}" Style="{StaticResource PanelIcon}" Width="28" Height="28" HorizontalAlignment="Left"/>
-                                                <TextBlock Grid.Column="1" Text="CPU" Style="{StaticResource HwLabel}"/>
-                                                <StackPanel Grid.Column="2">
-                                                    <TextBlock x:Name="DashHwCpu" Text="Lendo…" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                    <TextBlock x:Name="DashHwCpuSub" FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" Style="{StaticResource HideWhenEmpty}"/>
-                                                </StackPanel>
-                                            </Grid>
-                                        </Border>
-                                        <Border Style="{StaticResource HwRow}">
-                                            <Grid VerticalAlignment="Center">
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                <local:LineIcon Data="{StaticResource Ico.Ram}" Style="{StaticResource PanelIcon}" Width="28" Height="28" HorizontalAlignment="Left"/>
-                                                <TextBlock Grid.Column="1" Text="MEMÓRIA RAM" Style="{StaticResource HwLabel}"/>
-                                                <StackPanel Grid.Column="2">
-                                                    <TextBlock x:Name="DashHwRam" Text="Lendo…" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                    <TextBlock x:Name="DashHwRamSub" FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" Style="{StaticResource HideWhenEmpty}"/>
-                                                </StackPanel>
-                                            </Grid>
-                                        </Border>
-                                        <Border Style="{StaticResource HwRow}">
-                                            <Grid VerticalAlignment="Center">
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                <local:LineIcon Data="{StaticResource Ico.Gpu}" Style="{StaticResource PanelIcon}" Width="28" Height="28" HorizontalAlignment="Left"/>
-                                                <TextBlock Grid.Column="1" Text="GPU" Style="{StaticResource HwLabel}"/>
-                                                <StackPanel Grid.Column="2">
-                                                    <TextBlock x:Name="DashHwGpu" Text="Lendo…" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                    <TextBlock x:Name="DashHwGpuSub" FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" Style="{StaticResource HideWhenEmpty}"/>
-                                                </StackPanel>
-                                            </Grid>
-                                        </Border>
-                                        <Border Style="{StaticResource HwRow}">
-                                            <Grid VerticalAlignment="Center">
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                <local:LineIcon Data="{StaticResource Ico.Disk}" Style="{StaticResource PanelIcon}" Width="28" Height="28" HorizontalAlignment="Left"/>
-                                                <TextBlock Grid.Column="1" Text="DISCO PRINCIPAL" Style="{StaticResource HwLabel}"/>
-                                                <StackPanel Grid.Column="2">
-                                                    <TextBlock x:Name="DashHwDisk" Text="Lendo…" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                    <TextBlock x:Name="DashHwDiskSub" FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" Style="{StaticResource HideWhenEmpty}"/>
-                                                </StackPanel>
-                                            </Grid>
-                                        </Border>
-                                        <Border Style="{StaticResource HwRow}">
-                                            <Grid VerticalAlignment="Center">
-                                                <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                                <local:LineIcon Data="{StaticResource Ico.Board}" Style="{StaticResource PanelIcon}" Width="28" Height="28" HorizontalAlignment="Left"/>
-                                                <TextBlock Grid.Column="1" Text="PLACA-MÃE" Style="{StaticResource HwLabel}"/>
-                                                <StackPanel Grid.Column="2">
-                                                    <TextBlock x:Name="DashHwBoard" Text="Lendo…" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
-                                                    <TextBlock x:Name="DashHwBoardSub" FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" Style="{StaticResource HideWhenEmpty}"/>
-                                                </StackPanel>
-                                            </Grid>
-                                        </Border>
-                                    </StackPanel>
-                                </Border>
-
-                                <!-- RECOMENDAÇÕES (os achados reais do diagnóstico) -->
-                                <Border Grid.Column="4" Style="{StaticResource InfoPanel}">
-                                    <StackPanel>
-                                        <TextBlock Text="RECOMENDAÇÕES HERMES" Style="{StaticResource PanelTitle}"/>
-                                        <ItemsControl x:Name="DashRecs" ItemTemplate="{StaticResource RecRow}"/>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
 
                             <!-- Barra de baixo (vidro): Temperatura | Saúde Geral do Sistema | Ping, lidos deste PC (MainWindow.DashExtras e RefreshHealthScore) -->
                             <Border Grid.Row="4" Style="{StaticResource InfoPanel}" Padding="24,12,24,12" CornerRadius="16">
@@ -1150,7 +1022,7 @@
                             <Grid>
                                 <StackPanel Margin="0,0,220,0">
                                     <TextBlock Text="DIAGNÓSTICO" Style="{StaticResource Eyebrow}"/>
-                                    <TextBlock Text="Recomendações do Hermes" Style="{StaticResource H1}"/>
+                                    <TextBlock Text="Recomendações do HIDRA" Style="{StaticResource H1}"/>
                                     <TextBlock Text="Pontos de atenção que custam desempenho, lidos no seu PC — do mais grave ao mais leve." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                                 </StackPanel>
                                 <!-- Diagnóstico guardado 24 h (DiagnosticsCache). Pedido do dono (3 Dez 2026): canto limpo, uma linha só —
@@ -1317,7 +1189,7 @@
                                         <local:LineIcon Data="{StaticResource Ico.Box}" Foreground="{DynamicResource Violet}" Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                         <TextBlock Text="Acessórios e upgrades recomendados" FontSize="15" FontWeight="Bold" VerticalAlignment="Center"/>
                                     </StackPanel>
-                                    <TextBlock Text="Escolhidos pelo que o Hermes encontrou neste PC." FontSize="12" Foreground="{DynamicResource Muted}" Margin="26,0,0,12"/>
+                                    <TextBlock Text="Escolhidos pelo que o HIDRA encontrou neste PC." FontSize="12" Foreground="{DynamicResource Muted}" Margin="26,0,0,12"/>
                                     <ItemsControl x:Name="PartsExtraList" ItemTemplate="{StaticResource PartCard}" Margin="0,0,-18,0">
                                         <ItemsControl.ItemsPanel>
                                             <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
@@ -1430,7 +1302,7 @@
                         <StackPanel Margin="36,10,32,24" MaxWidth="1400">
                             <TextBlock Text="PC SEMPRE EM DIA" Style="{StaticResource Eyebrow}"/>
                             <TextBlock Text="Manutenção Programada" Style="{StaticResource H1}"/>
-                            <TextBlock Text="Escolha quando e o que fazer. O Hermes cuida sozinho no horário marcado, sem desfazer suas otimizações e sem tocar nos seus arquivos." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                            <TextBlock Text="Escolha quando e o que fazer. O HIDRA cuida sozinho no horário marcado, sem desfazer suas otimizações e sem tocar nos seus arquivos." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
 
                             <!-- Próxima manutenção: o que vai acontecer e o liga/desliga -->
                             <Border Style="{StaticResource CardBorder}" Padding="26,22" Margin="0,22,0,0">
@@ -1561,7 +1433,7 @@
                                             <DockPanel>
                                                 <local:LineIcon DockPanel.Dock="Left" Data="{StaticResource Ico.Info}" Foreground="{DynamicResource Violet}" Width="16" Height="16" VerticalAlignment="Top" Margin="0,1,0,0"/>
                                                 <TextBlock FontSize="12.5" Foreground="{DynamicResource B.fg.FF24324A}" Margin="10,0,0,0" TextWrapping="Wrap"
-                                                           Text="PC desligado nessa hora? Sem problema: o Hermes faz assim que você ligar. Para isso ele abre junto com o Windows, escondido no ícone perto do relógio."/>
+                                                           Text="PC desligado nessa hora? Sem problema: o HIDRA faz assim que você ligar. Para isso ele abre junto com o Windows, escondido no ícone perto do relógio."/>
                                             </DockPanel>
                                         </Border>
                                     </StackPanel>
@@ -2067,7 +1939,7 @@
                                         <Grid>
                                             <StackPanel VerticalAlignment="Center" Margin="0,0,140,0">
                                                 <TextBlock Text="Desfazer otimização" FontSize="13.5"/>
-                                                <TextBlock Text="Tudo o que o Hermes alterou volta ao original. O app continua instalado." Foreground="{DynamicResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                <TextBlock Text="Tudo o que o HIDRA alterou volta ao original. O app continua instalado." Foreground="{DynamicResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                             </StackPanel>
                                             <Button x:Name="BtnRestoreTweaks" Style="{StaticResource OutlineButton}" Content="DESFAZER" Padding="18,8"
                                                     HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnRestoreTweaks_Click" AutomationProperties.Name="Desfazer otimização"/>
@@ -2122,6 +1994,135 @@
                             <TextBlock Text="MEU PC" Style="{StaticResource Eyebrow}"/>
                             <TextBlock Text="Tudo sobre este computador" Style="{StaticResource H1}"/>
                             <TextBlock Text="Sistema, placa de vídeo, discos, energia e rede — lidos do Windows, sem alterar nada." Style="{StaticResource Sub}"/>
+
+                            <!-- Resumo em vidro (vindo do Dashboard, pedido do dono 11 Dez 2026): Sistema, Hardware detalhado e Recomendações -->
+                            <Grid Margin="0,24,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="16"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+
+                                <!-- SISTEMA -->
+                                <Border Style="{StaticResource InfoPanel}">
+                                    <Grid>
+                                        <StackPanel>
+                                            <TextBlock Text="SISTEMA" Style="{StaticResource PanelTitle}"/>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="44"/>
+                                                    <ColumnDefinition Width="124"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Grid.RowDefinitions>
+                                                    <RowDefinition Height="Auto" MinHeight="46"/>
+                                                    <RowDefinition Height="Auto" MinHeight="46"/>
+                                                    <RowDefinition Height="Auto" MinHeight="46"/>
+                                                    <RowDefinition Height="Auto" MinHeight="46"/>
+                                                    <RowDefinition Height="Auto" MinHeight="46"/>
+                                                    <RowDefinition Height="Auto" MinHeight="46"/>
+                                                </Grid.RowDefinitions>
+                                                <local:LineIcon Data="{StaticResource Ico.Tower}" Style="{StaticResource PanelIcon}" Width="25" Height="25" HorizontalAlignment="Left"/>
+                                                <TextBlock Grid.Column="1" Text="Computador:" Style="{StaticResource SysLabel}"/>
+                                                <TextBlock Grid.Column="2" x:Name="DashSysName" Style="{StaticResource SysValue}"/>
+
+                                                <local:LineIcon Grid.Row="1" Data="{StaticResource Ico.Windows}" Filled="True" Style="{StaticResource PanelIcon}" Width="23" Height="23" HorizontalAlignment="Left"/>
+                                                <TextBlock Grid.Row="1" Grid.Column="1" Text="Sistema:" Style="{StaticResource SysLabel}"/>
+                                                <TextBlock Grid.Row="1" Grid.Column="2" x:Name="DashSysOs" Text="Lendo…" Style="{StaticResource SysValue}"/>
+
+                                                <local:LineIcon Grid.Row="2" Data="{StaticResource Ico.Layers}" Style="{StaticResource PanelIcon}" Width="25" Height="25" HorizontalAlignment="Left"/>
+                                                <TextBlock Grid.Row="2" Grid.Column="1" Text="Versão:" Style="{StaticResource SysLabel}"/>
+                                                <TextBlock Grid.Row="2" Grid.Column="2" x:Name="DashSysVersion" Style="{StaticResource SysValue}"/>
+
+                                                <local:LineIcon Grid.Row="3" Data="{StaticResource Ico.Box}" Style="{StaticResource PanelIcon}" Width="25" Height="25" HorizontalAlignment="Left"/>
+                                                <TextBlock Grid.Row="3" Grid.Column="1" Text="Arquitetura:" Style="{StaticResource SysLabel}"/>
+                                                <TextBlock Grid.Row="3" Grid.Column="2" x:Name="DashSysArch" Style="{StaticResource SysValue}"/>
+
+                                                <local:LineIcon Grid.Row="4" Data="{StaticResource Ico.Clock}" Style="{StaticResource PanelIcon}" Width="25" Height="25" HorizontalAlignment="Left"/>
+                                                <TextBlock Grid.Row="4" Grid.Column="1" Text="Tempo ligado:" Style="{StaticResource SysLabel}"/>
+                                                <TextBlock Grid.Row="4" Grid.Column="2" x:Name="DashSysUptime" Style="{StaticResource SysValue}"/>
+
+                                                <local:LineIcon Grid.Row="5" Data="{StaticResource Ico.Monitor}" Style="{StaticResource PanelIcon}" Width="25" Height="25" HorizontalAlignment="Left"/>
+                                                <TextBlock Grid.Row="5" Grid.Column="1" Text="Monitor:" Style="{StaticResource SysLabel}"/>
+                                                <TextBlock Grid.Row="5" Grid.Column="2" x:Name="DashMonValue" Text="Lendo…" Style="{StaticResource SysValue}"/>
+
+                                            </Grid>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+
+                                <!-- HARDWARE DETALHADO -->
+                                <Border Grid.Column="2" Style="{StaticResource InfoPanel}">
+                                    <StackPanel>
+                                        <TextBlock Text="HARDWARE DETALHADO" Style="{StaticResource PanelTitle}"/>
+                                        <Border Style="{StaticResource HwRow}">
+                                            <Grid VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <local:LineIcon Data="{StaticResource Ico.Cpu}" Style="{StaticResource PanelIcon}" Width="28" Height="28" HorizontalAlignment="Left"/>
+                                                <TextBlock Grid.Column="1" Text="CPU" Style="{StaticResource HwLabel}"/>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock x:Name="DashHwCpu" Text="Lendo…" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                    <TextBlock x:Name="DashHwCpuSub" FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" Style="{StaticResource HideWhenEmpty}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                        <Border Style="{StaticResource HwRow}">
+                                            <Grid VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <local:LineIcon Data="{StaticResource Ico.Ram}" Style="{StaticResource PanelIcon}" Width="28" Height="28" HorizontalAlignment="Left"/>
+                                                <TextBlock Grid.Column="1" Text="MEMÓRIA RAM" Style="{StaticResource HwLabel}"/>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock x:Name="DashHwRam" Text="Lendo…" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                    <TextBlock x:Name="DashHwRamSub" FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" Style="{StaticResource HideWhenEmpty}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                        <Border Style="{StaticResource HwRow}">
+                                            <Grid VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <local:LineIcon Data="{StaticResource Ico.Gpu}" Style="{StaticResource PanelIcon}" Width="28" Height="28" HorizontalAlignment="Left"/>
+                                                <TextBlock Grid.Column="1" Text="GPU" Style="{StaticResource HwLabel}"/>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock x:Name="DashHwGpu" Text="Lendo…" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                    <TextBlock x:Name="DashHwGpuSub" FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" Style="{StaticResource HideWhenEmpty}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                        <Border Style="{StaticResource HwRow}">
+                                            <Grid VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <local:LineIcon Data="{StaticResource Ico.Disk}" Style="{StaticResource PanelIcon}" Width="28" Height="28" HorizontalAlignment="Left"/>
+                                                <TextBlock Grid.Column="1" Text="DISCO PRINCIPAL" Style="{StaticResource HwLabel}"/>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock x:Name="DashHwDisk" Text="Lendo…" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                    <TextBlock x:Name="DashHwDiskSub" FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap" Style="{StaticResource HideWhenEmpty}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                        <Border Style="{StaticResource HwRow}">
+                                            <Grid VerticalAlignment="Center">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="44"/><ColumnDefinition Width="124"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                <local:LineIcon Data="{StaticResource Ico.Board}" Style="{StaticResource PanelIcon}" Width="28" Height="28" HorizontalAlignment="Left"/>
+                                                <TextBlock Grid.Column="1" Text="PLACA-MÃE" Style="{StaticResource HwLabel}"/>
+                                                <StackPanel Grid.Column="2">
+                                                    <TextBlock x:Name="DashHwBoard" Text="Lendo…" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                                    <TextBlock x:Name="DashHwBoardSub" FontSize="11.5" Foreground="{DynamicResource Muted}" Margin="0,2,0,0" Style="{StaticResource HideWhenEmpty}"/>
+                                                </StackPanel>
+                                            </Grid>
+                                        </Border>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- RECOMENDAÇÕES (os achados reais do diagnóstico) -->
+                                <Border Grid.Column="4" Style="{StaticResource InfoPanel}">
+                                    <StackPanel>
+                                        <TextBlock Text="RECOMENDAÇÕES" Style="{StaticResource PanelTitle}"/>
+                                        <ItemsControl x:Name="DashRecs" ItemTemplate="{StaticResource RecRow}"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
 
                             <StackPanel x:Name="SecSystem" Margin="0,24,0,0">
                                 <Grid Margin="0,0,0,16">
@@ -2606,7 +2607,7 @@
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,10,0,0">
                                 <local:LineIcon Data="{StaticResource Ico.ShieldCheck}" Foreground="{DynamicResource Faint}" Width="13" Height="13" Margin="0,0,6,0" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="PlanPayNote" FontSize="11.5" Foreground="{DynamicResource Faint}" TextWrapping="Wrap" MaxWidth="520" VerticalAlignment="Center"
-                                           Text="Pagamento pelo Mercado Pago no site blackholecup.com.br. O Hermes não vê nem guarda dados de cartão."/>
+                                           Text="Pagamento pelo Mercado Pago no site blackholecup.com.br. O HIDRA não vê nem guarda dados de cartão."/>
                             </StackPanel>
                         </StackPanel>
                     </Grid>
@@ -2688,7 +2689,7 @@
                         </ItemsControl>
                         <TextBlock x:Name="StoreAffiliate" Visibility="Collapsed" FontSize="11" Foreground="{DynamicResource Faint}" TextWrapping="Wrap"
                                    TextAlignment="Center" Margin="0,12,0,0"
-                                   Text="Links de lojas parceiras: o Hermes pode receber uma comissão, sem mudar o preço para você."/>
+                                   Text="Links de lojas parceiras: o HIDRA pode receber uma comissão, sem mudar o preço para você."/>
                         <Button Click="StoreClose_Click" Cursor="Hand" HorizontalAlignment="Center" Margin="0,12,0,0"
                                 AutomationProperties.Name="Fechar" FocusVisualStyle="{StaticResource FocusRing}">
                             <Button.Template>

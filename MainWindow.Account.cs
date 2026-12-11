@@ -63,7 +63,7 @@ public partial class MainWindow
                 HermesErrors.NoLicense => Loc.T("A licença desta conta não está mais ativa.") + (reply.Message.Length > 0 ? " " + Loc.T(reply.Message) : ""),
                 HermesErrors.OtherPc => Loc.T("Esta conta foi ligada a outro PC."),
                 HermesErrors.SessionEnded => Loc.T("Sua sessão foi encerrada. Entre de novo com o Discord."),
-                _ => Loc.T("Faz dias que o Hermes não consegue conferir a licença. Conecte à internet e entre de novo."),
+                _ => Loc.T("Faz dias que o HIDRA não consegue conferir a licença. Conecte à internet e entre de novo."),
             };
             await RequireLoginAgainAsync(notice);
         }
@@ -87,7 +87,7 @@ public partial class MainWindow
         {
             // Etapa no meio: não derruba o Windows pela metade. Volta a pedir assim que ela terminar.
             Show();
-            GlassDialog.Tell(this, "Licença", "Termine a etapa em andamento; depois o Hermes vai pedir o login de novo.");
+            GlassDialog.Tell(this, "Licença", "Termine a etapa em andamento; depois o HIDRA vai pedir o login de novo.");
             _licenseTimer!.Interval = TimeSpan.FromMinutes(2);
             return;
         }
@@ -101,11 +101,11 @@ public partial class MainWindow
     {
         if (!_account.IsConnected || AnySystemOperationInProgress) return;
         if (!GlassDialog.Ask(this, "Sair da conta?",
-                "O login some deste PC e o Hermes pede o Discord de novo. A licença continua ligada a este PC.", "SAIR DA CONTA", "CANCELAR")) return;
+                "O login some deste PC e o HIDRA pede o Discord de novo. A licença continua ligada a este PC.", "SAIR DA CONTA", "CANCELAR")) return;
         await HermesAuth.Logout();
         _account = new DisconnectedAccount();
         RefreshAccount();
-        await RequireLoginAgainAsync(Loc.T("Você saiu da conta. Entre de novo para usar o Hermes."));
+        await RequireLoginAgainAsync(Loc.T("Você saiu da conta. Entre de novo para usar o HIDRA."));
     }
 
     private void RefreshAccount()

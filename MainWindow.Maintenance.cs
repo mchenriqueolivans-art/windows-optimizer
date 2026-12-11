@@ -144,7 +144,7 @@ public partial class MainWindow
             MtStatus.Text = "Ainda não rodou nenhuma vez.";
         }
         if (Mt.Enabled && !AutoStart.IsRegistered() && AutoStart.InstalledLauncher() is null)
-            MtStatus.Text += "  ·  Esta cópia não abre com o Windows: só roda com o Hermes aberto.";
+            MtStatus.Text += "  ·  Esta cópia não abre com o Windows: só roda com o HIDRA aberto.";
     }
 
     private MtHistoryRow ToHistoryRow(MaintenanceRunRecord run, DateTime now)
@@ -175,7 +175,7 @@ public partial class MainWindow
         PaintMaintenance();
         if (on)
             Toast("Manutenção ligada", MaintenanceRules.ScheduleText(Mt) +
-                (autoStartProblem is null ? ". O Hermes abre com o Windows, escondido perto do relógio." : ". " + Loc.T(autoStartProblem)), "");
+                (autoStartProblem is null ? ". O HIDRA abre com o Windows, escondido perto do relógio." : ". " + Loc.T(autoStartProblem)), "");
     }
 
     private void MtFreq_Checked(object sender, RoutedEventArgs e)
