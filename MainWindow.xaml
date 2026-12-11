@@ -650,6 +650,13 @@
                                             <TextBlock Text="Meu PC" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
+                                    <!-- De volta ao menu (pedido do dono, 11 Dez 2026), logo abaixo de Meu PC: o botão OTIMIZAR AGORA saiu do Dashboard -->
+                                    <RadioButton x:Name="NavOptimizeMain" Style="{StaticResource NavItem}" Tag="PageOptimize" Checked="Nav_Checked" AutomationProperties.Name="Otimização">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Style="{StaticResource NavIconTile}"><local:LineIcon Data="{StaticResource Ico.Zap}" Width="18" Height="18"/></Border>
+                                            <TextBlock Text="Otimização" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
                                     <RadioButton x:Name="NavDiagnostics" Style="{StaticResource NavItem}" Tag="PageDiag" Checked="Nav_Checked" AutomationProperties.Name="Diagnóstico">
                                         <StackPanel Orientation="Horizontal">
                                             <Border Style="{StaticResource NavIconTile}"><local:LineIcon Data="{StaticResource Ico.Activity}" Width="18" Height="18"/></Border>
@@ -672,14 +679,6 @@
                                         <StackPanel Orientation="Horizontal">
                                             <Border Style="{StaticResource NavIconTile}"><local:LineIcon Data="{StaticResource Ico.CalendarClock}" Width="18" Height="18"/></Border>
                                             <TextBlock Text="Manutenção" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </RadioButton>
-                                    <!-- Fora do menu (pedido do dono, 3 Dez 2026): a página Otimizações só abre pelo OTIMIZAR AGORA do Dashboard.
-                                         O item continua oculto porque é ele que troca a página (Nav_Checked). -->
-                                    <RadioButton x:Name="NavOptimizeMain" Visibility="Collapsed" Style="{StaticResource NavItem}" Tag="PageOptimize" Checked="Nav_Checked" AutomationProperties.Name="Otimização">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Border Style="{StaticResource NavIconTile}"><local:LineIcon Data="{StaticResource Ico.Zap}" Width="18" Height="18"/></Border>
-                                            <TextBlock Text="Otimização" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <!-- Modo Gamer: a mesma página do núcleo (a animação é a mesma), só com o botão do Modo de Jogo -->
