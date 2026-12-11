@@ -1304,8 +1304,9 @@
                             <ItemsControl x:Name="AcSystemList" ItemTemplate="{DynamicResource AcRowTemplate}">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             </ItemsControl>
-                            <TextBlock Text="ANTI-CHEATS DOS JOGOS" Style="{StaticResource PanelTitle}" Margin="0,16,0,10"/>
-                            <ItemsControl x:Name="AcGamesList" ItemTemplate="{DynamicResource AcRowTemplate}">
+                            <!-- Lista dos anti-cheats dos jogos escondida (dono, 11 Dez 2026: "muita informação"); a nota continua lendo tudo -->
+                            <TextBlock Text="ANTI-CHEATS DOS JOGOS" Style="{StaticResource PanelTitle}" Margin="0,16,0,10" Visibility="Collapsed"/>
+                            <ItemsControl x:Name="AcGamesList" ItemTemplate="{DynamicResource AcRowTemplate}" Visibility="Collapsed">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             </ItemsControl>
                         </StackPanel>
