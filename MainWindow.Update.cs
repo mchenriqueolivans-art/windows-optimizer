@@ -27,7 +27,7 @@ public partial class MainWindow
         _updateOffer = offer;
         RefreshOptimizationPageState();
         if (isNew)
-            Toast("Atualização disponível", string.Format("Versão {0} pronta. Clique em ATUALIZAR AGORA.", offer!.Version), "");
+            Toast("Atualização disponível", string.Format("Versão {0} pronta. Clique em PREPARAR (Etapa 1) para atualizar.", offer!.Version), "");
     }
 
     /// <summary>Texto do botão azul quando há versão nova; nulo = o botão segue sendo o da otimização.</summary>
@@ -36,13 +36,6 @@ public partial class MainWindow
         if (_updateRunning) return ("ATUALIZANDO", _updateStatus);
         if (_updateOffer is not { } offer || running != StageAction.None) return null;
         return ("ATUALIZAR AGORA", string.Format("Versão {0} disponível · o app fecha e abre sozinho", offer.Version));
-    }
-
-    private void PaintUpdateIcon(bool update)
-    {
-        DashGoIcon.Data = (System.Windows.Media.Geometry)FindResource(update ? "Ico.Refresh" : "Ico.Zap");
-        DashGoIcon.Filled = !update;
-        AutomationProperties.SetName(DashGoButton, Loc.T(DashGoText.Text));
     }
 
     /// <summary>Clique no botão azul com versão nova.</summary>

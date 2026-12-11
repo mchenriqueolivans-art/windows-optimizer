@@ -54,6 +54,9 @@
     <Resource Include="Assets\hermes-watermark.png" />
     <Resource Include="Assets\optimize-bg.png" />
     <Resource Include="Assets\hermes-logo-singularity.png" />
+    <Resource Include="Assets\hidra-logo-horizontal.png" />
+    <Resource Include="Assets\hidra-simbolo-transparente.png" />
+    <Resource Include="Assets\hidra-simbolo-fundo-preto.png" />
     <Resource Include="Assets\hermes-watermark-singularity.png" />
     <Resource Include="Assets\optimize-bg-singularity.png" />
   </ItemGroup>

@@ -151,7 +151,7 @@ public static class InstallExecutor
         var runningFromInstall = string.Equals(Path.GetDirectoryName(SetupPaths.TrimEnd(env.CurrentExecutable)),
             SetupPaths.TrimEnd(layout.InstallDirectory), StringComparison.OrdinalIgnoreCase);
         if (!payload.IsComplete && !runningFromInstall)
-            return Fail("Faltam arquivos do instalador. Extraia a pasta inteira do Hermes Optimizer e tente de novo.",
+            return Fail("Faltam arquivos do instalador. Extraia a pasta inteira do HIDRA Optimizer e tente de novo.",
                 "Ausentes: " + string.Join(", ", payload.Missing));
 
         bool alreadyInstalled;
@@ -201,8 +201,8 @@ public static class InstallExecutor
 
         var version = plan.UninstallValues.First(value => value.Name == "DisplayVersion").Value;
         var message = plan.IsUpgrade
-            ? $"Hermes Optimizer atualizado para a versão {version}. Suas configurações foram mantidas."
-            : "Hermes Optimizer instalado. Os atalhos estão na área de trabalho e no menu Iniciar.";
+            ? $"HIDRA Optimizer atualizado para a versão {version}. Suas configurações foram mantidas."
+            : "HIDRA Optimizer instalado. Os atalhos estão na área de trabalho e no menu Iniciar.";
         return new SetupResult(SetupExitCodes.Ok, message, Array.Empty<string>());
     }
 

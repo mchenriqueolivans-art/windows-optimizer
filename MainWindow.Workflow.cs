@@ -179,6 +179,14 @@ public partial class MainWindow
     private async void WorkflowPrepare_Click(object sender, RoutedEventArgs e)
     {
         if (AnySystemOperationInProgress) return;
+        // Pedido do dono (11 Dez 2026): a versão nova é instalada ao clicar na Etapa 1 (Preparar).
+        if (_updateRunning) return;
+        if (_updateOffer is not null)
+        {
+            try { await StartUpdateAsync(); }
+            catch (Exception ex) { App.ReportUnexpected(ex, "Atualização"); }
+            return;
+        }
         if (IsOptimizationTestMode)
         {
             _workflowOperationRunning = true;
@@ -440,7 +448,7 @@ public partial class MainWindow
     private static ChangeRecorder RequireJournal() =>
         ChangeRecorder.Ambient is { IsEnabled: true } recorder
             ? recorder
-            : throw new InvalidOperationException("O diário de alterações não está disponível; abra o Hermes Optimizer como administrador. Nada foi alterado.");
+            : throw new InvalidOperationException("O diário de alterações não está disponível; abra o HIDRA Optimizer como administrador. Nada foi alterado.");
 
     /// <summary>
     /// Lê o perfil do PC (somente leitura, fora da tela) e monta as etapas com os leitores reais e o diário.

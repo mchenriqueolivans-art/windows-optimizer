@@ -19,11 +19,12 @@ public static class LinkOpener
             throw new ArgumentException("Endereço inválido.", nameof(url));
         var info = new ProcessStartInfo
         {
-            FileName = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"),
+            FileName = Path.Combine(Environment.SystemDirectory, "rundll32.exe"),
             UseShellExecute = false,
         };
-        // A vírgula separa opções na linha de comando do Explorer ("/select,"): vai codificada, que o site lê igual.
-        info.ArgumentList.Add(uri.AbsoluteUri.Replace(",", "%2C", StringComparison.Ordinal));
+        // rundll32 abre o link no navegador padrão. O explorer.exe, chamado daqui, abria a pasta Documentos em vez do site.
+        info.ArgumentList.Add("url.dll,FileProtocolHandler");
+        info.ArgumentList.Add(uri.AbsoluteUri);
         return info;
     }
 

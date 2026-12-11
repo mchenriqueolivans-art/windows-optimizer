@@ -26,8 +26,8 @@ public static class TrayBehavior
     public static bool ShouldShowFirstHideHint(bool alreadyHinted) => !alreadyHinted;
 
     // Textos do ícone e do menu, num só lugar.
-    public const string Tooltip = "Hermes Optimizer";
-    public const string OpenLabel = "Abrir Hermes Optimizer";
+    public const string Tooltip = "HIDRA Optimizer";
+    public const string OpenLabel = "Abrir HIDRA Optimizer";
     public const string ExitLabel = "Sair";
     public const string HintTitle = "Hermes está dando uma atenção especial ao seu PC";
     public const string HintBody = "Fique tranquilo, estamos te protegendo. Clique no ícone da bandeja para abrir de novo.";

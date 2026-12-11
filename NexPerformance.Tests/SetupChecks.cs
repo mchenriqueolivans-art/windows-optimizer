@@ -194,7 +194,7 @@ static class SetupChecks
         check(full.Deferred.Scheduled.SequenceEqual(new[] { InstallDir }) && full.Fs.FileExists(InstalledExe),
             "Uninstall: the program folder holding the running exe is handed to the deferred delete, not deleted in-process");
         var report = full.Fs.Texts.Single();
-        check(report.Key.StartsWith(Documents + @"\Hermes Optimizer - relatório de desinstalação 2026-11-23 15h30") &&
+        check(report.Key.StartsWith(Documents + @"\HIDRA Optimizer - relatório de desinstalação 2026-11-23 15h30") &&
               report.Value.Contains("12 itens voltaram ao original.") && report.Value.Contains("Data: 23 Nov 2026 15:30") &&
               report.Value.Contains("assim que esta janela fechar"),
             "Uninstall: the restore report is saved as a .txt in Documents with a short date");

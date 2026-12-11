@@ -111,12 +111,12 @@ public sealed class SetupEnvironment
 
 public sealed record SetupResult(int ExitCode, string Message, IReadOnlyList<string> Problems, string? ReportPath = null);
 
-/// <summary>Código de saída do instalador/desinstalador quando o Hermes Optimizer continua aberto rodando uma etapa.</summary>
+/// <summary>Código de saída do instalador/desinstalador quando o HIDRA Optimizer continua aberto rodando uma etapa.</summary>
 public static class SetupBusy
 {
     public const int ExitCode = 4;
     public const string Message =
-        "O Hermes Optimizer está aberto rodando uma etapa e não fechou em 2 minutos; nada foi alterado. " +
+        "O HIDRA Optimizer está aberto rodando uma etapa e não fechou em 2 minutos; nada foi alterado. " +
         "Espere a etapa terminar, feche o programa e tente de novo.";
 }
 

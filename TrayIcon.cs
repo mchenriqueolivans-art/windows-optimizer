@@ -5,7 +5,7 @@ using System.Windows.Interop;
 namespace ResetExplode;
 
 /// <summary>
-/// Ícone na área de notificação do Windows (a "setinha" dos apps em segundo plano). Enquanto o Hermes Optimizer roda,
+/// Ícone na área de notificação do Windows (a "setinha" dos apps em segundo plano). Enquanto o HIDRA Optimizer roda,
 /// ele fica aqui: clicar no ícone (ou "Abrir" no menu) traz a janela de volta; "Sair" encerra de verdade. As decisões
 /// de comportamento são puras em <see cref="TrayBehavior"/>; aqui só a parte Win32 (uma janela só-mensagem + Shell_NotifyIcon).
 /// Falhar ao criar o ícone não derruba o app: quem chama envolve em try/catch.

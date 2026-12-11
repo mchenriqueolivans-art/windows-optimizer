@@ -50,7 +50,7 @@ public static class LauncherContract
     }
 
     public const string RefusedMessage =
-        "Abra o Hermes Optimizer pelo BlackHole.exe (o atalho da área de trabalho ou do menu Iniciar). " +
+        "Abra o HIDRA Optimizer pelo BlackHole.exe (o atalho da área de trabalho ou do menu Iniciar). " +
         "Aberto direto como administrador, ou com variáveis do .NET plantadas no ambiente, ele não faz nada.";
 }
 

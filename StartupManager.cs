@@ -316,7 +316,7 @@ public static class StartupManager
         var target = RunTarget(b.Machine, b.Kind, b.Name);
         var userSid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value;
         var command = StartupRestoreRules.JournalCommand(RestoreRuntime.JournalEntries(), target, userSid, b.Command)
-            ?? throw new InvalidOperationException("Este item não consta no diário como removido pelo Hermes Optimizer; nada foi gravado.");
+            ?? throw new InvalidOperationException("Este item não consta no diário como removido pelo HIDRA Optimizer; nada foi gravado.");
         Journaled("Inicialização · " + b.Name, new[] { target }, restoring: true, () =>
         {
             using var key = RegistryKey.OpenBaseKey(b.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser, view).CreateSubKey(RunPath);

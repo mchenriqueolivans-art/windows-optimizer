@@ -9,6 +9,9 @@ public partial class App : Application
     internal static bool StartInOptimizationTestMode { get; private set; }
 
     /// <summary>Pede o login do Hermes: o app normal e a versão de teste (que tem login, mas não altera nada).</summary>
+    /// <summary>Login do Hermes desligado por enquanto (pedido do dono, 11 Dez 2026). Para religar: true.</summary>
+    internal const bool LoginEnabled = false;
+
     internal static bool LoginRequired => !StartInOptimizationTestMode || DemoBuild.IsOn;
 
     // Uma única instância desta base derivada, independente do RESET original.
@@ -64,7 +67,7 @@ public partial class App : Application
         {
             var owner = Current?.MainWindow is { IsLoaded: true } main ? main : null;
             GlassDialog.Tell(owner, "Erro inesperado", logPath is null
-                ? "O Hermes Optimizer encontrou um erro e não conseguiu registrá-lo."
+                ? "O HIDRA Optimizer encontrou um erro e não conseguiu registrá-lo."
                 : "O erro foi registrado em " + logPath + ".");
         }
         catch (Exception) { /* sem tela para avisar: o registro já foi gravado */ }
@@ -126,7 +129,7 @@ public partial class App : Application
 
         if (!first)
         {
-            IntPtr h = FindWindow(null, "Hermes Optimizer");
+            IntPtr h = FindWindow(null, "HIDRA Optimizer");
             if (h != IntPtr.Zero)
             {
                 if (IsIconic(h)) ShowWindow(h, 9); // SW_RESTORE
@@ -146,7 +149,7 @@ public partial class App : Application
         // com licença ativa e ligada a ESTE PC. Sem chave real (build de teste) vale a trava antiga.
         if (LoginRequired)
         {
-            var passes = RestoreRuntime.VerificationEnabled ? PassesHermesLogin() : !IsElevated() || PassesActivationGate();
+            var passes = RestoreRuntime.VerificationEnabled ? (!LoginEnabled || PassesHermesLogin()) : !IsElevated() || PassesActivationGate();
             if (!passes) { Shutdown(); return; }
         }
         // --tray: aberto pelo logon do Windows (Manutenção Programada) — fica só na bandeja até a pessoa abrir.
@@ -248,7 +251,7 @@ public partial class App : Application
         ShutdownMode = ShutdownMode.OnExplicitShutdown; // as janelas de vidro fecham sem encerrar o app
         try
         {
-            if (!GlassDialog.Ask(null, "Instalar o Hermes Optimizer?",
+            if (!GlassDialog.Ask(null, "Instalar o HIDRA Optimizer?",
                     "Fica em Arquivos de Programas, com atalhos na área de trabalho e no menu Iniciar.", "INSTALAR", "SÓ ABRIR"))
                 return false;
             // Sem administrador, a instalação roda numa cópia elevada (UAC) e esta espera o resultado.

@@ -193,7 +193,7 @@ public partial class MainWindow
         }
         if (!RequireAdmin()) return;
         if (!GlassDialog.Ask(this, "Desfazer otimização",
-                "Tudo o que o Hermes Optimizer alterou no Windows volta ao original. O app continua instalado.", "DESFAZER")) return;
+                "Tudo o que o HIDRA Optimizer alterou no Windows volta ao original. O app continua instalado.", "DESFAZER")) return;
 
         ShowAccountStatus("Desfazendo…");
         RestoreResult? result;
@@ -276,7 +276,7 @@ public partial class MainWindow
     {
         if (AnySystemOperationInProgress || IsOptimizationTestMode) return;
         if (!RequireAdmin()) return;
-        if (!GlassDialog.AskDanger(this, "Desinstalar o Hermes Optimizer?",
+        if (!GlassDialog.AskDanger(this, "Desinstalar o HIDRA Optimizer?",
                 "Antes de remover, tudo o que ele alterou no Windows volta ao original. Depois saem o programa, os atalhos e a tarefa de restauração.",
                 "DESINSTALAR")) return;
 
@@ -285,7 +285,7 @@ public partial class MainWindow
         catch (ArgumentException) { executable = null; }
         if (executable is null)
         {
-            GlassDialog.Tell(this, "Desinstalar", "Não foi possível encontrar o desinstalador do Hermes Optimizer.");
+            GlassDialog.Tell(this, "Desinstalar", "Não foi possível encontrar o desinstalador do HIDRA Optimizer.");
             return;
         }
         try
@@ -312,7 +312,7 @@ public partial class MainWindow
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Title = "Salvar relatório da restauração",
-            FileName = $"Hermes Optimizer - restauração {now:yyyy'-'MM'-'dd HH'h'mm}.txt",
+            FileName = $"HIDRA Optimizer - restauração {now:yyyy'-'MM'-'dd HH'h'mm}.txt",
             Filter = "Texto (*.txt)|*.txt",
             DefaultExt = ".txt",
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),

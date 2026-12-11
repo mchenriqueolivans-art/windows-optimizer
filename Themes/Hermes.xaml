@@ -80,8 +80,8 @@
         <GradientStop Color="#D42A2A" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="NavActive" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#2F7BFF" Offset="0"/>
-        <GradientStop Color="#1D5EEA" Offset="1"/>
+        <GradientStop Color="#133B2F" Offset="0"/>
+        <GradientStop Color="#0A1F19" Offset="1"/>
     </LinearGradientBrush>
     <RadialGradientBrush x:Key="VioletGlow">
         <GradientStop Color="#552563EB" Offset="0"/>
@@ -106,6 +106,8 @@
     <DropShadowEffect x:Key="BlueShadow" BlurRadius="22" ShadowDepth="8" Direction="270" Opacity="0.35" Color="#2563EB" RenderingBias="Performance"/>
     <BitmapImage x:Key="HermesLogo" UriSource="pack://application:,,,/Assets/hermes-logo.png" DecodePixelWidth="420"/>
     <BitmapImage x:Key="HermesWatermark" UriSource="pack://application:,,,/Assets/hermes-watermark.png"/>
+    <BitmapImage x:Key="HidraLogo" UriSource="pack://application:,,,/Assets/hidra-logo-horizontal.png" DecodePixelWidth="520"/>
+    <BitmapImage x:Key="HidraSymbol" UriSource="pack://application:,,,/Assets/hidra-simbolo-transparente.png" DecodePixelWidth="256"/>
     <BitmapImage x:Key="OptimizeArt" UriSource="pack://application:,,,/Assets/optimize-bg.png"/>
     <DrawingImage x:Key="LogoMark">
         <DrawingImage.Drawing>

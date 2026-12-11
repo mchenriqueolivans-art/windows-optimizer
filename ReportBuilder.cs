@@ -176,12 +176,12 @@ public static class ReportBuilder
         var sb = new StringBuilder(96 * 1024);
         string lang = Loc.Info(Loc.Current).Culture;
         sb.Append($"<!doctype html><html lang=\"{lang}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
-        sb.Append($"<title>Hermes Optimizer · {E(T("Relatório do PC"))}</title><style>{Css}</style></head><body><div class=\"wrap\">");
+        sb.Append($"<title>HIDRA Optimizer · {E(T("Relatório do PC"))}</title><style>{Css}</style></head><body><div class=\"wrap\">");
 
         // Cabeçalho
         sb.Append("<header class=\"top\">");
         if (!string.IsNullOrEmpty(d.LogoBase64)) sb.Append($"<img class=\"logo\" alt=\"\" src=\"data:image/png;base64,{d.LogoBase64}\">");
-        sb.Append($"<div class=\"brand\"><div class=\"eyebrow\">Hermes Optimizer</div><h1>{E(T("Relatório do PC"))}</h1>");
+        sb.Append($"<div class=\"brand\"><div class=\"eyebrow\">HIDRA Optimizer</div><h1>{E(T("Relatório do PC"))}</h1>");
         sb.Append($"<p class=\"sub\">{E(T("Gerado em"))} {E(ShortDate(d.Date))}, {d.Date:HH:mm}");
         if (d.AppVersion.Length > 0) sb.Append($" · v{E(d.AppVersion)}");
         sb.Append("</p></div></header>");
@@ -264,7 +264,7 @@ public static class ReportBuilder
         }
         sb.Append("</div></section>");
 
-        sb.Append($"<footer>{E(T("Gerado pelo Hermes Optimizer. Dados lidos do Windows e do driver da placa de vídeo; podem variar conforme o hardware."))}</footer>");
+        sb.Append($"<footer>{E(T("Gerado pelo HIDRA Optimizer. Dados lidos do Windows e do driver da placa de vídeo; podem variar conforme o hardware."))}</footer>");
         sb.Append("</div></body></html>");
         return sb.ToString();
     }
@@ -428,8 +428,8 @@ public static class ReportBuilder
         void Line(string s = "") => sb.Append(s).Append("\r\n");
         void Header(string title) { Line(); Line("== " + T(title) + " =="); }
 
-        Line("Hermes Optimizer · " + T("RELATÓRIO DO PC"));
-        Line($"{T("Gerado em")} {ShortDate(d.Date)}, {d.Date:HH:mm}" + (string.IsNullOrWhiteSpace(d.AppVersion) ? "" : $" · Hermes Optimizer v{d.AppVersion.Trim()}"));
+        Line("HIDRA Optimizer · " + T("RELATÓRIO DO PC"));
+        Line($"{T("Gerado em")} {ShortDate(d.Date)}, {d.Date:HH:mm}" + (string.IsNullOrWhiteSpace(d.AppVersion) ? "" : $" · HIDRA Optimizer v{d.AppVersion.Trim()}"));
         if (d.Serial is { } serial)
         {
             Line();
@@ -564,7 +564,7 @@ public static class ReportBuilder
         }
 
         Line();
-        Line(T("Gerado pelo Hermes Optimizer com dados lidos do Windows e do driver da placa de vídeo."));
+        Line(T("Gerado pelo HIDRA Optimizer com dados lidos do Windows e do driver da placa de vídeo."));
         return sb.ToString();
     }
 

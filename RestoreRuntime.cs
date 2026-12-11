@@ -56,7 +56,7 @@ public static class RestoreRuntime
         }
         if (!elevated)
         {
-            ChangeRecorder.Ambient = ChangeRecorder.Blocked("Abra o Hermes Optimizer como administrador; nada foi alterado.");
+            ChangeRecorder.Ambient = ChangeRecorder.Blocked("Abra o HIDRA Optimizer como administrador; nada foi alterado.");
             return;
         }
         try
@@ -135,7 +135,7 @@ public static class RestoreRuntime
         WindowsUpdateReenableResult? reenable = null;
         string? problem = null;
         if (ChangeRecorder.Ambient is not { IsEnabled: true } recorder)
-            problem = "o diário de alterações não está disponível (abra o Hermes Optimizer como administrador).";
+            problem = "o diário de alterações não está disponível (abra o HIDRA Optimizer como administrador).";
         else
         {
             try { reenable = WindowsUpdateReenable.Run(WindowsStateAccessors.Create(new WindowsNexDnsBackend()), recorder, WindowsRegistryListing.ValueNames); }

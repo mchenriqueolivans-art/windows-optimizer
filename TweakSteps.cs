@@ -215,7 +215,7 @@ public static class TweakReport
         var utc = ranAtUtc.UtcDateTime;
         int Count(ItemOutcomeKind kind) => outcomes.Count(outcome => outcome.Kind == kind);
         var text = new System.Text.StringBuilder();
-        text.AppendLine("Hermes Optimizer — " + title);
+        text.AppendLine("HIDRA Optimizer — " + title);
         text.AppendLine($"Data: {utc.Day} {Months[utc.Month - 1]} {utc.Year} {utc:HH:mm} (UTC)");
         text.AppendLine($"Resultado: {(failure is null ? "concluído" : "interrompido — " + failure)} · " +
                         $"{Count(ItemOutcomeKind.Applied)} aplicado(s), {Count(ItemOutcomeKind.AlreadySet)} já estavam, " +

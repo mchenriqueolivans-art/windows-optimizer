@@ -600,7 +600,7 @@ public partial class MainWindow : Window
     {
         if (SensorMonitor.IsElevated) return true;
         if (!GlassDialog.Ask(this, "Precisa de administrador",
-                "Esta ação altera o Windows. O Hermes Optimizer vai reabrir como administrador (o Windows pede a confirmação); " +
+                "Esta ação altera o Windows. O HIDRA Optimizer vai reabrir como administrador (o Windows pede a confirmação); " +
                 "depois é só clicar de novo.", "REABRIR COMO ADM", "AGORA NÃO"))
             return false;
         if (!Elevation.TryRelaunchElevated())

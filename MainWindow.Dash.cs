@@ -242,7 +242,7 @@ public partial class MainWindow
         DashSysArch.Text = f is null ? "Lendo…" : Or(f.Architecture);
 
         var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";
-        DashFooter.Text = $"Hermes Optimizer {version}  •  Tudo o que muda no Windows pede confirmação e pode ser desfeito em Restauração";
+        DashFooter.Text = $"HIDRA Optimizer {version}  •  Tudo o que muda no Windows pede confirmação e pode ser desfeito em Restauração";
     }
 
     /// <summary>Disco principal = a unidade C: (lida por DriveMap, a mesma da página Meu PC).</summary>
@@ -572,21 +572,6 @@ public partial class MainWindow
 
         bool gameModeUsed = state.Stage == OptimizationStage.GameMode && buttons.GameMode == StageButtonState.WaitingRestart;
 
-        // O botão azul abre os 2 módulos (MainWindow.Modules); a legenda diz qual está liberado agora.
-        bool waitingRestart = buttons.Finish == StageButtonState.WaitingRestart ||
-                              (buttons.GameMode == StageButtonState.WaitingRestart && !gameModeUsed);
-        (DashGoText.Text, DashGoSub.Text) =
-            running != StageAction.None ? ("VER ANDAMENTO", "Uma etapa está rodando agora") :
-            available == StageAction.Prepare ? ("OTIMIZAR AGORA", "Módulo 1 liberado · Preparar o Windows") :
-            available == StageAction.Finish ? ("OTIMIZAR AGORA", "Módulo 2 liberado · Aplicar a otimização") :
-            available == StageAction.GameMode ? ("OTIMIZAR AGORA", "Etapas concluídas · Modo de Jogo pronto") :
-            gameModeUsed ? ("OTIMIZAR AGORA", "Etapas concluídas · Modo de Jogo ativado") :
-            waitingRestart ? ("OTIMIZAR AGORA", "Reinicie o PC para liberar o próximo módulo") :
-            ("OTIMIZAR AGORA", "Ver os módulos da otimização");
-        // Versão nova (MainWindow.Update): o mesmo botão vira ATUALIZAR AGORA enquanto nenhuma etapa roda.
-        var update = UpdateButtonText(running);
-        if (update is { } u) (DashGoText.Text, DashGoSub.Text) = u;
-        PaintUpdateIcon(update is not null);
 
         PaintGameLock(state, buttons, gameModeUsed);
 

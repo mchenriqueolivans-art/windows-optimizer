@@ -1,7 +1,7 @@
 <Window x:Class="ResetExplode.LoginWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Hermes Optimizer" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Title="HIDRA Optimizer" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
         ShowInTaskbar="True" ResizeMode="NoResize" WindowStartupLocation="CenterScreen" Topmost="False"
         FontFamily="Segoe UI Variable Text, Segoe UI, Nirmala UI, Yu Gothic UI, Malgun Gothic" FontSize="13"
         SizeToContent="WidthAndHeight" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
@@ -59,7 +59,7 @@
                             <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="3" Direction="270" Color="#1E3A8A" Opacity="0.16"/></Border.Effect>
                             <Border.RenderTransform><ScaleTransform x:Name="CoreScale" ScaleX="1" ScaleY="1"/></Border.RenderTransform>
                             <Grid>
-                                <Image x:Name="LogoImage" Source="{StaticResource HermesLogo}" Width="58" Height="58" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                <Image x:Name="LogoImage" Source="{StaticResource HidraSymbol}" Width="58" Height="58" RenderOptions.BitmapScalingMode="HighQuality"/>
                                 <Border x:Name="CheckBadge" Width="84" Height="84" CornerRadius="42" Background="#16A34A" Opacity="0">
                                     <Path x:Name="CheckMark" Data="M 26,44 L 38,56 L 60,31" Stroke="#FFFFFF" StrokeThickness="6"
                                           StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
