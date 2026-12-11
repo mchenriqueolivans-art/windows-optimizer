@@ -1286,7 +1286,7 @@
                                     </Grid>
                                     <Border CornerRadius="14" Background="{DynamicResource B.bg.FFF5F8FF}" BorderBrush="{DynamicResource B.bd.FFE3EAF7}" BorderThickness="1" Padding="16,12" Margin="0,18,0,0">
                                         <StackPanel>
-                                            <TextBlock Text="HERMES DIZ" Style="{StaticResource Eyebrow}"/>
+                                            <TextBlock Text="HIDRA DIZ" Style="{StaticResource Eyebrow}"/>
                                             <TextBlock x:Name="AcSummary" Text="Lendo o PC…" FontSize="13" Foreground="{DynamicResource B.fg.FF24324A}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                         </StackPanel>
                                     </Border>
@@ -1675,7 +1675,7 @@
                                         <Border HorizontalAlignment="Left" CornerRadius="12" Padding="10,4" Background="{DynamicResource B.bg.FFEEF4FF}" BorderBrush="{DynamicResource B.bd.FFD6E4FB}" BorderThickness="1">
                                             <StackPanel Orientation="Horizontal">
                                                 <local:LineIcon Data="{StaticResource Ico.Zap}" Foreground="{DynamicResource Violet}" Width="12" Height="12" StrokeThickness="2" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                                                <TextBlock Text="HERMES PERFORMANCE" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource Violet}" VerticalAlignment="Center"/>
+                                                <TextBlock Text="HIDRA PERFORMANCE" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource Violet}" VerticalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
                                         <TextBlock Text="Preparar e otimizar" FontFamily="{StaticResource Display}" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource B.fg.FF0F1B33}" Margin="0,10,0,0"/>
@@ -2551,7 +2551,7 @@
                                     <Border Width="48" Height="48" CornerRadius="14" HorizontalAlignment="Left" Background="{DynamicResource B.bg.1FFFFFFF}" BorderBrush="{DynamicResource B.bd.33FFFFFF}" BorderThickness="1">
                                         <local:LineIcon Data="{StaticResource Ico.Zap}" Foreground="{DynamicResource B.fg.FFFFFFFF}" Width="22" Height="22" StrokeThickness="2"/>
                                     </Border>
-                                    <TextBlock Text="HERMES OPTIMIZER" Foreground="{DynamicResource B.fg.FF93B4FF}" FontSize="11" FontWeight="Bold" Margin="0,22,0,0"/>
+                                    <TextBlock Text="HIDRA OPTIMIZER" Foreground="{DynamicResource B.fg.FF93B4FF}" FontSize="11" FontWeight="Bold" Margin="0,22,0,0"/>
                                     <TextBlock Text="Escolha seu plano" Foreground="{DynamicResource B.fg.FFFFFFFF}" FontSize="26" FontWeight="Bold" Margin="0,4,0,0"/>
                                     <TextBlock Foreground="{DynamicResource B.fg.FFB9C8E8}" FontSize="12.5" TextWrapping="Wrap" LineHeight="19" Margin="0,8,0,0"
                                                Text="Todo plano libera o app inteiro. Só muda o tempo de acesso: quanto mais tempo, menor o valor por mês."/>

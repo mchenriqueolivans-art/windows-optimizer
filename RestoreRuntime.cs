@@ -264,7 +264,7 @@ public static class RestoreRuntime
             var storage = Storage();
             var restorable = storage.Journal().Load().Entries.Count(entry => entry.Target.Kind != ChangeKind.NonRestorable);
             var appDirectory = AppContext.BaseDirectory;
-            var executable = Path.GetFileName(Environment.ProcessPath ?? "ResetExplode.exe");
+            var executable = Path.GetFileName(Environment.ProcessPath ?? "HIDRA.exe");
             var restorer = RestorerDeployment.IsRunningFromRestorer(appDirectory, Root)
                 ? Path.Combine(storage.RestorerDirectory, executable)
                 : RestorerDeployment.Deploy(new LocalRestorerFileSystem(), appDirectory, executable, Root, DateTimeOffset.UtcNow,

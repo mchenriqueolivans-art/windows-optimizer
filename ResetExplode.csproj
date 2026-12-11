@@ -9,10 +9,10 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <DefineConstants Condition="'$(HermesDemo)' == 'true'">$(DefineConstants);DEMO_BUILD</DefineConstants>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <AssemblyName>ResetExplode</AssemblyName>
-    <Product>Hermes Optimizer</Product>
-    <AssemblyTitle>Hermes Optimizer</AssemblyTitle>
-    <Company>Hermes Optimizer</Company>
+    <AssemblyName>HIDRA</AssemblyName>
+    <Product>HIDRA Optimizer</Product>
+    <AssemblyTitle>HIDRA Optimizer</AssemblyTitle>
+    <Company>HIDRA Optimizer</Company>
     <Version>1.0.8</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);NexPerformance.Core\**;NexPerformance.Tests\**</DefaultItemExcludes>
     <!-- Sempre otimizado, também em Debug -->

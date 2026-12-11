@@ -4,8 +4,8 @@
   arquivo unico) + DLLs nativas. Precisa do Visual Studio 2022 com C++ (MSVC) para o lancador.
 
 .DESCRIPTION
-  Usa o perfil Properties\PublishProfiles\BlackHole.pubxml. O build normal continua gerando ResetExplode.exe;
-  so a publicacao troca o nome para BlackHole.Core.exe (manifesto asInvoker) e a marca para "Hermes Optimizer".
+  Usa o perfil Properties\PublishProfiles\BlackHole.pubxml. O build normal continua gerando HIDRA.exe;
+  so a publicacao troca o nome para BlackHole.Core.exe (manifesto asInvoker) e a marca para "HIDRA Optimizer".
   Nao roda o app nem o instalador. Na outra maquina: extrair a pasta e rodar "BlackHole.exe --install".
 
 .PARAMETER Output
@@ -153,7 +153,7 @@ Set-Content -LiteralPath (Join-Path $Output $marker) -Value 'Pasta gerada por pu
 function Assert-Brand([string]$path, [string]$what) {
     if (-not (Test-Path -LiteralPath $path)) { throw "$what nao foi gerado." }
     $brand = (Get-Item -LiteralPath $path).VersionInfo
-    if ($brand.ProductName -ne 'Hermes Optimizer' -or $brand.CompanyName -ne 'Hermes Optimizer' -or $brand.FileDescription -ne 'Hermes Optimizer') {
+    if ($brand.ProductName -ne 'HIDRA Optimizer' -or $brand.CompanyName -ne 'HIDRA Optimizer' -or $brand.FileDescription -ne 'HIDRA Optimizer') {
         throw "Marca errada em ${what}: Produto '$($brand.ProductName)', Empresa '$($brand.CompanyName)', Titulo '$($brand.FileDescription)'."
     }
     return $brand
@@ -202,7 +202,7 @@ if ($extra.Count -gt 0) {
 #   vcruntime ja vem assinadas pela Microsoft (Mono.Posix nao: assinar tambem se possivel).
 #
 # $signtool = 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.22621.0\x64\signtool.exe'   # caminho completo
-# & $signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /n "Hermes Optimizer" $exe
+# & $signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /n "HIDRA Optimizer" $exe
 # if ($LASTEXITCODE -ne 0) { throw 'Assinatura falhou.' }
 # & $signtool verify /pa /v $exe
 # if ($LASTEXITCODE -ne 0) { throw 'Assinatura nao confere.' }

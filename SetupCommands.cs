@@ -101,7 +101,7 @@ public static class SetupCommands
 
     /// <summary>
     /// Para o App perguntar "Instalar neste PC?" ao abrir a cópia publicada (BlackHole.exe) fora de Arquivos de Programas.
-    /// O build de desenvolvimento (ResetExplode.exe) nunca pergunta.
+    /// O build de desenvolvimento (HIDRA.exe) nunca pergunta.
     /// </summary>
     public static bool ShouldOfferInstall(string? currentExecutable, SetupLayout layout) =>
         SetupPaths.IsLocalAbsolute(currentExecutable) &&

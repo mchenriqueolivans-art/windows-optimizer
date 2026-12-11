@@ -73,9 +73,9 @@ static class SetupChecks
     {
         var layout = Layout();
         check(layout.InstallDirectory == InstallDir && layout.InstalledExecutable == InstalledExe &&
-              layout.StartMenuShortcut == StartMenu + @"\Hermes Optimizer.lnk" && layout.DesktopShortcut == Desktop + @"\Hermes Optimizer.lnk" &&
-              layout.LegacyShortcuts.SequenceEqual(new[] { StartMenu + @"\BLACK HOLE.lnk", Desktop + @"\BLACK HOLE.lnk" }),
-            "Install: layout is Program Files\\BLACK HOLE with Hermes Optimizer shortcuts (old BLACK HOLE ones are cleaned) in the common Start menu and desktop");
+              layout.StartMenuShortcut == StartMenu + @"\HIDRA Optimizer.lnk" && layout.DesktopShortcut == Desktop + @"\HIDRA Optimizer.lnk" &&
+              layout.LegacyShortcuts.SequenceEqual(new[] { StartMenu + @"\BLACK HOLE.lnk", Desktop + @"\BLACK HOLE.lnk", StartMenu + @"\Hermes Optimizer.lnk", Desktop + @"\Hermes Optimizer.lnk" }),
+            "Install: layout is Program Files\\BLACK HOLE with HIDRA Optimizer shortcuts (old BLACK HOLE and Hermes ones are cleaned) in the common Start menu and desktop");
 
         var download = Downloads + @"\BlackHole (1).exe";
         var present = new HashSet<string>(InstallPayload.Companions.Select(name => Downloads + "\\" + name)
@@ -92,7 +92,7 @@ static class SetupChecks
 
         var values = UninstallEntry.Values(layout, new Version(1, 0, 0, 0), 10 * 1024 * 1024 + 1, new DateTime(2026, 11, 23))
             .ToDictionary(value => value.Name, value => value.Value);
-        check((string)values["DisplayName"] == "Hermes Optimizer" && (string)values["Publisher"] == "Hermes Optimizer" &&
+        check((string)values["DisplayName"] == "HIDRA Optimizer" && (string)values["Publisher"] == "HIDRA Optimizer" &&
               (string)values["DisplayVersion"] == "1.0.0" &&
               (string)values["DisplayIcon"] == @"C:\Program Files\BLACK HOLE\BlackHole.exe,0" &&
               (string)values["InstallLocation"] == InstallDir && (string)values["InstallDate"] == "20261123" &&

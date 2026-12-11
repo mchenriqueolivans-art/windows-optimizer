@@ -39,6 +39,7 @@ public static class PcDiagnosticsCollector
     {
         bool? bitLocker;
         try { bitLocker = MachineProfileProbe.SystemDriveBitLocker(); } catch { bitLocker = null; }
+        if (PcDiagnostics.BitLockerPreview) bitLocker = true;
         try { return PcDiagnostics.AnalyzeBitLocker(bitLocker).Concat(PcDiagnostics.AnalyzeValorant(ValorantConfig.Read(), Try(ReadMonitor))).ToList(); }
         catch { return System.Array.Empty<DiagnosticFinding>(); }
     }

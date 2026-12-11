@@ -12,11 +12,13 @@ public sealed record SetupLayout(string InstallDirectory, string StartMenuDirect
     public string StartMenuShortcut => Path.Combine(StartMenuDirectory, SetupPaths.ShortcutFileName);
     public string DesktopShortcut => Path.Combine(DesktopDirectory, SetupPaths.ShortcutFileName);
     public IReadOnlyList<string> Shortcuts => new[] { StartMenuShortcut, DesktopShortcut };
-    /// <summary>Atalhos com o nome antigo ("Hermes Optimizer.lnk"), apagados ao atualizar e ao desinstalar.</summary>
+    /// <summary>Atalhos com os nomes antigos ("BLACK HOLE.lnk" e "Hermes Optimizer.lnk"), apagados ao atualizar e ao desinstalar.</summary>
     public IReadOnlyList<string> LegacyShortcuts => new[]
     {
         Path.Combine(StartMenuDirectory, SetupPaths.LegacyShortcutFileName),
         Path.Combine(DesktopDirectory, SetupPaths.LegacyShortcutFileName),
+        Path.Combine(StartMenuDirectory, SetupPaths.HermesShortcutFileName),
+        Path.Combine(DesktopDirectory, SetupPaths.HermesShortcutFileName),
     };
 
     public static SetupLayout For(string programFiles, string commonStartMenuPrograms, string commonDesktop) => new(

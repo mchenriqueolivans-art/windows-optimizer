@@ -18,7 +18,7 @@ public static class StartupAdvisorChecks
         check(A("FACEIT") == StartupAdvice.Keep && A("RtkAudUService", @"C:\Windows\System32\RtkAudUService64.exe") == StartupAdvice.Keep
               && A("SecurityHealth") == StartupAdvice.Keep && A("Logitech G HUB", @"C:\Program Files\LGHUB\lghub.exe") == StartupAdvice.Keep,
             "Startup: anti-cheat, sound, security and mouse software are always kept");
-        check(A("Hermes Optimizer") == StartupAdvice.Keep, "Startup: Hermes never turns itself off");
+        check(A("Hermes Optimizer") == StartupAdvice.Keep && A("HIDRA Optimizer") == StartupAdvice.Keep, "Startup: the app never turns itself off (old and new name)");
         check(A("Claude", @"C:\Users\x\AppData\Local\AnthropicClaude\claude.exe") == StartupAdvice.Suggest
               && A("Discord") == StartupAdvice.Suggest && A("Steam") == StartupAdvice.Suggest
               && A(@"\NoPing\NoPing") == StartupAdvice.Suggest && A("Docker Desktop") == StartupAdvice.Suggest,

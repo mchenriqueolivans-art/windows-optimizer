@@ -19,7 +19,7 @@ public partial class MainWindow
         var body = Loc.T("O BitLocker vai ser desligado e o disco do Windows descriptografado. Isso pode levar de minutos a horas; dá para usar o PC enquanto isso, mas não desligue no meio.") + "\n\n" +
                    Loc.T("Depois disso, quem pegar este disco consegue ler os arquivos. Para religar, use Configurações › Privacidade e segurança › Criptografia do dispositivo (uma chave de recuperação nova é criada; guarde-a).") + "\n\n" +
                    Loc.T("Você concorda em desligar o BitLocker deste PC?");
-        if (IsOptimizationTestMode)
+        if (IsOptimizationTestMode || PcDiagnostics.BitLockerPreview)
         {
             GlassDialog.Tell(this, Loc.T(finding.Title), Loc.T("Modo teste: nada é alterado.") + "\n\n" + body);
             return;

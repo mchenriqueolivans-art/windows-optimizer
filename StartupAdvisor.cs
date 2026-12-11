@@ -58,7 +58,7 @@ public static class StartupAdvisor
             "synaptics", "etdctrl", "elan", "precision touchpad", "lghub", "logitech g hub", "razer", "synapse", "icue",
             "corsair", "steelseries", "wooting", "ngenuity", "bluetooth", "ctfmon",
         }),
-        new(StartupAdvice.Keep, "É o HIDRA", new[] { "hermes", "nex-performance", "nexperformance", "abrircomwindows" }),
+        new(StartupAdvice.Keep, "É o HIDRA", new[] { "hidra optimizer", "hermes", "nex-performance", "nexperformance", "abrircomwindows" }),
 
         new(StartupAdvice.Suggest, "Assistente de IA: abra quando for usar", new[] { "claude", "chatgpt", "codex", "copilot" }),
         new(StartupAdvice.Suggest, "Navegador: abra quando for usar", new[]

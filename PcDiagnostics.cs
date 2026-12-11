@@ -393,6 +393,9 @@ public static class PcDiagnostics
     /// desliga (manage-bde -off) só com o consentimento do jogador. Lido a cada abertura. Puro.</summary>
     public const string BitLockerId = "bitlocker-on";
 
+    /// <summary>Só para ver o cartão num PC sem BitLocker: HIDRA_PREVIEW_BITLOCKER=1 mostra o achado e o RESOLVER não roda nada.</summary>
+    public static bool BitLockerPreview => Environment.GetEnvironmentVariable("HIDRA_PREVIEW_BITLOCKER") == "1";
+
     public static IEnumerable<DiagnosticFinding> AnalyzeBitLocker(bool? on)
     {
         if (on != true) yield break;
