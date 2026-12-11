@@ -1669,7 +1669,8 @@
                       <ScrollViewer x:Name="OptPanel" VerticalScrollBarVisibility="Auto" Margin="0,-12,-12,0" Padding="0,12,12,0">
                         <Grid>
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                            <Grid>
+                            <!-- Topo (título + status) removido a pedido do dono, 11 Dez 2026; nomes mantidos para o código -->
+                            <Grid Visibility="Collapsed">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="1.6*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <ContentControl Style="{StaticResource GlassCard}" Padding="26,20,26,20">
                                     <StackPanel>
@@ -1699,7 +1700,7 @@
                                 </ContentControl>
                             </Grid>
 
-                            <ContentControl Grid.Row="1" Style="{StaticResource GlassCard}" Margin="0,22,0,0" Padding="26,18,26,20">
+                            <ContentControl Grid.Row="1" Style="{StaticResource GlassCard}" Margin="0,0,0,0" Padding="26,18,26,20">
                                 <Grid>
                                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                     <StackPanel Orientation="Horizontal">
