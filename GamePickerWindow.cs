@@ -15,7 +15,7 @@ public sealed record GameLaunchPreview(IReadOnlyList<GameLaunchRow> Rows, string
 /// Janela do Modo de Jogo no meio da tela (pedido do dono, 3 Dez 2026: sem aba própria). À esquerda a biblioteca em
 /// grade (busca, o jogo aberto agora em primeiro, "Adicionar outro jogo"); à direita o jogo escolhido, o que vai
 /// acontecer (lido agora) e INICIAR. Só lê; quem executa é a janela principal depois do INICIAR.
-/// Fechar de qualquer outro jeito = nada acontece. As cores vêm do tema (Hermes ou Singularity).
+/// Fechar de qualquer outro jeito = nada acontece. As cores vêm do tema (HIDRA).
 /// </summary>
 public static class GamePickerWindow
 {
@@ -286,7 +286,7 @@ public static class GamePickerWindow
             Margin = new Thickness(-22), CornerRadius = new CornerRadius(48), Opacity = 0.4, IsHitTestVisible = false,
             Background = Res<Brush>("VioletGlow"),
         });
-        // Fundo firme atrás do vidro: a cor de fundo do tema (no Singularity é escuro; antes era branco fixo).
+        // Fundo firme atrás do vidro: a cor de fundo do tema.
         root.Children.Add(new Border { CornerRadius = new CornerRadius(22), Background = ThemeManager.Brush("#FFFFFF", ColorRole.Background) });
         root.Children.Add(new Border
         {

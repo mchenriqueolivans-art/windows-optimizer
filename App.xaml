@@ -5,7 +5,7 @@
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
-                <!-- Paleta: o ThemeManager troca esta entrada (Hermes claro / Singularity escuro) -->
+                <!-- Paleta: o ThemeManager troca esta entrada (HIDRA) -->
                 <ResourceDictionary Source="Themes/Hermes.xaml"/>
                 <ResourceDictionary Source="Theme.xaml"/>
             </ResourceDictionary.MergedDictionaries>

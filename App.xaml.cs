@@ -85,7 +85,7 @@ public partial class App : Application
         InstallCrashHandlers(interactive: SetupCommands.Parse(e.Args).Action == SetupAction.None &&
                                           HeadlessCommands.Parse(e.Args) == HeadlessCommand.None);
         // Idioma da interface (Configurações > Aplicativo): o tradutor liga antes de qualquer janela abrir.
-        // Tema (Hermes ou Singularity) também: as janelas já abrem com a paleta certa.
+        // Tema (HIDRA) também: as janelas já abrem com a paleta certa.
         try { var saved = AppSettings.Load(); Loc.SetLanguage(saved.Language); ThemeManager.Apply(saved.Theme); }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { Loc.SetLanguage("pt"); }
         Loc.Hook();

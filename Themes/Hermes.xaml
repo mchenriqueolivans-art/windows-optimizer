@@ -3,7 +3,7 @@
                     xmlns:local="clr-namespace:ResetExplode">
     <!--
         Paleta do tema Hermes (branco e azul). Gerada a partir do Theme.xaml e da MainWindow.
-        O tema Singularity (ThemeManager) tem as mesmas chaves: troca tudo na hora, sem reabrir janela.
+        O ThemeManager converte estas chaves para o HIDRA escuro.
         C.papel.AARRGGBB / B.papel.AARRGGBB = cor fixa de um lugar só (papel: bg fundo, fg texto, bd borda, glow sombra).
     -->
     <Color x:Key="CViolet">#2563EB</Color>

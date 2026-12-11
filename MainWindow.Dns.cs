@@ -172,7 +172,7 @@ public partial class MainWindow
 
     // ---------------- Cartões das etapas ----------------
 
-    // Cores dos cartões das etapas: seguem o tema (Hermes ou Singularity) na hora de pintar.
+    // Cores dos cartões das etapas: seguem o tema (HIDRA) na hora de pintar.
     private static Brush CtaBlue => Frozen(new LinearGradientBrush(
         ThemeManager.Tint("#2563EB", ColorRole.Background), ThemeManager.Tint("#3B82F6", ColorRole.Background), 0));
     private static Brush CtaBlueSoft => ThemeManager.Brush("#5B8DEF", ColorRole.Background);

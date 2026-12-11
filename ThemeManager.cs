@@ -6,8 +6,7 @@ using System.Windows.Media.Effects;
 namespace ResetExplode;
 
 /// <summary>
-/// Troca a paleta do app em tempo real: HIDRA (padrão: preto, vidro escuro e verde esmeralda) ou Singularity
-/// (preto, roxo e neon). As duas são escuras: Themes/Hermes.xaml guarda o desenho original (branco e azul) e cada
+/// Paleta do app: HIDRA (preto, vidro escuro e verde esmeralda). Themes/Hermes.xaml guarda o desenho original (branco e azul) e cada
 /// tema = o arquivo dele (cores escolhidas à mão) + o resto da paleta do Hermes convertido por <see cref="ThemeColors"/>.
 /// Tudo que usa DynamicResource muda na hora; partes montadas em código escutam <see cref="Changed"/>.
 /// </summary>
@@ -18,7 +17,6 @@ public static class ThemeManager
     private static ResourceDictionary? _active;
     private static string _currentId = ThemeColors.HidraId;
 
-    public static bool IsSingularity => _currentId == ThemeColors.SingularityId;
     /// <summary>Sempre verdadeiro hoje: os dois temas são escuros (o branco do Hermes não aparece mais).</summary>
     public static bool IsDark => true;
     public static string CurrentId => _currentId;
@@ -81,7 +79,7 @@ public static class ThemeManager
         return result;
     }
 
-    /// <summary>Cópia de um pincel do Hermes com as cores do Singularity (para desenhos feitos em código).</summary>
+    /// <summary>Cópia de um pincel do Hermes com as cores do tema (para desenhos feitos em código).</summary>
     public static Brush Recolor(Brush brush, ColorRole role) => (Brush)Convert(brush, role, ThemeColors.For(_currentId))!;
 
     private static Color Map(Color c, ColorRole role) => Map(c, role, ThemeColors.For(_currentId));

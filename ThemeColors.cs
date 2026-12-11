@@ -6,7 +6,7 @@ public enum ColorRole { Background, Foreground, Border, Glow }
 /// <summary>
 /// Paletas escuras do app. As cores de base continuam escritas no Themes/Hermes.xaml (o desenho original, branco e
 /// azul); esta parte é pura (sem WPF) e converte cada cor clara no par escuro, pelo papel dela.
-/// HIDRA (padrão, 11 Dez 2026): preto absoluto, vidro escuro e verde esmeralda. Singularity: preto, roxo e neon.
+/// HIDRA (padrão, 11 Dez 2026): preto absoluto, vidro escuro e verde esmeralda.
 /// Fundos claros viram superfícies quase pretas; texto escuro vira claro; azul vira a cor de destaque do tema;
 /// cores de aviso (verde, âmbar, vermelho) ficam com a mesma cor, só mais acesas.
 /// O tema branco do Hermes não aparece mais (pedido do dono, 11 Dez 2026: "o que era branco vira o verde").
@@ -14,18 +14,12 @@ public enum ColorRole { Background, Foreground, Border, Glow }
 public static class ThemeColors
 {
     public const string HidraId = "hidra";
-    public const string SingularityId = "singularity";
     /// <summary>Valor antigo salvo nas configurações (tema branco); hoje abre o HIDRA.</summary>
     public const string HermesId = "hermes";
 
     /// <summary>Normaliza o valor salvo nas configurações (qualquer coisa estranha, inclusive o antigo "hermes", abre o HIDRA).</summary>
     public static string Normalize(string? id) =>
-        HidraId; // tema roxo (Singularity) removido a pedido do dono, 11 Dez 2026: só o HIDRA verde
-
-    public static string Toggle(string? id) => Normalize(id) == SingularityId ? HidraId : SingularityId;
-
-    /// <summary>Roxo base do Singularity (matiz em graus).</summary>
-    public const double VioletHue = 266;
+        HidraId; // tema roxo removido a pedido do dono, 11 Dez 2026: só o HIDRA verde
 
     /// <summary>Verde esmeralda do HIDRA (#00D68F ≈ 160°).</summary>
     public const double EmeraldHue = 160;
@@ -33,19 +27,13 @@ public static class ThemeColors
     /// <summary>Uma paleta escura: matiz de destaque, matiz e saturação dos cinzas e como cada matiz do Hermes muda.</summary>
     public sealed record DarkPalette(double AccentHue, double NeutralHue, double NeutralMinSat, double LightSurfaceSat, Func<double, double> MapHue);
 
-    public static readonly DarkPalette Singularity = new(VioletHue, VioletHue, 0.16, 0.30, MapHueSingularity);
-
     /// <summary>
     /// HIDRA: cinzas frios quase neutros (#090B0D, #171C20, #30383D), azul vira esmeralda e o roxo vira turquesa
     /// (a segunda série do gráfico). Saturação baixa nos fundos para não virar "neon em tudo".
     /// </summary>
     public static readonly DarkPalette Hidra = new(EmeraldHue, 205, 0.10, 0.16, MapHueHidra);
 
-    public static DarkPalette For(string? id) => Normalize(id) == SingularityId ? Singularity : Hidra;
-
-    /// <summary>Converte ARGB do Hermes para o Singularity (mantido para os desenhos e testes antigos).</summary>
-    public static (byte A, byte R, byte G, byte B) ToSingularity(byte a, byte r, byte g, byte b, ColorRole role) =>
-        ToDark(a, r, g, b, role, Singularity);
+    public static DarkPalette For(string? id) => Hidra;
 
     /// <summary>Converte ARGB do Hermes para o HIDRA (preto, vidro escuro e esmeralda).</summary>
     public static (byte A, byte R, byte G, byte B) ToHidra(byte a, byte r, byte g, byte b, ColorRole role) =>
@@ -105,16 +93,6 @@ public static class ThemeColors
     }
 
     public static bool IsBlueFamily(double hue) => hue >= 195 && hue <= 250;
-
-    /// <summary>Azul vira roxo; ciano fica ciano (neon); o resto não muda de cor.</summary>
-    public static double MapHue(double hue) => MapHueSingularity(hue);
-
-    private static double MapHueSingularity(double hue)
-    {
-        if (hue >= 205 && hue <= 250) return VioletHue + (hue - 225) * 0.35;
-        if (hue >= 195 && hue < 205) return 195 + (hue - 195) * 6.5;  // transição suave até o roxo
-        return hue;
-    }
 
     /// <summary>HIDRA: azul vira esmeralda, ciano vira turquesa, roxo/violeta vira turquesa; o resto não muda.</summary>
     private static double MapHueHidra(double hue)

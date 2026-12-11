@@ -68,7 +68,6 @@ public partial class MainWindow : Window
         SideVersion.Text = "v" + HermesAuth.AppVersion;
         RefreshAccount();
         StartLicenseWatch();
-        InitThemeToggle();
         UpdateDashboard();
 
         if (App.StartInOptimizationTestMode)

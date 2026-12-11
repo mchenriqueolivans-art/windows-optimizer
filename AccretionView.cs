@@ -389,7 +389,7 @@ public sealed class AccretionView : Viewbox
 
     private readonly Dictionary<(DependencyObject Owner, DependencyProperty Property), Brush> _themeOriginals = new();
 
-    /// <summary>Hermes: cores originais. Singularity: núcleo escuro, anéis e luz em roxo neon.</summary>
+    /// <summary>Cores do tema escuro (HIDRA) a partir das originais.</summary>
     private void ApplyTheme()
     {
         foreach (UIElement child in _canvas.Children)
