@@ -400,7 +400,7 @@ public static class PcDiagnostics
     {
         if (on != true) yield break;
         yield return new DiagnosticFinding(BitLockerId, "BitLocker ligado no disco C:",
-            "O disco C: está criptografado.",
+            "A criptografia do BitLocker processa cada leitura e gravação do disco e pode causar pequenas quedas de FPS e travadinhas nos jogos.",
             DiagnosticSeverity.Critical, DiagnosticFix.None);
     }
 
