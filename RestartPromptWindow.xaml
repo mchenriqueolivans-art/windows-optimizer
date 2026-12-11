@@ -8,24 +8,64 @@
     <!-- Vidro sobre preto: base quase opaca (a janela pode ficar sobre qualquer coisa), degradê roxo e borda de luz -->
     <Grid x:Name="Body" Margin="28">
         <Border Margin="-22" CornerRadius="48" Background="{StaticResource VioletGlow}" Opacity="0.4" IsHitTestVisible="False"/>
-        <Border CornerRadius="22" Background="#FFFFFF" Width="460"/>
+        <Border x:Name="CardBack" CornerRadius="22" Background="#FFFFFF" Width="460"/>
         <Border CornerRadius="22" Background="{StaticResource GlassRaised}" BorderBrush="{StaticResource GlassRaisedEdge}"
-                BorderThickness="1" Padding="28,26,28,22" Width="460">
+                BorderThickness="1" Padding="28,26,28,22" Width="460" x:Name="Card">
             <StackPanel>
                 <!-- Etapa 1 (pedido do dono, 11 Dez 2026): dragão animado comemorando antes do reinício -->
                 <StackPanel x:Name="Hero" Visibility="Collapsed" Margin="0,0,0,18">
-                    <Grid Width="170" Height="170" HorizontalAlignment="Center">
-                        <Ellipse x:Name="HeroGlow" Width="150" Height="150" Opacity="0.5" RenderTransformOrigin="0.5,0.5">
+                    <Grid x:Name="HeroStage" Width="540" Height="300" HorizontalAlignment="Center" ClipToBounds="False">
+                        <!-- Aura que respira -->
+                        <Ellipse x:Name="HeroGlow" Width="420" Height="300" Opacity="0.5" RenderTransformOrigin="0.5,0.5">
                             <Ellipse.Fill>
-                                <RadialGradientBrush><GradientStop Color="#AA10B981" Offset="0"/><GradientStop Color="#0010B981" Offset="1"/></RadialGradientBrush>
+                                <RadialGradientBrush><GradientStop Color="#9910B981" Offset="0"/><GradientStop Color="#3310B981" Offset="0.45"/><GradientStop Color="#0010B981" Offset="1"/></RadialGradientBrush>
                             </Ellipse.Fill>
                             <Ellipse.RenderTransform><ScaleTransform x:Name="HeroGlowScale"/></Ellipse.RenderTransform>
                         </Ellipse>
-                        <Image x:Name="HeroDragon" Source="pack://application:,,,/Assets/hidra-simbolo-transparente.png" Width="140" Height="140"
-                               RenderOptions.BitmapScalingMode="HighQuality" RenderTransformOrigin="0.5,0.5">
-                            <Image.RenderTransform><TransformGroup><ScaleTransform x:Name="HeroScale"/><RotateTransform x:Name="HeroTilt"/><TranslateTransform x:Name="HeroFloat"/></TransformGroup></Image.RenderTransform>
-                            <Image.Effect><DropShadowEffect Color="#10B981" BlurRadius="30" ShadowDepth="0" Opacity="0.8"/></Image.Effect>
-                        </Image>
+                        <!-- Anéis de energia girando em sentidos opostos -->
+                        <Ellipse Width="300" Height="300" Stroke="#5534D399" StrokeThickness="2" StrokeDashArray="2 6" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.RenderTransform><RotateTransform x:Name="RingA"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <Ellipse Width="250" Height="250" Stroke="#8810B981" StrokeThickness="3" StrokeDashArray="18 10 4 10" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.RenderTransform><RotateTransform x:Name="RingB"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <!-- Ondas de choque -->
+                        <Ellipse x:Name="Shock1" Width="200" Height="200" Stroke="#34D399" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.RenderTransform><ScaleTransform x:Name="Shock1Scale"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <Ellipse x:Name="Shock2" Width="200" Height="200" Stroke="#6EE7B7" StrokeThickness="1.5" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.RenderTransform><ScaleTransform x:Name="Shock2Scale"/></Ellipse.RenderTransform>
+                        </Ellipse>
+                        <!-- Faíscas subindo (criadas no código) -->
+                        <Canvas x:Name="Embers" IsHitTestVisible="False"/>
+                        <!-- O dragão: entra se desenhando da esquerda para a direita, depois flutua e brilha -->
+                        <Grid x:Name="DragonRoot" Width="440" Height="277" RenderTransformOrigin="0.5,0.5">
+                            <Grid.RenderTransform><TransformGroup><ScaleTransform x:Name="HeroScale"/><RotateTransform x:Name="HeroTilt"/><TranslateTransform x:Name="HeroFloat"/></TransformGroup></Grid.RenderTransform>
+                            <Grid.OpacityMask>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop x:Name="RevealA" Color="#FF000000" Offset="0"/>
+                                    <GradientStop x:Name="RevealB" Color="#00000000" Offset="0.05"/>
+                                </LinearGradientBrush>
+                            </Grid.OpacityMask>
+                            <Image x:Name="HeroDragon" Source="pack://application:,,,/Assets/hidra-dragao-dashboard.png" RenderOptions.BitmapScalingMode="HighQuality">
+                                <Image.Effect><DropShadowEffect x:Name="HeroShadow" Color="#10B981" BlurRadius="28" ShadowDepth="0" Opacity="0.9"/></Image.Effect>
+                            </Image>
+                            <!-- Faixa de luz que passa pelo corpo do dragão -->
+                            <Rectangle IsHitTestVisible="False">
+                                <Rectangle.Fill>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.3">
+                                        <GradientStop Color="#00FFFFFF" Offset="0"/>
+                                        <GradientStop x:Name="ShineMid" Color="#CCFFFFFF" Offset="-0.2"/>
+                                        <GradientStop x:Name="ShineEnd" Color="#00FFFFFF" Offset="-0.05"/>
+                                    </LinearGradientBrush>
+                                </Rectangle.Fill>
+                                <Rectangle.OpacityMask><ImageBrush ImageSource="pack://application:,,,/Assets/hidra-dragao-dashboard.png"/></Rectangle.OpacityMask>
+                            </Rectangle>
+                        </Grid>
+                        <!-- Clarão da entrada -->
+                        <Ellipse x:Name="Flash" Width="520" Height="300" Opacity="0" IsHitTestVisible="False">
+                            <Ellipse.Fill><RadialGradientBrush><GradientStop Color="#EEFFFFFF" Offset="0"/><GradientStop Color="#0034D399" Offset="1"/></RadialGradientBrush></Ellipse.Fill>
+                        </Ellipse>
                     </Grid>
                     <TextBlock x:Name="HeroTitle" Text="Seu PC foi turbinado!" FontFamily="{StaticResource Display}" FontSize="24" FontWeight="Bold"
                                Foreground="{StaticResource Fg}" HorizontalAlignment="Center" Margin="0,6,0,0"/>

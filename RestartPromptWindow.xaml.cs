@@ -2,6 +2,11 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
+using System.Windows.Shapes;
 
 namespace ResetExplode;
 
@@ -71,21 +76,82 @@ public partial class RestartPromptWindow : Window
 
     private void AnimateDragon()
     {
-        static System.Windows.Media.Animation.DoubleAnimation Loop(double from, double to, double seconds) => new(from, to, TimeSpan.FromSeconds(seconds))
+        // Janela mais larga para o dragão grande.
+        CardBack.Width = Card.Width = 620;
+        var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
+        DoubleAnimation Loop(double from, double to, double seconds) => new(from, to, TimeSpan.FromSeconds(seconds))
+        { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease };
+        DoubleAnimation Once(double from, double to, double ms, double delayMs = 0, IEasingFunction? fn = null) =>
+            new(from, to, TimeSpan.FromMilliseconds(ms)) { BeginTime = TimeSpan.FromMilliseconds(delayMs), EasingFunction = fn };
+
+        // 1) Clarão + dragão se desenhando da esquerda para a direita, crescendo de 1,25 para 1.
+        Flash.BeginAnimation(OpacityProperty, new DoubleAnimationUsingKeyFrames
         {
-            AutoReverse = true, RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever,
-            EasingFunction = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut },
-        };
-        // Entrada: cresce de 0,6 a 1 com um leve quique.
-        var pop = new System.Windows.Media.Animation.DoubleAnimation(0.6, 1, TimeSpan.FromMilliseconds(650))
-        { EasingFunction = new System.Windows.Media.Animation.BackEase { Amplitude = 0.5, EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut } };
-        HeroScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, pop);
-        HeroScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, pop);
-        HeroFloat.BeginAnimation(System.Windows.Media.TranslateTransform.YProperty, Loop(4, -6, 1.6));
-        HeroTilt.BeginAnimation(System.Windows.Media.RotateTransform.AngleProperty, Loop(-3, 3, 2.2));
-        HeroGlowScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, Loop(0.85, 1.15, 1.3));
-        HeroGlowScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, Loop(0.85, 1.15, 1.3));
-        HeroGlow.BeginAnimation(OpacityProperty, Loop(0.35, 0.75, 1.3));
+            KeyFrames = { new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)),
+                          new LinearDoubleKeyFrame(0.9, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(120))),
+                          new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(700)), new QuadraticEase()) },
+        });
+        RevealA.BeginAnimation(GradientStop.OffsetProperty, Once(0, 1, 1100, 80, new CubicEase { EasingMode = EasingMode.EaseOut }));
+        RevealB.BeginAnimation(GradientStop.OffsetProperty, Once(0.05, 1.15, 1100, 80, new CubicEase { EasingMode = EasingMode.EaseOut }));
+        var grow = Once(1.25, 1, 1100, 0, new BackEase { Amplitude = 0.35, EasingMode = EasingMode.EaseOut });
+        HeroScale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+        HeroScale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+
+        // 2) Depois: flutua, balança, respira e o brilho pulsa.
+        HeroFloat.BeginAnimation(TranslateTransform.YProperty, Loop(5, -7, 1.8));
+        HeroTilt.BeginAnimation(RotateTransform.AngleProperty, Loop(-1.5, 1.5, 2.6));
+        HeroShadow.BeginAnimation(DropShadowEffect.BlurRadiusProperty, Loop(18, 42, 1.2));
+        HeroGlowScale.BeginAnimation(ScaleTransform.ScaleXProperty, Loop(0.9, 1.12, 1.4));
+        HeroGlowScale.BeginAnimation(ScaleTransform.ScaleYProperty, Loop(0.9, 1.12, 1.4));
+        HeroGlow.BeginAnimation(OpacityProperty, Loop(0.35, 0.8, 1.4));
+
+        // 3) Anéis de energia girando em sentidos opostos.
+        RingA.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(14)) { RepeatBehavior = RepeatBehavior.Forever });
+        RingB.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(360, 0, TimeSpan.FromSeconds(9)) { RepeatBehavior = RepeatBehavior.Forever });
+
+        // 4) Ondas de choque saindo do centro, uma atrás da outra.
+        void Shock(Ellipse ring, ScaleTransform scale, double delay)
+        {
+            var dur = TimeSpan.FromSeconds(2.4);
+            var grow = new DoubleAnimation(0.4, 2.4, dur) { BeginTime = TimeSpan.FromSeconds(delay), RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+            ring.BeginAnimation(OpacityProperty, new DoubleAnimation(0.9, 0, dur) { BeginTime = TimeSpan.FromSeconds(delay), RepeatBehavior = RepeatBehavior.Forever });
+        }
+        Shock(Shock1, Shock1Scale, 0.6);
+        Shock(Shock2, Shock2Scale, 1.8);
+
+        // 5) Faixa de luz passando pelo corpo a cada 3 s.
+        var sweep = TimeSpan.FromSeconds(3);
+        ShineMid.BeginAnimation(GradientStop.OffsetProperty, new DoubleAnimation(-0.2, 1.2, TimeSpan.FromSeconds(1.2)) { BeginTime = TimeSpan.FromSeconds(1.2), RepeatBehavior = RepeatBehavior.Forever, Duration = sweep });
+        ShineEnd.BeginAnimation(GradientStop.OffsetProperty, new DoubleAnimation(-0.05, 1.35, TimeSpan.FromSeconds(1.2)) { BeginTime = TimeSpan.FromSeconds(1.2), RepeatBehavior = RepeatBehavior.Forever, Duration = sweep });
+
+        // 6) Faíscas verdes subindo pela cena.
+        var rnd = new Random(7);
+        for (int i = 0; i < 34; i++)
+        {
+            double size = 2 + rnd.NextDouble() * 4;
+            var dot = new Ellipse
+            {
+                Width = size, Height = size, Opacity = 0,
+                Fill = new SolidColorBrush(i % 3 == 0 ? Color.FromRgb(0xA7, 0xF3, 0xD0) : Color.FromRgb(0x34, 0xD3, 0x99)),
+                Effect = new DropShadowEffect { Color = Color.FromRgb(0x10, 0xB9, 0x81), BlurRadius = 8, ShadowDepth = 0, Opacity = 1 },
+            };
+            Canvas.SetLeft(dot, 40 + rnd.NextDouble() * 460);
+            var move = new TranslateTransform();
+            dot.RenderTransform = move;
+            Embers.Children.Add(dot);
+            var life = TimeSpan.FromSeconds(2.2 + rnd.NextDouble() * 2.4);
+            var begin = TimeSpan.FromSeconds(rnd.NextDouble() * 3);
+            move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(300, 20 + rnd.NextDouble() * 80, life) { BeginTime = begin, RepeatBehavior = RepeatBehavior.Forever });
+            move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, rnd.NextDouble() * 40 - 20, life) { BeginTime = begin, RepeatBehavior = RepeatBehavior.Forever });
+            dot.BeginAnimation(OpacityProperty, new DoubleAnimationUsingKeyFrames
+            {
+                BeginTime = begin, RepeatBehavior = RepeatBehavior.Forever, Duration = life,
+                KeyFrames = { new LinearDoubleKeyFrame(0, KeyTime.FromPercent(0)), new LinearDoubleKeyFrame(1, KeyTime.FromPercent(0.2)),
+                              new LinearDoubleKeyFrame(0.8, KeyTime.FromPercent(0.7)), new LinearDoubleKeyFrame(0, KeyTime.FromPercent(1)) },
+            });
+        }
     }
 
     private void UpdateCountdownText() =>
