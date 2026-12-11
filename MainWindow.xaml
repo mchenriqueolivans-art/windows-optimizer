@@ -818,13 +818,14 @@
 
                             <!-- Cabeçalho (HIDRA, 11 Dez 2026): título à esquerda e a arte da Hidra à direita, misturada ao fundo -->
                             <Grid Margin="0,0,0,18" MinHeight="118">
-                                <Image Source="{DynamicResource HidraSymbol}" Width="230" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,-40,10,-30"
-                                       Opacity="0.55" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality">
+                                <Image Source="{DynamicResource DashArt}" Width="440" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,-34,0,-24"
+                                       Opacity="0.9" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality">
+                                    <!-- as pontas da esquerda somem no fundo preto -->
                                     <Image.OpacityMask>
-                                        <RadialGradientBrush><GradientStop Color="#FF000000" Offset="0.45"/><GradientStop Color="#00000000" Offset="1"/></RadialGradientBrush>
+                                        <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.4"/></LinearGradientBrush>
                                     </Image.OpacityMask>
                                 </Image>
-                                <StackPanel VerticalAlignment="Center" Margin="0,0,260,0">
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,420,0">
                                     <TextBlock Text="VISÃO GERAL" Style="{StaticResource Eyebrow}" Foreground="{DynamicResource Violet}"/>
                                     <TextBlock Text="Dashboard" Style="{StaticResource H1}" FontSize="34"/>
                                     <TextBlock Text="Acompanhe o desempenho do seu computador em tempo real."
