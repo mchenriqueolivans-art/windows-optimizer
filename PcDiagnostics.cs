@@ -400,7 +400,7 @@ public static class PcDiagnostics
     {
         if (on != true) yield break;
         yield return new DiagnosticFinding(BitLockerId, "BitLocker ligado no disco C:",
-            "O disco do Windows está criptografado: cada leitura e gravação passa pela criptografia, o que pode pesar no desempenho. Clique em RESOLVER para desligar.",
+            "O disco C: está criptografado.",
             DiagnosticSeverity.Critical, DiagnosticFix.None);
     }
 
