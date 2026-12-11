@@ -60,6 +60,11 @@ public static class StartupAdvisor
         }),
         new(StartupAdvice.Keep, "É o HIDRA", new[] { "hidra optimizer", "hermes", "nex-performance", "nexperformance", "abrircomwindows" }),
 
+        // Atualizadores (11 Dez 2026): vêm antes de "Navegador" para o do Chrome não cair em "abra quando for usar".
+        new(StartupAdvice.Decide, "Atualizador do Google Chrome: deixe ligado se você usa o Chrome", new[] { "googleupdater", "googleupdate" }),
+        new(StartupAdvice.Decide, "Atualizador do Microsoft Edge: só serve se você usa o Edge", new[] { "microsoftedgeupdate", "edgeupdate" }),
+        new(StartupAdvice.Suggest, "Coleta de dados de uso da Intel: não melhora o PC", new[] { "queencreek", "esrv_svc", "esrv.exe" }),
+
         new(StartupAdvice.Suggest, "Assistente de IA: abra quando for usar", new[] { "claude", "chatgpt", "codex", "copilot" }),
         new(StartupAdvice.Suggest, "Navegador: abra quando for usar", new[]
         {
@@ -98,8 +103,9 @@ public static class StartupAdvisor
     /// Classifica pelo nome do item e pelo arquivo que ele abre. Arquivo que não existe mais vira "Pode desligar"
     /// (o Windows tenta abrir e falha a cada inicialização).
     /// </summary>
-    public static StartupVerdict Classify(string? name, string? exePath, bool fileMissing = false)
+    public static StartupVerdict Classify(string? name, string? exePath, bool fileMissing = false, bool notAProgram = false)
     {
+        if (notAProgram) return new StartupVerdict(StartupAdvice.Suggest, "Não é um programa: o Windows tenta abrir e falha");
         var item = (name ?? "").Trim().ToLowerInvariant();
         var file = string.IsNullOrWhiteSpace(exePath) ? "" : Path.GetFileNameWithoutExtension(exePath.Trim()).ToLowerInvariant();
         var folder = string.IsNullOrWhiteSpace(exePath) ? "" : (Path.GetDirectoryName(exePath.Trim()) ?? "").ToLowerInvariant();

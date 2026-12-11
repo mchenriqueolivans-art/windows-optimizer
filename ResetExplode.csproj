@@ -28,13 +28,14 @@
     Auditoria M7: na publicação de arquivo único, o SHA-256 de cada DLL nativa que fica ao lado do exe (*_cor3.dll,
     vindas do runtime pack) é embutido no exe como AssemblyMetadata. O restaurador só copia DLLs que conferem.
   -->
-  <Target Name="BlackHoleCompanionHashes" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="ResolveRuntimePackAssets"
-          Condition="'$(PublishSingleFile)' == 'true' and '$(RuntimeIdentifier)' != ''">
-    <ItemGroup>
+  <ItemGroup>
     <!-- Otimizador leve (11 Dez 2026): o coletor de lixo devolve memória com mais vontade -->
     <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
   </ItemGroup>
-  <ItemGroup>
+
+  <Target Name="BlackHoleCompanionHashes" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="ResolveRuntimePackAssets"
+          Condition="'$(PublishSingleFile)' == 'true' and '$(RuntimeIdentifier)' != ''">
+    <ItemGroup>
       <_BlackHoleCompanion Include="@(RuntimePackAsset)" Condition="$([System.String]::Copy('%(Filename)').EndsWith('_cor3')) and '%(Extension)' == '.dll'" />
     </ItemGroup>
     <Error Condition="'@(_BlackHoleCompanion)' == ''" Text="Nenhuma DLL *_cor3.dll encontrada no runtime pack para calcular os hashes (M7)." />

@@ -2447,6 +2447,7 @@
                                                                 <TextBlock x:Name="advice" Text="{Binding AdviceTag}" ToolTip="{Binding AdviceReason}" FontSize="9.5" FontWeight="Bold"
                                                                            Foreground="{DynamicResource Faint}" VerticalAlignment="Center" Margin="10,1,0,0"/>
                                                             </StackPanel>
+                                                            <TextBlock Text="{Binding AdviceReason}" Foreground="{DynamicResource Ink}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" Opacity="0.85"/>
                                                             <TextBlock Text="{Binding Detail}" Style="{StaticResource HideWhenEmpty}" Foreground="{DynamicResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                                                             <TextBlock Text="{Binding Source}" Foreground="{DynamicResource Faint}" FontSize="10.5" TextTrimming="CharacterEllipsis"
                                                                        ToolTip="{Binding Command}" Margin="0,2,0,0"/>

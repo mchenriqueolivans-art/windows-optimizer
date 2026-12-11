@@ -25,7 +25,11 @@ public sealed class StartupEntry
     public string State => FileMissing ? "ARQUIVO NÃO EXISTE" : Enabled ? "ATIVADO" : "DESATIVADO";
 
     /// <summary>Precisa / Pode desligar / Você decide (<see cref="StartupAdvisor"/>).</summary>
-    public StartupVerdict Verdict => StartupAdvisor.Classify(Name, ExePath, FileMissing);
+    public StartupVerdict Verdict => StartupAdvisor.Classify(Name, ExePath, FileMissing, NotAProgram);
+
+    /// <summary>Valor do Run que nem parece um comando (ex.: "139" ou um código): não abre nada.</summary>
+    public bool NotAProgram => Kind is "Run" or "Run32" && string.IsNullOrWhiteSpace(ExePath) &&
+                               !string.IsNullOrWhiteSpace(Command) && Command.IndexOfAny(new[] { '\\', '/', '.', ' ' }) < 0;
     public string AdviceTag => Verdict.Tag;
     public string AdviceReason => Verdict.Reason;
 }
@@ -48,6 +52,11 @@ public sealed class StartupBackup
 public static class StartupManager
 {
     private const string RunPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    /// <summary>Arquivo sumiu de verdade. Apps da Microsoft Store ficam em WindowsApps, pasta que a conta não pode ler:
+    /// File.Exists dá falso mesmo com o app instalado (o Claude aparecia como "arquivo não existe").</summary>
+    private static bool Missing(string exe) =>
+        !File.Exists(exe) && exe.IndexOf(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase) < 0;
+
     private const string ApprovedPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
     public static string BackupFolder => Path.Combine(AppSettings.Folder, "Startup");
 
@@ -82,7 +91,7 @@ public static class StartupManager
                 {
                     Name = name, Command = cmd, Source = source, Machine = machine, Kind = kind, ExePath = exe,
                     Enabled = IsApproved(machine, kind, name),
-                    Detail = Describe(exe), FileMissing = exe != null && !File.Exists(exe),
+                    Detail = Describe(exe), FileMissing = exe != null && Missing(exe),
                 });
             }
         }
@@ -105,7 +114,7 @@ public static class StartupManager
                     Name = Path.GetFileNameWithoutExtension(fn), Command = target ?? file, Source = source, Machine = machine,
                     Kind = "Folder", FilePath = file, ExePath = exe,
                     Enabled = IsApproved(machine, "StartupFolder", fn),
-                    Detail = Describe(exe), FileMissing = target != null && exe != null && !File.Exists(exe),
+                    Detail = Describe(exe), FileMissing = target != null && exe != null && Missing(exe),
                 });
             }
         }
@@ -168,7 +177,7 @@ public static class StartupManager
                     {
                         Name = task.Name, Command = command, Source = "Tarefa agendada · " + path, Machine = true, Kind = "Task",
                         TaskPath = path, ExePath = exe, Enabled = (bool)task.Enabled,
-                        Detail = Describe(exe), FileMissing = exe != null && !File.Exists(exe),
+                        Detail = Describe(exe), FileMissing = exe != null && Missing(exe),
                     });
                 }
                 catch { }
