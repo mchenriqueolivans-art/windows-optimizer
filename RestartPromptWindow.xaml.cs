@@ -39,7 +39,9 @@ public partial class RestartPromptWindow : Window
             // Etapa 1: o dragão comemora no topo (flutua, respira e brilha); o cabeçalho pequeno sai.
             Hero.Visibility = Visibility.Visible;
             PromptHeader.Visibility = Visibility.Collapsed;
-            Loaded += (_, _) => AnimateDragon();
+            // Dragão só na etapa 2 (dono, 11 Dez 2026); na etapa 1 ficam só os textos.
+            if (celebrateStage == 2) Loaded += (_, _) => AnimateDragon();
+            else HeroStage.Visibility = Visibility.Collapsed;
         }
         // Lista de programas abertos removida (dono, 11 Dez 2026: "info inútil").
         var apps = new List<string>();
