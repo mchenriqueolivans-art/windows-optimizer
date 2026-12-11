@@ -41,7 +41,7 @@ public partial class RestartPromptWindow : Window
             PromptHeader.Visibility = Visibility.Collapsed;
             // Dragão só na etapa 2 (dono, 11 Dez 2026); na etapa 1 ficam só os textos.
             if (celebrateStage == 2) Loaded += (_, _) => AnimateDragon();
-            else HeroStage.Visibility = Visibility.Collapsed;
+            else Loaded += (_, _) => AnimateSymbol();
         }
         // Lista de programas abertos removida (dono, 11 Dez 2026: "info inútil").
         var apps = new List<string>();
@@ -74,6 +74,27 @@ public partial class RestartPromptWindow : Window
         };
         _countdown.Start();
         Closed += (_, _) => _countdown.Stop();
+    }
+
+    /// <summary>Etapa 1: o símbolo do dragão pequeno, entrando com um quique, flutuando e brilhando (a primeira versão).</summary>
+    private void AnimateSymbol()
+    {
+        HeroStage.Width = 220; HeroStage.Height = 180;
+        DragonRoot.Width = DragonRoot.Height = 140;
+        HeroDragon.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/hidra-simbolo-transparente.png"));
+        RingAEl.Visibility = RingBEl.Visibility = Shock1.Visibility = Shock2.Visibility = Embers.Visibility = Shine.Visibility = Flash.Visibility = Visibility.Collapsed;
+        DragonRoot.OpacityMask = null;
+        HeroGlow.Width = HeroGlow.Height = 160;
+        var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
+        DoubleAnimation Loop(double from, double to, double s) => new(from, to, TimeSpan.FromSeconds(s)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease };
+        var pop = new DoubleAnimation(0.6, 1, TimeSpan.FromMilliseconds(650)) { EasingFunction = new BackEase { Amplitude = 0.5, EasingMode = EasingMode.EaseOut } };
+        HeroScale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
+        HeroScale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
+        HeroFloat.BeginAnimation(TranslateTransform.YProperty, Loop(4, -6, 1.6));
+        HeroTilt.BeginAnimation(RotateTransform.AngleProperty, Loop(-3, 3, 2.2));
+        HeroGlowScale.BeginAnimation(ScaleTransform.ScaleXProperty, Loop(0.85, 1.15, 1.3));
+        HeroGlowScale.BeginAnimation(ScaleTransform.ScaleYProperty, Loop(0.85, 1.15, 1.3));
+        HeroGlow.BeginAnimation(OpacityProperty, Loop(0.35, 0.75, 1.3));
     }
 
     private void AnimateDragon()
@@ -132,12 +153,12 @@ public partial class RestartPromptWindow : Window
         var rnd = new Random(7);
         for (int i = 0; i < 34; i++)
         {
-            double size = 2 + rnd.NextDouble() * 4;
+            double size = 4 + rnd.NextDouble() * 6;
             var dot = new Ellipse
             {
                 Width = size, Height = size, Opacity = 0,
-                Fill = new SolidColorBrush(i % 3 == 0 ? Color.FromRgb(0xA7, 0xF3, 0xD0) : Color.FromRgb(0x34, 0xD3, 0x99)),
-                Effect = new DropShadowEffect { Color = Color.FromRgb(0x10, 0xB9, 0x81), BlurRadius = 8, ShadowDepth = 0, Opacity = 1 },
+                // Brilho por gradiente (sem efeito por faísca: bem mais leve para a placa de vídeo).
+                Fill = new RadialGradientBrush(i % 3 == 0 ? Color.FromRgb(0xEC, 0xFD, 0xF5) : Color.FromRgb(0x6E, 0xE7, 0xB7), Color.FromArgb(0, 0x10, 0xB9, 0x81)),
             };
             Canvas.SetLeft(dot, 40 + rnd.NextDouble() * 460);
             var move = new TranslateTransform();

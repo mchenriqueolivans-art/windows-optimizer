@@ -208,7 +208,7 @@ public partial class MainWindow
             {
                 await EndStageAsync(simulated);
                 _workflowOperationRunning = false;
-                if (simulated && simulatedReport is not null) ShowStageReport(simulatedReport);
+                if (simulated && simulatedReport is not null) { ShowStageReport(simulatedReport); ShowSimulatedRestart(1); }
                 RefreshWorkflow();
                 if (simulationStatus != null) SetWorkflowStatus(simulationStatus);
             }
@@ -332,7 +332,7 @@ public partial class MainWindow
             {
                 await EndStageAsync(simulationStatus == null);
                 _workflowOperationRunning = false;
-                if (simulationStatus == null && simulatedReport is not null) ShowStageReport(simulatedReport);
+                if (simulationStatus == null && simulatedReport is not null) { ShowStageReport(simulatedReport); ShowSimulatedRestart(2); }
                 RefreshWorkflow();
                 if (simulationStatus != null) SetWorkflowStatus(simulationStatus);
                 else ScheduleTestModeReset();
@@ -490,6 +490,10 @@ public partial class MainWindow
     }
 
     /// <summary>Relatório da etapa na mesma janela de vidro do resultado do Modo de Jogo.</summary>
+    /// <summary>Modo teste: mostra a janela de reinício da etapa (com a animação) sem reiniciar nada.</summary>
+    private void ShowSimulatedRestart(int stage) =>
+        new RestartPromptWindow(stage == 1 ? "Simulação: nada foi alterado e o PC não vai reiniciar." : "Simulação: nada foi alterado e o PC não vai reiniciar.", celebrateStage: stage) { Owner = this }.ShowDialog();
+
     private void ShowStageReport(StageReportView view) =>
         GamePickerWindow.ShowReport(this, view.Title,
             view.Rows.Select(row => new GameLaunchRow(row.Icon, row.Text, row.Detail, row.Warn)).ToList(), view.Note,
