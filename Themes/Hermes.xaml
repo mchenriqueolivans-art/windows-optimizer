@@ -109,7 +109,7 @@
     <BitmapImage x:Key="HidraLogo" UriSource="pack://application:,,,/Assets/hidra-logo-horizontal.png" DecodePixelWidth="520"/>
     <BitmapImage x:Key="HidraSymbol" UriSource="pack://application:,,,/Assets/hidra-simbolo-transparente.png" DecodePixelWidth="256"/>
     <!-- Arte do topo do Dashboard (dragão enviado pelo dono, 11 Dez 2026) -->
-    <BitmapImage x:Key="DashArt" UriSource="pack://application:,,,/Assets/hidra-dragao-dashboard.png" DecodePixelWidth="760"/>
+    <BitmapImage x:Key="DashArt" UriSource="pack://application:,,,/Assets/hidra-dragao-dashboard.png" DecodePixelWidth="1100"/>
     <BitmapImage x:Key="OptimizeArt" UriSource="pack://application:,,,/Assets/optimize-bg.png"/>
     <DrawingImage x:Key="LogoMark">
         <DrawingImage.Drawing>

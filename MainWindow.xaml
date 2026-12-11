@@ -817,11 +817,11 @@
 
                             <!-- Cabeçalho (HIDRA, 11 Dez 2026): título à esquerda e a arte da Hidra à direita, misturada ao fundo -->
                             <Grid Margin="0,0,0,18" MinHeight="118">
-                                <Image Source="{DynamicResource DashArt}" Width="440" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,-34,0,-24"
+                                <Image Source="{DynamicResource DashArt}" Width="520" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-48,-6,-150"
                                        Opacity="0.9" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality">
                                     <!-- as pontas da esquerda somem no fundo preto -->
                                     <Image.OpacityMask>
-                                        <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.4"/></LinearGradientBrush>
+                                        <LinearGradientBrush StartPoint="0,0.5" EndPoint="1,0.5"><GradientStop Color="#00000000" Offset="0"/><GradientStop Color="#FF000000" Offset="0.3"/></LinearGradientBrush>
                                     </Image.OpacityMask>
                                 </Image>
                                 <StackPanel VerticalAlignment="Center" Margin="0,0,420,0">

@@ -57,6 +57,7 @@
     <Resource Include="Assets\hidra-logo-horizontal.png" />
     <Resource Include="Assets\hidra-simbolo-transparente.png" />
     <Resource Include="Assets\hidra-dragao-dashboard.png" />
+    <Resource Include="Assets\hidra-dragao-dashboard-roxo.png" />
     <Resource Include="Assets\hidra-simbolo-fundo-preto.png" />
     <Resource Include="Assets\hermes-watermark-singularity.png" />
     <Resource Include="Assets\optimize-bg-singularity.png" />

@@ -125,6 +125,7 @@
     <BitmapImage x:Key="HermesWatermark" UriSource="pack://application:,,,/Assets/hermes-watermark-singularity.png"/>
     <BitmapImage x:Key="HidraLogo" UriSource="pack://application:,,,/Assets/hidra-logo-horizontal.png" DecodePixelWidth="520"/>
     <BitmapImage x:Key="HidraSymbol" UriSource="pack://application:,,,/Assets/hidra-simbolo-transparente.png" DecodePixelWidth="256"/>
+    <BitmapImage x:Key="DashArt" UriSource="pack://application:,,,/Assets/hidra-dragao-dashboard-roxo.png" DecodePixelWidth="1100"/>
     <BitmapImage x:Key="OptimizeArt" UriSource="pack://application:,,,/Assets/optimize-bg-singularity.png"/>
 
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#110D1C"/>
