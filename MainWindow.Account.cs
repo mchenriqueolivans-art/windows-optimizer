@@ -30,7 +30,7 @@ public partial class MainWindow
     /// </summary>
     private void StartLicenseWatch()
     {
-        if (!App.LoginRequired || !RestoreRuntime.VerificationEnabled) return;
+        if (!App.LoginRequired || !App.LoginEnabled || !RestoreRuntime.VerificationEnabled) return;
         // Conferida no login da abertura: a próxima é em 6 h. Entrou sem internet (recibo guardado): tenta logo.
         _licenseTimer = new DispatcherTimer { Interval = App.LicenseCheckedOnline ? TimeSpan.FromHours(6) : TimeSpan.FromSeconds(30) };
         _licenseTimer.Tick += async (_, _) =>

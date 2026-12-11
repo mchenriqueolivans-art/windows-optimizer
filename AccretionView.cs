@@ -414,7 +414,7 @@ public sealed class AccretionView : Viewbox
             if (owner.GetValue(property) is not Brush current) return;
             _themeOriginals[(owner, property)] = original = current;
         }
-        owner.SetValue(property, ThemeManager.IsSingularity ? ThemeManager.Recolor(original, role) : original);
+        owner.SetValue(property, ThemeManager.IsDark ? ThemeManager.Recolor(original, role) : original);
     }
 }
 

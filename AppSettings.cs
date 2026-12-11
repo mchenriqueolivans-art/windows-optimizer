@@ -86,7 +86,7 @@ public sealed class AppSettings
     public bool LightTheme { get; set; }
 
     /// <summary>Tema: "hermes" (branco e azul) ou "singularity" (preto, roxo e neon). Troca no clique da logo do topo.</summary>
-    public string Theme { get; set; } = ThemeColors.HermesId;
+    public string Theme { get; set; } = ThemeColors.HidraId;
 
     /// <summary>Idioma da interface (Configurações > Aplicativo): pt, en, es, hi, ja ou ko.</summary>
     public string Language { get; set; } = "pt";

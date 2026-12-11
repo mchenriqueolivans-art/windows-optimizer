@@ -86,12 +86,12 @@ static class LauncherChecks
             try { LinkOpener.StartInfo(url); return false; }
             catch (ArgumentException) { return true; }
         }
-        check(!link.UseShellExecute && link.FileName.EndsWith(@"\explorer.exe", StringComparison.OrdinalIgnoreCase) &&
-              Path.IsPathFullyQualified(link.FileName) && link.ArgumentList.Count == 1 &&
-              link.ArgumentList[0] == "https://blackholecup.com.br/loja?produto=hermes%2Cmensal" &&
+        check(!link.UseShellExecute && link.FileName.EndsWith(@"\rundll32.exe", StringComparison.OrdinalIgnoreCase) &&
+              Path.IsPathFullyQualified(link.FileName) && link.ArgumentList.Count == 2 && link.ArgumentList[0] == "url.dll,FileProtocolHandler" &&
+              link.ArgumentList[1] == "https://blackholecup.com.br/loja?produto=hermes%2Cmensal" &&
               LinkRejected("file:///C:/Windows/System32/cmd.exe") && LinkRejected("ms-settings:") && LinkRejected(@"C:\x.exe") &&
               LinkRejected("https://a.com/\" /select") && LinkRejected("https://a.com/ x") && LinkRejected(""),
-            "I6: links open through explorer.exe (full path, URL as the only argument), only http/https");
+            "I6: links open through rundll32 url.dll (full path, URL as its own argument), only http/https");
         var urlCallers = new[] { "HermesAuth.cs", "LoginWindow.xaml.cs", "MainWindow.Plans.cs", "MainWindow.Parts.cs", "ActivationWindow.xaml.cs", "MainWindow.Dash.cs" };
         check(urlCallers.All(file => !Fix2Checks.Source(file).Contains("UseShellExecute = true", StringComparison.Ordinal)) &&
               Fix2Checks.Source("MainWindow.Update.cs").Contains("UseShellExecute = !Elevation.IsElevated", StringComparison.Ordinal) &&
@@ -113,10 +113,10 @@ static class LauncherChecks
               settings.FileName.EndsWith(@"\explorer.exe", StringComparison.OrdinalIgnoreCase) && settings.ArgumentList.Single() == "ms-settings:display-advanced" &&
               devices.FileName == Path.Combine(system, "mmc.exe") && devices.ArgumentList.Single() == Path.Combine(system, "devmgmt.msc") &&
               mouse.FileName == Path.Combine(system, "control.exe") && mouse.Arguments == "main.cpl,,2" &&
-              nvidia.FileName.EndsWith(@"\explorer.exe", StringComparison.OrdinalIgnoreCase) && nvidia.ArgumentList.Single().StartsWith("https://www.nvidia.com/", StringComparison.Ordinal) &&
+              nvidia.FileName.EndsWith(@"\rundll32.exe", StringComparison.OrdinalIgnoreCase) && nvidia.ArgumentList.Last().StartsWith("https://www.nvidia.com/", StringComparison.Ordinal) &&
               ShortcutRejected(@"C:\Users\x\evil.exe", "") && ShortcutRejected(@"..\cmd.exe", "") && ShortcutRejected("evil:payload", "") &&
               ShortcutRejected("devmgmt.msc", "/x") && ShortcutRejected("ms-settings:x y", ""),
-            "I6: Diagnóstico shortcuts open ms-settings/https via explorer.exe, .msc in System32 mmc.exe and System32 .exe only");
+            "I6: Diagnóstico shortcuts open ms-settings via explorer.exe, https via rundll32 url.dll, .msc in System32 mmc.exe and System32 .exe only");
     }
 
 

@@ -127,8 +127,10 @@ public partial class MainWindow
     private void RefreshDashLive()
     {
         if (DashCpuValue is null) return;
+        double? cpuNow = null, ramNow = null;
         if (_cpuSampler.Sample() is { } cpu)
         {
+            cpuNow = cpu;
             DashCpuValue.Text = $"{cpu:0}%";
             DashCpuBar.Value = cpu;
         }
@@ -138,6 +140,7 @@ public partial class MainWindow
         {
             long used = total - available;
             double pct = 100.0 * used / total;
+            ramNow = pct;
             DashRamValue.Text = $"{pct:0}%";
             DashRamBar.Value = pct;
             DashRamUsed.Text = $"{Gb(used)} em uso  •  {Gb(available)} livres";
@@ -148,7 +151,11 @@ public partial class MainWindow
         DashSysUptime.Text = up;
 
         RefreshDashGpuLoad();
+        var c = _drives.FirstOrDefault(d => d.Letter.StartsWith("C", StringComparison.OrdinalIgnoreCase));
+        RecordDashSample(cpuNow, ramNow, _gpuSeen ? _gpuNow : null, c is { Total: > 0 } ? c.UsedFraction * 100 : null);
     }
+
+    private double _gpuNow;
 
     private readonly GpuLoadSampler _gpuSampler = new();
     private bool _gpuSampling;
@@ -165,6 +172,7 @@ public partial class MainWindow
             if (gpu is { } pct)
             {
                 _gpuSeen = true;
+                _gpuNow = pct;
                 DashGpuValue.Text = $"{pct:0}%";
                 DashGpuBar.Value = pct;
             }

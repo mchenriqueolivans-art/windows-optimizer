@@ -24,7 +24,7 @@ public static class LinkOpener
         };
         // rundll32 abre o link no navegador padrão. O explorer.exe, chamado daqui, abria a pasta Documentos em vez do site.
         info.ArgumentList.Add("url.dll,FileProtocolHandler");
-        info.ArgumentList.Add(uri.AbsoluteUri);
+        info.ArgumentList.Add(uri.AbsoluteUri.Replace(",", "%2C", StringComparison.Ordinal)); // vírgula codificada: o site lê igual
         return info;
     }
 

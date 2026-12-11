@@ -1,0 +1,177 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        Tema HIDRA (padrão, 11 Dez 2026): Dark Glassmorphism Premium.
+        Paleta do dono: fundo #000000, secundário #090B0D, vidro #171C20, bordas #30383D, esmeralda #00D68F,
+        branco #F5F5F5, texto secundário #9CA3AF, alerta #FBBF24, erro #EF4444.
+        Só as cores principais estão aqui, escolhidas à mão. Toda chave do Hermes.xaml que não estiver aqui é
+        convertida sozinha pelo ThemeColors.Hidra (fundo claro vira quase preto, azul vira esmeralda, texto escuro vira claro).
+        Brilho contido: borda de vidro fina e clara, verde só onde há destaque.
+    -->
+    <Color x:Key="CViolet">#00D68F</Color>
+    <Color x:Key="CVioletBright">#3BE8AE</Color>
+    <Color x:Key="CVioletSoft">#00D68F</Color>
+    <Color x:Key="CVioletDeep">#00744E</Color>
+
+    <SolidColorBrush x:Key="Bg" Color="#000000"/>
+    <SolidColorBrush x:Key="Fg" Color="#F5F5F5"/>
+    <SolidColorBrush x:Key="Muted" Color="#9CA3AF"/>
+    <SolidColorBrush x:Key="Faint" Color="#6B7280"/>
+    <SolidColorBrush x:Key="Ink" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="OnPrimary" Color="#04140E"/>
+    <SolidColorBrush x:Key="Line" Color="#30383D"/>
+    <SolidColorBrush x:Key="LineStrong" Color="#4D00D68F"/>
+    <SolidColorBrush x:Key="Hover" Color="#14FFFFFF"/>
+    <SolidColorBrush x:Key="Surface" Color="#090B0D"/>
+    <SolidColorBrush x:Key="Track" Color="#22292E"/>
+
+    <SolidColorBrush x:Key="Violet" Color="#00D68F"/>
+    <SolidColorBrush x:Key="VioletHover" Color="#3BE8AE"/>
+    <SolidColorBrush x:Key="VioletBright" Color="#3BE8AE"/>
+    <SolidColorBrush x:Key="VioletSoft" Color="#00D68F"/>
+    <SolidColorBrush x:Key="VioletDeep" Color="#00744E"/>
+    <SolidColorBrush x:Key="VioletWash" Color="#0B2A20"/>
+
+    <SolidColorBrush x:Key="Ok" Color="#00D68F"/>
+    <SolidColorBrush x:Key="Warn" Color="#FBBF24"/>
+    <SolidColorBrush x:Key="Danger" Color="#EF4444"/>
+    <SolidColorBrush x:Key="OkWash" Color="#0B2A20"/>
+    <SolidColorBrush x:Key="OkEdge" Color="#1F5C45"/>
+    <SolidColorBrush x:Key="WarnWash" Color="#2B230C"/>
+    <SolidColorBrush x:Key="WarnEdge" Color="#5E4A14"/>
+    <SolidColorBrush x:Key="DangerWash" Color="#2A1013"/>
+    <SolidColorBrush x:Key="DangerEdge" Color="#5E1E22"/>
+    <SolidColorBrush x:Key="Info" Color="#2DD4BF"/>
+    <SolidColorBrush x:Key="Purple" Color="#2DD4BF"/>
+
+    <SolidColorBrush x:Key="GlassWell" Color="#0E1214"/>
+    <SolidColorBrush x:Key="GlassWellEdge" Color="#1FFFFFFF"/>
+
+    <!-- Cartão: vidro escuro (#171C20) com reflexo discreto em cima -->
+    <LinearGradientBrush x:Key="Card" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#E61A2024" Offset="0"/>
+        <GradientStop Color="#E6141A1D" Offset="0.55"/>
+        <GradientStop Color="#E6101517" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GlassEdge" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#33FFFFFF" Offset="0"/>
+        <GradientStop Color="#1430383D" Offset="0.45"/>
+        <GradientStop Color="#4430383D" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GlassRaised" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#1D2428" Offset="0"/>
+        <GradientStop Color="#171C20" Offset="0.5"/>
+        <GradientStop Color="#0F2A21" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GlassRaisedEdge" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#5900D68F" Offset="0"/>
+        <GradientStop Color="#1A00D68F" Offset="0.55"/>
+        <GradientStop Color="#8000D68F" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- Menu lateral: quase preto, com um traço de verde só embaixo -->
+    <LinearGradientBrush x:Key="Panel" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#0B0E10" Offset="0"/>
+        <GradientStop Color="#07090A" Offset="0.62"/>
+        <GradientStop Color="#06140F" Offset="1"/>
+    </LinearGradientBrush>
+
+    <SolidColorBrush x:Key="GlassLocked" Color="#0D1012"/>
+    <SolidColorBrush x:Key="GlassLockedEdge" Color="#17FFFFFF"/>
+
+    <!-- Ação principal: esmeralda -->
+    <LinearGradientBrush x:Key="VioletFill" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#1FE3A0" Offset="0"/>
+        <GradientStop Color="#00C383" Offset="0.5"/>
+        <GradientStop Color="#009466" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="VioletEdge" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#99C8FFE9" Offset="0"/>
+        <GradientStop Color="#4000D68F" Offset="0.5"/>
+        <GradientStop Color="#33006B47" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="DangerFill" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#EF4444" Offset="0"/>
+        <GradientStop Color="#B91C1C" Offset="1"/>
+    </LinearGradientBrush>
+    <!-- Item ativo do menu: vidro esmeralda escuro (a borda verde controlada fica no estilo NavItem) -->
+    <LinearGradientBrush x:Key="NavActive" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#1C4A3A" Offset="0"/>
+        <GradientStop Color="#0F2A21" Offset="1"/>
+    </LinearGradientBrush>
+    <RadialGradientBrush x:Key="VioletGlow">
+        <GradientStop Color="#5900D68F" Offset="0"/>
+        <GradientStop Color="#2200D68F" Offset="0.55"/>
+        <GradientStop Color="#0000D68F" Offset="1"/>
+    </RadialGradientBrush>
+
+    <LinearGradientBrush x:Key="ButtonSheen" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#2EFFFFFF" Offset="0"/>
+        <GradientStop Color="#0AFFFFFF" Offset="0.45"/>
+        <GradientStop Color="#00FFFFFF" Offset="0.55"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="CardSheen" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#12FFFFFF" Offset="0"/>
+        <GradientStop Color="#00FFFFFF" Offset="0.5"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="TopEdgeLight" StartPoint="0,0.5" EndPoint="1,0.5">
+        <GradientStop Color="#0000D68F" Offset="0"/>
+        <GradientStop Color="#8000D68F" Offset="0.5"/>
+        <GradientStop Color="#0000D68F" Offset="1"/>
+    </LinearGradientBrush>
+
+    <!-- Sombra preta controlada; o brilho verde só nos botões de destaque -->
+    <DropShadowEffect x:Key="SoftShadow" BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.55" Color="#000000" RenderingBias="Performance"/>
+    <DropShadowEffect x:Key="BlueShadow" BlurRadius="18" ShadowDepth="2" Direction="270" Opacity="0.35" Color="#00D68F" RenderingBias="Performance"/>
+
+    <BitmapImage x:Key="HermesLogo" UriSource="pack://application:,,,/Assets/hidra-logo-horizontal.png" DecodePixelWidth="520"/>
+    <BitmapImage x:Key="HermesWatermark" UriSource="pack://application:,,,/Assets/hidra-simbolo-transparente.png" DecodePixelWidth="512"/>
+    <BitmapImage x:Key="HidraLogo" UriSource="pack://application:,,,/Assets/hidra-logo-horizontal.png" DecodePixelWidth="520"/>
+    <BitmapImage x:Key="HidraSymbol" UriSource="pack://application:,,,/Assets/hidra-simbolo-transparente.png" DecodePixelWidth="256"/>
+    <BitmapImage x:Key="OptimizeArt" UriSource="pack://application:,,,/Assets/optimize-bg-singularity.png"/>
+
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#090B0D"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#4D00D68F"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#3300D68F"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.ControlTextBrushKey}" Color="#F5F5F5"/>
+    <SolidColorBrush x:Key="{x:Static SystemColors.WindowTextBrushKey}" Color="#F5F5F5"/>
+
+    <!-- Barras de uso: esmeralda; RAM e disco puxam para o turquesa (mesmas cores do gráfico) -->
+    <LinearGradientBrush x:Key="BarBlue" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#00B377" Offset="0"/>
+        <GradientStop Color="#00D68F" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BarPurple" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#00B377" Offset="0"/>
+        <GradientStop Color="#2DD4BF" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="BarCyan" StartPoint="0,0" EndPoint="1,0">
+        <GradientStop Color="#00B377" Offset="0"/>
+        <GradientStop Color="#22D3EE" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="RingBlue" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#5CF0BE" Offset="0"/>
+        <GradientStop Color="#00A06B" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="MetricIconFill" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#1D2428" Offset="0"/>
+        <GradientStop Color="#111517" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="MetricIconEdge" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#2EFFFFFF" Offset="0"/>
+        <GradientStop Color="#1430383D" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="SideVeil" StartPoint="0,0.5" EndPoint="1,0.5">
+        <GradientStop Color="#00000000" Offset="0"/>
+        <GradientStop Color="#00000000" Offset="1"/>
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="SideKnob" Color="#2A3236"/>
+
+    <!-- Brilho de vidro dos cartões (GlassCard): no escuro fica só um reflexo leve no canto de cima -->
+    <Color x:Key="C.bg.E6FFFFFF">#0EFFFFFF</Color>
+    <Color x:Key="C.bg.40FFFFFF">#04FFFFFF</Color>
+
+    <!-- Séries do gráfico "Desempenho do Sistema" -->
+    <SolidColorBrush x:Key="ChartCpu" Color="#00D68F"/>
+    <SolidColorBrush x:Key="ChartRam" Color="#2DD4BF"/>
+</ResourceDictionary>

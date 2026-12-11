@@ -29,7 +29,7 @@ public partial class MainWindow
     }
 
     private void PaintThemeHint() =>
-        TitleLogo.ToolTip = Loc.T(ThemeManager.IsSingularity ? "Voltar ao tema Hermes" : "Ativar o tema Singularity");
+        TitleLogo.ToolTip = Loc.T(ThemeManager.IsSingularity ? "Voltar ao tema HIDRA" : "Ativar o tema Singularity");
 
     private void TitleLogo_Click(object sender, MouseButtonEventArgs e)
     {

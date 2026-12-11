@@ -161,6 +161,9 @@
         <GradientStop Color="#9EFFFFFF" Offset="1"/>
     </LinearGradientBrush>
     <SolidColorBrush x:Key="SideKnob" Color="#FFFFFF"/>
+    <!-- Séries do gráfico "Desempenho do Sistema" (CPU e RAM) -->
+    <SolidColorBrush x:Key="ChartCpu" Color="#2563EB"/>
+    <SolidColorBrush x:Key="ChartRam" Color="#06B6D4"/>
 
     <!-- Cores fixas -->
     <SolidColorBrush x:Key="B.bd.26FFFFFF" Color="#26FFFFFF"/>

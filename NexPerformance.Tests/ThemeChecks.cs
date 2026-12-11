@@ -8,9 +8,20 @@ static class ThemeChecks
 
     public static void Run(Action<bool, string> check)
     {
-        check(ThemeColors.Normalize("SINGULARITY") == "singularity" && ThemeColors.Normalize(null) == "hermes" &&
-              ThemeColors.Normalize("qualquer") == "hermes" && ThemeColors.Toggle("hermes") == "singularity" && ThemeColors.Toggle("singularity") == "hermes",
-            "Theme: saved value is normalized and the logo click toggles between the two themes");
+        check(ThemeColors.Normalize("SINGULARITY") == "singularity" && ThemeColors.Normalize(null) == "hidra" &&
+              ThemeColors.Normalize("qualquer") == "hidra" && ThemeColors.Normalize("hermes") == "hidra" &&
+              ThemeColors.Toggle("hidra") == "singularity" && ThemeColors.Toggle("singularity") == "hidra",
+            "Theme: saved value is normalized (the old white 'hermes' opens HIDRA) and the logo click toggles HIDRA/Singularity");
+
+        var hWhite = ThemeColors.ToHidra(0xFF, 0xFF, 0xFF, 0xFF, ColorRole.Background);
+        var hBlue = ThemeColors.ToHidra(0xFF, 0x25, 0x63, 0xEB, ColorRole.Background);
+        var hText = ThemeColors.ToHidra(0xFF, 0x17, 0x20, 0x33, ColorRole.Foreground);
+        var hPurple = ThemeColors.ToHidra(0xFF, 0x7C, 0x3A, 0xED, ColorRole.Background);
+        var hRed = ThemeColors.ToHidra(0xFF, 0xDC, 0x26, 0x26, ColorRole.Foreground);
+        check(L(hWhite.R, hWhite.G, hWhite.B) < 0.06 && Math.Abs(H(hBlue.R, hBlue.G, hBlue.B) - 160) < 8 &&
+              L(hText.R, hText.G, hText.B) > 0.80 && Math.Abs(H(hPurple.R, hPurple.G, hPurple.B) - 172) < 6 &&
+              (H(hRed.R, hRed.G, hRed.B) < 10 || H(hRed.R, hRed.G, hRed.B) > 350),
+            "Theme HIDRA: white becomes near-black, blue becomes emerald, purple becomes turquoise, text turns light, red stays red");
 
         var white = ThemeColors.ToSingularity(0xFF, 0xFF, 0xFF, 0xFF, ColorRole.Background);
         var page = ThemeColors.ToSingularity(0xFF, 0xF3, 0xF6, 0xFB, ColorRole.Background);
