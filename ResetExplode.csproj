@@ -13,7 +13,7 @@
     <Product>HIDRA Optimizer</Product>
     <AssemblyTitle>HIDRA Optimizer</AssemblyTitle>
     <Company>HIDRA Optimizer</Company>
-    <Version>1.0.8</Version>
+    <Version>1.1.0</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);NexPerformance.Core\**;NexPerformance.Tests\**</DefaultItemExcludes>
     <!-- Sempre otimizado, também em Debug -->
     <Optimize>true</Optimize>
