@@ -43,7 +43,8 @@ public partial class MainWindow
     private void SyncBackgroundMode()
     {
         bool hidden = !IsVisible, minimized = WindowState == WindowState.Minimized;
-        SyncSidePulse(BackgroundModeRules.ShouldAnimate(hidden, minimized));
+        // O cartão do rodapé saiu (Modo de Jogo foi para a aba Otimização): o anel não anima mais à toa.
+        SyncSidePulse(SideGameMode.Visibility == Visibility.Visible && BackgroundModeRules.ShouldAnimate(hidden, minimized));
 
         bool busy = StepRunning || AnySystemOperationInProgress || _mtRunning;
         bool light = BackgroundModeRules.ShouldBeLight(hidden, minimized, busy);

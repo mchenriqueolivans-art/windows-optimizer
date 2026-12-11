@@ -47,7 +47,7 @@
                                     <GradientStop x:Name="RevealB" Color="#00000000" Offset="0.05"/>
                                 </LinearGradientBrush>
                             </Grid.OpacityMask>
-                            <Image x:Name="HeroDragon" Source="pack://application:,,,/Assets/hidra-dragao-dashboard.png" RenderOptions.BitmapScalingMode="HighQuality">
+                            <Image x:Name="HeroDragon" RenderOptions.BitmapScalingMode="HighQuality">
                                 <Image.Effect><DropShadowEffect x:Name="HeroShadow" Color="#10B981" BlurRadius="28" ShadowDepth="0" Opacity="0.9"/></Image.Effect>
                             </Image>
                             <!-- Faixa de luz que passa pelo corpo do dragão -->
@@ -59,7 +59,7 @@
                                         <GradientStop x:Name="ShineEnd" Color="#00FFFFFF" Offset="-0.05"/>
                                     </LinearGradientBrush>
                                 </Rectangle.Fill>
-                                <Rectangle.OpacityMask><ImageBrush ImageSource="pack://application:,,,/Assets/hidra-dragao-dashboard.png"/></Rectangle.OpacityMask>
+                                <Rectangle.OpacityMask><ImageBrush x:Name="ShineMask"/></Rectangle.OpacityMask>
                             </Rectangle>
                         </Grid>
                         <!-- Clarão da entrada -->

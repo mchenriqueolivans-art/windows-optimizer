@@ -76,12 +76,24 @@ public partial class RestartPromptWindow : Window
         Closed += (_, _) => _countdown.Stop();
     }
 
+    private static System.Windows.Media.Imaging.BitmapImage Decoded(string asset, int width)
+    {
+        var image = new System.Windows.Media.Imaging.BitmapImage();
+        image.BeginInit();
+        image.UriSource = new Uri("pack://application:,,,/Assets/" + asset);
+        image.DecodePixelWidth = width;
+        image.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+        image.EndInit();
+        image.Freeze();
+        return image;
+    }
+
     /// <summary>Etapa 1: o símbolo do dragão pequeno, entrando com um quique, flutuando e brilhando (a primeira versão).</summary>
     private void AnimateSymbol()
     {
         HeroStage.Width = 220; HeroStage.Height = 180;
         DragonRoot.Width = DragonRoot.Height = 140;
-        HeroDragon.Source = new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/hidra-simbolo-transparente.png"));
+        HeroDragon.Source = Decoded("hidra-simbolo-transparente.png", 280);
         RingAEl.Visibility = RingBEl.Visibility = Shock1.Visibility = Shock2.Visibility = Embers.Visibility = Shine.Visibility = Flash.Visibility = Visibility.Collapsed;
         DragonRoot.OpacityMask = null;
         HeroGlow.Width = HeroGlow.Height = 160;
@@ -99,6 +111,9 @@ public partial class RestartPromptWindow : Window
 
     private void AnimateDragon()
     {
+        var art = Decoded("hidra-dragao-dashboard.png", 880);
+        HeroDragon.Source = art;
+        ShineMask.ImageSource = art;
         // Janela mais larga para o dragão grande.
         CardBack.Width = Card.Width = 620;
         var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
@@ -123,7 +138,7 @@ public partial class RestartPromptWindow : Window
         // 2) Depois: flutua, balança, respira e o brilho pulsa.
         HeroFloat.BeginAnimation(TranslateTransform.YProperty, Loop(5, -7, 1.8));
         HeroTilt.BeginAnimation(RotateTransform.AngleProperty, Loop(-1.5, 1.5, 2.6));
-        HeroShadow.BeginAnimation(DropShadowEffect.BlurRadiusProperty, Loop(18, 42, 1.2));
+        HeroShadow.BeginAnimation(DropShadowEffect.OpacityProperty, Loop(0.5, 1, 1.2)); // opacidade: bem mais leve que animar o desfoque
         HeroGlowScale.BeginAnimation(ScaleTransform.ScaleXProperty, Loop(0.9, 1.12, 1.4));
         HeroGlowScale.BeginAnimation(ScaleTransform.ScaleYProperty, Loop(0.9, 1.12, 1.4));
         HeroGlow.BeginAnimation(OpacityProperty, Loop(0.35, 0.8, 1.4));

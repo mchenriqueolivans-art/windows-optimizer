@@ -31,6 +31,10 @@
   <Target Name="BlackHoleCompanionHashes" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="ResolveRuntimePackAssets"
           Condition="'$(PublishSingleFile)' == 'true' and '$(RuntimeIdentifier)' != ''">
     <ItemGroup>
+    <!-- Otimizador leve (11 Dez 2026): o coletor de lixo devolve memória com mais vontade -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
+  <ItemGroup>
       <_BlackHoleCompanion Include="@(RuntimePackAsset)" Condition="$([System.String]::Copy('%(Filename)').EndsWith('_cor3')) and '%(Extension)' == '.dll'" />
     </ItemGroup>
     <Error Condition="'@(_BlackHoleCompanion)' == ''" Text="Nenhuma DLL *_cor3.dll encontrada no runtime pack para calcular os hashes (M7)." />

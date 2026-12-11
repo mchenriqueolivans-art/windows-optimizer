@@ -105,11 +105,11 @@
     <DropShadowEffect x:Key="SoftShadow" BlurRadius="26" ShadowDepth="6" Direction="270" Opacity="0.10" Color="#1E3A8A" RenderingBias="Performance"/>
     <DropShadowEffect x:Key="BlueShadow" BlurRadius="22" ShadowDepth="8" Direction="270" Opacity="0.35" Color="#2563EB" RenderingBias="Performance"/>
     <BitmapImage x:Key="HermesLogo" UriSource="pack://application:,,,/Assets/hermes-logo.png" DecodePixelWidth="420"/>
-    <BitmapImage x:Key="HermesWatermark" UriSource="pack://application:,,,/Assets/hermes-watermark.png"/>
+    <BitmapImage x:Key="HermesWatermark" UriSource="pack://application:,,,/Assets/hermes-watermark.png" DecodePixelWidth="450"/>
     <BitmapImage x:Key="HidraLogo" UriSource="pack://application:,,,/Assets/hidra-logo-horizontal.png" DecodePixelWidth="520"/>
     <BitmapImage x:Key="HidraSymbol" UriSource="pack://application:,,,/Assets/hidra-simbolo-transparente.png" DecodePixelWidth="256"/>
     <!-- Arte do topo do Dashboard (dragão enviado pelo dono, 11 Dez 2026) -->
-    <BitmapImage x:Key="DashArt" UriSource="pack://application:,,,/Assets/hidra-dragao-dashboard.png" DecodePixelWidth="1100"/>
+    <BitmapImage x:Key="DashArt" UriSource="pack://application:,,,/Assets/hidra-dragao-dashboard.png" DecodePixelWidth="800"/>
     <BitmapImage x:Key="OptimizeArt" UriSource="pack://application:,,,/Assets/optimize-bg.png"/>
     <DrawingImage x:Key="LogoMark">
         <DrawingImage.Drawing>

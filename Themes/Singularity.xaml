@@ -122,10 +122,10 @@
     <DropShadowEffect x:Key="BlueShadow" BlurRadius="24" ShadowDepth="4" Direction="270" Opacity="0.60" Color="#8B5CF6" RenderingBias="Performance"/>
 
     <BitmapImage x:Key="HermesLogo" UriSource="pack://application:,,,/Assets/hermes-logo-singularity.png" DecodePixelWidth="420"/>
-    <BitmapImage x:Key="HermesWatermark" UriSource="pack://application:,,,/Assets/hermes-watermark-singularity.png"/>
+    <BitmapImage x:Key="HermesWatermark" UriSource="pack://application:,,,/Assets/hermes-watermark-singularity.png" DecodePixelWidth="450"/>
     <BitmapImage x:Key="HidraLogo" UriSource="pack://application:,,,/Assets/hidra-logo-horizontal.png" DecodePixelWidth="520"/>
     <BitmapImage x:Key="HidraSymbol" UriSource="pack://application:,,,/Assets/hidra-simbolo-transparente.png" DecodePixelWidth="256"/>
-    <BitmapImage x:Key="DashArt" UriSource="pack://application:,,,/Assets/hidra-dragao-dashboard-roxo.png" DecodePixelWidth="1100"/>
+    <BitmapImage x:Key="DashArt" UriSource="pack://application:,,,/Assets/hidra-dragao-dashboard-roxo.png" DecodePixelWidth="800"/>
     <BitmapImage x:Key="OptimizeArt" UriSource="pack://application:,,,/Assets/optimize-bg-singularity.png"/>
 
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#110D1C"/>

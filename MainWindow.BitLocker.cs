@@ -19,7 +19,7 @@ public partial class MainWindow
         var body = Loc.T("A descriptografia roda em segundo plano.");
         if (IsOptimizationTestMode || PcDiagnostics.BitLockerPreview)
         {
-            GlassDialog.Tell(this, Loc.T(finding.Title), Loc.T("Modo teste: nada é alterado.") + "\n\n" + body);
+            new BitLockerProgressWindow(this, drive, simulated: true).Show(); // modo teste: só a animação, nada muda
             return;
         }
         if (!GlassDialog.AskDanger(this, Loc.T("Desligar o BitLocker?"), body, Loc.T("SIM, DESLIGAR"), Loc.T("CANCELAR"))) return;
@@ -33,6 +33,7 @@ public partial class MainWindow
             result.Code == 0
                 ? Loc.T("A descriptografia começou e continua sozinha em segundo plano.")
                 : Loc.T("O Windows recusou o pedido.") + " " + result.Output, "");
+        if (result.Code == 0) new BitLockerProgressWindow(this, drive, simulated: false).Show();
         RefreshDiagnostics(force: true);
     }
 

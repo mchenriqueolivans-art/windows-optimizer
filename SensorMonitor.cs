@@ -19,10 +19,11 @@ public sealed class SensorMonitor : IDisposable
         {
             IsCpuEnabled = true,
             IsGpuEnabled = true,
-            IsMemoryEnabled = true,
-            IsMotherboardEnabled = true,
+            // Leve (11 Dez 2026): só o que o app lê (CPU, GPU, discos, energia).
+            IsMemoryEnabled = false,
+            IsMotherboardEnabled = false,
             IsStorageEnabled = true,
-            IsNetworkEnabled = true,
+            IsNetworkEnabled = false,
             IsControllerEnabled = true
         };
     }
