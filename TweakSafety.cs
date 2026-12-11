@@ -73,6 +73,8 @@ public static class TweakSafety
     }
 
     /// <summary>Nulo quando o alvo (e o valor, se dado) é permitido; senão, o motivo.</summary>
+    public const string HvciScenario = @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity";
+
     public static string? Forbidden(ChangeTarget target, ChangeValue? desired = null)
     {
         switch (target.Kind)
@@ -83,7 +85,11 @@ public static class TweakSafety
                 // Session Manager\kernel continua barrado (lá moram mitigação de CPU e afins).
                 var allowedKernelTimer = string.Equals(target.Name, "GlobalTimerResolutionRequests", StringComparison.OrdinalIgnoreCase) &&
                     target.Location.EndsWith(@"\Control\Session Manager\kernel", StringComparison.OrdinalIgnoreCase);
-                if (!allowedKernelTimer &&
+                // Exceção do dono (11 Dez 2026): só o "Enabled" da Integridade de Memória (HVCI), item 1.6, para desligar e o
+                // Desfazer religar. O resto de DeviceGuard/VBS continua barrado.
+                var allowedHvciSwitch = string.Equals(target.Name, "Enabled", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(target.Location, HvciScenario, StringComparison.OrdinalIgnoreCase);
+                if (!allowedKernelTimer && !allowedHvciSwitch &&
                     !AllowedNotificationLocations.Contains(target.Location, StringComparer.OrdinalIgnoreCase) &&
                     ForbiddenRegistryFragments.Any(fragment => target.Location.Contains(fragment, StringComparison.OrdinalIgnoreCase)))
                     return "Chave de segurança do Windows: " + target.Location;

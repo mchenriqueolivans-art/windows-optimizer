@@ -37,7 +37,9 @@ public static class PcDiagnosticsCollector
     /// </summary>
     public static IReadOnlyList<DiagnosticFinding> GameFindings()
     {
-        try { return PcDiagnostics.AnalyzeValorant(ValorantConfig.Read(), Try(ReadMonitor)).ToList(); }
+        bool? bitLocker;
+        try { bitLocker = MachineProfileProbe.SystemDriveBitLocker(); } catch { bitLocker = null; }
+        try { return PcDiagnostics.AnalyzeBitLocker(bitLocker).Concat(PcDiagnostics.AnalyzeValorant(ValorantConfig.Read(), Try(ReadMonitor))).ToList(); }
         catch { return System.Array.Empty<DiagnosticFinding>(); }
     }
 

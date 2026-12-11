@@ -36,10 +36,10 @@ public sealed record DiagnosticsCache
     /// </summary>
     public IReadOnlyList<DiagnosticFinding> WithLive(int enabledStartupCount, IReadOnlyList<DiagnosticFinding>? games) =>
         Findings.Where(f => f.Id != "startup-heavy" &&
-                            (games is null || !f.Id.StartsWith(PcDiagnostics.ValorantPrefix, StringComparison.Ordinal)))
+                            (games is null || (!f.Id.StartsWith(PcDiagnostics.ValorantPrefix, StringComparison.Ordinal) && f.Id != PcDiagnostics.BitLockerId)))
             .Concat(PcDiagnostics.AnalyzeStartup(enabledStartupCount))
             .Concat(games ?? System.Array.Empty<DiagnosticFinding>())
-            .OrderByDescending(f => f.Severity).ToList();
+            .OrderByDescending(f => f.Severity).ThenByDescending(f => f.Id == PcDiagnostics.BitLockerId).ToList();
 
     public static DiagnosticsCache? Load(string? file = null)
     {

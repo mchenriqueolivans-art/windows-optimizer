@@ -115,6 +115,8 @@ public static class CatalogTargets
         Policy("privacidade", "Telemetria mínima", Hklm + @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry");
         Policy("privacidade", "Histórico de atividades", Hklm + @"SOFTWARE\Policies\Microsoft\Windows\System",
             "EnableActivityFeed", "PublishUserActivities", "UploadUserActivities");
+        Reg("privacidade", "Integridade de Memória (HVCI) desligada",
+            Hklm + @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled");
         foreach (var task in ScheduledTasks)
             list.Add(new PlannedChange("privacidade", "Tarefa de telemetria", new ChangeTarget(ChangeKind.ScheduledTaskState, task)));
 

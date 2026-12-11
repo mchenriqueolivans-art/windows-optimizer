@@ -1075,10 +1075,18 @@
                                                     </StackPanel>
                                                     <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource Muted}" FontSize="12.5" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                                 </StackPanel>
-                                                <Button Grid.Column="2" Content="{Binding ActionText}" Style="{StaticResource OutlineButton}" Padding="14,8" FontSize="11.5"
+                                                <Button x:Name="act" Grid.Column="2" Content="{Binding ActionText}" Style="{StaticResource OutlineButton}" Padding="14,8" FontSize="11.5"
                                                         VerticalAlignment="Center" Margin="14,0,16,0" Tag="{Binding}" Click="DiagAction_Click"/>
                                             </Grid>
                                         </Border>
+                                        <!-- BitLocker (11 Dez 2026): RESOLVER em destaque, vermelho -->
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding ActionText}" Value="RESOLVER">
+                                                <Setter TargetName="act" Property="Style" Value="{StaticResource DangerButton}"/>
+                                                <Setter TargetName="act" Property="Padding" Value="22,10"/>
+                                                <Setter TargetName="act" Property="FontSize" Value="13"/>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>

@@ -389,6 +389,18 @@ public static class PcDiagnostics
     /// <summary>Prefixo dos achados do VALORANT: lidos de novo a cada abertura (fora do cache de 24 h).</summary>
     public const string ValorantPrefix = "valorant-";
 
+    /// <summary>BitLocker ligado no disco do sistema (pedido do dono, 11 Dez 2026): vermelho e primeiro da lista; RESOLVER
+    /// desliga (manage-bde -off) só com o consentimento do jogador. Lido a cada abertura. Puro.</summary>
+    public const string BitLockerId = "bitlocker-on";
+
+    public static IEnumerable<DiagnosticFinding> AnalyzeBitLocker(bool? on)
+    {
+        if (on != true) yield break;
+        yield return new DiagnosticFinding(BitLockerId, "BitLocker ligado no disco C:",
+            "O disco do Windows está criptografado: cada leitura e gravação passa pela criptografia. Desligar descriptografa o disco (pode levar de minutos a horas, o PC pode ser usado) e o disco deixa de ficar protegido se o PC for roubado.",
+            DiagnosticSeverity.Critical, DiagnosticFix.None);
+    }
+
     /// <summary>
     /// VALORANT (Fase 1, 5 Dez 2026), SÓ LEITURA: trava de FPS abaixo da taxa da tela, VSync ligado e os níveis de
     /// gráfico da conta usada por último. Nada disso desconta da nota (é escolha do jogador). Os gráficos só são

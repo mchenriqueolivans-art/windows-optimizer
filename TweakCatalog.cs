@@ -313,6 +313,11 @@ public static class TweakCatalog
         const string system = Hklm + @"SOFTWARE\Policies\Microsoft\Windows\System";
         yield return TweakItem.Set("historico", "Histórico de atividades", "1.6.historico",
             Policy(system, "EnableActivityFeed", 0), Policy(system, "PublishUserActivities", 0), Policy(system, "UploadUserActivities", 0));
+        // Pedido do dono (11 Dez 2026): Integridade de Memória (HVCI) desligada, igual a reg add ...HypervisorEnforcedCodeIntegrity
+        // /v Enabled /d 0. Vale depois de reiniciar; o Desfazer volta o valor original. Se o VALORANT pedir ("VAN: Restriction"),
+        // a aba Anti-Cheat ensina a religar.
+        yield return TweakItem.Set("integridade-memoria", "Integridade de Memória (HVCI) desligada", "1.6.integridade-memoria",
+            Dword(Hklm + @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0));
         foreach (var task in CatalogTargets.ScheduledTasks)
         {
             var target = ScheduledTaskAccessor.TargetFor(task);

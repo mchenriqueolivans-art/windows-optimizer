@@ -61,6 +61,11 @@ static class TweakCatalogChecks
               priorityTargets.All(target => target.Kind == ChangeKind.IfeoPerfOptions && target.Name == "CpuPriorityClass"),
             "Game priority targets only found games (Riot games included), never Java or generic launcher names");
 
+        check(TweakSafety.Forbidden(new ChangeTarget(ChangeKind.RegistryValue, TweakSafety.HvciScenario, "Enabled")) is null &&
+              TweakSafety.Forbidden(new ChangeTarget(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard", "EnableVirtualizationBasedSecurity")) is not null &&
+              TweakCatalog.All(TweakTestData.Desktop("NVIDIA")).SelectMany(step => step.Items).Any(item => item.ActionId == "1.6.integridade-memoria"),
+            "Memory Integrity (HVCI) Enabled is the only DeviceGuard value the catalog may change (step 1.6, undoable); VBS stays blocked");
+
         // --- guarda: nada proibido no catálogo inteiro --------------------------------------------
         var rich = TweakTestData.Desktop("NVIDIA", "AMD", "Intel") with
         {
@@ -78,7 +83,8 @@ static class TweakCatalogChecks
         var knownBad = new (ChangeTarget Target, ChangeValue? Value)[]
         {
             (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard", "EnableVirtualizationBasedSecurity"), null),
-            (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled"), null),
+            // Só o "Enabled" do HVCI é liberado (item 1.6, pedido do dono 11 Dez 2026); o resto da chave segue barrado.
+            (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Locked"), null),
             (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management", "FeatureSettingsOverride"), null),
             // A exceção do timer global é só para GlobalTimerResolutionRequests: qualquer outro valor no kernel segue barrado.
             (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\kernel", "ObCaseInsensitive"), null),
