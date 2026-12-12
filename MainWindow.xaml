@@ -457,7 +457,7 @@
 
         <!-- Linha da página Anti-Cheat: ícone, nome, estado colorido, detalhe e (se houver) Como resolver -->
         <DataTemplate x:Key="AcRowTemplate">
-            <Border Style="{StaticResource CardBorder}" Margin="0,0,10,10" Padding="16,14">
+            <Border Background="{StaticResource GlassWell}" BorderBrush="{StaticResource GlassWellEdge}" BorderThickness="1" CornerRadius="16" Margin="0,0,10,10" Padding="16,14">
                 <Grid>
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto"/>
@@ -1155,7 +1155,7 @@
                             </Grid>
 
                             <!-- Resumo: estado, nota e o que o Hermes diz -->
-                            <Border Style="{StaticResource CardBorder}" Padding="24,20,24,22" Margin="0,22,0,0">
+                            <Border Background="{StaticResource GlassRaised}" BorderBrush="{StaticResource GlassRaisedEdge}" BorderThickness="1" CornerRadius="20" Padding="24,20,24,22" Margin="0,22,0,0">
                                 <StackPanel>
                                     <Grid>
                                         <StackPanel Orientation="Horizontal">
@@ -1184,10 +1184,10 @@
                                             <ColumnDefinition x:Name="AcBarDone" Width="0*"/>
                                             <ColumnDefinition x:Name="AcBarLeft" Width="100*"/>
                                         </Grid.ColumnDefinitions>
-                                        <Border Grid.ColumnSpan="2" CornerRadius="4" Background="{DynamicResource B.bg.FFE8EDF5}"/>
+                                        <Border Grid.ColumnSpan="2" CornerRadius="4" Background="{StaticResource GlassWell}"/>
                                         <Border x:Name="AcBarFill" CornerRadius="4" Background="{DynamicResource Violet}"/>
                                     </Grid>
-                                    <Border CornerRadius="14" Background="{DynamicResource B.bg.FFF5F8FF}" BorderBrush="{DynamicResource B.bd.FFE3EAF7}" BorderThickness="1" Padding="16,12" Margin="0,18,0,0">
+                                    <Border CornerRadius="14" Background="{StaticResource GlassWell}" BorderBrush="{StaticResource GlassWellEdge}" BorderThickness="1" Padding="16,12" Margin="0,18,0,0">
                                         <StackPanel>
                                             <TextBlock Text="HIDRA DIZ" Style="{StaticResource Eyebrow}"/>
                                             <TextBlock x:Name="AcSummary" Text="Lendo o PC…" FontSize="13" Foreground="{DynamicResource B.fg.FF24324A}" TextWrapping="Wrap" Margin="0,4,0,0"/>
