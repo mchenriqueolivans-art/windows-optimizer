@@ -891,7 +891,7 @@
                                         </StackPanel>
                                     </StackPanel>
                                     <Border Grid.Column="1" Width="1" Background="{DynamicResource Line}" Margin="16,10"/>
-                                    <Grid Grid.Column="2" VerticalAlignment="Center">
+                                    <Grid Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                             <Grid Width="54" Height="54" Margin="0,0,14,0">
                                                 <local:RingGauge x:Name="DashHealthRing" Thickness="5" RingBrush="{DynamicResource RingBlue}" TrackBrush="{DynamicResource Track}"/>
@@ -906,7 +906,7 @@
                                             </StackPanel>
                                         </Grid>
                                         <Border Grid.Column="3" Width="1" Background="{DynamicResource Line}" Margin="16,10"/>
-                                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
                                         <Border x:Name="DashPingWash" Style="{StaticResource MetricIconCircle}" Width="46" Height="46" CornerRadius="23" Margin="0,0,14,0">
                                             <local:LineIcon x:Name="DashPingIcon" Data="{StaticResource Ico.Activity}" Style="{StaticResource PanelIcon}" Width="23" Height="23" HorizontalAlignment="Center"/>
                                         </Border>
