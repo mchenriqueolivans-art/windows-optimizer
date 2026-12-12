@@ -294,7 +294,7 @@ public static class GamePickerWindow
             Background = Res<Brush>("GlassRaised"), BorderBrush = Res<Brush>("GlassRaisedEdge"), Child = layout,
         });
         window.Content = root;
-        window.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) window.DragMove(); };
+        window.Loaded += (_, _) => PlaceOverOwner(window); // sem arrastar: fica no centro do app
         window.Loaded += (_, _) =>
         {
             Entrance.Play(root, 10, 200);
@@ -344,6 +344,15 @@ public static class GamePickerWindow
             tile.Content = inner;
             return tile;
         }
+    }
+
+    /// <summary>Centraliza a janela sobre o app (o dono da janela), sem deixar arrastar para fora dele.</summary>
+    internal static void PlaceOverOwner(Window popup)
+    {
+        var owner = popup.Owner;
+        if (owner is null) return;
+        popup.Left = owner.Left + (owner.ActualWidth - popup.ActualWidth) / 2;
+        popup.Top = owner.Top + (owner.ActualHeight - popup.ActualHeight) / 2;
     }
 
     /// <summary>Resultado depois de rodar (medido) ou da simulação: as linhas e OK. Nada é executado aqui.</summary>
@@ -398,7 +407,7 @@ public static class GamePickerWindow
             Background = Res<Brush>("GlassRaised"), BorderBrush = Res<Brush>("GlassRaisedEdge"), Child = body,
         });
         window.Content = root;
-        window.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) window.DragMove(); };
+        window.Loaded += (_, _) => PlaceOverOwner(window); // sem arrastar: fica no centro do app
         window.Loaded += (_, _) => { Entrance.Play(root, 10, 200); ok.Focus(); };
         window.ShowDialog();
     }

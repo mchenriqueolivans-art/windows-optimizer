@@ -54,7 +54,7 @@ public partial class RestartPromptWindow : Window
             var listed = string.Join(", ", apps.Take(MaxListedApps));
             PromptApps.Text = apps.Count > MaxListedApps ? $"{listed} e mais {apps.Count - MaxListedApps}" : listed;
         }
-        MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
+        Loaded += (_, _) => GamePickerWindow.PlaceOverOwner(this); // sem arrastar: fica no centro do app
         Loaded += (_, _) => Entrance.Play(Body, 10, 200);
 
         // Contagem regressiva: a cada segundo atualiza o texto; ao chegar a zero, reinicia sozinho.
@@ -283,7 +283,7 @@ public static class GlassDialog
             Child = body,
         });
         window.Content = root;
-        window.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) window.DragMove(); };
+        window.Loaded += (_, _) => GamePickerWindow.PlaceOverOwner(window); // sem arrastar: fica no centro do app
         window.Loaded += (_, _) => Entrance.Play(root, 10, 200);
         window.ShowDialog();
         return result;
