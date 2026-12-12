@@ -180,7 +180,7 @@ public partial class App : Application
             var start = notice is null && session is { Token.Length: > 0 } ? LoginStart.Renew : LoginStart.SignIn;
             var window = new LoginWindow(start, notice);
             window.ShowDialog();
-            if (window.LoggedIn) LicenseCheckedOnline = window.CheckedOnline;
+            if (window.LoggedIn) { LicenseCheckedOnline = window.CheckedOnline; LoginUpdate = window.Update; }
             return window.LoggedIn;
         }
         finally { Current.ShutdownMode = previous; }
@@ -188,6 +188,9 @@ public partial class App : Application
 
     /// <summary>O login da abertura conferiu a licença no site (a janela principal não repete a conferência logo em seguida).</summary>
     internal static bool LicenseCheckedOnline { get; private set; }
+
+    /// <summary>Oferta de atualização recebida no login da abertura (a janela principal oferece logo ao abrir).</summary>
+    internal static HermesUpdateJson? LoginUpdate { get; private set; }
 
     /// <summary>Verdadeiro quando o app pode abrir. Travado: mostra a tela de ativação; só segue se a pessoa ativar (real ou teste).</summary>
     private static bool PassesActivationGate()

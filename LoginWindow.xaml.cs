@@ -30,6 +30,9 @@ public partial class LoginWindow : Window
     public bool LoggedIn { get; private set; }
     /// <summary>Falso só quando entrou pelo recibo guardado, sem internet.</summary>
     public bool CheckedOnline { get; private set; } = true;
+
+    /// <summary>Oferta de atualização que veio na renovação do login (a janela principal a usa logo ao abrir).</summary>
+    public HermesUpdateJson? Update { get; private set; }
     public HermesSession? Session { get; private set; }
 
     public LoginWindow(LoginStart start, string? notice = null)
@@ -125,7 +128,7 @@ public partial class LoginWindow : Window
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var reply = await HermesAuth.Renew(cts.Token);
         if (!IsLoaded) return;
-        if (reply.Ok && HermesAuth.Load() is { } session) { Success(session, quick: true); return; }
+        if (reply.Ok && HermesAuth.Load() is { } session) { Update = reply.Update; Success(session, quick: true); return; }
         // Sem internet: o recibo guardado (assinado pelo site na última conferência, desta conta e deste PC) segura
         // até vencer. Site respondeu que acabou: nunca abre.
         if (reply.Error == HermesErrors.Offline && HermesAuth.Load() is { } saved && HermesGate.Opens(HermesAuth.OfflineVerdict(saved)))
@@ -142,6 +145,7 @@ public partial class LoginWindow : Window
     {
         if (reply.Ok)
         {
+            Update = reply.Update;
             var session = HermesSession.FromReply(reply, null, DateTimeOffset.UtcNow);
             if (session is null) { ShowFailed("Não deu certo", "Resposta incompleta do site. Tente de novo.", "ENTRAR COM DISCORD", () => _ = SignInAsync()); return; }
             try { HermesAuth.Save(session); }

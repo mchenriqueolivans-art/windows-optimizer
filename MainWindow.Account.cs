@@ -32,6 +32,8 @@ public partial class MainWindow
     {
         if (!App.LoginRequired || !App.LoginEnabled || !RestoreRuntime.VerificationEnabled) return;
         // Conferida no login da abertura: a próxima é em 6 h. Entrou sem internet (recibo guardado): tenta logo.
+        // Oferta de atualização do login da abertura: sem isso ela só chegaria na próxima renovação (6 h depois).
+        if (App.LoginUpdate is { } loginUpdate) Dispatcher.BeginInvoke(() => TakeUpdateOffer(loginUpdate), System.Windows.Threading.DispatcherPriority.Loaded);
         _licenseTimer = new DispatcherTimer { Interval = App.LicenseCheckedOnline ? TimeSpan.FromHours(6) : TimeSpan.FromSeconds(30) };
         _licenseTimer.Tick += async (_, _) =>
         {
