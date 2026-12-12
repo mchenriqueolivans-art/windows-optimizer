@@ -127,11 +127,15 @@ public sealed class Sparkline : FrameworkElement
         new FrameworkPropertyMetadata(Color.FromRgb(0x25, 0x63, 0xEB), FrameworkPropertyMetadataOptions.AffectsRender));
 
     public IReadOnlyList<int>? Values { get => (IReadOnlyList<int>?)GetValue(ValuesProperty); set => SetValue(ValuesProperty, value); }
+
+    /// <summary>Desenho fixo e decorativo (não usa as leituras): a linha não se mexe; só os números do painel andam.</summary>
+    public bool Decorative { get; set; }
+    private static readonly int[] DecorativeCurve = { 30, 38, 33, 52, 44, 60, 48, 66, 58, 72 };
     public Color Stroke { get => (Color)GetValue(StrokeProperty); set => SetValue(StrokeProperty, value); }
 
     protected override void OnRender(DrawingContext dc)
     {
-        var values = Values;
+        var values = Decorative ? DecorativeCurve : Values;
         double w = ActualWidth, h = ActualHeight;
         if (values is null || values.Count < 2 || w <= 0 || h <= 4) return;
 
@@ -169,7 +173,7 @@ public sealed class Sparkline : FrameworkElement
         dc.DrawGeometry(null, pen, line);
         // Ponto na leitura atual: mostra que o gráfico está andando.
         var dot = new SolidColorBrush(Stroke); dot.Freeze();
-        dc.DrawEllipse(dot, null, At(values.Count - 1), 2.6, 2.6);
+        if (!Decorative) dc.DrawEllipse(dot, null, At(values.Count - 1), 2.6, 2.6);
     }
 }
 
