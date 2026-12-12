@@ -97,7 +97,11 @@
       <_ObfLine Include="&lt;Var name='KeepPublicApi' value='true' /&gt;&lt;Var name='HidePrivateApi' value='true' /&gt;" />
       <_ObfLine Include="&lt;Var name='RenameProperties' value='false' /&gt;&lt;Var name='RenameEvents' value='false' /&gt;" />
       <_ObfLine Include="&lt;Var name='HideStrings' value='true' /&gt;&lt;Var name='OptimizeMethods' value='true' /&gt;&lt;Var name='SuppressIldasm' value='true' /&gt;" />
-      <_ObfLine Include="&lt;Module file='$(_ObfIn)$(_ObfFile)' /&gt;&lt;/Obfuscator&gt;" />
+      <!-- Nao mexer nos tipos anonimos (new { ... }): o System.Text.Json serializa eles pelos nomes dos
+           parametros do construtor; se o Obfuscar apaga esses nomes, o login/ativacao quebra (erro inesperado). -->
+      <_ObfLine Include="&lt;Module file='$(_ObfIn)$(_ObfFile)'&gt;" />
+      <_ObfLine Include="&lt;SkipType name=&quot;%2Af__AnonymousType%2A&quot; /&gt;" />
+      <_ObfLine Include="&lt;/Module&gt;&lt;/Obfuscator&gt;" />
     </ItemGroup>
     <WriteLinesToFile File="$(_ObfConfig)" Lines="@(_ObfLine)" Overwrite="true" />
     <Exec Command="dotnet tool restore &amp;&amp; dotnet tool run obfuscar.console &quot;$(_ObfConfig)&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" StandardOutputImportance="low" />

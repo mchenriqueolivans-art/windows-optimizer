@@ -72,7 +72,11 @@ public sealed record HermesPc(string Machine, string Board, string Disk, string 
             label.Length > 90 ? label[..90] : label);
 
     /// <summary>O "pc" do corpo JSON.</summary>
-    public object Payload() => new { machine = Machine, board = Board, disk = Disk, cpu = Cpu, gpu = Gpu };
+    // Dicionario (nao anonimo): o embaralhamento apaga os nomes dos tipos anonimos e o JSON quebraria.
+    public object Payload() => new Dictionary<string, object?>
+    {
+        ["machine"] = Machine, ["board"] = Board, ["disk"] = Disk, ["cpu"] = Cpu, ["gpu"] = Gpu,
+    };
 }
 
 /// <summary>O que o navegador trouxe para 127.0.0.1: GET /hermes-login?codigo=...&amp;estado=...</summary>

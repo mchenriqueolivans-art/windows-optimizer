@@ -166,6 +166,14 @@ public static class HermesAuth
     }
 
     // ---- site -----------------------------------------------------------------------------------------------
+    // Corpo JSON como dicionario (nao anonimo): o Obfuscar apaga os nomes dos tipos anonimos e o System.Text.Json quebra ao serializar.
+    private static Dictionary<string, object?> Corpo(params (string Nome, object? Valor)[] campos)
+    {
+        var d = new Dictionary<string, object?>();
+        foreach (var (nome, valor) in campos) d[nome] = valor;
+        return d;
+    }
+
     private static async Task<HermesReply> Post(string path, object body, string? token, CancellationToken ct)
     {
         try
@@ -195,7 +203,7 @@ public static class HermesAuth
     public static async Task<HermesReply> Activate(string code, bool swap, CancellationToken ct)
     {
         var pc = Pc();
-        var reply = await Post("/api/hermes/ativar", new { codigo = code, pc = pc.Payload(), nome_pc = pc.Label, versao = AppVersion, trocar = swap }, null, ct)
+        var reply = await Post("/api/hermes/ativar", Corpo(("codigo", code), ("pc", pc.Payload()), ("nome_pc", pc.Label), ("versao", AppVersion), ("trocar", swap)), null, ct)
             .ConfigureAwait(false);
         return SignedOnly(reply, keepToken: null);
     }
@@ -223,7 +231,7 @@ public static class HermesAuth
 
     /// <summary>Só a chamada ao site (a tarefa de logon usa com o token da pasta protegida, sem a sessão do usuário).</summary>
     public static async Task<HermesReply> RenewWithToken(string token, CancellationToken ct) =>
-        SignedOnly(await Post("/api/hermes/renovar", new { pc = Pc().Payload(), versao = AppVersion }, token, ct).ConfigureAwait(false), token);
+        SignedOnly(await Post("/api/hermes/renovar", Corpo(("pc", Pc().Payload()), ("versao", AppVersion)), token, ct).ConfigureAwait(false), token);
 
     private static readonly HttpClient DownloadHttp = new() { Timeout = Timeout.InfiniteTimeSpan };
 
@@ -239,7 +247,7 @@ public static class HermesAuth
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, HermesLogin.Server() + "/api/hermes/atualizacao/baixar")
             {
-                Content = new StringContent(JsonSerializer.Serialize(new { pc = Pc().Payload(), versao = AppVersion }), Encoding.UTF8, "application/json"),
+                Content = new StringContent(JsonSerializer.Serialize(Corpo(("pc", Pc().Payload()), ("versao", AppVersion))), Encoding.UTF8, "application/json"),
             };
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", session.Token);
             request.Headers.UserAgent.ParseAdd("HermesOptimizer/" + AppVersion);
@@ -296,7 +304,7 @@ public static class HermesAuth
         if (session?.Token is { Length: > 0 } token)
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            await Post("/api/hermes/sair", new { }, token, cts.Token).ConfigureAwait(false);
+            await Post("/api/hermes/sair", Corpo(), token, cts.Token).ConfigureAwait(false);
         }
     }
 
