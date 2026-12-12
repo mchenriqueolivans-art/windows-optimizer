@@ -1624,7 +1624,7 @@
                                 </Grid>
                             </ContentControl>
 
-                            <Grid x:Name="StageCards" Grid.Row="2" Margin="0,34,0,0">
+                            <Grid x:Name="StageCards" Grid.Row="2" Margin="0,136,0,0">
                                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                 <ContentControl Grid.Column="0" Style="{StaticResource GlassCard}" Padding="24,22,24,22">
                                     <Grid>
