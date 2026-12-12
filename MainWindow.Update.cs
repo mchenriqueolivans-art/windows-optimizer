@@ -25,7 +25,7 @@ public partial class MainWindow
         var isNew = offer is not null && offer.Version != _updateOffer?.Version;
         if (_updateRunning) return; // baixando: a oferta em uso não troca no meio
         _updateOffer = offer;
-        UpdateNowInfo.Text = offer is null ? "Sem versão nova" : string.Format("Versão {0} pronta", offer.Version);
+        UpdateNowInfo.Text = offer is null ? string.Format("Você está na versão mais recente ({0})", HermesAuth.AppVersion) : string.Format("Versão {0} pronta", offer.Version);
         BtnUpdateNow.IsEnabled = offer is not null;
         RefreshOptimizationPageState();
         if (isNew)

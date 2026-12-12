@@ -1911,7 +1911,7 @@
                                         <Grid>
                                             <StackPanel VerticalAlignment="Center">
                                                 <TextBlock Text="Atualização" FontSize="13.5"/>
-                                                <TextBlock x:Name="UpdateNowInfo" Text="Sem versão nova" Foreground="{DynamicResource Muted}" FontSize="12"/>
+                                                <TextBlock x:Name="UpdateNowInfo" Text="Verificando versão..." Foreground="{DynamicResource Muted}" FontSize="12"/>
                                             </StackPanel>
                                             <Button x:Name="BtnUpdateNow" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" Padding="18,8" IsEnabled="False"
                                                     HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnUpdateNow_Click" AutomationProperties.Name="Atualizar o HIDRA"/>
