@@ -259,6 +259,12 @@ public partial class MainWindow : Window
         Topmost = true; Topmost = false; // garante que venha para a frente
     }
 
+    /// <summary>Popup com dono escondido na bandeja aparece solto na tela: traz o app de volta antes de abrir.</summary>
+    private void ShowAppForPopup()
+    {
+        if (!IsVisible) RestoreFromTray();
+    }
+
     /// <summary>"Sair" no menu da bandeja: encerra de verdade — mas segura se uma etapa estiver rodando.</summary>
     private void RequestExit()
     {

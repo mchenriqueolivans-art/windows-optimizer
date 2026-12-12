@@ -38,7 +38,11 @@ public partial class MainWindow
         }
     }
 
-    private void ShowGameModeReport(GameModeReport report) => GamePickerWindow.ShowReport(this, report.Title, report.Rows, report.Note);
+    private void ShowGameModeReport(GameModeReport report)
+    {
+        ShowAppForPopup();
+        GamePickerWindow.ShowReport(this, report.Title, report.Rows, report.Note);
+    }
 
     /// <summary>
     /// Do clique ao fim, segura a trava de operações (nada mais começa enquanto a janela está aberta ou o Modo de Jogo roda).
