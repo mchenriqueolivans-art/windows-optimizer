@@ -43,7 +43,9 @@ param(
     # Chave privada de publicacao (PKCS#8 PEM) que assina a atualizacao localmente. Ver .PARAMETER ChaveAtualizacao.
     [string]$ChaveAtualizacao = '',
     # So para teste interno: publica mesmo com a chave publica PROVISORIA do recibo (a assinatura nunca e conferida).
-    [switch]$AllowPlaceholderKey
+    [switch]$AllowPlaceholderKey,
+    # Tambem gera o HIDRA-Setup-<versao>.exe (instalador de clique unico) com o Inno Setup.
+    [switch]$Installer
 )
 
 Set-StrictMode -Version Latest
@@ -217,7 +219,7 @@ $hashes = foreach ($file in $files) {
 Set-Content -LiteralPath (Join-Path $Output 'SHA256SUMS.txt') -Value $hashes -Encoding ASCII
 
 Write-Host ''
-Write-Host "Hermes Optimizer $version publicado em $Output"
+Write-Host "HIDRA Optimizer $version publicado em $Output"
 foreach ($file in $files) { Write-Host ('  {0,-30} {1,8:N1} MB' -f $file.Name, ($file.Length / 1MB)) }
 Write-Host ('  Total: {0:N1} MB em {1} arquivos (+ SHA256SUMS.txt)' -f ($total / 1MB), $files.Count)
 
@@ -304,6 +306,11 @@ if ($Atualizacao) {
     Write-Host ('  {0} pedaco(s), {1:N1} MB, SHA-256 {2}' -f $parts.Count, ($updSize / 1MB), $updSha)
     Write-Host '  Assinada aqui com a chave de publicacao (campo assinaturaPublicacao do HermesApp.json).'
     Write-Host '  Subir para data/hermes-app/ do site: os pedacos primeiro e o HermesApp.json POR ULTIMO.'
+}
+
+if ($Installer) {
+    Write-Host ''
+    & (Join-Path $root 'installer\build-installer.ps1') -DistDir $Output -Version $version
 }
 
 Write-Host ''
