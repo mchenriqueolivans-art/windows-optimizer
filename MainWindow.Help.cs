@@ -7,7 +7,7 @@ namespace ResetExplode;
 /// <summary>Configurações › Ajuda: copiar o relatório de erro, suporte e termos (pedido do dono, 11 Dez 2026).</summary>
 public partial class MainWindow
 {
-    internal const string SupportUrl = "https://blackholecup.com.br";
+    internal const string SupportUrl = "https://discord.com/channels/1543646911444291637/1581175406571163648";
     internal const string TermsUrl = "https://blackholecup.com.br/hermes/termos";
 
     private void BtnCopyErrorReport_Click(object sender, RoutedEventArgs e)
