@@ -37,7 +37,7 @@ public static class RestoreRuntime
     private static RestoreStorage? _storage;
     private static bool _armedThisSession;
 
-    private sealed record TaskState(string Fingerprint, string Command);
+    public sealed record TaskState(string Fingerprint, string Command);
 
     /// <summary>
     /// Abertura normal do app. Elevado: prepara a pasta protegida, liga o diário a todos os motores e faz a

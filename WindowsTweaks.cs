@@ -372,7 +372,7 @@ public static class WindowsTweaks
         Targets = new[] { Target(id, hive, path, name) },
     };
 
-    private sealed record CapturedRegistryValue(string Hive, string Path, string Name, bool Exists, RegistryValueKind Kind, string? Value);
+    public sealed record CapturedRegistryValue(string Hive, string Path, string Name, bool Exists, RegistryValueKind Kind, string? Value);
 
     private static string CaptureValues(params (RegistryKey Hive, string Path, string Name)[] values) =>
         JsonSerializer.Serialize(values.Select(value =>

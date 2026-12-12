@@ -240,7 +240,7 @@ public static class TweakRunner
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { Converters = { new JsonStringEnumConverter() } };
 
-    private sealed record CapturedValue(ChangeTarget Target, ChangeValue? Value, string? Error, string ActionId = "desfazer", string Title = "Desfazer");
+    public sealed record CapturedValue(ChangeTarget Target, ChangeValue? Value, string? Error, string ActionId = "desfazer", string Title = "Desfazer");
 
     public static IReadOnlyList<ItemOutcome> RunStep(TweakStep step, TweakContext context)
     {
