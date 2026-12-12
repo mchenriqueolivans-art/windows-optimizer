@@ -234,8 +234,8 @@
         </Style>
         <!-- ===== Painel Otimizações no estilo NEX (vidro branco/azul) ===== -->
         <Style x:Key="OptChip" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource B.bg.FFF8FBFF}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource B.bd.FFE2E9F4}"/>
+            <Setter Property="Background" Value="{StaticResource GlassWell}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource GlassWellEdge}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="14"/>
             <Setter Property="Padding" Value="12,0"/>
@@ -308,7 +308,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="b" CornerRadius="14" Padding="16,11" Background="{DynamicResource B.bg.FFFFFFFF}" BorderBrush="{DynamicResource B.bd.FFE1E8F2}" BorderThickness="1">
+                        <Border x:Name="b" CornerRadius="14" Padding="16,11" Background="{StaticResource GlassWell}" BorderBrush="{StaticResource GlassWellEdge}" BorderThickness="1">
                             <ContentPresenter/>
                         </Border>
                         <ControlTemplate.Triggers>
@@ -316,8 +316,8 @@
                                 <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource B.bd.FFA9C3F2}"/>
                             </Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource B.bd.FF2563EB}"/>
-                                <Setter TargetName="b" Property="Background" Value="{DynamicResource B.bg.FFEEF4FF}"/>
+                                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Violet}"/>
+                                <Setter TargetName="b" Property="Background" Value="{StaticResource VioletWash}"/>
                                 <Setter Property="Foreground" Value="{DynamicResource B.fg.FF1D4ED8}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
