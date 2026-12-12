@@ -41,6 +41,7 @@
     <Compile Include="../GamePriority.cs" Link="GamePriority.cs" />
     <Compile Include="../Vdf.cs" Link="Vdf.cs" />
     <Compile Include="../ReportBuilder.cs" Link="ReportBuilder.cs" />
+    <Compile Include="../JsonCampos.cs" Link="JsonCampos.cs" />
     <Compile Include="../InfoNode.cs" Link="InfoNode.cs" />
     <Compile Include="../DurableFile.cs" Link="DurableFile.cs" />
     <Compile Include="../ChangeJournal.cs" Link="ChangeJournal.cs" />

@@ -75,27 +75,22 @@ public static class ReportBuilder
     /// <summary>JSON sem nome do PC nem identificadores (MAC, IP, GUID, ids PCI), como o TXT (auditoria M5).</summary>
     public static string Json(ReportData data) => JsonForSanitized(Sanitize(data));
 
-    private static string JsonForSanitized(ReportData d) => JsonSerializer.Serialize(new
-    {
-        gerado_em = d.Date.ToString("s"),
-        versao_do_programa = d.AppVersion,
-        numero_da_etiqueta = d.Serial is null ? null : new { nome = d.Serial.Label, numero = d.Serial.Value, onde_fica = d.Serial.Where, para_que_serve = d.Serial.Use },
-        nota_do_pc = d.HealthScore,
-        faixa_da_nota = d.HealthBand,
-        diagnostico = d.Findings.Select(f => new { gravidade = f.Severity, titulo = f.Title, detalhe = f.Detail, como_resolver = f.HowTo }),
-        modelo_telas_teclado_mouse = d.Peripherals,
-        sistema = d.System,
-        placas_de_video = d.Gpus,
-        discos = d.Disks.Select(x => new
-        {
-            x.Name, x.Details, saude = x.Verdict, x.Reasons,
-            metricas = x.Metrics.ToDictionary(m => m.Key, m => m.Value)
-        }),
-        energia = d.Power.Select(x => new { x.Name, x.Details, estado = x.Verdict, x.Reasons, metricas = x.Metrics.ToDictionary(m => m.Key, m => m.Value) }),
-        rede = d.Network.Select(x => new { x.Name, x.Details, estado = x.Verdict, x.Reasons, metricas = x.Metrics.ToDictionary(m => m.Key, m => m.Value) }),
-        pecas_recomendadas = d.Parts,
-        otimizacao_aplicada = d.Optimizations.Select(o => new { ajuste = o.Title, antes = o.Before, depois = o.After, quando = o.When?.ToString("s") }),
-    }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+    private static string JsonForSanitized(ReportData d) => JsonSerializer.Serialize(JsonCampos.De(
+        ("gerado_em", d.Date.ToString("s")),
+        ("versao_do_programa", d.AppVersion),
+        ("numero_da_etiqueta", d.Serial is null ? null : JsonCampos.De(("nome", d.Serial.Label), ("numero", d.Serial.Value), ("onde_fica", d.Serial.Where), ("para_que_serve", d.Serial.Use))),
+        ("nota_do_pc", d.HealthScore),
+        ("faixa_da_nota", d.HealthBand),
+        ("diagnostico", d.Findings.Select(f => JsonCampos.De(("gravidade", f.Severity), ("titulo", f.Title), ("detalhe", f.Detail), ("como_resolver", f.HowTo)))),
+        ("modelo_telas_teclado_mouse", d.Peripherals),
+        ("sistema", d.System),
+        ("placas_de_video", d.Gpus),
+        ("discos", d.Disks.Select(x => JsonCampos.De(("Name", x.Name), ("Details", x.Details), ("saude", x.Verdict), ("Reasons", x.Reasons), ("metricas", x.Metrics.ToDictionary(m => m.Key, m => m.Value))))),
+        ("energia", d.Power.Select(x => JsonCampos.De(("Name", x.Name), ("Details", x.Details), ("estado", x.Verdict), ("Reasons", x.Reasons), ("metricas", x.Metrics.ToDictionary(m => m.Key, m => m.Value))))),
+        ("rede", d.Network.Select(x => JsonCampos.De(("Name", x.Name), ("Details", x.Details), ("estado", x.Verdict), ("Reasons", x.Reasons), ("metricas", x.Metrics.ToDictionary(m => m.Key, m => m.Value))))),
+        ("pecas_recomendadas", d.Parts),
+        ("otimizacao_aplicada", d.Optimizations.Select(o => JsonCampos.De(("ajuste", o.Title), ("antes", o.Before), ("depois", o.After), ("quando", o.When?.ToString("s")))))
+    ), new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 
     // Só os caracteres especiais do HTML (o WebUtility também trocava "ç"/"ã" por códigos numéricos).
     private static string E(string? s) => (s ?? "").Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;").Replace("'", "&#39;");

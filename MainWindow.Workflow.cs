@@ -545,23 +545,22 @@ public partial class MainWindow
             var folder = ReportsFolder;
             // Pasta do usuário, app elevado: grava pelo handle da pasta (auditoria R2).
             var outcomes = run.Context.Outcomes.ToArray();
-            SafeUserFiles.WriteAllText(Path.Combine(folder, report + ".json"), JsonSerializer.Serialize(new
-            {
-                Date = DateTimeOffset.UtcNow,
-                Title = title,
-                Boot = boot,
-                transaction.Succeeded,
-                SnapshotId = transaction.Snapshot?.Id,
-                Steps = run.Steps.Select(step => new { step.Id, step.Name }).ToArray(),
-                Items = outcomes.Select(outcome => new { outcome.StepId, outcome.ItemId, outcome.Title, Result = outcome.Label, outcome.Detail }).ToArray(),
-                transaction.AppliedIds,
-                transaction.RolledBackIds,
-                transaction.RollbackFailures,
-                transaction.FailedActionId,
-                transaction.Failure,
-                AcceptedFailures = acceptedNote,
-                SnapshotStatus = transaction.Snapshot?.Status
-            }, new JsonSerializerOptions { WriteIndented = true }));
+            SafeUserFiles.WriteAllText(Path.Combine(folder, report + ".json"), JsonSerializer.Serialize(JsonCampos.De(
+                ("Date", DateTimeOffset.UtcNow),
+                ("Title", title),
+                ("Boot", boot),
+                ("Succeeded", transaction.Succeeded),
+                ("SnapshotId", transaction.Snapshot?.Id),
+                ("Steps", run.Steps.Select(step => JsonCampos.De(("Id", step.Id), ("Name", step.Name))).ToArray()),
+                ("Items", outcomes.Select(outcome => JsonCampos.De(("StepId", outcome.StepId), ("ItemId", outcome.ItemId), ("Title", outcome.Title), ("Result", outcome.Label), ("Detail", outcome.Detail))).ToArray()),
+                ("AppliedIds", transaction.AppliedIds),
+                ("RolledBackIds", transaction.RolledBackIds),
+                ("RollbackFailures", transaction.RollbackFailures),
+                ("FailedActionId", transaction.FailedActionId),
+                ("Failure", transaction.Failure),
+                ("AcceptedFailures", acceptedNote),
+                ("SnapshotStatus", transaction.Snapshot?.Status)
+            ), new JsonSerializerOptions { WriteIndented = true }));
             SafeUserFiles.WriteAllText(ReportTextPath(report), TweakReport.ToText(title, run.Steps, outcomes, DateTimeOffset.UtcNow, failure) +
                 (acceptedNote is null ? "" : Environment.NewLine + acceptedNote + Environment.NewLine));
         }
