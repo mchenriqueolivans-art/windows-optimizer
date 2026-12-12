@@ -66,7 +66,8 @@ Source: "{#DistDir}\*"; DestDir: "{tmp}\HIDRA-setup"; Flags: recursesubdirs igno
 
 [Run]
 ; Abrir o HIDRA ao terminar (o app já está em Arquivos de Programas\HIDRA). Desmarcado por padrão.
-Filename: "{commonpf}\HIDRA\HIDRA.exe"; Description: "Abrir o HIDRA Optimizer agora"; Flags: postinstall nowait skipifsilent unchecked
+; shellexec: o HIDRA.exe pede administrador; abrir via shell faz o UAC aparecer (sem isso dá erro 740).
+Filename: "{commonpf}\HIDRA\HIDRA.exe"; Description: "Abrir o HIDRA Optimizer agora"; Flags: postinstall nowait skipifsilent unchecked shellexec
 
 [Code]
 procedure CurStepChanged(CurStep: TSetupStep);
