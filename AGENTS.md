@@ -17,7 +17,8 @@ Construir um aplicativo Windows confiavel para diagnostico, otimizacao reversive
 - Nao copiar credenciais, bancos, `.env`, tokens ou configuracoes privadas dos projetos de origem.
 - Toda informacao exibida como real deve vir do Windows ou de uma medicao local. Nunca inventar FPS, temperatura, pontuacao, compatibilidade ou ganho de desempenho.
 - Alteracoes no Windows devem ser documentadas, reversiveis e guardar o valor original antes da primeira mudanca.
-- Nao desativar Defender, UAC, Secure Boot, Integridade de Memoria ou protecoes de Anti-Cheat em nome de desempenho.
+- Nao desativar Defender, UAC, Secure Boot ou protecoes de Anti-Cheat em nome de desempenho.
+- Integridade de Memoria (HVCI) e desligada na Etapa 1 (botao 1) por decisao do dono em 11/12/2026, com o valor anterior salvo e volta pelo Desfazer. Nao tratar como violacao nas auditorias.
 - Windows Update pode ser bloqueado pelo fluxo de otimizacao (decisao do dono em 22/11/2026), sempre com o estado anterior salvo, botao "Religar" visivel e lembrete de que esta desligado.
 - O aplicativo so reinicia o Windows depois de um clique em "Reiniciar agora"; o aviso oferece "Adiar 10 minutos" e nunca aparece por cima de um jogo aberto.
 - Funcoes experimentais, de overclock ou dependentes de hardware devem ficar fora do fluxo principal e mostrar compatibilidade antes de habilitar controles.
