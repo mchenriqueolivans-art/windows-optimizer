@@ -119,6 +119,14 @@ public partial class App : Application
         }
 
         StartInOptimizationTestMode = DemoBuild.IsOn || OptimizationTestSession.IsRequested(e.Args);
+        // Regra do dono (11 Dez 2026): o app normal sempre abre como administrador. Sem ADM, pede o UAC e esta cópia fecha.
+        if (!StartInOptimizationTestMode && !IsElevated())
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Elevation.TryRelaunchElevated(e.Args);
+            Shutdown(0);
+            return;
+        }
         bool first;
         // A cópia de conferência (manifesto de teste, sem administrador) usa um nome próprio:
         // assim ela abre mesmo com o app normal, elevado, já em execução.
