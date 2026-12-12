@@ -20,17 +20,6 @@ public sealed class StageLogRow : INotifyPropertyChanged
 }
 
 /// <summary>
-/// Nomes curtos das etapas dos botões 1 e 2, como no catálogo de ajustes
-/// (docs/superpowers/specs/2026-11-23-catalogo-de-ajustes.md). A tela mostra só o nome e o progresso.
-/// </summary>
-public static class StageSteps
-{
-    public static IReadOnlyList<string> Prepare { get; } = TweakCatalog.PrepareNames;
-
-    public static IReadOnlyList<string> Finish { get; } = TweakCatalog.FinishNames;
-}
-
-/// <summary>
 /// O que aparece enquanto um dos três botões roda: o buraco negro animado, a etapa atual à esquerda e,
 /// nos botões 1 e 2, a lista viva das etapas à direita. Fora disso, o buraco negro fica parado.
 /// Quem executa informa as etapas com <see cref="BeginStage"/>, <see cref="ReportStageStep"/> e <see cref="EndStageAsync"/>.

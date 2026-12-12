@@ -65,7 +65,6 @@ public partial class MainWindow
         AcSummary.Text = report.Summary;
 
         AcSystemList.ItemsSource = report.System.Select(ToRow).ToList();
-        AcGamesList.ItemsSource = report.Games.Select(ToRow).ToList();
 
         _acPlan = AntiCheatFixPlan.From(report);
         AcFixText.Text = _acPlan.ButtonText;

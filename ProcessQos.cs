@@ -21,9 +21,6 @@ public static class ProcessQos
     private static readonly object Gate = new();
     private static bool _eco;
 
-    /// <summary>Verdadeiro enquanto o Hermes está no modo de eficiência (minimizado ou na bandeja, parado).</summary>
-    public static bool IsEco => _eco;
-
     /// <summary>Liga/desliga o modo de eficiência do próprio processo. Falha de API não quebra nada.</summary>
     public static void SetEco(bool eco)
     {

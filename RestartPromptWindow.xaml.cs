@@ -195,31 +195,6 @@ public partial class RestartPromptWindow : Window
     private void UpdateCountdownText() =>
         CountdownText.Text = $"O PC reinicia sozinho em {RestartPrompt.FormatCountdown(_secondsLeft)}";
 
-    /// <summary>Names of the other programs that currently have a visible main window.</summary>
-    private static List<string> OpenWindowNames()
-    {
-        var own = Environment.ProcessId;
-        var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var process in Process.GetProcesses())
-        {
-            using (process)
-            {
-                try
-                {
-                    if (process.Id == own || process.MainWindowHandle == IntPtr.Zero) continue;
-                    if (string.IsNullOrWhiteSpace(process.MainWindowTitle)) continue;
-                    if (process.ProcessName is "explorer" or "TextInputHost" or "ApplicationFrameHost" or "SystemSettings") continue;
-                    names.Add(process.ProcessName);
-                }
-                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
-                {
-                    // Processo encerrou ou não permite leitura: fica fora da lista.
-                }
-            }
-        }
-        return names.ToList();
-    }
-
     private void RestartNow_Click(object sender, RoutedEventArgs e) { _countdown.Stop(); Choice = RestartChoice.RestartNow; Close(); }
     private void Postpone_Click(object sender, RoutedEventArgs e) { _countdown.Stop(); Choice = RestartChoice.Postpone; Close(); }
 }

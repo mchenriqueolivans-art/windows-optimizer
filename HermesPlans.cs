@@ -45,9 +45,6 @@ public static class HermesPlans
         return (int)Math.Round((1 - plan.MonthlyCents / (double)baseMonthly) * 100, MidpointRounding.AwayFromZero);
     }
 
-    public static string MonthlyLine(HermesPlan plan) =>
-        plan.Days < 30 ? $"{plan.Days} dias de acesso" : $"equivale a {Money(plan.MonthlyCents)}/mês";
-
     /// <summary>
     /// Página da loja no site com o plano e a forma de pagamento. Só o produto e o método vão no endereço:
     /// nada pessoal (nem e-mail, nem identificação do PC).

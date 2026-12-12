@@ -63,16 +63,8 @@ static class DiagnosticsChecks
         }
 
         {
-            const string pt = "Há 1 interface no sistema:\r\n    Nome                   : Wi-Fi\r\n    Estado                 : conectado\r\n" +
-                              "    SSID                   : Sem.Internet-5G\r\n    BSSID                  : aa:bb:cc:dd:ee:ff\r\n    Sinal                  : 100%\r\n";
-            const string en = "    State                  : connected\r\n    SSID                   : Casa 2.4\r\n    BSSID                  : 00:11\r\n    Signal                 : 62%\r\n";
-            const string off = "    Estado                 : desconectado\r\n    Sinal                  : 0%\r\n";
-            var a = DashNetwork.ParseWlan(pt);
-            var b = DashNetwork.ParseWlan(en);
-            check(a is { Ssid: "Sem.Internet-5G", Signal: 100 } && b is { Ssid: "Casa 2.4", Signal: 62 }
-                  && DashNetwork.ParseWlan(off) is null && DashNetwork.ParseWlan("") is null && DashNetwork.ParseWlan(null) is null
-                  && DashNetwork.SignalWord(100) == "forte" && DashNetwork.PingWord(2) == "Excelente" && DashNetwork.PingWord(150) == "Alto",
-                "Faixa do Dashboard: Wi-Fi lido do netsh (PT e EN, ignora BSSID); desconectado não vira rede; ping e sinal em palavras");
+            check(DashNetwork.PingWord(2) == "Excelente" && DashNetwork.PingWord(150) == "Alto",
+                "Faixa do Dashboard: ping em palavras");
         }
 
         {

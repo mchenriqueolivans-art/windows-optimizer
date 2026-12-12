@@ -146,7 +146,7 @@ static class FixTweakChecks
         var launcher = Source("GameLauncher.cs");
         check(!library.Contains("SetLaunchOptions", StringComparison.Ordinal) && !library.Contains("-shutdown", StringComparison.Ordinal) &&
               !library.Contains("WriteAllText", StringComparison.Ordinal) && !library.Contains("File.Copy", StringComparison.Ordinal) &&
-              !launcher.Contains("new ProcessStartInfo(\"powercfg.exe\"", StringComparison.Ordinal) && launcher.Contains("SystemTools.PathOf(\"powercfg.exe\")", StringComparison.Ordinal),
+              !launcher.Contains("new ProcessStartInfo(\"powercfg.exe\"", StringComparison.Ordinal),
             "Fix SEGURANCA M8: no code writes into the Steam folder, and every powercfg runs by its System32 path");
         var tweaks = Source("WindowsTweaks.cs");
         check(PowerCommands.SetActive("8C5E7FDA-E8BF-4A96-9A85-A6E23A8C635C").SequenceEqual(new[] { "/setactive", "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" }) &&

@@ -32,7 +32,7 @@ public partial class MainWindow
         foreach (var page in ContentPages)
         {
             bool simulated = ReferenceEquals(page, PageOptimize) || ReferenceEquals(page, PageDash) ||
-                             ReferenceEquals(page, PageAccount) || ReferenceEquals(page, PageRestore) ||
+                             ReferenceEquals(page, PageAccount) ||
                              // Diagnóstico só lê (Analisar de novo, Como resolver): pode ser usado no teste (3 Dez 2026).
                              ReferenceEquals(page, PageDiag) || ReferenceEquals(page, PageAntiCheat) ||
                              ReferenceEquals(page, PageMaintenance) ||
@@ -91,7 +91,6 @@ public partial class MainWindow
         // visão Modo Gamer (item do menu) = só o Modo de Jogo, na linha inteira. A trava de cada um não muda.
         BtnOptimize.Visibility = _gameView ? Visibility.Visible : Visibility.Collapsed;
         PaintStageCards(state, buttons);
-        if (ModulesSheet.Visibility == Visibility.Visible) PaintModules(state, buttons);
         var retry = state.FinishFailedItems > 0 && buttons.Finish == StageButtonState.Available;
         FinishRetryNote.Text = retry ? (state.FinishFailedItems == 1 ? "1 FALHOU" : $"{state.FinishFailedItems} FALHARAM") : "";
         FinishRetryNote.Visibility = retry ? Visibility.Visible : Visibility.Collapsed;

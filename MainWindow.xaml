@@ -696,13 +696,6 @@
                                             <TextBlock Text="Modo Gamer" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
-                                    <!-- Fora do menu (pedido do dono, 3 Dez 2026): desfazer/desinstalar foram para Configurações (conta). -->
-                                    <RadioButton x:Name="NavRestore" Visibility="Collapsed" Style="{StaticResource NavItem}" Tag="PageRestore" Checked="Nav_Checked" AutomationProperties.Name="Restauração">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Border Style="{StaticResource NavIconTile}"><local:LineIcon Data="{StaticResource Ico.History}" Width="18" Height="18"/></Border>
-                                            <TextBlock Text="Restauração" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </RadioButton>
                                     <RadioButton x:Name="NavAccount" Style="{StaticResource NavItem}" Tag="PageAccount" Checked="Nav_Checked" AutomationProperties.Name="Configurações">
                                         <StackPanel Orientation="Horizontal">
                                             <Border Style="{StaticResource NavIconTile}"><local:LineIcon Data="{StaticResource Ico.Sliders}" Width="18" Height="18"/></Border>
@@ -714,88 +707,6 @@
 
                             <!-- Rodapé: o Modo de Jogo mora neste cartão (pedido do dono, 3 Dez 2026; saiu do menu) + versão e conta -->
                             <StackPanel Grid.Row="2" Margin="16,0,16,16">
-                                <Button x:Name="SideGameMode" Visibility="Collapsed" Click="SideGameMode_Click" Cursor="Hand" AutomationProperties.Name="Modo de Jogo"
-                                        FocusVisualStyle="{StaticResource FocusRingLarge}" ToolTip="Abrir o Modo Gamer">
-                                    <Button.Template>
-                                        <ControlTemplate TargetType="Button">
-                                            <!-- Destaque (pedido do dono, 3 Dez 2026): vidro azul claro, borda azul e brilho no hover -->
-                                            <Border x:Name="b" BorderThickness="1.2" CornerRadius="18" Padding="12,12,14,12">
-                                                <Border.Background>
-                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                        <GradientStop Color="{DynamicResource C.bg.FFEFF5FF}" Offset="0"/>
-                                                        <GradientStop Color="{DynamicResource C.bg.F2FFFFFF}" Offset="1"/>
-                                                    </LinearGradientBrush>
-                                                </Border.Background>
-                                                <Border.BorderBrush>
-                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                        <GradientStop Color="{DynamicResource C.bd.FF8FB2F7}" Offset="0"/>
-                                                        <GradientStop Color="{DynamicResource C.bd.FFD6E2F8}" Offset="1"/>
-                                                    </LinearGradientBrush>
-                                                </Border.BorderBrush>
-                                                <Border.Effect>
-                                                    <DropShadowEffect x:Name="glow" Color="{DynamicResource C.glow.FF2F6BFF}" BlurRadius="14" ShadowDepth="2" Opacity="0.14"/>
-                                                </Border.Effect>
-                                                <ContentPresenter/>
-                                            </Border>
-                                            <ControlTemplate.Triggers>
-                                                <Trigger Property="IsMouseOver" Value="True">
-                                                    <Trigger.EnterActions>
-                                                        <BeginStoryboard>
-                                                            <Storyboard>
-                                                                <DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0.32" Duration="0:0:0.18"/>
-                                                                <DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="BlurRadius" To="22" Duration="0:0:0.18"/>
-                                                            </Storyboard>
-                                                        </BeginStoryboard>
-                                                    </Trigger.EnterActions>
-                                                    <Trigger.ExitActions>
-                                                        <BeginStoryboard>
-                                                            <Storyboard>
-                                                                <DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="Opacity" To="0.14" Duration="0:0:0.25"/>
-                                                                <DoubleAnimation Storyboard.TargetName="glow" Storyboard.TargetProperty="BlurRadius" To="14" Duration="0:0:0.25"/>
-                                                            </Storyboard>
-                                                        </BeginStoryboard>
-                                                    </Trigger.ExitActions>
-                                                </Trigger>
-                                            </ControlTemplate.Triggers>
-                                        </ControlTemplate>
-                                    </Button.Template>
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <!-- Ícone num círculo azul com um anel que pulsa devagar (leve, sem distrair) -->
-                                        <Grid Width="40" Height="40" VerticalAlignment="Center" Margin="0,0,11,0">
-                                            <Ellipse x:Name="SideGamePulse" Stroke="{DynamicResource B.bd.FF4D7CF6}" StrokeThickness="2" Opacity="0" RenderTransformOrigin="0.5,0.5">
-                                                <Ellipse.RenderTransform><ScaleTransform ScaleX="0.8" ScaleY="0.8"/></Ellipse.RenderTransform>
-                                                <!-- O pulso é ligado no código (SyncSidePulse) e só roda com a janela à vista. -->
-                                            </Ellipse>
-                                            <Ellipse Width="36" Height="36">
-                                                <Ellipse.Fill>
-                                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                        <GradientStop Color="{DynamicResource C.bg.FF4F86FF}" Offset="0"/>
-                                                        <GradientStop Color="{DynamicResource C.bg.FF2457E6}" Offset="1"/>
-                                                    </LinearGradientBrush>
-                                                </Ellipse.Fill>
-                                            </Ellipse>
-                                            <local:LineIcon Data="{StaticResource Ico.Gamepad}" Foreground="{DynamicResource B.fg.FFFFFFFF}" Width="19" Height="19" StrokeThickness="1.9"/>
-                                        </Grid>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="MODO DE JOGO" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource Violet}"/>
-                                            <TextBlock x:Name="SideGameModeState" Text="Bloqueado" FontSize="13" FontWeight="SemiBold" Margin="0,2,0,0"/>
-                                            <TextBlock x:Name="SideGameModeHint" Text="Libera depois das 2 etapas" FontSize="10.5" Foreground="{DynamicResource Muted}"
-                                                       TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
-                                        </StackPanel>
-                                        <Border x:Name="SideGameModeDot" Grid.Column="2" Width="38" Height="22" CornerRadius="11" Background="{DynamicResource B.bg.FFE5EAF1}"
-                                                BorderBrush="{DynamicResource B.bd.FFCBD5E1}" BorderThickness="1" VerticalAlignment="Center">
-                                            <Grid x:Name="SideGameModeKnob" Width="16" Height="16" HorizontalAlignment="Left" Margin="2,0">
-                                                <Ellipse Fill="{DynamicResource SideKnob}"/>
-                                                <local:LineIcon x:Name="SideGameModeLockIcon" Data="{StaticResource Ico.Lock}" Foreground="{DynamicResource B.fg.FF94A3B8}" Width="9" Height="9" StrokeThickness="2.4"/>
-                                            </Grid>
-                                        </Border>
-                                    </Grid>
-                                </Button>
                                 <StackPanel Orientation="Horizontal" Margin="6,12,0,0">
                                     <TextBlock x:Name="SideVersion" Text="v1.0" Foreground="{DynamicResource Faint}" FontSize="11"/>
                                     <TextBlock Text="  ·  " Foreground="{DynamicResource Faint}" FontSize="11"/>
@@ -993,14 +904,6 @@
                                                 </TextBlock>
                                                 <TextBlock x:Name="DashHealthSub" Text="Analisando o PC…" Style="{StaticResource StatusSub}" TextTrimming="CharacterEllipsis"/>
                                             </StackPanel>
-                                            <!-- Peças antigas do cartão de saúde (o código ainda pinta): escondidas -->
-                                            <Grid Visibility="Collapsed">
-                                                <local:LineIcon x:Name="DashHealthShieldFill" Data="{StaticResource Ico.Shield}"/>
-                                                <local:LineIcon x:Name="DashHealthShieldEdge" Data="{StaticResource Ico.Shield}"/>
-                                                <local:LineIcon x:Name="DashHealthShieldZap" Data="{StaticResource Ico.Zap}"/>
-                                                <TextBlock x:Name="DashNetValue"/>
-                                                <TextBlock x:Name="DashNetSub"/>
-                                            </Grid>
                                         </Grid>
                                         <Border Grid.Column="3" Width="1" Background="{DynamicResource Line}" Margin="16,10"/>
                                     <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
@@ -1302,11 +1205,6 @@
 
                             <TextBlock Text="WINDOWS" Style="{StaticResource PanelTitle}" Margin="0,24,0,10"/>
                             <ItemsControl x:Name="AcSystemList" ItemTemplate="{DynamicResource AcRowTemplate}">
-                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                            </ItemsControl>
-                            <!-- Lista dos anti-cheats dos jogos escondida (dono, 11 Dez 2026: "muita informação"); a nota continua lendo tudo -->
-                            <TextBlock Text="ANTI-CHEATS DOS JOGOS" Style="{StaticResource PanelTitle}" Margin="0,16,0,10" Visibility="Collapsed"/>
-                            <ItemsControl x:Name="AcGamesList" ItemTemplate="{DynamicResource AcRowTemplate}" Visibility="Collapsed">
                                 <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             </ItemsControl>
                         </StackPanel>
@@ -2023,22 +1921,6 @@
                                             HorizontalAlignment="Right" IsEnabled="False"/>
                                 </Grid>
                             </Border>
-                        </StackPanel>
-                    </ScrollViewer>
-
-                    <!-- ===== RESTAURAÇÃO (Windows Update, desfazer tudo, desinstalar) ===== -->
-                    <ScrollViewer x:Name="PageRestore" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="0,30,0,0">
-                        <StackPanel Margin="36,10,32,24" MaxWidth="1300">
-                        </StackPanel>
-                    </ScrollViewer>
-
-                    <!-- ===== DEFENDER (fora do menu; página reservada) ===== -->
-                    <ScrollViewer x:Name="PageDefender" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="0,30,0,0">
-                        <StackPanel Margin="36,10,32,24">
-                            <Grid Margin="0,0,0,18">
-                                <TextBlock Text="Defender" Style="{StaticResource H1}"/>
-                                <Border Style="{StaticResource Pill}" HorizontalAlignment="Right" VerticalAlignment="Center"><TextBlock Text="EM BREVE" Style="{StaticResource PillText}"/></Border>
-                            </Grid>
                         </StackPanel>
                     </ScrollViewer>
 
@@ -2763,69 +2645,6 @@
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
                             </Button.Template>
-                        </Button>
-                    </StackPanel>
-                </Border>
-            </Grid>
-
-            <!-- ===== Módulos do OTIMIZAR AGORA: 1 · PREPARAR e 2 · OTIMIZAR, com a mesma trava da página Otimizações ===== -->
-            <Grid x:Name="ModulesSheet" Visibility="Collapsed">
-                <Border Background="{DynamicResource B.bg.730F172A}" MouseLeftButtonDown="ModulesBackdrop_MouseDown"/>
-                <Border x:Name="ModulesCard" MaxWidth="780" Margin="48" HorizontalAlignment="Center" VerticalAlignment="Center"
-                        Background="{DynamicResource B.bg.FFFFFFFF}" CornerRadius="26" BorderBrush="{DynamicResource B.bd.FFE2E8F0}" BorderThickness="1" Padding="30,26,30,24"
-                        Effect="{DynamicResource SoftShadow}">
-                    <StackPanel>
-                        <Grid>
-                            <StackPanel Margin="0,0,56,0">
-                                <TextBlock Text="OTIMIZAR AGORA" Style="{StaticResource Eyebrow}"/>
-                                <TextBlock Text="Escolha a etapa" Style="{StaticResource H1}" FontSize="26"/>
-                                <TextBlock Text="Um módulo liberado por vez: o 2 libera depois do reinício e o 2º reinício libera o Modo de Jogo."
-                                           Style="{StaticResource Sub}" TextWrapping="Wrap"/>
-                            </StackPanel>
-                            <Button x:Name="ModulesClose" Style="{StaticResource CaptionButton}" Content="&#xE8BB;" Click="ModulesClose_Click"
-                                    HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-6,-10,0" ToolTip="Fechar (Esc)" AutomationProperties.Name="Fechar módulos"/>
-                        </Grid>
-
-                        <Grid Height="178" Margin="0,22,0,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="18"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <Button x:Name="ModulePrepare" Style="{StaticResource StageButton}" Click="ModulePrepare_Click" IsEnabled="False"
-                                    AutomationProperties.Name="Módulo 1 · PREPARAR">
-                                <Grid>
-                                    <TextBlock Text="1" Style="{StaticResource StageNumeral}" VerticalAlignment="Top"/>
-                                    <StackPanel VerticalAlignment="Bottom" Margin="0,0,0,38">
-                                        <TextBlock Text="PREPARAR" Style="{StaticResource StageTitle}"/>
-                                        <TextBlock Text="Salva o estado atual e prepara o Windows" FontSize="11.5" Foreground="{DynamicResource Muted}"
-                                                   TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
-                                    </StackPanel>
-                                </Grid>
-                            </Button>
-                            <Button x:Name="ModuleFinish" Grid.Column="2" Style="{StaticResource StageButton}" Click="ModuleFinish_Click" IsEnabled="False"
-                                    AutomationProperties.Name="Módulo 2 · OTIMIZAR">
-                                <Grid>
-                                    <TextBlock Text="2" Style="{StaticResource StageNumeral}" VerticalAlignment="Top"/>
-                                    <StackPanel VerticalAlignment="Bottom" Margin="0,0,0,38">
-                                        <TextBlock Text="OTIMIZAR" Style="{StaticResource StageTitle}"/>
-                                        <TextBlock Text="Aplica a otimização depois do reinício" FontSize="11.5" Foreground="{DynamicResource Muted}"
-                                                   TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
-                                    </StackPanel>
-                                    <TextBlock x:Name="ModuleFinishRetry" Visibility="Collapsed" FontSize="10.5" FontWeight="Bold"
-                                               Foreground="{DynamicResource Warn}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,4,6"/>
-                                </Grid>
-                            </Button>
-                        </Grid>
-
-                        <TextBlock x:Name="ModulesStatus" Foreground="{DynamicResource Muted}" FontSize="13" TextAlignment="Center"
-                                   HorizontalAlignment="Center" TextWrapping="Wrap" Margin="20,18,20,0"/>
-                        <Button x:Name="ModulesGameMode" Style="{StaticResource PrimaryButton}" Click="ModulesGameMode_Click" Visibility="Collapsed"
-                                HorizontalAlignment="Center" Padding="28,12" Margin="0,16,0,0" AutomationProperties.Name="Abrir o Modo Gamer">
-                            <StackPanel Orientation="Horizontal">
-                                <local:LineIcon Data="{StaticResource Ico.Gamepad}" Foreground="{DynamicResource B.fg.FFFFFFFF}" Width="18" Height="18" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="ABRIR MODO GAMER" VerticalAlignment="Center"/>
-                            </StackPanel>
                         </Button>
                     </StackPanel>
                 </Border>

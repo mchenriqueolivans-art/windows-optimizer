@@ -165,14 +165,6 @@ public static class MaintenanceRules
     private static DateTime? Max(DateTime? a, DateTime? b) =>
         a is null ? b : b is null ? a : (a > b ? a : b);
 
-    public static string HourName(int hour) => hour switch
-    {
-        MaintenanceSettings.Morning => "Manhã",
-        MaintenanceSettings.Afternoon => "Tarde",
-        MaintenanceSettings.Night => "Noite",
-        _ => $"{hour}h",
-    };
-
     private static readonly string[] DayNames = { "domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado" };
     private static readonly string[] DayShort = { "Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb" };
 

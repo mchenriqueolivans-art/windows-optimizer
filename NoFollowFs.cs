@@ -309,14 +309,6 @@ public sealed class NoFollowDirectory : IDisposable
         return length == 0 || length >= buffer.Length ? path : new string(buffer, 0, (int)length);
     }
 
-    /// <summary>Caminho real de uma pasta existente (seguindo o que houver no caminho), para comparar com o esperado.</summary>
-    public static string FinalPathOf(string directory)
-    {
-        using var handle = NoFollowNative.CreateFileW(Path.GetFullPath(directory), NoFollowNative.FileReadAttributes, NoFollowNative.ShareAll,
-            IntPtr.Zero, NoFollowNative.OpenExisting, NoFollowNative.FlagBackupSemantics, IntPtr.Zero);
-        if (handle.IsInvalid) throw NoFollowNative.Win32Failure("A pasta " + directory + " não pôde ser aberta");
-        return NoFollowNative.FinalPath(handle);
-    }
 }
 
 /// <summary>Pastas conhecidas pelo próprio Windows (SHGetKnownFolderPath), nunca por variável de ambiente.</summary>
@@ -324,14 +316,12 @@ public static class KnownFolders
 {
     private static readonly Guid ProfileId = new("5E6C858F-0E22-4760-9AFE-EA3317B67173");
     private static readonly Guid LocalAppDataId = new("F1B32785-6FBA-4FCF-9D55-7B8E7F157091");
-    private static readonly Guid RoamingAppDataId = new("3EB685DB-65F9-4CF6-A03A-E3EF65729F3D");
     private static readonly Guid UserProfilesId = new("0762D272-C50A-4BB0-A382-697DCD729B80");
 
     /// <summary>Pasta do perfil (vem de HKLM\...\ProfileList, que só administrador muda).</summary>
     public static string Profile => Get(ProfileId);
     /// <summary>AppData\Local (a pessoa pode redirecionar em "User Shell Folders": por isso tudo é conferido dentro do perfil).</summary>
     public static string LocalAppData => Get(LocalAppDataId);
-    public static string RoamingAppData => Get(RoamingAppDataId);
     /// <summary>C:\Users (pasta dos perfis, só administrador muda).</summary>
     public static string UserProfiles => Get(UserProfilesId);
     /// <summary>Temporários do usuário: <c>LocalAppData\Temp</c> (auditoria R1: nunca a variável TEMP).</summary>
@@ -380,17 +370,6 @@ public static class SafeUserFiles
         var (directory, name) = Split(path);
         using var folder = OpenFolder(directory, create: true);
         folder.CreateNew(name, bytes);
-    }
-
-    /// <summary>Cópia na mesma pasta (ex.: settings.json → settings.json.copia): lê pelo handle, grava atômico.</summary>
-    public static void CopyWithinFolder(string source, string destination)
-    {
-        var (directory, name) = Split(source);
-        var (destinationDirectory, destinationName) = Split(destination);
-        if (!string.Equals(Path.TrimEndingDirectorySeparator(directory), Path.TrimEndingDirectorySeparator(destinationDirectory), StringComparison.OrdinalIgnoreCase))
-            throw new IOException("A cópia precisa ficar na mesma pasta.");
-        using var folder = OpenFolder(directory, create: false);
-        folder.WriteAtomic(destinationName, folder.ReadAllBytes(name));
     }
 
     /// <summary>Renomeia na mesma pasta, pelo handle (nunca sobrescreve).</summary>

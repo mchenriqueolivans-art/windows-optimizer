@@ -51,17 +51,12 @@
   </Target>
 
   <ItemGroup>
-    <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\app.ico" />
-    <Resource Include="Assets\logo-badge.png" />
-    <Resource Include="Assets\logo-dark.png" />
     <Resource Include="Assets\hermes-logo.png" />
     <Resource Include="Assets\hermes-watermark.png" />
-    <Resource Include="Assets\optimize-bg.png" />
     <Resource Include="Assets\hidra-logo-horizontal.png" />
     <Resource Include="Assets\hidra-simbolo-transparente.png" />
     <Resource Include="Assets\hidra-dragao-dashboard.png" />
-    <Resource Include="Assets\hidra-simbolo-fundo-preto.png" />
     <Resource Include="Assets\optimize-bg-singularity.png" />
   </ItemGroup>
 

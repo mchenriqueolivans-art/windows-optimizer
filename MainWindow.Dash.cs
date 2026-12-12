@@ -467,9 +467,6 @@ public partial class MainWindow
         DashHealthRing.TrackBrush = Frozen(t.Wash);
         var main = Frozen(t.Main);
         DashHealthRingZap.Foreground = main;
-        DashHealthShieldZap.Foreground = main;
-        DashHealthShieldFill.Foreground = Frozen(t.Wash);
-        DashHealthShieldEdge.Foreground = Frozen(t.Edge);
         var dark = Frozen(t.Dark);
         DashHealthValue.Foreground = dark;
     }
@@ -622,34 +619,10 @@ public partial class MainWindow
         PaintSideGameMode(buttons.GameMode, used);
     }
 
-    /// <summary>Cartão "Modo de Jogo" do rodapé: o estado real (cadeado quando bloqueado; o clique abre a tela ou o aviso).</summary>
     private void PaintSideGameMode(StageButtonState state, bool used)
     {
-        if (SideGameModeState is null) return;
-        (string title, string hint, bool on) = state switch
-        {
-            StageButtonState.Running when _gameModePlanning && !_gameModeRunning => ("Pronto", "Escolhendo o jogo…", false),
-            StageButtonState.Running => ("Ativando…", "Abrindo o jogo escolhido", true),
-            StageButtonState.Available => ("Pronto", "Clique para escolher o jogo", false),
-            StageButtonState.WaitingRestart when used => ("Online", "Ativo até reiniciar o PC", true),
-            StageButtonState.Done => ("Online", "Ativo até reiniciar o PC", true),
-            _ => ("Bloqueado", "Veja o que falta", false),
-        };
-        // Bloqueado: o próximo passo que falta, em vez do genérico "Veja o que falta".
-        if (_gameLock is not null && state is not (StageButtonState.Running or StageButtonState.Available or StageButtonState.Done)
-            && GameModePanelText.NextStep(_unlockSteps) is { } next)
-            hint = "Falta: " + next;
-        SideGameModeState.Text = title;
-        SideGameModeHint.Text = hint;
-        // Online (pedido do dono, 3 Dez 2026): chave e título em verde enquanto o Modo de Jogo vale nesta sessão.
-        bool online = title == "Online";
-        SideGameModeDot.Background = online ? ThemeManager.Brush("#22C55E", ColorRole.Foreground) : on ? Res("VioletFill") : ThemeManager.Brush("#E5EAF1", ColorRole.Background);
-        SideGameModeDot.BorderBrush = online ? ThemeManager.Brush("#16A34A", ColorRole.Foreground) : on ? Res("Violet") : ThemeManager.Brush("#CBD5E1", ColorRole.Border);
-        if (online) SideGameModeState.Foreground = ThemeManager.Brush("#16A34A", ColorRole.Foreground);
-        else SideGameModeState.ClearValue(TextBlock.ForegroundProperty);
-        SideGameModeKnob.HorizontalAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-        SideGameModeLockIcon.Visibility = _gameLock is null ? Visibility.Collapsed : Visibility.Visible;
-        SideGameMode.ToolTip = _gameLock is not null ? "Bloqueado: libera depois das 2 etapas" : online ? "Ver o resultado do Modo de Jogo" : "Abrir o Modo de Jogo";
+        // "Online" = o Modo de Jogo vale nesta inicialização do PC.
+        bool online = state == StageButtonState.Done || (state == StageButtonState.WaitingRestart && used);
         PaintGameHub(state, used, online);
     }
 

@@ -214,9 +214,6 @@ public sealed class AccretionView : Viewbox
         _doneMark.Visibility = Visibility.Visible;
     }
 
-    /// <summary>True while clocks are running (used to confirm nothing animates in the background).</summary>
-    public bool IsAnimating => _animating;
-
     private void ShowMode()
     {
         bool full = _mode == AccretionMode.Full, basic = _mode == AccretionMode.Basic;

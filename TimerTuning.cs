@@ -26,9 +26,6 @@ public static class TimerTuning
     /// <summary>Verdadeiro enquanto o app quer o timer fino (ligado pela otimização).</summary>
     public static bool IsOn => _want;
 
-    /// <summary>Verdadeiro enquanto os 0,5 ms estão valendo de fato (ligado e não na bateria).</summary>
-    public static bool IsHolding => TimerTuningPlan.ShouldHold(_want, _onBattery);
-
     /// <summary>Notebook tirado da tomada: solta o timer até voltar (<see cref="TimerTuningPlan.ShouldHold"/>).</summary>
     public static void SetOnBattery(bool onBattery) => _onBattery = onBattery;
 

@@ -82,9 +82,6 @@ internal static class Nvml
     [DllImport(Dll)] private static extern int nvmlDeviceGetEncoderUtilization(IntPtr device, out uint util, out uint periodUs);
     [DllImport(Dll)] private static extern int nvmlDeviceGetDecoderUtilization(IntPtr device, out uint util, out uint periodUs);
     [DllImport(Dll)] private static extern int nvmlDeviceGetUtilizationRates(IntPtr device, out Utilization util);
-    [DllImport(Dll)] private static extern int nvmlDeviceSetPowerManagementLimit(IntPtr device, uint mw);
-    [DllImport(Dll)] private static extern int nvmlDeviceSetGpuLockedClocks(IntPtr device, uint minMhz, uint maxMhz);
-    [DllImport(Dll)] private static extern int nvmlDeviceResetGpuLockedClocks(IntPtr device);
 
     private static bool? _ok;
 
@@ -104,29 +101,6 @@ internal static class Nvml
         try { return f() == 0; }
         catch (DllNotFoundException) { return false; }
         catch (EntryPointNotFoundException) { return false; }
-    }
-
-    // ---- Escrita (RESET OC): exige administrador e só vale até reiniciar o PC ----
-
-    /// <summary>Traduz o código de retorno da NVML; null = sucesso.</summary>
-    public static string? Explain(int code) => code switch
-    {
-        0 => null,
-        3 => "o driver não permite este ajuste nesta placa",
-        4 => "sem permissão (abra o HIDRA Optimizer como administrador)",
-        2 => "valor fora da faixa aceita",
-        _ => $"erro NVML {code}"
-    };
-
-    public static int SetPowerLimitMw(IntPtr h, uint mw) => Raw(() => nvmlDeviceSetPowerManagementLimit(h, mw));
-    public static int LockGpuClocks(IntPtr h, uint min, uint max) => Raw(() => nvmlDeviceSetGpuLockedClocks(h, min, max));
-    public static int ResetGpuClocks(IntPtr h) => Raw(() => nvmlDeviceResetGpuLockedClocks(h));
-
-    private static int Raw(Func<int> f)
-    {
-        try { return f(); }
-        catch (DllNotFoundException) { return 999; }
-        catch (EntryPointNotFoundException) { return 3; }
     }
 
     public static List<(IntPtr Handle, PciInfo Pci)> Devices()

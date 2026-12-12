@@ -30,14 +30,6 @@ public partial class MainWindow
             Toast("Atualização disponível", string.Format("Versão {0} pronta. Clique em PREPARAR (Etapa 1) para atualizar.", offer!.Version), "");
     }
 
-    /// <summary>Texto do botão azul quando há versão nova; nulo = o botão segue sendo o da otimização.</summary>
-    private (string Title, string Sub)? UpdateButtonText(StageAction running)
-    {
-        if (_updateRunning) return ("ATUALIZANDO", _updateStatus);
-        if (_updateOffer is not { } offer || running != StageAction.None) return null;
-        return ("ATUALIZAR AGORA", string.Format("Versão {0} disponível · o app fecha e abre sozinho", offer.Version));
-    }
-
     /// <summary>Clique no botão azul com versão nova.</summary>
     private async Task StartUpdateAsync()
     {

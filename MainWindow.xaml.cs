@@ -304,14 +304,13 @@ public partial class MainWindow : Window
             case "PageMyPc": RefreshMyPc(); break;
             case "PageStartup": ScanStartup(); break;
             case "PageOptimize": InitOptimize(); break;
-            case "PageAccount":
-            case "PageRestore": RefreshAccount(); break;
+            case "PageAccount": RefreshAccount(); break;
         }
     }
 
     private FrameworkElement[] ContentPages => new FrameworkElement[]
     {
-        PageDash, PageDefender, PageMyPc, PageAccount, PageRestore,
+        PageDash, PageMyPc, PageAccount,
         PageOptimize,
         PageDiag,
         PageAntiCheat,
@@ -361,20 +360,6 @@ public partial class MainWindow : Window
         if (_sensorRefresh.IsCompleted) _sensorRefresh = Task.Run(_monitor.Refresh);
         try { await _sensorRefresh.WaitAsync(ReadTimeout); }
         catch (TimeoutException) { }
-    }
-
-    /// <summary>Abre a página Meu PC já rolada até uma seção (usado pelos atalhos da visão geral).</summary>
-    private void OpenMyPcSection(string sectionName)
-    {
-        NavMyPc.IsChecked = true;
-        if (FindName(sectionName) is not FrameworkElement section) return;
-        // A seção só tem posição depois que a página aparece e é medida.
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            if (!PageMyPc.IsVisible || !section.IsDescendantOf(PageMyPc)) return;
-            double top = section.TransformToAncestor(PageMyPc).Transform(new Point(0, 0)).Y;
-            PageMyPc.ScrollToVerticalOffset(PageMyPc.VerticalOffset + top - 20);
-        }), DispatcherPriority.Loaded);
     }
 
     // ---------------- Sistema ----------------
@@ -558,41 +543,6 @@ public partial class MainWindow : Window
     {
         ReconcileCycleWithJournal();
         RefreshWorkflow();
-    }
-
-    /// <summary>
-    /// Ajuste individual. A lista de interruptores saiu da página Otimizar (META, 22 Nov 2026), então nada chama
-    /// este método hoje; ele fica intacto para não mexer no caminho que aplica e grava.
-    /// </summary>
-    private void Tweak_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not CheckBox { Tag: Tweak t } box) return;
-        bool turnOn = box.IsChecked == true;
-        if (IsOptimizationTestMode)
-        {
-            t.IsOn = turnOn;
-            t.Status = turnOn
-                ? "Simulação: seria ativado; nenhuma alteração foi aplicada."
-                : "Simulação: seria desativado; nenhuma alteração foi aplicada.";
-            box.IsChecked = turnOn;
-            return;
-        }
-
-        try
-        {
-            t.Write(turnOn, _settings);
-            _settings.Save();
-            t.Refresh();
-            t.Status = t.IsOn == turnOn
-                ? (turnOn ? "Aplicado." : "Desligado.") + (t.NeedsRestart ? " Reinicie o PC para valer." : "")
-                : "O Windows não aceitou a mudança (pode exigir administrador).";
-        }
-        catch (Exception ex)
-        {
-            t.Refresh();
-            t.Status = $"Falhou: {ex.Message}";
-        }
-        box.IsChecked = t.IsOn; // o binding é só leitura: volta ao estado real
     }
 
     private bool RequireAdmin()

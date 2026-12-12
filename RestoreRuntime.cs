@@ -446,13 +446,6 @@ public static class RestoreRuntime
     public static void ActivateTest() =>
         DurableFile.WriteAllBytes(TestActivationPath, TestActivation.Seal(Storage().Envelope, MachineId()));
 
-    /// <summary>Apaga a liberação de teste (para voltar a ver a tela de ativação).</summary>
-    public static void ClearTestActivation()
-    {
-        try { var p = TestActivationPath; if (File.Exists(p)) File.Delete(p); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-    }
-
     private static SubscriptionDecision CheckSubscription()
     {
         var storage = Storage();

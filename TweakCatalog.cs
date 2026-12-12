@@ -59,7 +59,6 @@ public static class TweakCatalog
     private const string GameDvr = Hkcu + @"Software\Microsoft\Windows\CurrentVersion\GameDVR";
     private const string GraphicsDrivers = Hklm + @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers";
     private const string SystemProfile = Hklm + @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile";
-    private const string TcpipParameters = Hklm + @"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters";
     private const string DirectXPreferences = Hkcu + @"Software\Microsoft\DirectX\UserGpuPreferences";
     private const string SessionManagerKernel = Hklm + @"SYSTEM\CurrentControlSet\Control\Session Manager\kernel";
 

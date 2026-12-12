@@ -29,23 +29,6 @@ public partial class MainWindow
             ShowMonitorInfo();
             ShowTemperature();
 
-            var (wlan, cable) = await Task.Run(() => (DashNetwork.ReadWlan(), DashNetwork.EthernetUp()));
-            if (wlan is not null)
-            {
-                DashNetValue.Text = wlan.Ssid;
-                DashNetSub.Text = wlan.Signal is int s ? $"Conectado, {DashNetwork.SignalWord(s)}  •  {s}%" : "Conectado";
-            }
-            else if (cable)
-            {
-                DashNetValue.Text = "Cabo";
-                DashNetSub.Text = "Conectado por Ethernet";
-            }
-            else
-            {
-                DashNetValue.Text = "Sem rede";
-                DashNetSub.Text = "Wi-Fi e cabo desconectados";
-            }
-
             var ms = await DashNetwork.PingAsync();
             DashPingValue.Text = ms is int v ? $"{v} ms" : "Indisp.";
             DashPingSub.Text = ms is int w ? DashNetwork.PingWord(w) : "Sem resposta da internet";
