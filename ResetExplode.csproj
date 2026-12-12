@@ -75,4 +75,34 @@
   <ItemGroup>
     <EmbeddedResource Include="THIRD-PARTY-NOTICES.txt" LogicalName="THIRD-PARTY-NOTICES.txt" />
   </ItemGroup>
+  <!-- Publicação: embaralha o HIDRA.Core com o Obfuscar (pedido do dono, 11 Dez 2026). Mantém nomes públicos e
+       propriedades (XAML, bindings e JSON usam), renomeia o resto e esconde os textos. Só roda quando o compilador
+       gerou um assembly novo: o .stamp fica mais novo que o dll, então nunca embaralha duas vezes. Ferramenta: .config/dotnet-tools.json. -->
+  <Target Name="HidraObfuscate" AfterTargets="CoreCompile" Inputs="@(IntermediateAssembly)" Outputs="$(MSBuildProjectDirectory)\$(IntermediateOutputPath)obfuscado.stamp"
+          Condition="'$(HidraObfuscate)' == 'true' and '$(DesignTimeBuild)' != 'true' and !$(MSBuildProjectName.EndsWith('_wpftmp'))">
+    <PropertyGroup>
+      <_ObfIn>%(IntermediateAssembly.RootDir)%(IntermediateAssembly.Directory)</_ObfIn>
+      <_ObfOut>$(_ObfIn)obfuscado</_ObfOut>
+      <_ObfFile>%(IntermediateAssembly.Filename)%(IntermediateAssembly.Extension)</_ObfFile>
+      <_ObfConfig>$(_ObfIn)obfuscar.xml</_ObfConfig>
+    </PropertyGroup>
+    <ItemGroup>
+      <_ObfRefDir Include="@(ReferencePath->'%(RootDir)%(Directory)')" />
+    </ItemGroup>
+    <RemoveDuplicates Inputs="@(_ObfRefDir)"><Output TaskParameter="Filtered" ItemName="_ObfDir" /></RemoveDuplicates>
+    <ItemGroup>
+      <_ObfLine Include="&lt;Obfuscator&gt;" />
+      <_ObfLine Include="@(_ObfDir->'&lt;AssemblySearchPath path=&quot;%(Identity)&quot; /&gt;')" />
+      <_ObfLine Include="&lt;Var name='InPath' value='$(_ObfIn)' /&gt;&lt;Var name='OutPath' value='$(_ObfOut)' /&gt;" />
+      <_ObfLine Include="&lt;Var name='KeepPublicApi' value='true' /&gt;&lt;Var name='HidePrivateApi' value='true' /&gt;" />
+      <_ObfLine Include="&lt;Var name='RenameProperties' value='false' /&gt;&lt;Var name='RenameEvents' value='false' /&gt;" />
+      <_ObfLine Include="&lt;Var name='HideStrings' value='true' /&gt;&lt;Var name='OptimizeMethods' value='true' /&gt;&lt;Var name='SuppressIldasm' value='true' /&gt;" />
+      <_ObfLine Include="&lt;Module file='$(_ObfIn)$(_ObfFile)' /&gt;&lt;/Obfuscator&gt;" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_ObfConfig)" Lines="@(_ObfLine)" Overwrite="true" />
+    <Exec Command="dotnet tool restore &amp;&amp; dotnet tool run obfuscar.console &quot;$(_ObfConfig)&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" StandardOutputImportance="low" />
+    <Copy SourceFiles="$(_ObfOut)\$(_ObfFile)" DestinationFiles="@(IntermediateAssembly)" />
+    <Touch Files="$(MSBuildProjectDirectory)\$(IntermediateOutputPath)obfuscado.stamp" AlwaysCreate="true" />
+    <Message Importance="high" Text="HIDRA: $(_ObfFile) embaralhado." />
+  </Target>
 </Project>
