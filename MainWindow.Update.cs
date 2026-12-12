@@ -25,10 +25,15 @@ public partial class MainWindow
         var isNew = offer is not null && offer.Version != _updateOffer?.Version;
         if (_updateRunning) return; // baixando: a oferta em uso não troca no meio
         _updateOffer = offer;
+        UpdateNowInfo.Text = offer is null ? "Sem versão nova" : string.Format("Versão {0} pronta", offer.Version);
+        BtnUpdateNow.IsEnabled = offer is not null;
         RefreshOptimizationPageState();
         if (isNew)
             Toast("Atualização disponível", string.Format("Versão {0} pronta. Clique em PREPARAR (Etapa 1) para atualizar.", offer!.Version), "");
     }
+
+    /// <summary>Botão ATUALIZAR na seção Desfazer e restaurar (mesmo fluxo do botão da Otimização).</summary>
+    private async void BtnUpdateNow_Click(object sender, RoutedEventArgs e) => await StartUpdateAsync();
 
     /// <summary>Clique no botão azul com versão nova.</summary>
     private async Task StartUpdateAsync()

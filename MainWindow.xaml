@@ -1909,6 +1909,16 @@
                                     </Border>
                                     <Border Style="{StaticResource FieldRow}" Padding="0,10">
                                         <Grid>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Text="Atualização" FontSize="13.5"/>
+                                                <TextBlock x:Name="UpdateNowInfo" Text="Sem versão nova" Foreground="{DynamicResource Muted}" FontSize="12"/>
+                                            </StackPanel>
+                                            <Button x:Name="BtnUpdateNow" Style="{StaticResource OutlineButton}" Content="ATUALIZAR" Padding="18,8" IsEnabled="False"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnUpdateNow_Click" AutomationProperties.Name="Atualizar o HIDRA"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border Style="{StaticResource FieldRow}" Padding="0,10">
+                                        <Grid>
                                             <TextBlock Text="Relatório de erro" FontSize="13.5" VerticalAlignment="Center"/>
                                             <Button x:Name="BtnCopyErrorReport" Style="{StaticResource OutlineButton}" Content="COPIAR" Padding="18,8"
                                                     HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnCopyErrorReport_Click" AutomationProperties.Name="Copiar relatório de erro"/>
