@@ -83,7 +83,7 @@ static class MaintenanceChecks
               && new MaintenanceSettings().ChosenTasks().Count == 4,
             "Manutenção: quatro tarefas, todas explicadas e ligadas por padrão");
 
-        const string launcher = @"C:\Program Files\BLACK HOLE\BlackHole.exe";
+        const string launcher = @"C:\Program Files\HIDRA\HIDRA.exe";
         const string sid = "S-1-5-21-111-222-333-1001";
         var taskXml = AutoStart.TaskXml(launcher, sid);
         bool Rejects(string path, string user)
@@ -100,7 +100,7 @@ static class MaintenanceChecks
               && taskXml.Contains("<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>", StringComparison.Ordinal)
               && taskXml.Contains("<Priority>5</Priority>", StringComparison.Ordinal)
               && !taskXml.Contains("S-1-5-18", StringComparison.Ordinal)
-              && Rejects(@"BlackHole.exe", sid) && Rejects(@"C:\x\BlackHole.Core.exe", sid) && Rejects(@"C:\x\""BlackHole.exe", sid)
+              && Rejects(@"HIDRA.exe", sid) && Rejects(@"C:\x\HIDRA.Core.exe", sid) && Rejects(@"C:\x\""HIDRA.exe", sid)
               && Rejects(launcher, "S-1-5-18") && Rejects(launcher, "")
               && AutoStart.IsTrayStart(new[] { "--TRAY" }) && !AutoStart.IsTrayStart(new[] { "--install" })
               && SetupCommands.Parse(new[] { "--tray" }).Action == SetupAction.None

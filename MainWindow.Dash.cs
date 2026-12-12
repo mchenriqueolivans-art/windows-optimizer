@@ -178,7 +178,7 @@ public partial class MainWindow
             }
             else if (!_gpuSeen && _dashTimer is { } t && t.Interval.TotalSeconds >= 2)
             {
-                DashGpuValue.Text = "–";
+                DashGpuValue.Text = Loc.T("Indisponível");
                 DashGpuValue.ToolTip = "O Windows não informou o uso da GPU neste PC.";
             }
         }
@@ -250,7 +250,7 @@ public partial class MainWindow
         DashSysArch.Text = f is null ? "Lendo…" : Or(f.Architecture);
 
         var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";
-        DashFooter.Text = $"HIDRA Optimizer {version}  •  Tudo o que muda no Windows pede confirmação e pode ser desfeito em Restauração";
+        DashFooter.Text = $"HIDRA Optimizer {version}  •  Tudo o que muda no Windows pede confirmação e pode ser desfeito em Configurações";
     }
 
     /// <summary>Disco principal = a unidade C: (lida por DriveMap, a mesma da página Meu PC).</summary>
@@ -260,7 +260,7 @@ public partial class MainWindow
         var c = _drives.FirstOrDefault(d => d.Letter.StartsWith("C", StringComparison.OrdinalIgnoreCase));
         if (c is null || c.Total <= 0)
         {
-            DashDiskValue.Text = "–";
+            DashDiskValue.Text = Loc.T("Indisponível");
             DashDiskFree.Text = "Lendo…";
             return;
         }

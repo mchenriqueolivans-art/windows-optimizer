@@ -144,7 +144,7 @@ static class AppUpdateChecks
         }
         finally { try { Directory.Delete(root, true); } catch (IOException) { } }
 
-        var stale = AppUpdate.StaleInstallFiles(new[] { "BlackHole.exe", "blackhole.core.exe", "ResetExplode.exe", "antigo.dll" }.Concat(InstallPayload.Companions));
+        var stale = AppUpdate.StaleInstallFiles(new[] { "HIDRA.exe", "hidra.core.exe", "ResetExplode.exe", "antigo.dll" }.Concat(InstallPayload.Companions));
         check(stale.SequenceEqual(new[] { "ResetExplode.exe", "antigo.dll" }),
             "Update: after installing over, only files that are not in the new package count as leftovers (case-insensitive)");
     }

@@ -234,7 +234,7 @@ public partial class App : Application
             Shutdown();
             return false;
         }
-        try { GlassDialog.Tell(null, "Abra pelo BlackHole.exe", LauncherContract.RefusedMessage); }
+        try { GlassDialog.Tell(null, "Abra pelo HIDRA.exe", LauncherContract.RefusedMessage); }
         catch (Exception) { /* sem tela: o código de saída basta */ }
         Shutdown(13);
         return false;

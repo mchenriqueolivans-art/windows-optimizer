@@ -12,7 +12,8 @@
     <AssemblyName>HIDRA</AssemblyName>
     <Product>HIDRA Optimizer</Product>
     <AssemblyTitle>HIDRA Optimizer</AssemblyTitle>
-    <Company>HIDRA Optimizer</Company>
+    <Company>BLACK HOLE</Company>
+    <Copyright>© 2026 BLACK HOLE. Todos os direitos reservados.</Copyright>
     <Version>1.1.0</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);NexPerformance.Core\**;NexPerformance.Tests\**</DefaultItemExcludes>
     <!-- Sempre otimizado, também em Debug -->
@@ -71,4 +72,7 @@
     <PackageReference Include="System.Management" Version="10.0.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="THIRD-PARTY-NOTICES.txt" LogicalName="THIRD-PARTY-NOTICES.txt" />
+  </ItemGroup>
 </Project>

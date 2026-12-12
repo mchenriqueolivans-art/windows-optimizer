@@ -107,6 +107,7 @@
 
                     <TextBlock x:Name="FootText" Foreground="{StaticResource Faint}" FontSize="11" TextAlignment="Center" TextWrapping="Wrap" Margin="0,14,0,0"
                                Text="Login pelo site da BLACK HOLE · 1 PC por conta"/>
+                    <TextBlock Text="Termos e reembolso" HorizontalAlignment="Center" FontSize="11" Margin="0,6,0,0" Foreground="{StaticResource Faint}" TextDecorations="Underline" Cursor="Hand" MouseLeftButtonUp="Terms_MouseUp"/>
                 </StackPanel>
             </Grid>
         </Border>

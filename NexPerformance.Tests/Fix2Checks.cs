@@ -417,14 +417,14 @@ static class Fix2Checks
         {
             var downloads = Path.Combine(sandbox, "Downloads");
             Directory.CreateDirectory(downloads);
-            File.WriteAllText(Path.Combine(downloads, "BlackHole.Core.exe"), "exe verdadeiro");
+            File.WriteAllText(Path.Combine(downloads, "HIDRA.Core.exe"), "exe verdadeiro");
             foreach (var companion in InstallPayload.Companions) File.WriteAllText(Path.Combine(downloads, companion), "original " + companion);
             var protectedRoot = Path.Combine(sandbox, "ProgramData", "BlackHole", "Restauracao");
             var restorer = Path.Combine(protectedRoot, RestoreStorage.RestorerFolderName);
 
-            using (var references = RestorerReferences.Capture(downloads, new[] { "BlackHole.Core.exe" }.Concat(InstallPayload.Companions)))
+            using (var references = RestorerReferences.Capture(downloads, new[] { "HIDRA.Core.exe" }.Concat(InstallPayload.Companions)))
             {
-                var exe = Path.Combine(downloads, "BlackHole.Core.exe");
+                var exe = Path.Combine(downloads, "HIDRA.Core.exe");
                 check(references.Hashes.Count == 1 + InstallPayload.Companions.Count &&
                       Throws<IOException>(() => File.WriteAllText(exe, "trocado")) &&
                       Throws<IOException>(() => File.Move(exe, exe + ".velho")) &&
@@ -432,29 +432,29 @@ static class Fix2Checks
                       File.ReadAllText(exe) == "exe verdadeiro",
                     "R4 (Windows real): the exe and DLLs referenced at start are held with FileShare.Read: they cannot be rewritten, renamed or deleted while the app runs");
 
-                foreach (var swapped in new[] { "BlackHole.Core.exe", InstallPayload.Companions[2] })
+                foreach (var swapped in new[] { "HIDRA.Core.exe", InstallPayload.Companions[2] })
                 {
                     var refused = Throws<InvalidOperationException>(() => RestorerDeployment.Deploy(new SwappingFiles { SwapName = swapped }, downloads,
-                        "BlackHole.Core.exe", protectedRoot, T0, references: references.Hashes));
+                        "HIDRA.Core.exe", protectedRoot, T0, references: references.Hashes));
                     check(refused && (!Directory.Exists(restorer) || !Directory.EnumerateFiles(restorer).Any()),
                         $"R4: a copy of {(swapped.EndsWith(".exe") ? "the exe" : "a companion DLL")} that differs from the start-time reference is never deployed, and nothing (not even a temp file) is left");
                 }
 
-                var deployed = RestorerDeployment.Deploy(new LocalRestorerFileSystem(), downloads, "BlackHole.Core.exe", protectedRoot, T0, references: references.Hashes);
+                var deployed = RestorerDeployment.Deploy(new LocalRestorerFileSystem(), downloads, "HIDRA.Core.exe", protectedRoot, T0, references: references.Hashes);
                 check(deployed.CopiedFiles == 1 + InstallPayload.Companions.Count &&
-                      File.ReadAllText(Path.Combine(restorer, "BlackHole.Core.exe")) == "exe verdadeiro" &&
+                      File.ReadAllText(Path.Combine(restorer, "HIDRA.Core.exe")) == "exe verdadeiro" &&
                       Directory.EnumerateFiles(restorer).Count() == 1 + InstallPayload.Companions.Count,
                     "R4: with every copy matching its reference, the temp copies are renamed into place (no leftovers)");
 
-                var partial = RestorerReferences.Capture(downloads, new[] { "BlackHole.Core.exe" });
+                var partial = RestorerReferences.Capture(downloads, new[] { "HIDRA.Core.exe" });
                 partial.Dispose();
                 File.Delete(Path.Combine(restorer, InstallPayload.Companions[0]));
-                check(Throws<InvalidOperationException>(() => RestorerDeployment.Deploy(new LocalRestorerFileSystem(), downloads, "BlackHole.Core.exe",
+                check(Throws<InvalidOperationException>(() => RestorerDeployment.Deploy(new LocalRestorerFileSystem(), downloads, "HIDRA.Core.exe",
                           protectedRoot, T0, references: partial.Hashes)) && !File.Exists(Path.Combine(restorer, InstallPayload.Companions[0])),
                     "R4: a file without a start-time reference is never copied");
 
                 var published = InstallPayload.Companions.ToDictionary(name => name, name => "00", StringComparer.OrdinalIgnoreCase);
-                check(Throws<InvalidOperationException>(() => RestorerDeployment.Deploy(new LocalRestorerFileSystem(), downloads, "BlackHole.Core.exe",
+                check(Throws<InvalidOperationException>(() => RestorerDeployment.Deploy(new LocalRestorerFileSystem(), downloads, "HIDRA.Core.exe",
                           protectedRoot, T0, published, references.Hashes)),
                     "R4/M7: a companion whose start-time hash differs from the published hash is refused");
             }

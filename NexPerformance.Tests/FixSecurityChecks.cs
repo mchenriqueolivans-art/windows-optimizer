@@ -279,7 +279,7 @@ static class FixSecurityChecks
         string? Problem(bool machine, string original, string backup, out string? derived) =>
             StartupRestoreRules.FolderProblem("Folder", machine, original, backup, startup, common, userCopies, machineCopies, out derived);
         check(Problem(false, startup + @"\app.lnk", userCopies + @"\20261123-120000-app.lnk", out var ok) is null && ok == startup + @"\app.lnk" &&
-              Problem(false, @"C:\Program Files\BLACK HOLE\BlackHole.exe", userCopies + @"\x-BlackHole.exe", out _) is not null &&
+              Problem(false, @"C:\Program Files\HIDRA\HIDRA.exe", userCopies + @"\x-BlackHole.exe", out _) is not null &&
               Problem(false, startup + @"\..\..\..\evil.lnk", userCopies + @"\x-evil.lnk", out _) is not null &&
               Problem(true, common + @"\app.lnk", userCopies + @"\20261123-120000-app.lnk", out _) is not null &&
               Problem(true, common + @"\app.lnk", machineCopies + @"\20261123-120000-app.lnk", out var machineOk) is null && machineOk == common + @"\app.lnk",

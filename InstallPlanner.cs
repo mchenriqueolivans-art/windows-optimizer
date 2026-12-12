@@ -11,6 +11,8 @@ public sealed record SetupLayout(string InstallDirectory, string StartMenuDirect
     public string InstalledCore => Path.Combine(InstallDirectory, SetupPaths.CoreExecutableName);
     public string StartMenuShortcut => Path.Combine(StartMenuDirectory, SetupPaths.ShortcutFileName);
     public string DesktopShortcut => Path.Combine(DesktopDirectory, SetupPaths.ShortcutFileName);
+    /// <summary>Pasta das versões até 1.1.0, ao lado da nova (Arquivos de Programas\BLACK HOLE).</summary>
+    public string LegacyInstallDirectory => Path.Combine(Path.GetDirectoryName(SetupPaths.TrimEnd(InstallDirectory))!, SetupPaths.LegacyInstallFolderName);
     public IReadOnlyList<string> Shortcuts => new[] { StartMenuShortcut, DesktopShortcut };
     /// <summary>Atalhos com os nomes antigos ("BLACK HOLE.lnk" e "Hermes Optimizer.lnk"), apagados ao atualizar e ao desinstalar.</summary>
     public IReadOnlyList<string> LegacyShortcuts => new[]
@@ -160,7 +162,8 @@ public static class InstallExecutor
         long bytes;
         try
         {
-            alreadyInstalled = env.Registry.UninstallEntryExists(SetupPaths.UninstallKeyName) || env.Files.FileExists(layout.InstalledExecutable);
+            alreadyInstalled = env.Registry.UninstallEntryExists(SetupPaths.UninstallKeyName) || env.Files.FileExists(layout.InstalledExecutable) ||
+                               env.Files.DirectoryExists(layout.LegacyInstallDirectory);
             bytes = payload.Files.Where(file => env.Files.FileExists(file.Source)).Sum(file => env.Files.FileSize(file.Source));
         }
         catch (Exception ex) { return Fail("Não foi possível ler o estado da instalação.", ex.Message); }
@@ -175,7 +178,8 @@ public static class InstallExecutor
         try
         {
             // Auditoria R15: o mesmo código do desinstalador (nada foi alterado: desiste antes de qualquer cópia).
-            if (env.Processes.CloseInstances(layout.InstallDirectory, env.CurrentProcessId) > 0)
+            if (env.Processes.CloseInstances(layout.InstallDirectory, env.CurrentProcessId) > 0 ||
+                (env.Files.DirectoryExists(layout.LegacyInstallDirectory) && env.Processes.CloseInstances(layout.LegacyInstallDirectory, env.CurrentProcessId) > 0))
                 return new SetupResult(SetupBusy.ExitCode, SetupBusy.Message, new[] { "Instância aberta não fechou." });
 
             if (!plan.RunningFromInstallFolder)
@@ -195,6 +199,9 @@ public static class InstallExecutor
             // Atualização vinda de uma versão com o nome antigo: o atalho velho sai (não apaga se não existir).
             foreach (var legacy in layout.LegacyShortcuts)
                 if (env.Files.FileExists(legacy)) env.Files.DeleteFile(legacy);
+            // Versão até 1.1.0 em Arquivos de Programas\BLACK HOLE: a pasta velha sai (falhar aqui não desfaz a instalação nova).
+            if (env.Files.DirectoryExists(layout.LegacyInstallDirectory) && SetupPaths.IsSafeRemovalTarget(layout.LegacyInstallDirectory, env.RemovableRoots))
+                try { env.Files.DeleteDirectory(layout.LegacyInstallDirectory); } catch (Exception) { }
         }
         catch (Exception ex)
         {

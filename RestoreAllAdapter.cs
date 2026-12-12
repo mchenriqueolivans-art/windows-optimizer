@@ -15,8 +15,23 @@ public sealed class RestoreAllAdapter : IRestoreAll
     public UninstallRestoreOutcome RunRestoreAll()
     {
         var result = RestoreRuntime.RestoreAll("Desinstalação do HIDRA Optimizer.");
+        UndoSavedQuickFixes(); // correções de um clique do Diagnóstico também voltam (o app promete que tudo volta)
         return result is null
             ? new UninstallRestoreOutcome(false, "Outra restauração já estava em andamento; tente desinstalar de novo em instantes.", -1)
             : UninstallOutcomeMapper.From(result);
+    }
+
+    /// <summary>Desfaz as correções do Diagnóstico guardadas nas configurações; as que falharem ficam guardadas.</summary>
+    private static void UndoSavedQuickFixes()
+    {
+        try
+        {
+            var settings = AppSettings.Load();
+            if (settings.QuickFixBackups.Count == 0) return;
+            settings.QuickFixBackups = settings.QuickFixBackups.OrderByDescending(b => b.At)
+                .Where(backup => !QuickFixRunner.Undo(backup).Ok).ToList();
+            settings.Save();
+        }
+        catch (Exception) { /* o desinstalador segue; o resto já foi restaurado */ }
     }
 }

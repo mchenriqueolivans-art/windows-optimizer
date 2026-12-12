@@ -270,7 +270,7 @@ static class TweakCatalogChecks
               vcLostRows.Contains("1 componente instalado (fica no PC; o Desfazer não remove).") &&
               vcLostRows.Contains("11 já estavam no ponto certo (não foram mexidos).") &&
               vcLostReport.Rows.Any(row => row.Warn && row.Text == "1 item não aplicado." &&
-                  row.Detail == "Visual C++ 2005 x64: Sumiu depois que o winget instalou Visual C++ 2005 x86; para reinstalar, desfaça em Restauração e rode a etapa 1 de novo."),
+                  row.Detail == "Visual C++ 2005 x64: Sumiu depois que o winget instalou Visual C++ 2005 x86; para reinstalar, desfaça em Configurações e rode a etapa 1 de novo."),
             "Step 1.3 safety net: a component that vanished after another install is shown on screen with why and how to get it back, and no longer counted as already there");
         // winget preso atrás de outra instalação: o primeiro passa do tempo e vira falha; os outros nem chamam o winget.
         var vcStuck = Arrange("tweaks-runtimes-stuck", desktop);

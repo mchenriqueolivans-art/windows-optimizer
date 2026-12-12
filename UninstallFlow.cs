@@ -69,6 +69,8 @@ public static class UninstallFlow
 
             // 4. Pastas: a do programa sempre; diário e restaurador só com tudo restaurado.
             RemoveDirectory(env, layout.InstallDirectory, "Arquivos do programa", deferred, problems, lines);
+            if (env.Files.DirectoryExists(layout.LegacyInstallDirectory))
+                RemoveDirectory(env, layout.LegacyInstallDirectory, "Pasta antiga do programa", deferred, problems, lines);
             if (verdict == UninstallVerdict.Removed)
             {
                 if (!SetupPaths.IsSameOrInside(footprint.RestorerDirectory, footprint.DataRoot))

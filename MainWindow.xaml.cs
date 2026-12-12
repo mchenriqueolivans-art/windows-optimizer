@@ -404,6 +404,7 @@ public partial class MainWindow : Window
 
     private void Toast(string title, string text, string icon)
     {
+        if (GameOrFullScreenRunning()) return; // nunca por cima de jogo ou tela cheia
         _toast ??= new ToastWindow();
         _toast.Notify(title, text, icon);
     }

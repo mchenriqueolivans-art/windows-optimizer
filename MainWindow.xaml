@@ -921,7 +921,7 @@
                             </Border>
 
                             <TextBlock x:Name="DashFooter" Grid.Row="5" HorizontalAlignment="Center" Margin="0,10,0,0" FontSize="11.5" Foreground="{DynamicResource Muted}"
-                                       Text="HIDRA Optimizer  •  Tudo o que muda no Windows pede confirmação  •  E pode ser desfeito em Restauração"/>
+                                       Text="HIDRA Optimizer  •  Tudo o que muda no Windows pede confirmação  •  E pode ser desfeito em Configurações"/>
                         </Grid>
                     </ScrollViewer>
 
@@ -1509,7 +1509,7 @@
                         <StackPanel>
                             <TextBlock x:Name="OptEyebrow" Text="OTIMIZAÇÕES" Style="{StaticResource Eyebrow}"/>
                             <TextBlock x:Name="OptTitle" Text="Otimizar o PC" Style="{StaticResource H1}"/>
-                            <TextBlock x:Name="OptSub" Text="Duas etapas com um reinício no meio. Tudo é salvo antes e pode ser desfeito em Restauração."
+                            <TextBlock x:Name="OptSub" Text="Duas etapas com um reinício no meio. Tudo é salvo antes e pode ser desfeito em Configurações."
                                        Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         </StackPanel>
 
@@ -1579,7 +1579,7 @@
                                             </StackPanel>
                                         </Border>
                                         <TextBlock Text="Preparar e otimizar" FontFamily="{StaticResource Display}" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource B.fg.FF0F1B33}" Margin="0,10,0,0"/>
-                                        <TextBlock Text="Duas etapas em ordem, com um reinício entre elas. Tudo é salvo antes e pode ser desfeito em Restauração."
+                                        <TextBlock Text="Duas etapas em ordem, com um reinício entre elas. Tudo é salvo antes e pode ser desfeito em Configurações."
                                                    FontSize="13" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                     </StackPanel>
                                 </ContentControl>
@@ -1905,6 +1905,22 @@
                                             </StackPanel>
                                             <Button x:Name="BtnUndoQuickFixes" Style="{StaticResource OutlineButton}" Content="DESFAZER" Padding="18,8"
                                                     HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnUndoQuickFixes_Click" AutomationProperties.Name="Desfazer correções do Diagnóstico"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border Style="{StaticResource FieldRow}" Padding="0,10">
+                                        <Grid>
+                                            <TextBlock Text="Relatório de erro" FontSize="13.5" VerticalAlignment="Center"/>
+                                            <Button x:Name="BtnCopyErrorReport" Style="{StaticResource OutlineButton}" Content="COPIAR" Padding="18,8"
+                                                    HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnCopyErrorReport_Click" AutomationProperties.Name="Copiar relatório de erro"/>
+                                        </Grid>
+                                    </Border>
+                                    <Border Style="{StaticResource FieldRow}" Padding="0,10">
+                                        <Grid>
+                                            <TextBlock Text="Ajuda" FontSize="13.5" VerticalAlignment="Center"/>
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <Button Style="{StaticResource OutlineButton}" Content="SUPORTE" Padding="18,8" Margin="0,0,8,0" Click="BtnSupport_Click" AutomationProperties.Name="Suporte"/>
+                                                <Button Style="{StaticResource OutlineButton}" Content="TERMOS E REEMBOLSO" Padding="18,8" Click="BtnTerms_Click" AutomationProperties.Name="Termos e reembolso"/>
+                                            </StackPanel>
                                         </Grid>
                                     </Border>
                                     <TextBlock x:Name="AccountStatus" Foreground="{DynamicResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,0,0,10" Visibility="Collapsed"/>
@@ -2552,6 +2568,7 @@
                                 <TextBlock x:Name="PlanPayNote" FontSize="11.5" Foreground="{DynamicResource Faint}" TextWrapping="Wrap" MaxWidth="520" VerticalAlignment="Center"
                                            Text="Pagamento pelo Mercado Pago no site blackholecup.com.br. O HIDRA não vê nem guarda dados de cartão."/>
                             </StackPanel>
+                            <TextBlock Text="Termos e reembolso" HorizontalAlignment="Center" FontSize="11" Margin="0,6,0,0" Foreground="{DynamicResource Faint}" TextDecorations="Underline" Cursor="Hand" MouseLeftButtonUp="Terms_MouseUp"/>
                         </StackPanel>
                     </Grid>
                 </Border>

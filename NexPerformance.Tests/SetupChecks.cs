@@ -9,11 +9,11 @@ static class SetupChecks
     const string Desktop = @"C:\Users\Public\Desktop";
     const string Downloads = @"C:\Users\Teste\Downloads";
     const string Documents = @"C:\Users\Teste\Documents";
-    const string InstallDir = @"C:\Program Files\BLACK HOLE";
-    const string InstalledExe = @"C:\Program Files\BLACK HOLE\BlackHole.exe";
+    const string InstallDir = @"C:\Program Files\HIDRA";
+    const string InstalledExe = @"C:\Program Files\HIDRA\HIDRA.exe";
     const string DataRoot = @"C:\ProgramData\BlackHole";
     const string Journal = @"C:\ProgramData\BlackHole\Restauracao\diario.json";
-    const string Restorer = @"C:\ProgramData\BlackHole\Restauracao\restaurador\BlackHole.exe";
+    const string Restorer = @"C:\ProgramData\BlackHole\Restauracao\restaurador\HIDRA.exe";
     const string Task = @"\BLACK HOLE\Restaurar";
     const string System32 = @"C:\Windows\System32";
 
@@ -28,15 +28,15 @@ static class SetupChecks
 
     static void Paths(Action<bool, string> check)
     {
-        check(SetupPaths.Quote(@"C:\Program Files\BLACK HOLE\BlackHole.exe") == "\"C:\\Program Files\\BLACK HOLE\\BlackHole.exe\"",
+        check(SetupPaths.Quote(@"C:\Program Files\HIDRA\HIDRA.exe") == "\"C:\\Program Files\\HIDRA\\HIDRA.exe\"",
             "Setup: a path with spaces is wrapped in quotes");
         check(SetupPaths.Quote(@"C:\Program Files\BLACK HOLE\") == "\"C:\\Program Files\\BLACK HOLE\"",
             "Setup: a trailing backslash is dropped so it cannot escape the closing quote");
         check(Throws(() => SetupPaths.Quote("C:\\a\"b")), "Setup: a path containing a quote is refused, not escaped");
         check(SetupPaths.CommandLine(InstalledExe, "--uninstall", "--quiet") ==
-              "\"C:\\Program Files\\BLACK HOLE\\BlackHole.exe\" --uninstall --quiet",
+              "\"C:\\Program Files\\HIDRA\\HIDRA.exe\" --uninstall --quiet",
             "Setup: command line is quoted program plus bare flags");
-        check(Throws(() => SetupPaths.CommandLine("BlackHole.exe", "--uninstall")) &&
+        check(Throws(() => SetupPaths.CommandLine("HIDRA.exe", "--uninstall")) &&
               Throws(() => SetupPaths.CommandLine(InstalledExe, "--a b")),
             "Setup: command line refuses a relative program and a flag with spaces");
 
@@ -79,27 +79,27 @@ static class SetupChecks
 
         var download = Downloads + @"\BlackHole (1).exe";
         var present = new HashSet<string>(InstallPayload.Companions.Select(name => Downloads + "\\" + name)
-            .Append(download).Append(Downloads + @"\BlackHole.exe").Append(Downloads + @"\outro.dll").Append(Downloads + @"\foto.png"), StringComparer.OrdinalIgnoreCase);
+            .Append(download).Append(Downloads + @"\HIDRA.exe").Append(Downloads + @"\outro.dll").Append(Downloads + @"\foto.png"), StringComparer.OrdinalIgnoreCase);
         var selection = InstallPayload.Select(download, present.Contains);
-        check(selection.IsComplete && selection.Files[0] == new PayloadFile(download, "BlackHole.Core.exe") &&
-              selection.Files[1] == new PayloadFile(Downloads + @"\BlackHole.exe", "BlackHole.exe") &&
+        check(selection.IsComplete && selection.Files[0] == new PayloadFile(download, "HIDRA.Core.exe") &&
+              selection.Files[1] == new PayloadFile(Downloads + @"\HIDRA.exe", "HIDRA.exe") &&
               selection.Files.Count == 2 + InstallPayload.Companions.Count &&
               selection.Files.All(file => file.Source.StartsWith(Downloads + "\\") && !file.Source.EndsWith("outro.dll") && !file.Source.EndsWith(".png")),
-            "Install: payload is the running core (as BlackHole.Core.exe), the launcher BlackHole.exe and the named native DLLs, nothing else from Downloads");
+            "Install: payload is the running core (as HIDRA.Core.exe), the launcher HIDRA.exe and the named native DLLs, nothing else from Downloads");
         present.Remove(Downloads + @"\wpfgfx_cor3.dll");
         check(InstallPayload.Select(download, present.Contains).Missing.SequenceEqual(new[] { "wpfgfx_cor3.dll" }),
             "Install: a missing companion DLL is reported by name");
 
         var values = UninstallEntry.Values(layout, new Version(1, 0, 0, 0), 10 * 1024 * 1024 + 1, new DateTime(2026, 11, 23))
             .ToDictionary(value => value.Name, value => value.Value);
-        check((string)values["DisplayName"] == "HIDRA Optimizer" && (string)values["Publisher"] == "HIDRA Optimizer" &&
+        check((string)values["DisplayName"] == "HIDRA Optimizer" && (string)values["Publisher"] == "BLACK HOLE" &&
               (string)values["DisplayVersion"] == "1.0.0" &&
-              (string)values["DisplayIcon"] == @"C:\Program Files\BLACK HOLE\BlackHole.exe,0" &&
+              (string)values["DisplayIcon"] == @"C:\Program Files\HIDRA\HIDRA.exe,0" &&
               (string)values["InstallLocation"] == InstallDir && (string)values["InstallDate"] == "20261123" &&
               values["EstimatedSize"] is int size && size == 10 * 1024 + 1 &&
               values["NoModify"] is int noModify && noModify == 1 && values["NoRepair"] is int noRepair && noRepair == 1 &&
-              (string)values["UninstallString"] == "\"C:\\Program Files\\BLACK HOLE\\BlackHole.exe\" --uninstall" &&
-              (string)values["QuietUninstallString"] == "\"C:\\Program Files\\BLACK HOLE\\BlackHole.exe\" --uninstall --quiet",
+              (string)values["UninstallString"] == "\"C:\\Program Files\\HIDRA\\HIDRA.exe\" --uninstall" &&
+              (string)values["QuietUninstallString"] == "\"C:\\Program Files\\HIDRA\\HIDRA.exe\" --uninstall --quiet",
             "Install: Add/Remove Programs entry has the exact name, publisher, version, icon, location, size, flags and quoted uninstall commands");
         check(UninstallEntry.EstimatedSizeKb(1) == 1 && UninstallEntry.EstimatedSizeKb(1024) == 1 &&
               UninstallEntry.EstimatedSizeKb(1025) == 2 && UninstallEntry.EstimatedSizeKb(0) == 0 &&
@@ -110,7 +110,7 @@ static class SetupChecks
         var rig = new Rig(download);
         rig.AddPayload(Downloads, "BlackHole (1).exe", exeSize: 70_000_000);
         var fresh = SetupCommands.Run(new SetupCommand(SetupAction.Install, true), rig.Env);
-        check(fresh == SetupExitCodes.Ok && rig.Fs.Size(InstallDir + @"\BlackHole.Core.exe") == 70_000_000 && rig.Fs.Size(InstalledExe) == 200 &&
+        check(fresh == SetupExitCodes.Ok && rig.Fs.Size(InstallDir + @"\HIDRA.Core.exe") == 70_000_000 && rig.Fs.Size(InstalledExe) == 200 &&
               InstallPayload.Companions.All(name => rig.Fs.FileExists(InstallDir + "\\" + name)) &&
               !rig.Fs.FileExists(InstallDir + @"\outro.dll") && rig.Prompt.Messages.Count == 0,
             "Install: a quiet fresh install copies the payload into Program Files without showing anything");
@@ -134,7 +134,7 @@ static class SetupChecks
         upgrade.Processes.Running = 1;
         var upgraded = SetupCommands.Run(new SetupCommand(SetupAction.Install, false), upgrade.Env);
         check(upgraded == SetupExitCodes.Ok && upgrade.Fs.Size(InstallDir + @"\dados\perfil.json") == 42 &&
-              upgrade.Fs.Size(InstallDir + @"\BlackHole.Core.exe") == 71_000_000 &&
+              upgrade.Fs.Size(InstallDir + @"\HIDRA.Core.exe") == 71_000_000 &&
               (string)upgrade.Reg.Values(SetupPaths.UninstallKeyName)!["DisplayVersion"] == "1.1.0" &&
               upgrade.Processes.Closed.SequenceEqual(new[] { InstallDir }) &&
               upgrade.Prompt.Messages.Single().Contains("atualizado para a versão 1.1.0"),
@@ -156,7 +156,7 @@ static class SetupChecks
             "Install: an incomplete installer folder changes nothing");
 
         var self = new Rig(InstalledExe);
-        self.AddPayload(InstallDir, "BlackHole.exe", exeSize: 70);
+        self.AddPayload(InstallDir, "HIDRA.exe", exeSize: 70);
         check(SetupCommands.Run(new SetupCommand(SetupAction.Install, true), self.Env) == SetupExitCodes.Ok &&
               !self.Log.Any(e => e.StartsWith("copy:")) && self.Log.Contains("arp:write") && self.Shortcuts.Created.Count == 2,
             "Install: running --install from the installed copy re-registers without copying onto itself");
@@ -229,7 +229,7 @@ static class SetupChecks
         check(UninstallFlow.Run(noTask.Env).Verdict == UninstallVerdict.KeptForRetry && noTask.Fs.FileExists(InstalledExe),
             "Uninstall: without a registered logon task a partial restore removes nothing");
 
-        var restorerInside = InstalledRig(restorer: InstallDir + @"\restaurador\BlackHole.exe");
+        var restorerInside = InstalledRig(restorer: InstallDir + @"\restaurador\HIDRA.exe");
         restorerInside.Restore.Next = () => new UninstallRestoreOutcome(false, "falhou", 1);
         check(UninstallFlow.Run(restorerInside.Env).Verdict == UninstallVerdict.KeptForRetry,
             "Uninstall: a restorer inside the program folder does not count, since it would be deleted with it");
@@ -314,8 +314,8 @@ static class SetupChecks
         check(launch.FileName == @"C:\Windows\System32\cmd.exe" && launch.WorkingDirectory == System32 &&
               launch.Arguments.StartsWith("/d /q /s /c \"for /l %i in (1,1,30) do (") && launch.Arguments.EndsWith(")\""),
             "Deferred: absolute System32 cmd.exe, AutoRun disabled, working folder outside the folder it deletes");
-        check(launch.Arguments.Contains("(if exist \"C:\\Program Files\\BLACK HOLE\" rmdir /s /q \"C:\\Program Files\\BLACK HOLE\" >nul 2>&1)") &&
-              launch.Arguments.Contains("(if not exist \"C:\\Program Files\\BLACK HOLE\" if not exist \"C:\\ProgramData\\BlackHole\" exit /b 0)") &&
+        check(launch.Arguments.Contains("(if exist \"C:\\Program Files\\HIDRA\" rmdir /s /q \"C:\\Program Files\\HIDRA\" >nul 2>&1)") &&
+              launch.Arguments.Contains("(if not exist \"C:\\Program Files\\HIDRA\" if not exist \"C:\\ProgramData\\BlackHole\" exit /b 0)") &&
               launch.Arguments.Contains("\"C:\\Windows\\System32\\PING.EXE\" -n 2 127.0.0.1 >nul"),
             "Deferred: every folder is quoted, the loop exits once all are gone and waits with an absolute PING path");
         check(Throws(() => DeferredDelete.BuildCommand(System32, new[] { @"C:\Program Files\50%\BLACK HOLE" })) &&
@@ -373,7 +373,7 @@ static class SetupChecks
               !SetupCommands.ShouldOfferInstall(InstalledExe, layout) &&
               !SetupCommands.ShouldOfferInstall(@"C:\dev\bin\Debug\ResetExplode.exe", layout) &&
               !SetupCommands.ShouldOfferInstall(null, layout),
-            "CLI: only the published BlackHole.exe outside Program Files offers to install itself");
+            "CLI: only the published HIDRA.exe outside Program Files offers to install itself");
     }
 
     // ---------- montagem ----------
@@ -389,7 +389,7 @@ static class SetupChecks
     static Rig InstalledRig(string restorer = Restorer, string dataRoot = DataRoot)
     {
         var rig = new Rig(InstalledExe, restorer: restorer, dataRoot: dataRoot);
-        rig.AddPayload(InstallDir, "BlackHole.exe", exeSize: 70);
+        rig.AddPayload(InstallDir, "HIDRA.exe", exeSize: 70);
         rig.Fs.AddFile(rig.Layout.StartMenuShortcut, 1);
         rig.Fs.AddFile(rig.Layout.DesktopShortcut, 1);
         rig.Fs.AddFile(Journal, 100);
@@ -440,7 +440,7 @@ static class SetupChecks
         {
             Fs.AddFile(folder + "\\" + exeName, exeSize);
             // R5: o lançador nativo fica ao lado do núcleo na pasta publicada.
-            if (!string.Equals(exeName, SetupPaths.ExecutableName, StringComparison.OrdinalIgnoreCase)) Fs.AddFile(folder + @"\BlackHole.exe", 200);
+            if (!string.Equals(exeName, SetupPaths.ExecutableName, StringComparison.OrdinalIgnoreCase)) Fs.AddFile(folder + @"\HIDRA.exe", 200);
             foreach (var name in InstallPayload.Companions) Fs.AddFile(folder + "\\" + name, 1000);
             if (!string.Equals(folder, InstallDir, StringComparison.OrdinalIgnoreCase))
             {

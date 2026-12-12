@@ -119,7 +119,7 @@ public partial class MainWindow
 
             var recorder = RequireJournal();
             if (!GlassDialog.Ask(this, "Aplicar DNS",
-                    $"O DNS da rede passa para {name} ({addresses}). O atual é salvo antes e pode ser desfeito em Restauração.", "APLICAR"))
+                    $"O DNS da rede passa para {name} ({addresses}). O atual é salvo antes e pode ser desfeito em Configurações.", "APLICAR"))
             {
                 SaveDnsChoice(previous);
                 SelectDnsOption(previous);
@@ -132,7 +132,7 @@ public partial class MainWindow
             if (run.Status == NexDnsRunStatus.Applied)
             {
                 await Task.Run(() => _dnsCacheEngine.Execute(confirmed: true, dryRun: false));
-                DnsNote.Text = $"{name} aplicado. Pode ser desfeito em Restauração.";
+                DnsNote.Text = $"{name} aplicado. Pode ser desfeito em Configurações.";
             }
             else DnsNote.Text = "Não aplicado: " + run.Message;
         }

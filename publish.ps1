@@ -1,19 +1,19 @@
 <#
 .SYNOPSIS
-  Gera o Hermes Optimizer pronto para distribuir: BlackHole.exe (lancador nativo, R5) + BlackHole.Core.exe (win-x64, autocontido,
+  Gera o HIDRA Optimizer pronto para distribuir: HIDRA.exe (lancador nativo, R5) + HIDRA.Core.exe (win-x64, autocontido,
   arquivo unico) + DLLs nativas. Precisa do Visual Studio 2022 com C++ (MSVC) para o lancador.
 
 .DESCRIPTION
   Usa o perfil Properties\PublishProfiles\BlackHole.pubxml. O build normal continua gerando HIDRA.exe;
-  so a publicacao troca o nome para BlackHole.Core.exe (manifesto asInvoker) e a marca para "HIDRA Optimizer".
-  Nao roda o app nem o instalador. Na outra maquina: extrair a pasta e rodar "BlackHole.exe --install".
+  so a publicacao troca o nome para HIDRA.Core.exe (manifesto asInvoker) e a marca para "HIDRA Optimizer".
+  Nao roda o app nem o instalador. Na outra maquina: extrair a pasta e rodar "HIDRA.exe --install".
 
 .PARAMETER Output
-  Pasta de saida. Padrao: ..\BlackHole-dist. Se ja existir, precisa estar vazia ou ter sido criada por este script
+  Pasta de saida. Padrao: ..\HIDRA-dist. Se ja existir, precisa estar vazia ou ter sido criada por este script
   (arquivo .blackhole-dist): o script nunca esvazia uma pasta qualquer.
 
 .PARAMETER Zip
-  Tambem gera BlackHole-<versao>-win-x64.zip ao lado da pasta de saida.
+  Tambem gera HIDRA-<versao>-win-x64.zip ao lado da pasta de saida.
 
 .PARAMETER Atualizacao
   Tambem gera ..Hermes-atualizacao-<versao> com os pedacos de 9,5 MB e o HermesApp.json da atualizacao automatica.
@@ -34,7 +34,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Output = (Join-Path (Split-Path $PSScriptRoot -Parent) 'BlackHole-dist'),
+    [string]$Output = (Join-Path (Split-Path $PSScriptRoot -Parent) 'HIDRA-dist'),
     [switch]$Zip,
     # Tambem gera o pacote da atualizacao automatica (pedacos + HermesApp.json) para o site.
     [switch]$Atualizacao,
@@ -153,29 +153,29 @@ Set-Content -LiteralPath (Join-Path $Output $marker) -Value 'Pasta gerada por pu
 function Assert-Brand([string]$path, [string]$what) {
     if (-not (Test-Path -LiteralPath $path)) { throw "$what nao foi gerado." }
     $brand = (Get-Item -LiteralPath $path).VersionInfo
-    if ($brand.ProductName -ne 'HIDRA Optimizer' -or $brand.CompanyName -ne 'HIDRA Optimizer' -or $brand.FileDescription -ne 'HIDRA Optimizer') {
+    if ($brand.ProductName -ne 'HIDRA Optimizer' -or $brand.CompanyName -ne 'BLACK HOLE' -or $brand.FileDescription -ne 'HIDRA Optimizer') {
         throw "Marca errada em ${what}: Produto '$($brand.ProductName)', Empresa '$($brand.CompanyName)', Titulo '$($brand.FileDescription)'."
     }
     return $brand
 }
-# Auditoria R5: o app .NET sai como BlackHole.Core.exe (asInvoker). O BlackHole.exe e o lancador nativo, compilado
+# Auditoria R5: o app .NET sai como HIDRA.Core.exe (asInvoker). O HIDRA.exe e o lancador nativo, compilado
 # AGORA com o SHA-256 do nucleo e das DLLs ja publicados: ele confere esses arquivos a cada
 # abertura, limpa CORECLR_*, COREHOST_*, DOTNET_* e COMPlus_* do ambiente e abre o nucleo.
-$core = Join-Path $Output 'BlackHole.Core.exe'
-$info = Assert-Brand $core 'BlackHole.Core.exe'
+$core = Join-Path $Output 'HIDRA.Core.exe'
+$info = Assert-Brand $core 'HIDRA.Core.exe'
 $version = $info.ProductVersion
-if (Test-Path -LiteralPath (Join-Path $Output 'BlackHole.exe')) { throw 'A publicacao do .NET gerou um BlackHole.exe; o nome do lancador ficaria ocupado.' }
+if (Test-Path -LiteralPath (Join-Path $Output 'HIDRA.exe')) { throw 'A publicacao do .NET gerou um HIDRA.exe; o nome do lancador ficaria ocupado.' }
 $launcherBuild = Join-Path ([IO.Path]::GetTempPath()) ('bh-launcher-' + [Guid]::NewGuid().ToString('N'))
 try {
-    & (Join-Path $root 'Launcher\build-launcher.ps1') -OutputDirectory $Output -Verify (@('BlackHole.Core.exe') + $companions) -Version $version -BuildDirectory $launcherBuild
+    & (Join-Path $root 'Launcher\build-launcher.ps1') -OutputDirectory $Output -Verify (@('HIDRA.Core.exe') + $companions) -Version $version -BuildDirectory $launcherBuild
 }
 finally {
     if (Test-Path -LiteralPath $launcherBuild) { Remove-Item -LiteralPath $launcherBuild -Recurse -Force }
 }
-$exe = Join-Path $Output 'BlackHole.exe'
-[void](Assert-Brand $exe 'BlackHole.exe (lancador)')
+$exe = Join-Path $Output 'HIDRA.exe'
+[void](Assert-Brand $exe 'HIDRA.exe (lancador)')
 $produced = @(Get-ChildItem -LiteralPath $Output -File | Where-Object { $_.Name -ne $marker } | ForEach-Object { $_.Name })
-$expected = @('BlackHole.exe', 'BlackHole.Core.exe') + $companions
+$expected = @('HIDRA.exe', 'HIDRA.Core.exe') + $companions
 $missing = @($expected | Where-Object { $produced -notcontains $_ })
 $extra = @($produced | Where-Object { $expected -notcontains $_ })
 if ($missing.Count -gt 0) { throw "Faltam arquivos que o instalador exige: $($missing -join ', ')" }
@@ -197,7 +197,7 @@ if ($extra.Count -gt 0) {
 #   versao para a outra; sem ela, cada versao nova (hash novo) comeca do zero. Desde 2024 o EV nao da mais
 #   reputacao imediata: OV e EV comecam iguais, o EV so ajuda na verificacao da empresa.
 #
-# Onde: aqui, depois da conferencia e antes do hash e do zip. Assinar BlackHole.exe e BlackHole.Core.exe (o lancador
+# Onde: aqui, depois da conferencia e antes do hash e do zip. Assinar HIDRA.exe e HIDRA.Core.exe (o lancador
 #   confere o hash do nucleo: assinar o nucleo ANTES de compilar o lancador, ou recompilar depois); as DLLs *_cor3 e
 #   vcruntime ja vem assinadas pela Microsoft (Mono.Posix nao: assinar tambem se possivel).
 #
@@ -222,7 +222,7 @@ foreach ($file in $files) { Write-Host ('  {0,-30} {1,8:N1} MB' -f $file.Name, (
 Write-Host ('  Total: {0:N1} MB em {1} arquivos (+ SHA256SUMS.txt)' -f ($total / 1MB), $files.Count)
 
 if ($Zip) {
-    $zipPath = Join-Path (Split-Path $Output -Parent) ("BlackHole-$version-win-x64.zip")
+    $zipPath = Join-Path (Split-Path $Output -Parent) ("HIDRA-$version-win-x64.zip")
     if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
     Compress-Archive -Path ($files.FullName + (Join-Path $Output 'SHA256SUMS.txt')) -DestinationPath $zipPath -CompressionLevel Optimal
     Write-Host ('  Zip: {0} ({1:N1} MB)' -f $zipPath, ((Get-Item -LiteralPath $zipPath).Length / 1MB))
@@ -252,7 +252,15 @@ if ($Atualizacao) {
     Set-Content -LiteralPath (Join-Path $updDir $updMarker) -Value 'Pasta gerada por publish.ps1 -Atualizacao' -Encoding UTF8
     $packageName = 'Hermes-Optimizer-atualizacao.zip'
     $updZip = Join-Path $updDir $packageName
-    Compress-Archive -Path $files.FullName -DestinationPath $updZip -CompressionLevel Optimal
+    # Ponte para quem tem ate a 1.1.0: o atualizador antigo exige BlackHole.exe e BlackHole.Core.exe no pacote e abre
+    # o BlackHole.exe. Vai uma copia do lancador novo (abre o HIDRA.Core.exe e instala em Arquivos de Programas\HIDRA)
+    # e um BlackHole.Core.exe vazio que nunca roda. O app novo ignora os dois (so extrai os nomes novos).
+    $bridge = Join-Path $updDir 'ponte'
+    New-Item -ItemType Directory -Path $bridge -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $Output 'HIDRA.exe') -Destination (Join-Path $bridge 'BlackHole.exe')
+    Set-Content -LiteralPath (Join-Path $bridge 'BlackHole.Core.exe') -Value 'ponte 1.1.0 -> HIDRA' -Encoding ASCII
+    Compress-Archive -Path (@($files.FullName) + (Join-Path $bridge 'BlackHole.exe') + (Join-Path $bridge 'BlackHole.Core.exe')) -DestinationPath $updZip -CompressionLevel Optimal
+    Remove-Item -LiteralPath $bridge -Recurse -Force
     $updSize = (Get-Item -LiteralPath $updZip).Length
     if ($updSize -gt 400MB) { throw 'Pacote maior que 400 MB: o app recusaria a oferta.' }
     $updSha = (Get-FileHash -LiteralPath $updZip -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -299,4 +307,4 @@ if ($Atualizacao) {
 }
 
 Write-Host ''
-Write-Host 'Para instalar em outro PC: extrair a pasta inteira e rodar  BlackHole.exe --install  (pede administrador).'
+Write-Host 'Para instalar em outro PC: extrair a pasta inteira e rodar  HIDRA.exe --install  (pede administrador).'

@@ -308,4 +308,6 @@ public partial class LoginWindow : Window
     }
 
     private static readonly DependencyProperty Shape_StrokeDashOffset = System.Windows.Shapes.Shape.StrokeDashOffsetProperty;
+
+    private void Terms_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e) => LinkOpener.Open(MainWindow.TermsUrl);
 }

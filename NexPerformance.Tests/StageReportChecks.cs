@@ -29,7 +29,7 @@ static class StageReportChecks
         check(report.Rows.Single(r => r.Warn).Detail!.Contains("Serviço protegido") && report.Rows.Any(r => r.Text == "Levou 2 min 5 s."),
             "Stage report: failures are flagged with their names; the real elapsed time is shown");
         check(report.Title == "Etapa 1 concluída" && report.Note.Contains("etapa 2") &&
-              report.Rows.Any(r => r.Text.Contains("desfazer em Restauração")),
+              report.Rows.Any(r => r.Text.Contains("desfazer em Configurações")),
             "Stage report: step 1 says the next step is restarting for step 2 and that everything can be undone");
 
         var finish = StageReport.Build(prepare: false, new[] { O("a", ItemOutcomeKind.Applied) }, TimeSpan.FromSeconds(40), simulated: false);

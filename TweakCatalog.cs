@@ -209,7 +209,7 @@ public static class TweakCatalog
         }
         foreach (var lost in presentBefore.Where(other => !context.System.IsRuntimeInstalled(other.Id)))
             outcomes.Add(new ItemOutcome("1.3", lost.Id, lost.Title, ItemOutcomeKind.Failed,
-                string.Format("Sumiu depois que o winget instalou {0}; para reinstalar, desfaça em Restauração e rode a etapa 1 de novo.", package.Title)));
+                string.Format("Sumiu depois que o winget instalou {0}; para reinstalar, desfaça em Configurações e rode a etapa 1 de novo.", package.Title)));
         return outcomes;
     }
 
