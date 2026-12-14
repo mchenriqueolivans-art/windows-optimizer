@@ -1866,6 +1866,23 @@
                                             </StackPanel>
                                         </Grid>
                                     </Border>
+                                    <!-- Telemetria opcional (dono, 14 Dez 2026): desligada por padrão. -->
+                                    <Border Style="{StaticResource FieldRow}" Padding="0,14">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                            <Border Width="38" Height="38" CornerRadius="19" Background="{DynamicResource VioletWash}" VerticalAlignment="Top">
+                                                <local:LineIcon Data="{StaticResource Ico.Activity}" Foreground="{DynamicResource Violet}" Width="18" Height="18" StrokeThickness="1.9"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="14,0,16,0">
+                                                <TextBlock Text="Ativar Telemetria" FontSize="13.5" FontWeight="SemiBold"/>
+                                                <TextBlock Text="Envia para a equipe BLACK HOLE os erros do HIDRA e a lista do que ele mudou no seu PC, com o modelo do PC e a versão do Windows, ligados à sua conta do Discord no HIDRA. Ajuda a corrigir bugs e a ajustar o app para cada PC. Não envia arquivos, senhas, nome do PC nem seu usuário do Windows."
+                                                           Foreground="{DynamicResource Muted}" FontSize="11.5" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                                <TextBlock x:Name="TelemetryState" Text="Desligada" Foreground="{DynamicResource Muted}" FontSize="11.5" Margin="0,6,0,0"/>
+                                            </StackPanel>
+                                            <CheckBox x:Name="TelemetryToggle" Grid.Column="2" VerticalAlignment="Center" Click="TelemetryToggle_Click"
+                                                      Loaded="TelemetryToggle_Loaded" AutomationProperties.Name="Ativar Telemetria"/>
+                                        </Grid>
+                                    </Border>
                                 </StackPanel>
                             </Border>
                             <TextBlock Text="DESFAZER E RESTAURAR" Style="{StaticResource PanelTitle}" Margin="0,26,0,10"/>

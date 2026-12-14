@@ -67,6 +67,11 @@ public sealed class AppSettings
     /// <summary>Originais dos arquivos de configuração do VALORANT/Fortnite mexidos na Etapa 2 (o Desfazer devolve).</summary>
     public List<GameConfigBackup> GameConfigBackups { get; set; } = new();
 
+    /// <summary>Configurações > Ativar Telemetria (dono, 14 Dez 2026). Desligada por padrão: só manda se a pessoa ligar.</summary>
+    public bool Telemetry { get; set; }
+    /// <summary>Último envio aceito pelo site (só vai o que é mais novo que isso).</summary>
+    public DateTime? TelemetryLastSentUtc { get; set; }
+
     public static AppSettings Load() => LoadFrom(FilePath);
 
     public static AppSettings LoadFrom(string path)

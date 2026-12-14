@@ -88,6 +88,7 @@ public partial class MainWindow : Window
                 PaintDashFromCache();
                 FinishUpdateCleanup();
                 await LoadHardwareAsync();
+                StartTelemetry(); // só faz algo se a pessoa ligou "Ativar Telemetria"
             }
             catch (Exception ex) { App.ReportUnexpected(ex, "Abertura da janela"); }
         };

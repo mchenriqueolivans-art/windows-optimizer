@@ -296,6 +296,29 @@ public static class HermesAuth
         }
     }
 
+    /// <summary>
+    /// Telemetria opcional (Configurações > Ativar Telemetria): manda o relatório com o login deste PC. Só confere se
+    /// o site aceitou (2xx); qualquer falha devolve false e nada muda no app (tenta de novo mais tarde).
+    /// </summary>
+    public static async Task<bool> SendTelemetryAsync(Dictionary<string, object?> report, CancellationToken ct)
+    {
+        var session = Load();
+        if (session is null || session.Token.Length == 0) return false;
+        try
+        {
+            var body = new Dictionary<string, object?>(report) { ["pc"] = Pc().Payload() };
+            using var request = new HttpRequestMessage(HttpMethod.Post, HermesLogin.Server() + "/api/hermes/telemetria")
+            {
+                Content = new StringContent(Telemetry.Serialize(body), Encoding.UTF8, "application/json"),
+            };
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", session.Token);
+            request.Headers.UserAgent.ParseAdd("HermesOptimizer/" + AppVersion);
+            using var response = await Http.SendAsync(request, ct).ConfigureAwait(false);
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or NotSupportedException) { return false; }
+    }
+
     /// <summary>Sair: apaga o login deste PC (o PC continua sendo o da conta no site).</summary>
     public static async Task Logout()
     {

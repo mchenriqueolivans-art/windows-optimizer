@@ -823,6 +823,7 @@ LauncherChecks.Run(Check);
 StartupAdvisorChecks.Run(Check);
 RuntimeDetectionChecks.Run(Check);
 SecHermesAppChecks.Run(Check);
+TelemetryChecks.Run(Check);
 Console.WriteLine($"{count} checks passed");
 
 sealed class FakeDnsBackend : INexDnsBackend

@@ -14,7 +14,7 @@
     <AssemblyTitle>HIDRA Optimizer</AssemblyTitle>
     <Company>BLACK HOLE</Company>
     <Copyright>© 2026 BLACK HOLE. Todos os direitos reservados.</Copyright>
-    <Version>1.1.16</Version>
+    <Version>1.1.17</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);NexPerformance.Core\**;NexPerformance.Tests\**</DefaultItemExcludes>
     <!-- Sempre otimizado, também em Debug -->
     <Optimize>true</Optimize>
