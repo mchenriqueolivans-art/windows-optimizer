@@ -58,6 +58,15 @@ public static class StartupAdvisorChecks
               && fnG == 1 && fnV && fnOut.Contains("FrameRateLimit=60.000000\n") && fnOut.Contains("sg.ViewDistanceQuality=1\n") && fnOut.Contains("sg.ResolutionQuality=100.000000\n")
               && again == fnOut && g2 == 0 && !v2,
             "Game config: graphics above 1 drop to 1, 0 stays, resolution scale and other sections untouched, VSync off, line endings kept, second run changes nothing");
+        const string bdir = @"C:\Users\x\AppData\Roaming\NexPerformance\jogos-backup";
+        const string vfile = @"C:\Users\x\AppData\Local\VALORANT\Saved\Config\a-br\WindowsClient\GameUserSettings.ini";
+        check(GameConfigTweaks.BackupIsSafe(new("VALORANT", vfile, bdir + @"\VALORANT-20261214010203.ini", default), vfile, bdir)
+              && !GameConfigTweaks.BackupIsSafe(new("VALORANT", @"C:\Windows\System32\drivers\etc\hosts", bdir + @"\VALORANT-20261214010203.ini", default), vfile, bdir)
+              && !GameConfigTweaks.BackupIsSafe(new("VALORANT", vfile, @"C:\Windows\System32\config\SAM", default), vfile, bdir)
+              && !GameConfigTweaks.BackupIsSafe(new("VALORANT", vfile, bdir + @"\..\x\VALORANT-20261214010203.ini", default), vfile, bdir)
+              && !GameConfigTweaks.BackupIsSafe(new("Fortnite", vfile, bdir + @"\VALORANT-20261214010203.ini", default), vfile, bdir)
+              && !GameConfigTweaks.BackupIsSafe(new("Outro", vfile, bdir + @"\Outro-20261214010203.ini", default), vfile, bdir),
+            "Game config undo: only a backup in the backup folder, named for its game, restoring onto the recomputed game file");
         // Launcher obrigatório (dono, 14 Dez 2026).
         var now = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
         const string launcher = @"C:\Users\x\AppData\Local\Programs\BLACK HOLE\BlackHole.exe";

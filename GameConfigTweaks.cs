@@ -80,7 +80,14 @@ public static class GameConfigTweaks
         return result;
     }
 
-    private static string BackupDir => Path.Combine(ProtectedFolders.ProgramData, "BlackHole", "jogos-backup");
+    // Segurança (revisão de 14 Dez 2026): o HIDRA roda como administrador e o settings.json é da conta do usuário. Por
+    // isso: (1) cópias ficam no perfil do usuário e TODA leitura/gravação/apagamento passa por SafeUserFiles/NoFollow
+    // (sem seguir link nem junção, sempre dentro do perfil); (2) no Desfazer, o caminho do jogo é recalculado e precisa
+    // bater com o guardado, e a cópia precisa ser filha direta da pasta de cópias com nome no padrão. Nada do
+    // settings.json vira caminho de gravação de administrador fora disso.
+    private static string BackupDir => Path.Combine(AppSettings.Folder, "jogos-backup");
+    private static readonly System.Text.RegularExpressions.Regex BackupName = new(@"^(VALORANT|Fortnite)-\d{14}\.ini$");
+    private const long MaxFileBytes = 1024 * 1024;
 
     private static readonly (string Game, string Process)[] Games =
     {
@@ -88,7 +95,7 @@ public static class GameConfigTweaks
         (Fortnite, "FortniteClient-Win64-Shipping"),
     };
 
-    private static string? FileOf(string game) => game == Valorant ? ValorantConfig.ActiveGameFile() : FortniteConfig.DefaultFile;
+    private static string? FileOf(string game) => game == Valorant ? ValorantConfig.ActiveGameFile() : game == Fortnite ? FortniteConfig.DefaultFile : null;
 
     private static bool Running(string process)
     {
@@ -96,6 +103,19 @@ public static class GameConfigTweaks
         foreach (var p in list) p.Dispose();
         return list.Length > 0;
     }
+
+    private static (string Dir, string Name) Split(string path)
+    {
+        var full = Path.GetFullPath(path);
+        return (Path.GetDirectoryName(full)!, Path.GetFileName(full));
+    }
+
+    /// <summary>Confere uma cópia guardada antes de usar (puro): jogo conhecido, arquivo do jogo igual ao recalculado e cópia na pasta certa.</summary>
+    public static bool BackupIsSafe(GameConfigBackup b, string? expectedFile, string backupDir) =>
+        b.Game is Valorant or Fortnite && expectedFile is not null &&
+        string.Equals(Path.GetFullPath(b.FilePath), Path.GetFullPath(expectedFile), StringComparison.OrdinalIgnoreCase) &&
+        string.Equals(Path.GetDirectoryName(Path.GetFullPath(b.BackupPath)), Path.GetFullPath(backupDir), StringComparison.OrdinalIgnoreCase) &&
+        BackupName.IsMatch(Path.GetFileName(b.BackupPath)) && Path.GetFileName(b.BackupPath).StartsWith(b.Game + "-", StringComparison.Ordinal);
 
     /// <summary>Etapa 2: aplica nos jogos instalados. Jogo sem configuração neste PC não aparece no relatório.</summary>
     public static IReadOnlyList<GameConfigOutcome> Apply(AppSettings settings)
@@ -108,23 +128,24 @@ public static class GameConfigTweaks
                 var file = FileOf(game);
                 if (file is null || !File.Exists(file)) continue;
                 if (Running(process)) { outcomes.Add(new(game, string.Format("{0}: jogo aberto, configuração não mexida. Feche o jogo e rode o botão 2 de novo.", game), true)); continue; }
-                var info = new FileInfo(file);
-                if (info.IsReadOnly) { outcomes.Add(new(game, string.Format("{0}: arquivo travado como somente leitura; ficou como você deixou.", game), false)); continue; }
-                var bytes = File.ReadAllBytes(file);
+                if (new FileInfo(file).IsReadOnly) { outcomes.Add(new(game, string.Format("{0}: arquivo travado como somente leitura; ficou como você deixou.", game), false)); continue; }
+                var (dir, name) = Split(file);
+                using var folder = SafeUserFiles.OpenFolder(dir, create: false);
+                var bytes = folder.ReadAllBytes(name, MaxFileBytes);
                 bool bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
                 var text = Encoding.UTF8.GetString(bytes, bom ? 3 : 0, bytes.Length - (bom ? 3 : 0));
                 var edited = Edit(game, text, out var graphics, out var vsync);
                 if (edited == text) { outcomes.Add(new(game, string.Format("{0}: gráficos já em 1 ou menos e VSync desligado.", game), false)); continue; }
-                if (!settings.GameConfigBackups.Any(b => string.Equals(b.FilePath, file, StringComparison.OrdinalIgnoreCase)))
+                if (!settings.GameConfigBackups.Any(b => b.Game == game && BackupIsSafe(b, file, BackupDir)))
                 {
-                    Directory.CreateDirectory(BackupDir);
+                    settings.GameConfigBackups.RemoveAll(b => b.Game == game);
                     var backup = Path.Combine(BackupDir, $"{game}-{DateTime.UtcNow:yyyyMMddHHmmss}.ini");
-                    File.WriteAllBytes(backup, bytes);
-                    settings.GameConfigBackups.Add(new GameConfigBackup(game, file, backup, DateTime.UtcNow));
+                    SafeUserFiles.CreateNew(backup, bytes);
+                    settings.GameConfigBackups.Add(new GameConfigBackup(game, Path.GetFullPath(file), backup, DateTime.UtcNow));
                     settings.Save();
                 }
                 var output = (bom ? Encoding.UTF8.GetPreamble() : Array.Empty<byte>()).Concat(Encoding.UTF8.GetBytes(edited)).ToArray();
-                DurableFile.WriteAllBytes(file, output);
+                folder.WriteAtomic(name, output);
                 var line = graphics > 0 && vsync ? string.Format("{0}: {1} grupos de gráfico em 1 e VSync desligado.", game, graphics)
                     : graphics > 0 ? string.Format("{0}: {1} grupos de gráfico em 1.", game, graphics)
                     : string.Format("{0}: VSync desligado.", game);
@@ -143,20 +164,25 @@ public static class GameConfigTweaks
         {
             try
             {
-                var process = Games.FirstOrDefault(g => g.Game == backup.Game).Process;
-                if (process is not null && Running(process)) { notes.Add(string.Format("{0}: feche o jogo e desfaça de novo para voltar a configuração dele.", backup.Game)); continue; }
-                if (File.Exists(backup.BackupPath))
+                if (!BackupIsSafe(backup, FileOf(backup.Game), BackupDir))
                 {
-                    if (File.Exists(backup.FilePath) && new FileInfo(backup.FilePath).IsReadOnly) File.SetAttributes(backup.FilePath, File.GetAttributes(backup.FilePath) & ~FileAttributes.ReadOnly);
-                    DurableFile.WriteAllBytes(backup.FilePath, File.ReadAllBytes(backup.BackupPath));
-                    File.Delete(backup.BackupPath);
+                    settings.GameConfigBackups.Remove(backup); // registro adulterado ou conta trocada: descartado, nada é gravado
+                    continue;
                 }
+                var process = Games.First(g => g.Game == backup.Game).Process;
+                if (Running(process)) { notes.Add(string.Format("{0}: feche o jogo e desfaça de novo para voltar a configuração dele.", backup.Game)); continue; }
+                var (backupDir, backupName) = Split(backup.BackupPath);
+                using var copies = SafeUserFiles.OpenFolder(backupDir, create: false);
+                var original = copies.ReadAllBytes(backupName, MaxFileBytes);
+                var (gameDir, gameName) = Split(backup.FilePath);
+                using (var game = SafeUserFiles.OpenFolder(gameDir, create: false)) game.WriteAtomic(gameName, original);
+                copies.DeleteEntry(backupName);
                 settings.GameConfigBackups.Remove(backup);
                 notes.Add(string.Format("{0}: configuração original de volta.", backup.Game));
             }
             catch (Exception ex) { notes.Add(string.Format("{0}: a configuração não voltou ({1}).", backup.Game, ex.Message)); }
         }
-        if (notes.Count > 0) try { settings.Save(); } catch { }
+        try { settings.Save(); } catch { }
         return notes;
     }
 }
