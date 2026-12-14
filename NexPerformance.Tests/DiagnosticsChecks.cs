@@ -133,6 +133,24 @@ static class DiagnosticsChecks
             DiagnosticFinding F(string id, string detail = "") =>
                 new(id, "t", detail, DiagnosticSeverity.Warning, DiagnosticFix.Guide, "1) Clique no botão abaixo. 2) Desligue. 3) OK.");
             var steps = DiagnosticShortcuts.Steps("1) Clique no botão abaixo. 2) Desligue \"X\". 3) Clique em OK.");
+            // AMD (dono, 14 Dez): página do MODELO com o instalador completo; integrada pelo processador; antiga cai na página geral.
+            const string amdBase = "https://www.amd.com/pt/support/downloads/drivers.html/";
+            check(AmdDriverPage.ProductUrl("AMD Radeon RX 7900 XTX", null) == amdBase + "graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7900-xtx.html"
+                  && AmdDriverPage.ProductUrl("AMD Radeon RX 6600", "AMD Ryzen 5 5600X") == amdBase + "graphics/radeon-rx/radeon-rx-6000-series/amd-radeon-rx-6600.html"
+                  && AmdDriverPage.ProductUrl("AMD Radeon(TM) Graphics", "AMD Ryzen 5 5600GT with Radeon Graphics         ") == amdBase + "processors/ryzen/ryzen-5000-series/amd-ryzen-5-5600gt.html"
+                  && AmdDriverPage.ProductUrl("AMD Radeon 780M Graphics", "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics") == amdBase + "processors/ryzen/ryzen-8000-series/amd-ryzen-7-8845hs.html"
+                  && AmdDriverPage.ProductUrl("Radeon RX 580 Series", "AMD Ryzen 5 3600") is null
+                  && AmdDriverPage.ProductUrl("AMD Radeon(TM) Graphics", "AMD Ryzen 5 PRO 5650G") is null
+                  && AmdDriverPage.ProductUrl("AMD Radeon(TM) Graphics", "Intel Core i5") is null,
+                "AMD: link da página do modelo (instalador completo) só para famílias conferidas; o resto vai para a página geral");
+            DiagnosticShortcuts.CpuName = () => "AMD Ryzen 5 5600GT with Radeon Graphics";
+            var amdApu = DiagnosticShortcuts.For(F("gpu-old-driver", "AMD Radeon(TM) Graphics"))!;
+            DiagnosticShortcuts.CpuName = () => "AMD Ryzen 5 PRO 5650G";
+            var amdOther = DiagnosticShortcuts.For(F("gpu-old-driver", "AMD Radeon(TM) Graphics"))!;
+            check(amdApu.ButtonText == "BAIXAR DRIVER COMPLETO DA AMD" && amdApu.File.EndsWith("amd-ryzen-5-5600gt.html")
+                  && DiagnosticShortcuts.StartInfo(amdApu).ArgumentList.Last().EndsWith("amd-ryzen-5-5600gt.html")
+                  && amdOther.File == AmdDriverPage.Generic,
+                "Vídeo integrado AMD abre a página do processador; sem modelo conhecido, a página geral");
             var oneLine = DiagnosticShortcuts.Steps("Troque o pente de RAM.");
             check(DiagnosticShortcuts.For(F("mouse-acceleration"))?.Command == "control.exe main.cpl,,2"
                   && DiagnosticShortcuts.For(F("keyboard-accessibility-hotkeys"))?.Command == "ms-settings:easeofaccess-keyboard"

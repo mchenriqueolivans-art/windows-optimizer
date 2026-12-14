@@ -172,7 +172,7 @@ public static class PcDiagnostics
                 yield return new DiagnosticFinding("gpu-no-driver", "Placa de vídeo sem driver",
                     "O Windows está usando o Adaptador de Vídeo Básico da Microsoft: sem o driver da placa, os jogos rodam muito mal ou nem abrem.",
                     DiagnosticSeverity.Critical, DiagnosticFix.Guide,
-                    "Instale o driver pelo site oficial: NVIDIA (nvidia.com/drivers), AMD (amd.com/support) ou Intel (intel.com, Assistente de Driver e Suporte). Em notebook, o site do fabricante do notebook também serve.");
+                    "Instale o driver pelo site oficial: NVIDIA (nvidia.com/drivers), AMD (página do seu modelo, instalador completo AMD Software: Adrenalin Edition) ou Intel (intel.com, Assistente de Driver e Suporte). Na AMD, evite o instalador pequeno de detecção automática: ele costuma travar. Em notebook, o site do fabricante do notebook também serve.");
                 continue;
             }
             var version = string.IsNullOrWhiteSpace(g.Version) ? "" : " " + g.Version!.Trim();
@@ -180,7 +180,7 @@ public static class PcDiagnostics
                 yield return new DiagnosticFinding("gpu-old-driver", "Driver de vídeo desatualizado",
                     $"{g.Name}: driver{version} de {Day(date)}, com mais de 6 meses. Drivers novos trazem correções e desempenho para jogos recentes.",
                     DiagnosticSeverity.Warning, DiagnosticFix.Guide,
-                    "Atualize pelo site oficial: NVIDIA App / nvidia.com/drivers, AMD Software / amd.com/support, ou Intel Assistente de Driver e Suporte. Escolha a instalação limpa se o instalador oferecer.");
+                    "Atualize pelo site oficial: NVIDIA App / nvidia.com/drivers, AMD (página do seu modelo, instalador completo AMD Software: Adrenalin Edition; evite o instalador pequeno de detecção automática, que costuma travar), ou Intel Assistente de Driver e Suporte. Escolha a instalação limpa se o instalador oferecer.");
             else
                 yield return new DiagnosticFinding("gpu-driver-ok", "Driver de vídeo",
                     $"{g.Name}: driver{version}" + (g.Date is { } d ? $" de {Day(d)}." : " (data não informada)."),

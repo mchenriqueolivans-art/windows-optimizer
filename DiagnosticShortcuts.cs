@@ -41,9 +41,23 @@ public static class DiagnosticShortcuts
     /// <summary>Site oficial de drivers pelo fabricante citado no achado (o nome da placa vem no texto).</summary>
     private static DiagnosticShortcut? GpuSite(string detail) =>
         detail.Contains("NVIDIA", StringComparison.OrdinalIgnoreCase) ? new("ABRIR SITE DA NVIDIA", "https://www.nvidia.com/pt-br/drivers/", "", "Site oficial de drivers da NVIDIA")
-        : Regex.IsMatch(detail, @"\b(AMD|Radeon)\b", RegexOptions.IgnoreCase) ? new("ABRIR SITE DA AMD", "https://www.amd.com/pt/support/download/drivers.html", "", "Site oficial de drivers da AMD")
+        : Regex.IsMatch(detail, @"\b(AMD|Radeon)\b", RegexOptions.IgnoreCase)
+            ? (AmdDriverPage.ProductUrl(detail, CpuName()) is { } page
+                ? new DiagnosticShortcut("BAIXAR DRIVER COMPLETO DA AMD", page, "", "Página do seu modelo no site da AMD: baixe o AMD Software: Adrenalin Edition (instalador completo)")
+                : new DiagnosticShortcut("ABRIR SITE DA AMD", AmdDriverPage.Generic, "", "Site da AMD: use \"Pesquise ou navegue pelos produtos\" e baixe o instalador completo"))
         : detail.Contains("Intel", StringComparison.OrdinalIgnoreCase) ? new("ABRIR SITE DA INTEL", "https://www.intel.com.br/content/www/br/pt/support/detect.html", "", "Assistente de Driver e Suporte da Intel")
         : new("ABRIR WINDOWS UPDATE", "ms-settings:windowsupdate-optionalupdates", "", "Windows Update › Atualizações opcionais (drivers)");
+
+    /// <summary>Nome do processador (vídeo integrado da AMD não traz o modelo no nome da placa). Trocável nos testes.</summary>
+    public static Func<string?> CpuName = () =>
+    {
+        try
+        {
+            using var k = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0");
+            return k?.GetValue("ProcessorNameString") as string;
+        }
+        catch { return null; }
+    };
 
     private static readonly Regex UriTarget = new(@"^(ms-settings|windowsdefender|https):[A-Za-z0-9/\-._:?=&%]*$", RegexOptions.CultureInvariant);
     private static readonly Regex SystemFile = new(@"^[a-z0-9]+\.(exe|msc)$", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase);
