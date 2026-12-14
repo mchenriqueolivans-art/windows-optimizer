@@ -34,6 +34,18 @@ public static class StartupAdvisorChecks
               && GameModeCatalog.ProtectedGroupOf(GameModeCatalog.Normalize("ATK Hub.exe"), @"C:\Program Files\ATK\ATK Hub.exe")?.Id == "entrada"
               && GameModeCatalog.ProtectedGroupOf(GameModeCatalog.Normalize("lghub.exe"), null)?.Id == "entrada",
             "Mouse software (ATK/Attack Shark, VXE, Redragon, G HUB) stays at startup and is never closed by Game Mode");
+        // Fortnite (dono, 14 Dez 2026): só leitura; trava, VSync e modo Desempenho em vídeo integrado.
+        const string fnIni = "[/Script/FortniteGame.FortGameUserSettings]\r\nbUseVSync=True\r\nFrameRateLimit=60.000000\r\n[D3DRHIPreference]\r\nPreferredRHI=dx12\r\n";
+        var fn = FortniteConfig.Parse(fnIni, readOnly: false);
+        var fnFindings = PcDiagnostics.AnalyzeFortnite(fn, new MonitorReading(1920, 1080, 144, 144), integratedOnly: true).Select(f => f.Id).ToList();
+        var fnPerf = FortniteConfig.Parse("[/Script/FortniteGame.FortGameUserSettings]\nFrameRateLimit=0.000000\n[D3DRHIPreference]\nPreferredRHI=dx11\nPreferredFeatureLevel=es31\n", readOnly: false);
+        var fnPerfIds = PcDiagnostics.AnalyzeFortnite(fnPerf, new MonitorReading(1920, 1080, 144, 144), integratedOnly: true).Select(f => f.Id).ToList();
+        check(fn.FpsCap == 60 && fn.VSync == true && fn.Rhi == "dx12" && !fn.PerformanceMode
+              && fnFindings.Contains("fortnite-fps-cap") && fnFindings.Contains("fortnite-vsync") && fnFindings.Contains("fortnite-render-mode")
+              && fnPerf.PerformanceMode && fnPerfIds.SequenceEqual(new[] { "fortnite-graphics-info" })
+              && !PcDiagnostics.AnalyzeFortnite(fn, new MonitorReading(1920, 1080, 144, 144), integratedOnly: false).Any(f => f.Id == "fortnite-render-mode")
+              && !PcDiagnostics.AnalyzeFortnite(null, null, true).Any(),
+            "Fortnite: reads FPS cap, VSync and rendering mode; Performance mode advice only on integrated-graphics PCs; unlimited cap is fine");
         // Launcher obrigatório (dono, 14 Dez 2026).
         var now = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
         const string launcher = @"C:\Users\x\AppData\Local\Programs\BLACK HOLE\BlackHole.exe";

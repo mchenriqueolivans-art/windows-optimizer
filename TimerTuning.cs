@@ -24,6 +24,9 @@ public static class TimerTuning
     private const int ReassertMs = 500;
 
     /// <summary>Este PC só tem vídeo integrado (lido uma vez pelo DXGI). Falha ao ler = dedicado (comportamento de antes).</summary>
+    /// <summary>Só vídeo integrado (APU/Intel), lido uma vez pelo DXGI.</summary>
+    public static bool IntegratedGraphicsOnly => IntegratedOnly.Value;
+
     private static readonly Lazy<bool> IntegratedOnly = new(() =>
     {
         try { return IntegratedGraphics.Only(Dxgi.Enumerate().Select(a => a.Description)); }

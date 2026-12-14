@@ -52,7 +52,9 @@ public sealed record DiagnosticsInput(
     DateTime? Now = null,
     bool? BackgroundCapture = null,
     string? PowerScheme = null,
-    ValorantReading? Valorant = null);
+    ValorantReading? Valorant = null,
+    FortniteReading? Fortnite = null,
+    bool IntegratedGraphicsOnly = false);
 
 /// <summary>Leitura de um pente de memória, já com o que o diagnóstico precisa (puro, sem WMI).</summary>
 public sealed record MemoryModuleReading(long CapacityBytes, int RunningSpeed, int RatedSpeed, int PartNumberSpeed, string? Channel);
@@ -153,6 +155,7 @@ public static class PcDiagnostics
             .Concat(AnalyzeGameCapture(input.BackgroundCapture))
             .Concat(AnalyzePowerPlan(input.PowerScheme))
             .Concat(AnalyzeValorant(input.Valorant, input.Monitor))
+            .Concat(AnalyzeFortnite(input.Fortnite, input.Monitor, input.IntegratedGraphicsOnly))
             .OrderByDescending(f => f.Severity).ToList();
 
     private static readonly string[] Months = { "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez" };
@@ -448,6 +451,50 @@ public static class PcDiagnostics
             yield return new DiagnosticFinding(ValorantPrefix + "graphics-info", "Gráficos do VALORANT", levels + "\n" + source,
                 DiagnosticSeverity.Good, DiagnosticFix.None, Scored: false);
         }
+    }
+
+    public const string FortnitePrefix = "fortnite-";
+
+    /// <summary>
+    /// Fortnite (dono, 14 Dez 2026), SÓ LEITURA como o VALORANT: trava de FPS abaixo da tela, VSync, arquivo travado e o
+    /// modo de renderização. Em PC só com vídeo integrado (APU/Intel), o modo "Desempenho" é o maior ganho de FPS que
+    /// existe no jogo, então vira aviso; nos outros PCs só informa. Nada desconta da nota. Puro.
+    /// </summary>
+    public static IEnumerable<DiagnosticFinding> AnalyzeFortnite(FortniteReading? f, MonitorReading? m, bool integratedOnly)
+    {
+        if (f is null) yield break;
+        if (f.FpsCap is double capValue && capValue >= 1 && m is { CurrentHz: > 1 } && (int)Math.Round(capValue) < m.CurrentHz - 2)
+        {
+            var cap = (int)Math.Round(capValue);
+            yield return new DiagnosticFinding(FortnitePrefix + "fps-cap", "Trava de FPS no Fortnite",
+                string.Format("O Fortnite está limitado a {0} FPS e a tela mostra até {1} Hz. Enquanto a trava existir, o jogo não passa de {0} FPS, mesmo otimizado. Se foi de propósito (calor ou bateria do notebook), pode deixar.", cap, m.CurrentHz),
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                string.Format("1) No Fortnite, abra Configurações › Vídeo. 2) Em Limite de taxa de quadros, escolha {0} FPS ou Ilimitado. 3) Clique em Aplicar.", m.CurrentHz),
+                Scored: false);
+        }
+        if (f.VSync == true)
+            yield return new DiagnosticFinding(FortnitePrefix + "vsync", "VSync ligado no Fortnite",
+                "A sincronização vertical (VSync) está ligada: ela segura o FPS na taxa da tela e aumenta o atraso entre o clique e a imagem.",
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "1) No Fortnite, abra Configurações › Vídeo. 2) Desligue a Sincronização vertical. 3) Clique em Aplicar.",
+                Scored: false);
+        if (integratedOnly && !f.PerformanceMode)
+            yield return new DiagnosticFinding(FortnitePrefix + "render-mode", "Fortnite fora do modo Desempenho",
+                "Este PC usa vídeo integrado (no processador). No Fortnite, o modo de renderização Desempenho é o ajuste que mais aumenta o FPS nesse tipo de PC: deixa o visual mais simples e alivia muito o processador e a memória.",
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "1) No Fortnite, abra Configurações › Vídeo. 2) Em Modo de renderização, escolha Desempenho. 3) Clique em Aplicar e reinicie o jogo.",
+                Scored: false);
+        if (f.ReadOnly)
+            yield return new DiagnosticFinding(FortnitePrefix + "readonly", "Configurações do Fortnite travadas",
+                "O arquivo de configurações do Fortnite está como somente leitura: o jogo não consegue salvar nele o que você muda no menu. Tem jogador que trava de propósito para nada mudar; se foi o seu caso, pode deixar.",
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "1) Abra a pasta %LOCALAPPDATA%\\FortniteGame\\Saved\\Config\\WindowsClient. 2) Clique com o botão direito em GameUserSettings.ini › Propriedades. 3) Desmarque \"Somente leitura\" e clique em OK.",
+                Scored: false);
+        var mode = f.PerformanceMode ? "Desempenho" : f.Rhi == "dx12" ? "DirectX 12" : f.Rhi == "dx11" ? "DirectX 11" : null;
+        if (mode is not null)
+            yield return new DiagnosticFinding(FortnitePrefix + "graphics-info", "Gráficos do Fortnite",
+                string.Format("Modo de renderização: {0}.", mode) + "\n" + "O HIDRA só lê este arquivo; nada muda no jogo.",
+                DiagnosticSeverity.Good, DiagnosticFix.None, Scored: false);
     }
 
     /// <summary>Achado "em ordem" que só informa (id termina em "-info"): ícone de informação no app e INFO no relatório.</summary>

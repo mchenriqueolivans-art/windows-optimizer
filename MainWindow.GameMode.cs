@@ -192,6 +192,9 @@ public partial class MainWindow
         {
             _gameResult = ResultReport(result, plan);
             if (!resetVideo) AddReportRow(new GameLaunchRow("Ico.Monitor", GameModePanelText.VideoKept(mustClose)));
+            // Dono, 14 Dez 2026: no Fortnite, o relatório também mostra o que segura o FPS no menu do jogo (só leitura).
+            if (game.Name.Contains("Fortnite", StringComparison.OrdinalIgnoreCase))
+                foreach (var tip in FortniteTips()) AddReportRow(tip);
             var priority = StartGamePriority(game, identity);
             // Dono, 14 Dez 2026: com o Modo de Jogo ligado, o HIDRA e o launcher fecham para a gameplay ficar mais fluida.
             _ = Dispatcher.InvokeAsync(() => CloseForGameplayAsync(priority), System.Windows.Threading.DispatcherPriority.Background);
@@ -228,6 +231,19 @@ public partial class MainWindow
                 SetPriorityRow(line);
                 SetWorkflowStatus(game.Name + ": " + line);
             }), watch.Token));
+    }
+
+    /// <summary>Avisos do Fortnite para o relatório do Modo de Jogo (título + passo a passo). Só lê o arquivo do jogo.</summary>
+    private static IEnumerable<GameLaunchRow> FortniteTips()
+    {
+        try
+        {
+            return PcDiagnostics.AnalyzeFortnite(FortniteConfig.Read(), PcDiagnosticsCollector.CurrentMonitor(), TimerTuning.IntegratedGraphicsOnly)
+                .Where(f => f.Severity == DiagnosticSeverity.Warning)
+                .Select(f => new GameLaunchRow("Ico.Monitor", Loc.T(f.Title), f.HowTo is { } how ? Loc.T(how) : null, Warn: true))
+                .ToList();
+        }
+        catch { return Array.Empty<GameLaunchRow>(); }
     }
 
     /// <summary>

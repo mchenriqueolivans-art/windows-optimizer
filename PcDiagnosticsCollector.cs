@@ -28,7 +28,7 @@ public static class PcDiagnosticsCollector
         try { startup = StartupManager.List().Count(e => e.Enabled); } catch { startup = 0; }
         return PcDiagnostics.Analyze(new DiagnosticsInput(modules, startup,
             Try(ReadStability), Try(ReadDeviceProblems), Try(ReadNetworkDriver), Try(ReadMonitor), Try(ReadSecurity),
-            Try(ReadGpuDrivers), Try(ReadInput), DateTime.Now, ReadBackgroundCapture(), ReadPowerScheme(), ValorantConfig.Read()));
+            Try(ReadGpuDrivers), Try(ReadInput), DateTime.Now, ReadBackgroundCapture(), ReadPowerScheme(), ValorantConfig.Read(), FortniteConfig.Read(), IntegratedOnlySafe()));
     }
 
     /// <summary>
@@ -40,9 +40,15 @@ public static class PcDiagnosticsCollector
         bool? bitLocker;
         try { bitLocker = MachineProfileProbe.SystemDriveBitLocker(); } catch { bitLocker = null; }
         if (PcDiagnostics.BitLockerPreview) bitLocker = true;
-        try { return PcDiagnostics.AnalyzeBitLocker(bitLocker).Concat(PcDiagnostics.AnalyzeValorant(ValorantConfig.Read(), Try(ReadMonitor))).ToList(); }
+        try { return PcDiagnostics.AnalyzeBitLocker(bitLocker).Concat(PcDiagnostics.AnalyzeValorant(ValorantConfig.Read(), Try(ReadMonitor)))
+            .Concat(PcDiagnostics.AnalyzeFortnite(FortniteConfig.Read(), Try(ReadMonitor), IntegratedOnlySafe())).ToList(); }
         catch { return System.Array.Empty<DiagnosticFinding>(); }
     }
+
+    /// <summary>Modo atual da tela (para comparar com a trava de FPS dos jogos); nulo se não deu para ler.</summary>
+    public static MonitorReading? CurrentMonitor() => Try(ReadMonitor);
+
+    private static bool IntegratedOnlySafe() { try { return TimerTuning.IntegratedGraphicsOnly; } catch { return false; } }
 
     // ---------------- Barra de Jogo e plano de energia ----------------
 
