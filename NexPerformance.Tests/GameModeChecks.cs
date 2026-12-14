@@ -52,7 +52,7 @@ public static class GameModeChecks
         P(220, "lghub.exe", @"C:\Program Files\LGHUB\lghub.exe", 150, window: true),
         P(221, "RazerCentral.exe", @"C:\Program Files\Razer\RazerAppEngine\RazerCentral.exe", 150, window: true),
         P(222, "nvcontainer.exe", @"C:\Program Files\NVIDIA Corporation\NvContainer\nvcontainer.exe", 150),
-        P(223, "RadeonSoftware.exe", @"C:\Program Files\AMD\CNext\CNext\RadeonSoftware.exe", 150, window: true),
+        P(223, "amdrsserv.exe", @"C:\Program Files\AMD\CNext\CNext\amdrsserv.exe", 150, window: false), // serviço do driver (a janela RadeonSoftware fecha de propósito desde 14 Dez)
         P(224, "RtkAudUService64.exe", @"C:\Program Files\Realtek\Audio\RtkAudUService64.exe", 150),
         P(225, "voicemeeter8x64.exe", @"C:\Program Files (x86)\VB\Voicemeeter\voicemeeter8x64.exe", 150, window: true),
         P(226, "nvda.exe", @"C:\Program Files (x86)\NVDA\nvda.exe", 150, window: true),

@@ -192,7 +192,9 @@ public partial class MainWindow
         {
             _gameResult = ResultReport(result, plan);
             if (!resetVideo) AddReportRow(new GameLaunchRow("Ico.Monitor", GameModePanelText.VideoKept(mustClose)));
-            StartGamePriority(game, identity);
+            var priority = StartGamePriority(game, identity);
+            // Dono, 14 Dez 2026: com o Modo de Jogo ligado, o HIDRA e o launcher fecham para a gameplay ficar mais fluida.
+            _ = Dispatcher.InvokeAsync(() => CloseForGameplayAsync(priority), System.Windows.Threading.DispatcherPriority.Background);
         }
         return result is null ? new("Modo de Jogo interrompido: " + failure)
             : new(GameModeText.ResultLine(result) + (_lastTempClean is { } cleaned ? " " + cleaned : ""), result.Summary);
@@ -207,25 +209,41 @@ public partial class MainWindow
     /// Prioridade do jogo escolhido: aplica já se estiver aberto e, se não, espera ele abrir (até 15 min, com o app na
     /// bandeja). Normal sobe para Acima do normal; Alta (etapa 2) fica. A linha do relatório mostra o que de fato aconteceu.
     /// </summary>
-    private void StartGamePriority(GamePickerItem game, GameIdentity identity)
+    private Task StartGamePriority(GamePickerItem game, GameIdentity identity)
     {
         _priorityWatch?.Cancel();
         var package = GameLibrary.PackageExecutables(new LibGame { Name = game.Name, InstallDir = identity.InstallDir ?? "", ExePath = identity.ExePath });
         var names = GamePriority.ProcessNames(package);
-        if (names.Count == 0) return;
+        if (names.Count == 0) return Task.CompletedTask;
         var mainName = identity.ExePath is { Length: > 0 } exe ? Path.GetFileNameWithoutExtension(exe) : null;
         var seen = new HashSet<int>();
         var all = GamePriority.ApplyToRunning(names, seen);
         SetPriorityRow(GamePriority.Describe(all));
-        if (mainName is not null && all.Any(change => change.Process.Equals(mainName, StringComparison.OrdinalIgnoreCase))) return;
+        if (mainName is not null && all.Any(change => change.Process.Equals(mainName, StringComparison.OrdinalIgnoreCase))) return Task.CompletedTask;
         var watch = _priorityWatch = new CancellationTokenSource();
-        _ = Task.Run(() => GamePriority.WatchAsync(names, mainName, TimeSpan.FromMinutes(15), seen, all, changes =>
+        return Task.Run(() => GamePriority.WatchAsync(names, mainName, TimeSpan.FromMinutes(15), seen, all, changes =>
             Dispatcher.BeginInvoke(() =>
             {
                 var line = GamePriority.Describe(changes);
                 SetPriorityRow(line);
                 SetWorkflowStatus(game.Name + ": " + line);
             }), watch.Token));
+    }
+
+    /// <summary>
+    /// Fecha o launcher e o HIDRA (inclusive a bandeja) depois do Modo de Jogo. Espera o jogo abrir para a prioridade
+    /// pegar (até 2 min). Os ajustes ficam; o Desfazer continua valendo quando o HIDRA abrir de novo pelo launcher.
+    /// </summary>
+    private async Task CloseForGameplayAsync(Task priority)
+    {
+        await Task.Delay(1200); // deixa o resultado aparecer antes do aviso
+        GlassDialog.Tell(this, "Modo de Jogo ligado",
+            "COM O MODO DE JOGO LIGADO, O HIDRA SERÁ FECHADO PARA UMA GAMEPLAY MAIS FLUIDA. Para voltar, abra pelo launcher BLACK HOLE.");
+        await Task.Run(LauncherPass.CloseLauncher);
+        await Task.WhenAny(priority, Task.Delay(TimeSpan.FromMinutes(2)));
+        _exiting = true;
+        Close();
+        Application.Current.Shutdown();
     }
 
     private void AddReportRow(GameLaunchRow row)

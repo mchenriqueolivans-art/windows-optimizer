@@ -34,6 +34,26 @@ public static class StartupAdvisorChecks
               && GameModeCatalog.ProtectedGroupOf(GameModeCatalog.Normalize("ATK Hub.exe"), @"C:\Program Files\ATK\ATK Hub.exe")?.Id == "entrada"
               && GameModeCatalog.ProtectedGroupOf(GameModeCatalog.Normalize("lghub.exe"), null)?.Id == "entrada",
             "Mouse software (ATK/Attack Shark, VXE, Redragon, G HUB) stays at startup and is never closed by Game Mode");
+        // Launcher obrigatório (dono, 14 Dez 2026).
+        var now = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
+        const string launcher = @"C:\Users\x\AppData\Local\Programs\BLACK HOLE\BlackHole.exe";
+        string T(DateTime at, int pid = 42) => $"{at.Ticks}|{pid}|0123456789ABCDEF0123";
+        Func<int, string?> alive = pid => pid == 42 ? launcher : pid == 7 ? @"C:\evil\BlackHole.exe" : null;
+        check(LauncherPass.Valid(T(now.AddSeconds(-5)), now, launcher, alive)
+              && !LauncherPass.Valid(T(now.AddSeconds(-90)), now, launcher, alive)
+              && !LauncherPass.Valid(T(now.AddSeconds(-5), 99), now, launcher, alive)
+              && !LauncherPass.Valid(T(now.AddSeconds(-5), 7), now, launcher, alive)
+              && !LauncherPass.Valid(T(now.AddSeconds(-5)), now, @"C:\x\Outro.exe", alive)
+              && !LauncherPass.Valid(null, now, launcher, alive) && !LauncherPass.Valid("lixo", now, launcher, alive)
+              && LauncherPass.Exempt(new[] { "--tray" }) && LauncherPass.Exempt(new[] { "--atualizado" }) && !LauncherPass.Exempt(new[] { "--qualquer" }),
+            "Launcher pass: only a fresh pass from the live registered launcher opens HIDRA; logon tray start and post-update reopen are exempt");
+        // AMD Software (dono, 14 Dez 2026): a janela/bandeja pode fechar no Modo de Jogo; os serviços do driver não.
+        const string rs = @"C:\Program Files\AMD\CNext\CNext\RadeonSoftware.exe";
+        check(GameModeCatalog.ProtectedGroupOf("radeonsoftware", rs) is null
+              && GameModeCatalog.ClosableGroupOf("radeonsoftware", rs, lowMemory: false)?.Id == "amd-software"
+              && GameModeCatalog.ProtectedGroupOf("amdrsserv", @"C:\Program Files\AMD\CNext\CNext\amdrsserv.exe")?.Id == "video"
+              && GameModeCatalog.ProtectedGroupOf("atieclxx", @"C:\Windows\System32\DriverStore\x\atieclxx.exe")?.Id == "video",
+            "Game Mode closes the AMD Software window/tray, never the AMD driver services");
         check(StartupAdvisor.Classify("Discord", null).Tag == "PODE DESLIGAR" && StartupAdvisor.Classify("FACEIT", null).Tag == "PRECISA"
               && StartupAdvisor.Classify("x", null).Tag == "VOCÊ DECIDE",
             "Startup: tags read PRECISA / PODE DESLIGAR / VOCÊ DECIDE");

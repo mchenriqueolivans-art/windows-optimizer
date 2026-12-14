@@ -146,6 +146,20 @@ public partial class App : Application
             return;
         }
         base.OnStartup(e);
+        // Regra do dono (14 Dez 2026): só abre pelo launcher BLACK HOLE (como a Riot). Sem o passe do launcher, abre o
+        // launcher na aba do HIDRA e fecha. Fora: abertura com o Windows (--tray) e a volta da atualização.
+        if (!StartInOptimizationTestMode && !LauncherPass.Exempt(e.Args) && !LauncherPass.Consume())
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            if (!LauncherPass.OpenLauncher())
+            {
+                GlassDialog.Tell(null, "Abra pelo launcher BLACK HOLE",
+                    "O HIDRA Optimizer abre só pelo launcher BLACK HOLE. Baixe o launcher em blackholecup.com.br/launcher, entre com o seu Discord e clique em ABRIR.");
+                try { LinkOpener.Open(LauncherPass.LauncherPage); } catch { }
+            }
+            Shutdown(0);
+            return;
+        }
         if (!StartInOptimizationTestMode && OfferInstall()) return;
         // Diário de alterações ligado a todos os motores antes de a janela poder alterar algo.
         RestoreRuntime.InitializeForApp(IsElevated(), StartInOptimizationTestMode);

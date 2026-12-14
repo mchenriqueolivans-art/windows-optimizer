@@ -213,7 +213,7 @@ public static class GameModeCatalog
             new ProcList(
                 "nvcontainer*", "nvdisplay.container*", "nvidia*", "nvsphelper*", "nvbackend", "nvtray", "nvxdsync", "nvvsvc",
                 "nvtelemetry*", "nvoawrappercache", "nvprofileupdater*", "nvcplui",
-                "radeonsoftware", "amdrsserv", "amdrssrcext", "atiesrxx", "atieclxx", "amdow", "amdfendrsr", "cncmd", "rsservcmd",
+                "amdrsserv", "amdrssrcext", "atiesrxx", "atieclxx", "amdow", "amdfendrsr", "cncmd", "rsservcmd",
                 "amddvr", "amdnoisesuppression", "amdlogsr", "aurora*amd*", "adrenalin*",
                 "igfx*", "intelgraphicssoftware*", "arccontrol*", "igcc*", "intelcphdcpsvc", "intelcphecisvc", "presentmon*"),
             new[] { @"\nvidia corporation\", @"\nvidia\", @"\amd\", @"\ati technologies\", @"\intel\" }),
@@ -415,6 +415,9 @@ public static class GameModeCatalog
     // =====================================================================================
     public static readonly ClosableGroup[] Closable =
     {
+        // Dono, 14 Dez 2026: o AMD Software fica tentando controlar os jogos em segundo plano. Só a janela/bandeja;
+        // as configurações gráficas continuam valendo (quem aplica é o driver).
+        new("amd-software", "AMD Software (janela e bandeja)", new ProcList("radeonsoftware")),
         new("atualizador", "Atualizador",
             new ProcList(
                 "googleupdate", "googleupdater", "googlecrashhandler", "googlecrashhandler64", "microsoftedgeupdate", "braveupdate",
@@ -583,6 +586,9 @@ public static class GameModeCatalog
 
     public static ProtectedGroup? ProtectedGroupOf(string name, string? path)
     {
+        // A janela/bandeja do AMD Software fica de fora da proteção do vídeo (dono, 14 Dez 2026): ela fica vigiando os
+        // jogos em segundo plano. Os serviços do driver (amdrsserv, atiesrxx, atieclxx...) continuam protegidos.
+        if (name == "radeonsoftware") return null;
         foreach (var g in Protected) if (g.Matches(name, path)) return g;
         return null;
     }
