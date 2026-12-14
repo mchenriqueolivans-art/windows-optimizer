@@ -46,6 +46,11 @@ public sealed record MachineProfile
 
     public bool IsDesktop => !HasBattery;
 
+    /// <summary>Nomes das placas de vídeo (DXGI), para saber se o PC só tem vídeo integrado.</summary>
+    public IReadOnlyList<string> GpuNames { get; init; } = Array.Empty<string>();
+    /// <summary>Só vídeo integrado: o HIDRA aplica a versão leve (<see cref="IntegratedGraphics"/>).</summary>
+    public bool IntegratedGraphicsOnly => IntegratedGraphics.Only(GpuNames);
+
     /// <summary>
     /// Ryzen X3D com dois CCDs (7900X3D, 7950X3D, 9900X3D, 9950X3D): o driver da AMD estaciona os núcleos do CCD sem o
     /// cache extra para o jogo rodar no CCD com 3D V-Cache. Forçar "núcleos sempre acordados" atrapalharia isso.

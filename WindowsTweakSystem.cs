@@ -402,6 +402,7 @@ public static class MachineProfileProbe
                 return (cpu?.GetValue("ProcessorNameString") as string)?.Trim();
             }),
             GpuVendors = GpuVendors(),
+            GpuNames = (Try(() => Dxgi.Enumerate()) ?? new List<Dxgi.Adapter>()).Select(a => a.Description).ToArray(),
             WindowsBuild = WindowsBuild(),
             SystemProtectionOn = SystemProtection(),
             HagsSupported = HardwareScheduling.Supported(),

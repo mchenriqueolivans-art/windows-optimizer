@@ -364,6 +364,9 @@ public static class TweakCatalog
         // servidor LAN, Parsec, Remote Play) seria bloqueado em silêncio, sem o pedido de "Permitir" (auditoria I5).
     }
 
+    /// <summary>Só vídeo integrado: o item fica de fora (versão leve).</summary>
+    private static string? IntegratedSkip(MachineProfile profile) => profile.IntegratedGraphicsOnly ? IntegratedGraphics.SkipReason : null;
+
     private static TweakItem WithPrecondition(TweakItem item, Func<MachineProfile, string?> precondition) => new()
     {
         Id = item.Id, Title = item.Title, ActionId = item.ActionId, Targets = item.Targets, Desired = item.Desired, Action = item.Action,
@@ -371,8 +374,11 @@ public static class TweakCatalog
     };
 
     /// <summary>GUID do plano que o app ativa neste PC: Desempenho máximo em desktop, Alto desempenho em notebook.</summary>
+    /// <summary>Desktop com placa dedicada: Desempenho máximo. Notebook ou só vídeo integrado: Alto desempenho (mais leve no calor).</summary>
+    private static bool UsesUltimate(MachineProfile profile) => profile.IsDesktop && !profile.IntegratedGraphicsOnly;
+
     private static string TargetPowerScheme(MachineProfile profile) =>
-        profile.IsDesktop ? CatalogTargets.UltimatePerformanceScheme : CatalogTargets.HighPerformanceScheme;
+        UsesUltimate(profile) ? CatalogTargets.UltimatePerformanceScheme : CatalogTargets.HighPerformanceScheme;
 
     private static IReadOnlyList<string> PowerSchemes(MachineProfile profile) =>
         new[] { profile.ActivePowerScheme, TargetPowerScheme(profile) }
@@ -412,8 +418,8 @@ public static class TweakCatalog
         };
         var plan = WindowsTweaks.ActivePowerSchemeTarget;
         var targetGuid = TargetPowerScheme(profile);
-        var targetExists = profile.IsDesktop ? profile.UltimatePerformanceSchemeExists : profile.HighPerformanceSchemeExists;
-        var title = profile.IsDesktop ? "Plano Desempenho máximo" : "Plano Alto desempenho";
+        var targetExists = UsesUltimate(profile) ? profile.UltimatePerformanceSchemeExists : profile.HighPerformanceSchemeExists;
+        var title = UsesUltimate(profile) ? "Plano Desempenho máximo" : "Plano Alto desempenho";
         var targetValue = ChangeValue.Of(targetGuid, ChangeDataKinds.PowerScheme);
         yield return new TweakItem
         {
@@ -607,7 +613,8 @@ public static class TweakCatalog
             Dword(SystemProfile, "SystemResponsiveness", 10),
             Dword(SystemProfile, "NetworkThrottlingIndex", unchecked((int)0xFFFFFFFF)));
         // MMCSS para de "dormir" entre os ciclos: melhora a thread de áudio e a resposta de input.
-        yield return TweakItem.Set("mmcss-nolazy", "MMCSS sem soneca", "2.2.nolazy", Dword(SystemProfile, "NoLazyMode", 1));
+        yield return WithPrecondition(TweakItem.Set("mmcss-nolazy", "MMCSS sem soneca", "2.2.nolazy", Dword(SystemProfile, "NoLazyMode", 1)),
+            IntegratedSkip);
         yield return TweakItem.Set("separacao", "Separação de prioridade", "2.2.separacao",
             Dword(Hklm + @"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation", 38));
     }
@@ -639,6 +646,7 @@ public static class TweakCatalog
             {
                 Id = "prioridade-" + exe.ToLowerInvariant(), Title = "Prioridade alta · " + exe, ActionId = "2.3.prioridade",
                 Targets = new[] { CatalogTargets.IfeoCpuPriority(exe) },
+                Precondition = IntegratedSkip,
                 Desired = _ => TweakDesired.Set(new AppliedValue(CatalogTargets.IfeoCpuPriority(exe), ChangeValue.Of("3", ChangeDataKinds.DWord))),
             };
         foreach (var exe in excluded)
@@ -777,15 +785,16 @@ public static class TweakCatalog
         yield return new TweakItem
         {
             Id = "disabledynamictick", Title = "Tick dinâmico desligado", ActionId = "2.8.boot", Targets = new[] { dynamicTick },
-            // Também no notebook (pacote de desempenho, pedido do dono 23 Nov 2026); só o BitLocker ainda barra.
-            Precondition = BitLocker,
+            // Também no notebook (pacote de desempenho, pedido do dono 23 Nov 2026); BitLocker barra, e vídeo integrado
+            // fica de fora (14 Dez: CPU alta e engasgo do mouse num 5600GT).
+            Precondition = p => BitLocker(p) ?? IntegratedSkip(p),
             Desired = _ => TweakDesired.Set(new AppliedValue(dynamicTick, ChangeValue.Of("Yes"))),
         };
         // Faz o pedido de resolução fina de timer (o app segura 0,5 ms) valer para o SISTEMA TODO, não só enquanto o
         // app está em foco — do Windows 10 2004 em diante, sem esta chave o pedido de um processo em segundo plano é
         // ignorado. Chave do kernel (DWORD), reversível pela leitura inicial; vale após reinício (o 2º do fluxo).
-        yield return TweakItem.Set("timer-global", "Resolução de timer global", "2.8.timer-global",
-            Dword(SessionManagerKernel, "GlobalTimerResolutionRequests", 1));
+        yield return WithPrecondition(TweakItem.Set("timer-global", "Resolução de timer global", "2.8.timer-global",
+            Dword(SessionManagerKernel, "GlobalTimerResolutionRequests", 1)), IntegratedSkip);
     }
 
     private static IEnumerable<TweakItem> EventLogStep()

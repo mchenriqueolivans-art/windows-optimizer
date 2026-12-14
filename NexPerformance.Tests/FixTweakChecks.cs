@@ -281,6 +281,27 @@ static class FixTweakChecks
         check(PagefileValue.Parse(plan.Desired.Serialize()).Entries.Single().MaximumMb > PagefileValue.Parse(plan.Desired.Serialize()).Entries.Single().InitialMb,
             "Fix I6: the pagefile is never fixed at a single size and never removed");
 
+        // Só vídeo integrado (dono, 14 Dez 2026: 5600GT com CPU alta e mouse engasgando): versão leve.
+        check(IntegratedGraphics.Only(new[] { "AMD Radeon(TM) Graphics" }) && IntegratedGraphics.Only(new[] { "Intel(R) UHD Graphics 770", "Microsoft Basic Render Driver" })
+              && IntegratedGraphics.Only(new[] { "AMD Radeon 780M Graphics" }) && IntegratedGraphics.Only(new[] { "AMD Radeon(TM) Vega 8 Graphics" })
+              && !IntegratedGraphics.Only(new[] { "AMD Radeon(TM) Graphics", "NVIDIA GeForce RTX 4060" })
+              && !IntegratedGraphics.Only(new[] { "AMD Radeon RX 7600" }) && !IntegratedGraphics.Only(new[] { "Intel(R) Arc(TM) A750 Graphics" })
+              && !IntegratedGraphics.Only(Array.Empty<string>()) && !IntegratedGraphics.Only(new[] { "Microsoft Basic Render Driver" }),
+            "Integrated-only graphics is detected by adapter name (Radeon Graphics / 780M / Vega, Intel UHD/Iris), never with a discrete card");
+        var apu = TweakTestData.Desktop("AMD") with { GpuNames = new[] { "AMD Radeon(TM) Graphics" } };
+        var dedicated = TweakTestData.Desktop("NVIDIA") with { GpuNames = new[] { "NVIDIA GeForce RTX 3060" } };
+        TweakItem ItemOf(MachineProfile m, string id) =>
+            TweakCatalog.All(m).SelectMany(st => st.Items).First(i => i.Id == id || i.Id.StartsWith(id, StringComparison.Ordinal));
+        var lightIds = new[] { "disabledynamictick", "timer-global", "mmcss-nolazy" };
+        check(lightIds.All(id => ItemOf(apu, id).Precondition(apu) == IntegratedGraphics.SkipReason)
+              && lightIds.All(id => ItemOf(dedicated, id).Precondition(dedicated) != IntegratedGraphics.SkipReason)
+              && ItemOf(apu, "plano-desempenho").Title == "Plano Alto desempenho" && ItemOf(dedicated, "plano-desempenho").Title == "Plano Desempenho máximo",
+            "Integrated-only PC gets the light package: no dynamic-tick/global-timer/no-lazy MMCSS, High performance instead of Ultimate");
+        var apuGame = apu with { GameExecutables = new[] { "cs2.exe" } };
+        check(ItemOf(apuGame, "prioridade-cs2.exe").Precondition(apuGame) == IntegratedGraphics.SkipReason
+              && ItemOf(dedicated with { GameExecutables = new[] { "cs2.exe" } }, "prioridade-cs2.exe").Precondition(dedicated) is null,
+            "Integrated-only PC does not force High priority on games");
+
         var amdDesktop = TweakTestData.Desktop("AMD");
         var amdItem = TweakCatalog.Finish(amdDesktop).Single(s => s.Id == "2.4").Items.Single(i => i.Id == "amd-ulps");
         var twoAmd = amdDesktop with { AmdDisplayIndexes = new[] { "0000", "0001" } };
