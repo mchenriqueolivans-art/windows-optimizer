@@ -196,12 +196,17 @@ public static class GameModeCatalog
                 "joytokey", "x360ce*", "vjoy*", "antimicro*", "interception*", "xboxaccessories*", "controllercompanion",
                 "wacom*", "wtablet*", "pentablet*", "huion*", "xp-pen*", "streamdeck*", "tobii*", "trackir*", "opentrack",
                 "fanatec*", "thrustmaster*", "simhub*", "moza*", "simucube*", "g27*", "mousewithoutborders", "powertoys*",
-                "autohotkey*", "x-mouse*", "xmousebuttoncontrol", "rawaccel*", "sharpkeys", "keytweak"),
+                "autohotkey*", "x-mouse*", "xmousebuttoncontrol", "rawaccel*", "sharpkeys", "keytweak",
+                // Marcas comuns no Brasil (dono, 14 Dez 2026): fechar o app do mouse faz o DPI voltar ao de fábrica.
+                "atk*", "*attack*shark*", "attackshark*", "vxe*", "vgn*", "fantech*", "ajazz*", "pulsar*", "lamzu*",
+                "darmoshark*", "mchose*", "machenike*", "rapoo*", "finalmouse*", "xtrfy*", "endgame*", "aula*", "motospeed*",
+                "havit*", "onikuma*", "t-dagger*", "coolermaster*", "dareu*", "royalkludge*", "rk*keyboard*", "akko*", "epomaker*"),
             new[]
             {
                 @"\lghub\", @"\logitech\", @"\logi\", @"\razer\", @"\steelseries\", @"\corsair\", @"\hyperx\", @"\roccat\",
                 @"\wacom\", @"\tablet\wacom\", @"\elgato\", @"\ds4windows\", @"\rewasd\", @"\nefarius", @"\tobii\",
                 @"\glorious", @"\wooting", @"\powertoys\", @"\autohotkey\",
+                @"\attack shark", @"\attackshark", @"\atk", @"\vxe", @"\vgn", @"\redragon", @"\fantech", @"\ajazz", @"\pulsar", @"\lamzu",
             }),
 
         new("video", "Placa de vídeo (driver e serviços do fabricante)",

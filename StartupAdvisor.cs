@@ -57,6 +57,10 @@ public static class StartupAdvisor
         {
             "synaptics", "etdctrl", "elan", "precision touchpad", "lghub", "logitech g hub", "razer", "synapse", "icue",
             "corsair", "steelseries", "wooting", "ngenuity", "bluetooth", "ctfmon",
+            // App de mouse/teclado não abrindo = DPI e sensibilidade de fábrica (dono, 14 Dez 2026).
+            "attack shark", "attackshark", "atk hub", "atk ", "vxe", "vxe hub", "vxe ", "vgn", "vgn hub", "vgn ", "redragon", "fantech", "ajazz", "pulsar", "lamzu",
+            "glorious", "hyperx", "roccat", "zowie", "darmoshark", "mchose", "machenike", "rapoo", "finalmouse", "xtrfy",
+            "motospeed", "havit", "onikuma", "dareu", "royal kludge", "akko", "epomaker", "cooler master", "masterplus",
         }),
         new(StartupAdvice.Keep, "É o HIDRA", new[] { "hidra optimizer", "hermes", "nex-performance", "nexperformance", "abrircomwindows" }),
 

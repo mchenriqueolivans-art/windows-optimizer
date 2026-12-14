@@ -28,6 +28,12 @@ public static class StartupAdvisorChecks
             "Startup: an unknown program is the person's call; a missing file can be turned off");
         check(A("Jobs", @"C:\Tools\jobs.exe") == StartupAdvice.Decide && A("obs") == StartupAdvice.Suggest,
             "Startup: short keys only match the whole name ('obs' does not hit 'jobs')");
+        // App do mouse (dono, 14 Dez 2026): nunca é desligado nem fechado (o DPI voltaria ao de fábrica).
+        check(A("ATK Hub", @"C:\Program Files\ATK\ATK Hub.exe") == StartupAdvice.Keep && A("Attack Shark Driver") == StartupAdvice.Keep
+              && A("VXE Hub") == StartupAdvice.Keep && A("Redragon") == StartupAdvice.Keep
+              && GameModeCatalog.ProtectedGroupOf(GameModeCatalog.Normalize("ATK Hub.exe"), @"C:\Program Files\ATK\ATK Hub.exe")?.Id == "entrada"
+              && GameModeCatalog.ProtectedGroupOf(GameModeCatalog.Normalize("lghub.exe"), null)?.Id == "entrada",
+            "Mouse software (ATK/Attack Shark, VXE, Redragon, G HUB) stays at startup and is never closed by Game Mode");
         check(StartupAdvisor.Classify("Discord", null).Tag == "PODE DESLIGAR" && StartupAdvisor.Classify("FACEIT", null).Tag == "PRECISA"
               && StartupAdvisor.Classify("x", null).Tag == "VOCÊ DECIDE",
             "Startup: tags read PRECISA / PODE DESLIGAR / VOCÊ DECIDE");
