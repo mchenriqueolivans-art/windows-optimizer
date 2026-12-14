@@ -129,6 +129,29 @@ public static class ValorantConfig
         catch { return null; }
     }
 
+    /// <summary>
+    /// O caminho, recalculado a partir da raiz, quando <paramref name="filePath"/> é o GameUserSettings.ini de UMA conta
+    /// (<c>raiz\&lt;conta&gt;\WindowsClient\GameUserSettings.ini</c>); nulo para qualquer outro caminho. Serve para o
+    /// Desfazer devolver a config de todas as contas, não só a usada por último. Puro.
+    /// </summary>
+    public static string? AccountGameFile(string filePath, string? root = null)
+    {
+        try
+        {
+            var full = Path.GetFullPath(filePath);
+            var baseDir = Path.GetFullPath(root ?? DefaultRoot).TrimEnd(Path.DirectorySeparatorChar);
+            if (!string.Equals(Path.GetFileName(full), "GameUserSettings.ini", StringComparison.OrdinalIgnoreCase)) return null;
+            var client = Path.GetDirectoryName(full);
+            if (client is null || !string.Equals(Path.GetFileName(client), "WindowsClient", StringComparison.OrdinalIgnoreCase)) return null;
+            var account = Path.GetDirectoryName(client);
+            if (account is null || !string.Equals(Path.GetDirectoryName(account), baseDir, StringComparison.OrdinalIgnoreCase)) return null;
+            var name = Path.GetFileName(account);
+            if (name.Length == 0 || string.Equals(name, "WindowsClient", StringComparison.OrdinalIgnoreCase)) return null;
+            return Path.Combine(baseDir, name, "WindowsClient", "GameUserSettings.ini");
+        }
+        catch { return null; }
+    }
+
     public static ValorantReading? Read(string? root = null)
     {
         try

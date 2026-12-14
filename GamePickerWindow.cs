@@ -384,14 +384,24 @@ public static class GamePickerWindow
             Text = title, FontFamily = Res<FontFamily>("Display"), FontSize = 22, FontWeight = FontWeights.SemiBold,
             Foreground = Res<Brush>("Fg"), Margin = new Thickness(0, 14, 0, 16), TextWrapping = TextWrapping.Wrap,
         });
-        foreach (var row in rows) body.Children.Add(Row(row, Res<Brush>("Fg"), Res<Brush>("Faint"), Res<Brush>("Violet")));
+        // Dono (14 Dez 2026): o OK tem que estar sempre à vista. A lista da Etapa 2 é longa e empurrava o botão para fora
+        // da tela; agora as linhas rolam dentro de uma área com altura limitada e o OK fica fixo embaixo, largo e grande.
+        var list = new StackPanel();
+        foreach (var row in rows) list.Children.Add(Row(row, Res<Brush>("Fg"), Res<Brush>("Faint"), Res<Brush>("Violet")));
         if (note.Length > 0)
-            body.Children.Add(new TextBlock { Text = note, Foreground = Res<Brush>("Faint"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+            list.Children.Add(new TextBlock { Text = note, Foreground = Res<Brush>("Faint"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+        body.Children.Add(new ScrollViewer
+        {
+            Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            MaxHeight = Math.Max(180, WorkAreaOf(window.Owner).Height - 330), Focusable = false,
+        });
         var ok = new Button
         {
-            Content = "OK", IsCancel = true, IsDefault = true, Style = Res<Style>("PrimaryButton"), HorizontalAlignment = HorizontalAlignment.Right,
-            Padding = new Thickness(28, 10, 28, 10), Margin = new Thickness(0, 18, 0, 0),
+            Content = new TextBlock { Text = "OK", FontSize = 16, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center },
+            IsCancel = true, IsDefault = true, Style = Res<Style>("PrimaryButton"), HorizontalAlignment = HorizontalAlignment.Stretch,
+            Padding = new Thickness(28, 14, 28, 14), Margin = new Thickness(0, 20, 0, 0), MinHeight = 50,
         };
+        System.Windows.Automation.AutomationProperties.SetName(ok, "OK");
         ok.Click += (_, _) => window.Close();
         body.Children.Add(ok);
 
@@ -407,10 +417,53 @@ public static class GamePickerWindow
             Background = Res<Brush>("GlassRaised"), BorderBrush = Res<Brush>("GlassRaisedEdge"), Child = body,
         });
         window.Content = root;
-        window.Loaded += (_, _) => PlaceOverOwner(window); // sem arrastar: fica no centro do app
+        window.Loaded += (_, _) => { PlaceOverOwner(window); KeepOnScreen(window); }; // centro do app, sem sair da tela (o OK sempre à vista)
         window.Loaded += (_, _) => { Entrance.Play(root, 10, 200); ok.Focus(); };
         window.ShowDialog();
     }
+
+    /// <summary>Empurra a janela para dentro da área de trabalho do monitor do app (app arrastado para baixo ou monitor menor).</summary>
+    private static void KeepOnScreen(Window popup)
+    {
+        var area = WorkAreaOf(popup.Owner ?? popup);
+        popup.Top = Math.Max(area.Top, Math.Min(popup.Top, area.Bottom - popup.ActualHeight));
+        popup.Left = Math.Max(area.Left, Math.Min(popup.Left, area.Right - popup.ActualWidth));
+    }
+
+    /// <summary>Área de trabalho (sem a barra de tarefas), em unidades do WPF, do monitor onde a janela está.</summary>
+    internal static Rect WorkAreaOf(Window? window)
+    {
+        try
+        {
+            if (window is not null)
+            {
+                var hwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+                var monitor = hwnd == IntPtr.Zero ? IntPtr.Zero : MonitorFromWindow(hwnd, 2 /* MONITOR_DEFAULTTONEAREST */);
+                var info = new MonitorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<MonitorInfo>() };
+                if (monitor != IntPtr.Zero && GetMonitorInfo(monitor, ref info) && PresentationSource.FromVisual(window)?.CompositionTarget is { } target)
+                {
+                    var m = target.TransformFromDevice;
+                    var topLeft = m.Transform(new Point(info.WorkLeft, info.WorkTop));
+                    var bottomRight = m.Transform(new Point(info.WorkRight, info.WorkBottom));
+                    return new Rect(topLeft, bottomRight);
+                }
+            }
+        }
+        catch (Exception) { }
+        return SystemParameters.WorkArea;
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        public int Size;
+        public int MonLeft, MonTop, MonRight, MonBottom;
+        public int WorkLeft, WorkTop, WorkRight, WorkBottom;
+        public uint Flags;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
 
     /// <summary>Uma linha: ícone num círculo, o texto e, se houver, o detalhe menor embaixo.</summary>
     private static FrameworkElement Row(GameLaunchRow row, Brush fg, Brush faint, Brush violet)

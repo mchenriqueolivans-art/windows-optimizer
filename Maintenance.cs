@@ -162,6 +162,19 @@ public static class MaintenanceRules
         return since is null || slot > since.Value;
     }
 
+    /// <summary>A manutenção automática espera (não roda agora) com tela cheia ou jogo aberto (dono, 14 Dez 2026). Puro.</summary>
+    public static bool WaitForGame(bool fullScreenOrBusy, string? runningGame) =>
+        fullScreenOrBusy || !string.IsNullOrWhiteSpace(runningGame);
+
+    /// <summary>
+    /// Para a manutenção esperar, o candidato precisa ter janela e não ser programa que o Modo de Jogo já trata como
+    /// "fechável" (papel de parede animado, música, nuvem, navegador, atualizador...). Senão um Wallpaper Engine aberto
+    /// o dia todo seguraria a manutenção para sempre. Puro.
+    /// </summary>
+    public static bool CountsAsGame(RunningGame? game) =>
+        game is not null && game.Process.HasVisibleWindow &&
+        GameModeCatalog.ClosableGroupOf(GameModeCatalog.Normalize(game.Process.Name), game.Process.ExePath, lowMemory: true) is null;
+
     private static DateTime? Max(DateTime? a, DateTime? b) =>
         a is null ? b : b is null ? a : (a > b ? a : b);
 

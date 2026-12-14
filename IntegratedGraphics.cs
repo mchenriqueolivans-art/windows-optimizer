@@ -10,9 +10,14 @@ namespace ResetExplode;
 /// </summary>
 public static class IntegratedGraphics
 {
+    // 14 Dez 2026: entram também os nomes de APU que ficavam de fora — Ryzen 2200G/2400G/3400G ("Radeon RX Vega 11
+    // Graphics"), A8/A10/A12 ("Radeon R7 Graphics"), Ryzen AI Max ("Radeon 8060S") e Intel Core Ultra ("Intel(R)
+    // Graphics", "Intel(R) Arc(TM) Graphics", "Arc(TM) 140V GPU"). Placa separada continua fora: o número do Vega vai
+    // só até 11 (Vega 56/64 são placas), R7 só sem modelo ("R7 250" é placa) e Arc só sem a letra A/B (A750, B580...).
     static readonly Regex Integrated = new(
-        @"^(AMD\s+)?Radeon(\(TM\))?\s+(Graphics|Vega\s*\d*\s*Graphics|\d{3,4}M(\s+Graphics)?)$" +
-        @"|\bIntel(\(R\))?\s+(UHD|Iris|HD)\b",
+        @"^(AMD\s+)?Radeon\s*(\(TM\))?\s+(Graphics|Vega\s*\d*\s*Graphics|RX\s+Vega\s+([2-9]|1[01])\s+Graphics|R[2-8]\s+Graphics|HD\s+\d{4}[DG]|\d{3,4}[MS](\s+Graphics)?)$" +
+        @"|\bIntel(\(R\))?\s+(UHD|Iris(?!.*\bMAX\b)|HD)\b" +
+        @"|^Intel(\(R\))?\s+(Graphics|Arc(\(TM\))?\s+(Graphics|1[0-9]0[VT](\s+GPU\b.*)?|B3[0-9]0\s+GPU\b.*))$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     static readonly Regex Software = new(@"Microsoft Basic|Basic Render|Remote Display|Virtual", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
