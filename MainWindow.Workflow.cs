@@ -211,7 +211,7 @@ public partial class MainWindow
                 _workflowOperationRunning = false;
                 if (simulated && simulatedReport is not null) { ShowStageReport(simulatedReport); ShowSimulatedRestart(1); }
                 RefreshWorkflow();
-                if (simulationStatus != null) SetWorkflowStatus(simulationStatus);
+                if (simulationStatus != null) { SetWorkflowStatus(simulationStatus); ShowStageFailure("Simulação não concluída", simulationStatus); }
             }
             return;
         }
@@ -284,7 +284,22 @@ public partial class MainWindow
             if (resultStatus == null && stageReport is not null) ShowStageReport(stageReport);
             RefreshWorkflow();
             if ((resultStatus ?? note) is { } line) SetWorkflowStatus(line);
+            if (resultStatus is not null) ShowStageFailure("Etapa 1 não concluída", resultStatus);
         }
+    }
+
+    /// <summary>
+    /// Dono (14 Dez 2026): quando o botão 1 ou 2 falha, o motivo aparece numa janela na frente do app. A linha de
+    /// estado fica no painel escondido depois que a animação para, então sozinha ela não era vista.
+    /// </summary>
+    private void ShowStageFailure(string title, string reason)
+    {
+        try
+        {
+            ShowAppForPopup();
+            GlassDialog.Tell(this, title, Loc.T(reason) + "\n\n" + Loc.T("Pode tentar de novo. Se algo já tinha sido aplicado, dá para desfazer em Conta › Desfazer otimização."));
+        }
+        catch (Exception ex) { App.ReportUnexpected(ex, "Aviso de falha da etapa"); }
     }
 
     /// <summary>Modo teste (pedido do dono): 40 s depois de simular as 2 etapas (antes 10 s; 3 Dez 2026, para dar tempo de ver o Modo de Jogo), o ciclo volta à etapa 1.</summary>
@@ -335,7 +350,7 @@ public partial class MainWindow
                 _workflowOperationRunning = false;
                 if (simulationStatus == null && simulatedReport is not null) { ShowStageReport(simulatedReport); ShowSimulatedRestart(2); }
                 RefreshWorkflow();
-                if (simulationStatus != null) SetWorkflowStatus(simulationStatus);
+                if (simulationStatus != null) { SetWorkflowStatus(simulationStatus); ShowStageFailure("Simulação não concluída", simulationStatus); }
                 else ScheduleTestModeReset();
             }
             return;
@@ -345,6 +360,7 @@ public partial class MainWindow
         {
             SetWorkflowStatus("Aplicação bloqueada: " + loadFailure);
             RefreshWorkflow();
+            ShowStageFailure("Etapa 2 não iniciada", "Aplicação bloqueada: " + loadFailure);
             return;
         }
         if (!RequireAdmin()) return;
@@ -440,6 +456,7 @@ public partial class MainWindow
             RefreshWorkflow();
             if ((resultStatus ?? note) is { } line) SetWorkflowStatus(line);
             if (resultStatus == null && noteTip != null) WorkflowStatus.ToolTip = noteTip;
+            if (resultStatus is not null) ShowStageFailure("Etapa 2 não concluída", resultStatus);
         }
     }
 

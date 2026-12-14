@@ -821,6 +821,7 @@ FixTweakChecks.Run(Check, restoreRoot);
 Fix2Checks.Run(Check, restoreRoot);
 LauncherChecks.Run(Check);
 StartupAdvisorChecks.Run(Check);
+GameConfigRestoreChecks.Run(Check);
 RuntimeDetectionChecks.Run(Check);
 SecHermesAppChecks.Run(Check);
 TelemetryChecks.Run(Check);

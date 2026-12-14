@@ -80,6 +80,58 @@ public static class GameConfigTweaks
         return result;
     }
 
+    /// <summary>
+    /// Desfazer sem apagar o que o jogador mudou depois do botão 2 (dono, 14 Dez 2026): cada sg.* e o bUseVSync só voltam
+    /// ao valor original quando ainda estão EXATAMENTE como o HIDRA deixou. Resolução, limite de FPS, mira e o resto do
+    /// arquivo ficam como estão agora. Puro.
+    /// </summary>
+    public static string RestoreText(string game, string original, string current, out int restored)
+    {
+        var settingsSection = game == Valorant ? ValorantConfig.ShooterSection : FortniteConfig.SettingsSection;
+        original = original.TrimStart('﻿'); // BOM colado na primeira seção esconderia [ScalabilityGroups]
+        var originalGraphics = ValorantConfig.Section(original, ValorantConfig.ScalabilitySection);
+        var originalSettings = ValorantConfig.Section(original, settingsSection);
+        var result = EditSection(current, ValorantConfig.ScalabilitySection,
+            (key, value) => originalGraphics.TryGetValue(key, out var was) && GraphicsToOne(key, was) is { } wrote && wrote == value ? was : null,
+            out var graphics);
+        result = EditSection(result, settingsSection,
+            (key, value) => originalSettings.TryGetValue(key, out var was) && VSyncOff(key, was) is { } wrote &&
+                            string.Equals(wrote, value, StringComparison.OrdinalIgnoreCase) ? was : null,
+            out var vsync);
+        restored = graphics + vsync;
+        return result;
+    }
+
+    /// <summary>
+    /// Uma cópia por ARQUIVO (não por jogo): a cópia nova substitui só a do mesmo arquivo. Trocar de conta Riot não
+    /// descarta o original da outra conta. Puro.
+    /// </summary>
+    public static List<GameConfigBackup> BackupsAfterNewCopy(IEnumerable<GameConfigBackup> current, GameConfigBackup copy)
+    {
+        var list = current.Where(b => !(b.Game == copy.Game && SamePath(b.FilePath, copy.FilePath))).ToList();
+        list.Add(copy);
+        return list;
+    }
+
+    private static bool SamePath(string a, string b)
+    {
+        try { return string.Equals(Path.GetFullPath(a), Path.GetFullPath(b), StringComparison.OrdinalIgnoreCase); }
+        catch { return false; }
+    }
+
+    /// <summary>O arquivo do jogo que a cópia pode devolver, recalculado (qualquer conta do VALORANT; o do Fortnite).</summary>
+    private static string? ExpectedFileOf(GameConfigBackup b) =>
+        b.Game == Valorant ? ValorantConfig.AccountGameFile(b.FilePath) : b.Game == Fortnite ? FortniteConfig.DefaultFile : null;
+
+    private static string Decode(byte[] bytes, out bool bom)
+    {
+        bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
+        return Encoding.UTF8.GetString(bytes, bom ? 3 : 0, bytes.Length - (bom ? 3 : 0));
+    }
+
+    private static byte[] Encode(string text, bool bom) =>
+        (bom ? Encoding.UTF8.GetPreamble() : Array.Empty<byte>()).Concat(Encoding.UTF8.GetBytes(text)).ToArray();
+
     // Segurança (revisão de 14 Dez 2026): o HIDRA roda como administrador e o settings.json é da conta do usuário. Por
     // isso: (1) cópias ficam no perfil do usuário e TODA leitura/gravação/apagamento passa por SafeUserFiles/NoFollow
     // (sem seguir link nem junção, sempre dentro do perfil); (2) no Desfazer, o caminho do jogo é recalculado e precisa
@@ -132,20 +184,31 @@ public static class GameConfigTweaks
                 var (dir, name) = Split(file);
                 using var folder = SafeUserFiles.OpenFolder(dir, create: false);
                 var bytes = folder.ReadAllBytes(name, MaxFileBytes);
-                bool bom = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF;
-                var text = Encoding.UTF8.GetString(bytes, bom ? 3 : 0, bytes.Length - (bom ? 3 : 0));
+                var text = Decode(bytes, out var bom);
                 var edited = Edit(game, text, out var graphics, out var vsync);
                 if (edited == text) { outcomes.Add(new(game, string.Format("{0}: gráficos já em 1 ou menos e VSync desligado.", game), false)); continue; }
-                if (!settings.GameConfigBackups.Any(b => b.Game == game && BackupIsSafe(b, file, BackupDir)))
+                // A cópia do original fica a primeira guardada para ESTE arquivo (rodar o botão 2 de novo não a troca).
+                GameConfigBackup? created = null;
+                if (!settings.GameConfigBackups.Any(b => b.Game == game && BackupIsSafe(b, file, BackupDir) && File.Exists(b.BackupPath)))
                 {
-                    settings.GameConfigBackups.RemoveAll(b => b.Game == game);
                     var backup = Path.Combine(BackupDir, $"{game}-{DateTime.UtcNow:yyyyMMddHHmmss}.ini");
                     SafeUserFiles.CreateNew(backup, bytes);
-                    settings.GameConfigBackups.Add(new GameConfigBackup(game, Path.GetFullPath(file), backup, DateTime.UtcNow));
+                    created = new GameConfigBackup(game, Path.GetFullPath(file), backup, DateTime.UtcNow);
+                    settings.GameConfigBackups = BackupsAfterNewCopy(settings.GameConfigBackups, created);
                     settings.Save();
                 }
-                var output = (bom ? Encoding.UTF8.GetPreamble() : Array.Empty<byte>()).Concat(Encoding.UTF8.GetBytes(edited)).ToArray();
-                folder.WriteAtomic(name, output);
+                try { folder.WriteAtomic(name, Encode(edited, bom)); }
+                catch
+                {
+                    // O arquivo do jogo não mudou: a cópia recém-criada não tem o que devolver e sai junto.
+                    if (created is not null)
+                    {
+                        settings.GameConfigBackups.Remove(created);
+                        try { settings.Save(); } catch { }
+                        try { using var copies = SafeUserFiles.OpenFolder(BackupDir, create: false); copies.DeleteEntry(Path.GetFileName(created.BackupPath)); } catch { }
+                    }
+                    throw;
+                }
                 var line = graphics > 0 && vsync ? string.Format("{0}: {1} grupos de gráfico em 1 e VSync desligado.", game, graphics)
                     : graphics > 0 ? string.Format("{0}: {1} grupos de gráfico em 1.", game, graphics)
                     : string.Format("{0}: VSync desligado.", game);
@@ -156,7 +219,11 @@ public static class GameConfigTweaks
         return outcomes;
     }
 
-    /// <summary>Desfazer: devolve o arquivo original de cada jogo. Jogo aberto fica para o próximo Desfazer.</summary>
+    /// <summary>
+    /// Desfazer (botão Desfazer e desinstalação): em cada arquivo guardado, de qualquer conta, volta só o que o HIDRA
+    /// mudou e continua como ele deixou (<see cref="RestoreText"/>). Jogo aberto ou arquivo travado ficam para o próximo
+    /// Desfazer. Registro que não confere com um arquivo de jogo nunca é usado para gravar.
+    /// </summary>
     public static IReadOnlyList<string> Restore(AppSettings settings)
     {
         var notes = new List<string>();
@@ -164,21 +231,43 @@ public static class GameConfigTweaks
         {
             try
             {
-                if (!BackupIsSafe(backup, FileOf(backup.Game), BackupDir))
+                if (!BackupIsSafe(backup, ExpectedFileOf(backup), BackupDir))
                 {
-                    settings.GameConfigBackups.Remove(backup); // registro adulterado ou conta trocada: descartado, nada é gravado
+                    settings.GameConfigBackups.Remove(backup); // não confere com um arquivo de jogo: sai da lista, nenhum arquivo é tocado
                     continue;
                 }
                 var process = Games.First(g => g.Game == backup.Game).Process;
                 if (Running(process)) { notes.Add(string.Format("{0}: feche o jogo e desfaça de novo para voltar a configuração dele.", backup.Game)); continue; }
+                if (!File.Exists(backup.BackupPath))
+                {
+                    settings.GameConfigBackups.Remove(backup);
+                    notes.Add(string.Format("{0}: a cópia do original sumiu; nada foi mudado.", backup.Game));
+                    continue;
+                }
                 var (backupDir, backupName) = Split(backup.BackupPath);
                 using var copies = SafeUserFiles.OpenFolder(backupDir, create: false);
-                var original = copies.ReadAllBytes(backupName, MaxFileBytes);
                 var (gameDir, gameName) = Split(backup.FilePath);
-                using (var game = SafeUserFiles.OpenFolder(gameDir, create: false)) game.WriteAtomic(gameName, original);
+                if (!File.Exists(backup.FilePath))
+                {
+                    // Jogo desinstalado ou conta apagada: não há o que devolver; a cópia sai.
+                    copies.DeleteEntry(backupName);
+                    settings.GameConfigBackups.Remove(backup);
+                    continue;
+                }
+                if (new FileInfo(backup.FilePath).IsReadOnly) { notes.Add(string.Format("{0}: arquivo travado como somente leitura; ficou como você deixou.", backup.Game)); continue; }
+                var original = Decode(copies.ReadAllBytes(backupName, MaxFileBytes), out _);
+                int restored;
+                using (var game = SafeUserFiles.OpenFolder(gameDir, create: false))
+                {
+                    var current = Decode(game.ReadAllBytes(gameName, MaxFileBytes), out var bom);
+                    var back = RestoreText(backup.Game, original, current, out restored);
+                    if (restored > 0) game.WriteAtomic(gameName, Encode(back, bom));
+                }
                 copies.DeleteEntry(backupName);
                 settings.GameConfigBackups.Remove(backup);
-                notes.Add(string.Format("{0}: configuração original de volta.", backup.Game));
+                notes.Add(restored > 0
+                    ? string.Format("{0}: gráficos e VSync de volta como eram.", backup.Game)
+                    : string.Format("{0}: os gráficos e o VSync já não estavam como o HIDRA deixou; nada foi mudado.", backup.Game));
             }
             catch (Exception ex) { notes.Add(string.Format("{0}: a configuração não voltou ({1}).", backup.Game, ex.Message)); }
         }

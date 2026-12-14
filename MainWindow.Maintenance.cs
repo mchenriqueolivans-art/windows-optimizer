@@ -47,11 +47,38 @@ public partial class MainWindow
         _mtTimer.Start();
     }
 
-    private void CheckMaintenanceDue()
+    private bool _mtCheckingGame;
+
+    /// <summary>
+    /// Dono (14 Dez 2026): a manutenção automática nunca roda por cima de jogo. Na hora marcada, se houver jogo aberto ou
+    /// algo em tela cheia, ela espera; o relógio de 1 minuto confere de novo e ela roda quando o jogo fechar.
+    /// </summary>
+    private async void CheckMaintenanceDue()
     {
-        if (_mtRunning || AnySystemOperationInProgress || IsOptimizationTestMode) return;
+        if (_mtRunning || _mtCheckingGame || AnySystemOperationInProgress || IsOptimizationTestMode) return;
         if (!MaintenanceRules.IsDue(Mt, DateTime.Now)) return;
+        _mtCheckingGame = true;
+        try
+        {
+            var fullScreen = GameOrFullScreenRunning();
+            var game = fullScreen ? null : await Task.Run(DetectRunningGameName);
+            if (MaintenanceRules.WaitForGame(fullScreen, game)) return;
+        }
+        catch (Exception) { return; } // sem conseguir conferir, não arrisca: tenta no próximo minuto
+        finally { _mtCheckingGame = false; }
+        // A conferência levou alguns segundos: a pessoa pode ter desligado a manutenção ou começado outra coisa.
+        if (_mtRunning || AnySystemOperationInProgress || IsOptimizationTestMode || !MaintenanceRules.IsDue(Mt, DateTime.Now)) return;
         _ = RunMaintenanceAsync(automatic: true);
+    }
+
+    /// <summary>Nome do jogo aberto agora (biblioteca + nomes conhecidos, só com janela e fora dos "fecháveis"), ou nulo. Só leitura.</summary>
+    private string? DetectRunningGameName()
+    {
+        List<LibGame> library;
+        try { library = GameLibrary.Scan(CustomGamesForScan()); }
+        catch (Exception) { library = new(); }
+        return RunningGameDetector.Candidates(new WindowsProcessSource().Snapshot(), library.Select(g => g.ToIdentity()).ToList(),
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows)).FirstOrDefault(MaintenanceRules.CountsAsGame)?.Name;
     }
 
     // ---------------- Tela ----------------

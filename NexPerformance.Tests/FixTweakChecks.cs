@@ -286,7 +286,22 @@ static class FixTweakChecks
               && IntegratedGraphics.Only(new[] { "AMD Radeon 780M Graphics" }) && IntegratedGraphics.Only(new[] { "AMD Radeon(TM) Vega 8 Graphics" })
               && !IntegratedGraphics.Only(new[] { "AMD Radeon(TM) Graphics", "NVIDIA GeForce RTX 4060" })
               && !IntegratedGraphics.Only(new[] { "AMD Radeon RX 7600" }) && !IntegratedGraphics.Only(new[] { "Intel(R) Arc(TM) A750 Graphics" })
-              && !IntegratedGraphics.Only(Array.Empty<string>()) && !IntegratedGraphics.Only(new[] { "Microsoft Basic Render Driver" }),
+              && !IntegratedGraphics.Only(Array.Empty<string>()) && !IntegratedGraphics.Only(new[] { "Microsoft Basic Render Driver" })
+              // APUs que ficavam de fora (14 Dez 2026)
+              && IntegratedGraphics.Only(new[] { "Radeon RX Vega 11 Graphics" }) && IntegratedGraphics.Only(new[] { "AMD Radeon(TM) RX Vega 10 Graphics" })
+              && IntegratedGraphics.Only(new[] { "AMD Radeon R7 Graphics" }) && IntegratedGraphics.Only(new[] { "AMD Radeon(TM) R5 Graphics" })
+              && IntegratedGraphics.Only(new[] { "AMD Radeon(TM) 8060S Graphics" }) && IntegratedGraphics.Only(new[] { "Intel(R) Graphics" })
+              && IntegratedGraphics.Only(new[] { "Intel(R) Arc(TM) Graphics" }) && IntegratedGraphics.Only(new[] { "Intel(R) Arc(TM) 140V GPU (16GB)" })
+              && IntegratedGraphics.Only(new[] { "Intel(R) Arc(TM) B390 GPU" }) && IntegratedGraphics.Only(new[] { "AMD Radeon HD 8670D" })
+              && IntegratedGraphics.Only(new[] { "AMD Radeon (TM) R7 Graphics" }) && IntegratedGraphics.Only(new[] { "Intel(R) Iris(R) Xe Graphics" })
+              && !IntegratedGraphics.Only(new[] { "Intel(R) Iris(R) Xe Graphics", "Intel(R) Iris(R) Xe MAX Graphics" })
+              && !IntegratedGraphics.Only(new[] { "AMD Radeon HD 7750" }) && !IntegratedGraphics.Only(new[] { "AMD Radeon HD 8670M" })
+              && !IntegratedGraphics.Only(new[] { "Intel(R) Arc(TM) B570 Graphics" })
+              // placas separadas continuam com o pacote completo
+              && !IntegratedGraphics.Only(new[] { "Radeon RX Vega 56 Graphics" }) && !IntegratedGraphics.Only(new[] { "Radeon RX Vega" })
+              && !IntegratedGraphics.Only(new[] { "AMD Radeon R7 200 Series" }) && !IntegratedGraphics.Only(new[] { "AMD Radeon R7 250" })
+              && !IntegratedGraphics.Only(new[] { "Intel(R) Arc(TM) B580 Graphics" }) && !IntegratedGraphics.Only(new[] { "Intel(R) Arc(TM) A370M Graphics" })
+              && !IntegratedGraphics.Only(new[] { "AMD Radeon RX 6500 XT" }) && !IntegratedGraphics.Only(new[] { "Intel(R) Graphics", "NVIDIA GeForce RTX 3050 Laptop GPU" }),
             "Integrated-only graphics is detected by adapter name (Radeon Graphics / 780M / Vega, Intel UHD/Iris), never with a discrete card");
         var apu = TweakTestData.Desktop("AMD") with { GpuNames = new[] { "AMD Radeon(TM) Graphics" } };
         var dedicated = TweakTestData.Desktop("NVIDIA") with { GpuNames = new[] { "NVIDIA GeForce RTX 3060" } };

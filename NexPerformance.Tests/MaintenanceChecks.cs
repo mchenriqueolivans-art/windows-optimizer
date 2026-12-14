@@ -35,6 +35,15 @@ static class MaintenanceChecks
         weekly.Record(new MaintenanceRunRecord { At = wed, Automatic = true });
         check(!MaintenanceRules.IsDue(weekly, wed.AddHours(2)), "Manutenção: depois de rodar, não roda de novo até o próximo horário");
         check(MaintenanceRules.IsDue(weekly, new DateTime(2026, 12, 6, 20, 1, 0)), "Manutenção: no próximo domingo 20h roda de novo");
+        check(MaintenanceRules.WaitForGame(false, "VALORANT") && MaintenanceRules.WaitForGame(true, null)
+              && !MaintenanceRules.WaitForGame(false, null) && !MaintenanceRules.WaitForGame(false, " "),
+            "Manutenção: com jogo aberto ou tela cheia, espera e roda depois que o jogo fechar");
+        RunningGame G(string name, string exe, bool window) => new(new ProcessSnapshot(100, name, exe, 1, window, 1, 1 << 20), name, "Steam", 80, "");
+        check(MaintenanceRules.CountsAsGame(G("cs2.exe", @"D:\Steam\steamapps\common\cs2\cs2.exe", true))
+              && !MaintenanceRules.CountsAsGame(G("wallpaper32.exe", @"D:\Steam\steamapps\common\wallpaper_engine\wallpaper32.exe", true))
+              && !MaintenanceRules.CountsAsGame(G("cs2.exe", @"D:\Steam\steamapps\common\cs2\cs2.exe", false))
+              && !MaintenanceRules.CountsAsGame(null),
+            "Manutenção: Wallpaper Engine e programas sem janela não seguram a manutenção para sempre");
 
         var fresh = new MaintenanceSettings { Enabled = true, EnabledAt = wed, Frequency = MaintenanceFrequency.Weekly, Day = DayOfWeek.Sunday, Hour = 20 };
         check(!MaintenanceRules.IsDue(fresh, wed.AddMinutes(5)), "Manutenção: ligar agora não dispara por um horário que já passou");
