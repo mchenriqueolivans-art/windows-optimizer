@@ -8,7 +8,7 @@ namespace ResetExplode;
 /// Regra do dono (14 Dez 2026): o HIDRA só abre pelo launcher BLACK HOLE, como na Riot. Ao clicar em ABRIR, o launcher
 /// grava em HKCU\Software\BLACK HOLE\Launcher o "passe" Abrir_otimizador = "ticks UTC|PID do launcher|nonce" e abre o
 /// HIDRA. Aqui o passe é conferido (recente e com o launcher registrado vivo naquele PID) e apagado. Sem passe, o HIDRA
-/// abre o launcher na aba dele e fecha. Ficam de fora: a abertura com o Windows (--tray) e a volta da atualização.
+/// abre o launcher (sem administrador, pelo Explorer) e fecha. Ficam de fora: a abertura com o Windows (--tray) e a volta da atualização.
 /// É uma trava de uso, não de segurança: quem mexe no registro da própria conta consegue passar.
 /// </summary>
 public static class LauncherPass
@@ -68,15 +68,21 @@ public static class LauncherPass
         catch { return null; }
     }
 
-    /// <summary>Abre o launcher na aba do HIDRA (lá fica o ABRIR). Falso se não houver launcher instalado.</summary>
+    /// <summary>
+    /// Abre o launcher. Segurança: o caminho vem do registro da conta (HKCU), que qualquer programa da conta troca, e o
+    /// HIDRA roda como administrador. Por isso NUNCA é aberto direto daqui: vai pelo explorer.exe de C:\Windows, que abre
+    /// sem administrador; o launcher pede o próprio UAC. Assim um caminho trocado não ganha administrador escondido.
+    /// Só aceita BlackHole.exe. Falso se não houver launcher instalado.
+    /// </summary>
     public static bool OpenLauncher()
     {
         var exe = LauncherExe();
-        if (exe is null) return false;
+        if (exe is null || !string.Equals(Path.GetFileName(exe), "BlackHole.exe", StringComparison.OrdinalIgnoreCase)) return false;
         try
         {
-            var info = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) };
-            info.ArgumentList.Add("--abrir=" + AppId);
+            var info = new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"))
+            { UseShellExecute = false };
+            info.ArgumentList.Add(exe);
             Process.Start(info)?.Dispose();
             return true;
         }
