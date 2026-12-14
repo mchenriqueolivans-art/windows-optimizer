@@ -64,6 +64,8 @@ public sealed class AppSettings
 
     /// <summary>Valores de antes das correções de um clique do Diagnóstico (para "Desfazer correções").</summary>
     public List<QuickFixBackup> QuickFixBackups { get; set; } = new();
+    /// <summary>Originais dos arquivos de configuração do VALORANT/Fortnite mexidos na Etapa 2 (o Desfazer devolve).</summary>
+    public List<GameConfigBackup> GameConfigBackups { get; set; } = new();
 
     public static AppSettings Load() => LoadFrom(FilePath);
 

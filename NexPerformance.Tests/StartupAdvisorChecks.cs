@@ -46,6 +46,18 @@ public static class StartupAdvisorChecks
               && !PcDiagnostics.AnalyzeFortnite(fn, new MonitorReading(1920, 1080, 144, 144), integratedOnly: false).Any(f => f.Id == "fortnite-render-mode")
               && !PcDiagnostics.AnalyzeFortnite(null, null, true).Any(),
             "Fortnite: reads FPS cap, VSync and rendering mode; Performance mode advice only on integrated-graphics PCs; unlimited cap is fine");
+        // Etapa 2 mexe no Saved (dono, 14 Dez 2026): sg.* acima de 1 vira 1, 0 fica, ResolutionQuality nunca; VSync desliga.
+        const string valIni = "\uFEFF[ScalabilityGroups]\r\nsg.ResolutionQuality=100.000000\r\nsg.ShadowQuality=3\r\nsg.TextureQuality=0\r\nsg.EffectsQuality=2\r\n\r\n[/Script/ShooterGame.ShooterGameUserSettings]\r\nbUseVSync=True\r\nResolutionSizeX=1920\r\nsg.ShadowQuality=3\r\n";
+        var valOut = GameConfigTweaks.Edit(GameConfigTweaks.Valorant, valIni, out var valG, out var valV);
+        const string fnIni2 = "[/Script/FortniteGame.FortGameUserSettings]\nbUseVSync=True\nFrameRateLimit=60.000000\n[ScalabilityGroups]\nsg.ViewDistanceQuality=3\nsg.ResolutionQuality=100.000000\nsg.ShadowQuality=1\n";
+        var fnOut = GameConfigTweaks.Edit(GameConfigTweaks.Fortnite, fnIni2, out var fnG, out var fnV);
+        var again = GameConfigTweaks.Edit(GameConfigTweaks.Fortnite, fnOut, out var g2, out var v2);
+        check(valG == 2 && valV && valOut.Contains("sg.ShadowQuality=1\r\nsg.TextureQuality=0\r\nsg.EffectsQuality=1\r\n")
+              && valOut.Contains("sg.ResolutionQuality=100.000000\r\n") && valOut.Contains("bUseVSync=False\r\nResolutionSizeX=1920\r\nsg.ShadowQuality=3\r\n")
+              && valOut.StartsWith("\uFEFF[ScalabilityGroups]\r\n") && valOut.Length == valIni.Length + 1
+              && fnG == 1 && fnV && fnOut.Contains("FrameRateLimit=60.000000\n") && fnOut.Contains("sg.ViewDistanceQuality=1\n") && fnOut.Contains("sg.ResolutionQuality=100.000000\n")
+              && again == fnOut && g2 == 0 && !v2,
+            "Game config: graphics above 1 drop to 1, 0 stays, resolution scale and other sections untouched, VSync off, line endings kept, second run changes nothing");
         // Launcher obrigatório (dono, 14 Dez 2026).
         var now = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
         const string launcher = @"C:\Users\x\AppData\Local\Programs\BLACK HOLE\BlackHole.exe";

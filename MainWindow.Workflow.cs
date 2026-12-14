@@ -412,6 +412,10 @@ public partial class MainWindow
             if (failed == 0) _settings.HighTimerResolution = true;
             try { _settings.Save(); } catch { _settings.OptimizationWorkflow = previous; _settings.HighTimerResolution = previousTimer; throw; }
             if (failed == 0) TimerTuning.Apply(true);
+            // Dono, 14 Dez 2026: VALORANT e Fortnite com gráficos em 1 e VSync desligado (cópia do original p/ o Desfazer).
+            var games = await Task.Run(() => GameConfigTweaks.Apply(_settings));
+            if (games.Count > 0)
+                stageReport = stageReport with { Rows = stageReport.Rows.Concat(games.Select(g => new StageReportRow("Ico.Monitor", Loc.T(g.Text), null, g.Warn))).ToList() };
             foreach (var tweak in _tweaks) tweak.Refresh();
             RefreshWorkflow();
             resultStatus = null; // o botão 2 vira CONCLUÍDO (ou mostra as falhas) e a linha diz o próximo passo

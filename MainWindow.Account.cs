@@ -242,6 +242,7 @@ public partial class MainWindow
         if (legacyNotes.Count > 0) line += " " + string.Join(" ", legacyNotes);
         // "Tudo o que o Hermes alterou": inclui as correções de um clique do Diagnóstico.
         if (_settings.QuickFixBackups.Count > 0) line += " " + UndoQuickFixes();
+        if (_settings.GameConfigBackups.Count > 0) line += " " + string.Join(" ", GameConfigTweaks.Restore(_settings).Select(Loc.T));
         ShowAccountStatus(line);
         if (result.Items.Count > 0) OfferRestoreReport(result.Succeeded ? "Otimização desfeita" : "Restauração incompleta", line, result);
     }

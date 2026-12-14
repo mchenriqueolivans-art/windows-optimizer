@@ -94,6 +94,7 @@
     <Compile Include="../PcDiagnostics.cs" Link="PcDiagnostics.cs" />
     <Compile Include="../ValorantConfig.cs" Link="ValorantConfig.cs" />
     <Compile Include="../FortniteConfig.cs" Link="FortniteConfig.cs" />
+    <Compile Include="../GameConfigTweaks.cs" Link="GameConfigTweaks.cs" />
     <Compile Include="../DiagnosticsCache.cs" Link="DiagnosticsCache.cs" />
     <Compile Include="../LicenseGate.cs" Link="LicenseGate.cs" />
     <Compile Include="../TestActivation.cs" Link="TestActivation.cs" />

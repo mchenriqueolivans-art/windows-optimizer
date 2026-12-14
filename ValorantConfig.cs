@@ -109,6 +109,26 @@ public static class ValorantConfig
     /// Lê a configuração da conta usada por último. Nulo quando o VALORANT não tem configuração neste PC ou não deu para
     /// ler (o Diagnóstico simplesmente não mostra nada). Só abre arquivos para leitura, com o jogo podendo gravar ao lado.
     /// </summary>
+    /// <summary>GameUserSettings.ini da conta usada por último (nulo se não houver).</summary>
+    public static string? ActiveGameFile(string? root = null)
+    {
+        try
+        {
+            root ??= DefaultRoot;
+            if (!Directory.Exists(root)) return null;
+            var folders = new List<ValorantAccountFolder>();
+            foreach (var dir in Directory.EnumerateDirectories(root))
+            {
+                var file = Path.Combine(dir, "WindowsClient", "GameUserSettings.ini");
+                if (File.Exists(file)) folders.Add(new ValorantAccountFolder(Path.GetFileName(dir), File.GetLastWriteTimeUtc(file)));
+            }
+            var machine = ReadText(Path.Combine(root, "WindowsClient", "RiotLocalMachine.ini"));
+            var account = PickAccount(folders, Section(machine, "UserInfo").GetValueOrDefault("LastKnownUser"));
+            return account is null ? null : Path.Combine(root, account, "WindowsClient", "GameUserSettings.ini");
+        }
+        catch { return null; }
+    }
+
     public static ValorantReading? Read(string? root = null)
     {
         try
