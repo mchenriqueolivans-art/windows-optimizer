@@ -63,6 +63,7 @@ static class SecHermesAppChecks
             "powrprof.dll", "setupapi.dll", "shell32.dll", "shlwapi.dll", "tbs.dll", "user32.dll", "dwmapi.dll", "winmm.dll", "uxtheme.dll",
             "ole32.dll", "version.dll", "wtsapi32.dll", "userenv.dll", "netapi32.dll", "crypt32.dll", "wintrust.dll", "psapi.dll", "dbghelp.dll",
             "ws2_32.dll", "ntdll", "kernel32", "user32",
+            "mfplat.dll", // Media Foundation (System32): só lista os compressores de vídeo da placa (14 Dez 2026)
         };
         var foreign = AppSources()
             .SelectMany(file => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(file), "(?:DllImport|LibraryImport)\\(\\s*\"([^\"]+)\"")

@@ -231,6 +231,25 @@ static class DiagnosticsChecks
                   && gpu[2].Id == "gpu-no-driver" && gpu[2].Severity == DiagnosticSeverity.Critical,
                 "Diagnóstico: driver de vídeo com mais de 6 meses avisa, adaptador básico é crítico, recente é conferido");
 
+            // Compressão de vídeo na placa (14 Dez 2026): conferido quando existe; sem ela, o motivo certo e sem descontar nota.
+            var rtx = new[] { new GpuDriverReading("NVIDIA GeForce RTX 3060", "32.0", null, false) };
+            var encOk = PcDiagnostics.AnalyzeVideoEncoder(new VideoEncoderReading(true, "Intel(R) Core(TM) i5-12400F"), rtx).Single();
+            var encNone = PcDiagnostics.AnalyzeVideoEncoder(new VideoEncoderReading(null, null), rtx).ToList();
+            var encBasic = PcDiagnostics.AnalyzeVideoEncoder(new VideoEncoderReading(false, null),
+                new[] { new GpuDriverReading("Adaptador de Vídeo Básico da Microsoft", null, null, true) }).Single();
+            var encGt = PcDiagnostics.AnalyzeVideoEncoder(new VideoEncoderReading(false, "AMD Ryzen 5 5600"),
+                new[] { new GpuDriverReading("NVIDIA GeForce GT 1030", "32.0", null, false) }).Single();
+            var encIgpuOff = PcDiagnostics.AnalyzeVideoEncoder(new VideoEncoderReading(false, "12th Gen Intel(R) Core(TM) i5-12400"), rtx).Single();
+            var encF = PcDiagnostics.AnalyzeVideoEncoder(new VideoEncoderReading(false, "12th Gen Intel(R) Core(TM) i5-12400F"), rtx).Single();
+            check(encOk.Severity == DiagnosticSeverity.Good && encNone.Count == 0
+                  && encBasic.Id == "video-encoder-missing" && encBasic.Detail.Contains("sem driver") && !encBasic.Scored
+                  && encGt.Detail.Contains("GT 1030") && encGt.Detail.Contains("NVENC")
+                  && encIgpuOff.Detail.Contains("desligado") && encIgpuOff.HowTo!.Contains("BIOS")
+                  && encF.Detail.Contains("driver de vídeo com problema")
+                  && PcDiagnostics.IntelHasGraphics("Intel(R) Core(TM) Ultra 7 265K") && !PcDiagnostics.IntelHasGraphics("Intel(R) Core(TM) Ultra 7 265KF")
+                  && !PcDiagnostics.IntelHasGraphics("AMD Ryzen 7 7800X3D"),
+                "Diagnóstico: sem compressão de vídeo explica o motivo (sem driver, GT 1030, Intel integrado desligado, driver) e não desconta nota");
+
             var accel = PcDiagnostics.AnalyzeInput(new InputReading(true, false, true, false)).ToList();
             var inputOk = PcDiagnostics.AnalyzeInput(new InputReading(false, false, false, false)).Single();
             check(accel.Any(f => f.Id == "mouse-acceleration" && !f.Scored)

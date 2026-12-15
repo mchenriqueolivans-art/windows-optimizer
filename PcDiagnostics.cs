@@ -32,6 +32,12 @@ public sealed record SecurityReading(int? TpmMajorVersion, bool? SecureBoot);
 public sealed record GpuDriverReading(string Name, string? Version, DateTime? Date, bool Basic);
 
 /// <summary>
+/// Compressão de vídeo H.264 feita pela placa (a que transmitir a tela usa). Available nulo = não lido.
+/// Cpu = nome do processador (para saber se ele tem vídeo integrado que pode estar desligado).
+/// </summary>
+public sealed record VideoEncoderReading(bool? Available, string? Cpu);
+
+/// <summary>
 /// Mouse e teclado (configurações do Windows desta conta; nulo = não lido). PointerPrecision = "Aprimorar precisão do
 /// ponteiro" (aceleração). FilterKeys = Teclas de Filtragem ligadas (ignoram toques rápidos). StickyHotkey = Shift 5x abre
 /// as Teclas de Aderência no meio do jogo.
@@ -54,7 +60,8 @@ public sealed record DiagnosticsInput(
     string? PowerScheme = null,
     ValorantReading? Valorant = null,
     FortniteReading? Fortnite = null,
-    bool IntegratedGraphicsOnly = false);
+    bool IntegratedGraphicsOnly = false,
+    VideoEncoderReading? VideoEncoder = null);
 
 /// <summary>Leitura de um pente de memória, já com o que o diagnóstico precisa (puro, sem WMI).</summary>
 public sealed record MemoryModuleReading(long CapacityBytes, int RunningSpeed, int RatedSpeed, int PartNumberSpeed, string? Channel);
@@ -151,12 +158,83 @@ public static class PcDiagnostics
             .Concat(AnalyzeMonitor(input.Monitor))
             .Concat(AnalyzeSecurity(input.Security))
             .Concat(AnalyzeGpuDrivers(input.Gpus, input.Now ?? DateTime.Now))
+            .Concat(AnalyzeVideoEncoder(input.VideoEncoder, input.Gpus))
             .Concat(AnalyzeInput(input.Input))
             .Concat(AnalyzeGameCapture(input.BackgroundCapture))
             .Concat(AnalyzePowerPlan(input.PowerScheme))
             .Concat(AnalyzeValorant(input.Valorant, input.Monitor))
             .Concat(AnalyzeFortnite(input.Fortnite, input.Monitor, input.IntegratedGraphicsOnly))
             .OrderByDescending(f => f.Severity).ToList();
+
+    /// <summary>NVIDIA de entrada que saem de fábrica sem NVENC (tabela oficial de NVENC da NVIDIA).</summary>
+    private static readonly Regex NvidiaWithoutNvenc = new(@"\b(GT\s?10[13]0|MX\s?(1[13]0|150|2[35]0|3[35]0|450))\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>Modelo do Intel: "i5-12400F" / "Ultra 7 265KF" (letras do fim: F = vem sem vídeo integrado).</summary>
+    private static readonly Regex IntelModel = new(@"\b(?:i[3579]-|Ultra \d |Pentium\b.*?|Celeron\b.*?)(\d{3,5})([A-Z]{0,3})\b",
+        RegexOptions.CultureInvariant);
+
+    /// <summary>Intel Core/Ultra/Pentium/Celeron com vídeo integrado (o modelo não termina em F). Puro.</summary>
+    public static bool IntelHasGraphics(string? cpu)
+    {
+        if (cpu is null || !cpu.Contains("Intel", StringComparison.OrdinalIgnoreCase)) return false;
+        var m = IntelModel.Match(cpu);
+        return m.Success && !m.Groups[2].Value.EndsWith('F');
+    }
+
+    /// <summary>
+    /// Compressão de vídeo na placa (14 Dez 2026, pedido do dono depois de um jogador não conseguir transmitir no
+    /// HIDRA CORE): sem ela, transmitir a tela usa o processador e pesa no jogo. Informa e explica o motivo provável;
+    /// não desconta da nota (não muda o FPS de quem só joga). Puro.
+    /// </summary>
+    public static IEnumerable<DiagnosticFinding> AnalyzeVideoEncoder(VideoEncoderReading? r, IReadOnlyList<GpuDriverReading>? gpus)
+    {
+        if (r?.Available is not bool available) yield break;
+        if (available)
+        {
+            yield return new DiagnosticFinding("video-encoder-ok", "Compressão de vídeo na placa",
+                "Disponível: transmitir a tela (HIDRA CORE, Discord, OBS) usa a placa de vídeo, sem pesar no jogo.",
+                DiagnosticSeverity.Good, DiagnosticFix.None);
+            yield break;
+        }
+        var list = gpus ?? Array.Empty<GpuDriverReading>();
+        const string title = "Sem compressão de vídeo na placa";
+        const string cpuLoad = " Transmitir a tela (HIDRA CORE, Discord, OBS) vai usar o processador e pode pesar no jogo.";
+        if (list.FirstOrDefault(g => g.Basic) is not null)
+        {
+            yield return new DiagnosticFinding("video-encoder-missing", title,
+                "A placa de vídeo está sem driver, então a compressão de vídeo dela não funciona." + cpuLoad,
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "Instale o driver da placa pelo site oficial (NVIDIA, AMD ou Intel). Com o driver, a compressão de vídeo volta sozinha.",
+                Scored: false);
+            yield break;
+        }
+        if (list.FirstOrDefault(g => NvidiaWithoutNvenc.IsMatch(g.Name)) is { } weak)
+        {
+            yield return new DiagnosticFinding("video-encoder-missing", title,
+                $"{weak.Name}: este modelo sai de fábrica sem compressão de vídeo (NVENC); a NVIDIA tira esse recurso dos modelos de entrada." + cpuLoad,
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "Não tem conserto por programa. Se o processador tiver vídeo integrado (Intel sem \"F\" no modelo ou AMD com \"G\"), ligue ele na BIOS (opção \"iGPU Multi-Monitor\" ou \"Integrated Graphics\") e instale o driver dele: a transmissão passa a usar a compressão dele. Senão, transmita em 720p e 30 FPS para pesar menos.",
+                Scored: false);
+            yield break;
+        }
+        bool intelGpu = list.Any(g => g.Name.Contains("Intel", StringComparison.OrdinalIgnoreCase));
+        if (!intelGpu && IntelHasGraphics(r.Cpu))
+        {
+            yield return new DiagnosticFinding("video-encoder-missing", title,
+                "O processador Intel tem vídeo integrado (com compressão de vídeo), mas ele está desligado ou sem driver." + cpuLoad,
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "1) Entre na BIOS/UEFI (tecla Del ou F2 ao ligar). 2) Ligue \"iGPU Multi-Monitor\" (ou \"Internal Graphics: Enabled\"). 3) No Windows, instale o driver de vídeo da Intel. O monitor continua na sua placa de vídeo: o vídeo integrado só ajuda na transmissão.",
+                Scored: false);
+            yield break;
+        }
+        var names = string.Join(", ", list.Select(g => g.Name));
+        yield return new DiagnosticFinding("video-encoder-missing", title,
+            (names.Length > 0 ? names + ": nenhuma" : "Nenhuma") + " compressão de vídeo foi encontrada na placa. Costuma ser driver de vídeo com problema." + cpuLoad,
+            DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+            "Reinstale o driver de vídeo pelo site oficial (NVIDIA, AMD ou Intel), escolhendo a instalação limpa se o instalador oferecer, e reinicie o PC.",
+            Scored: false);
+    }
 
     private static readonly string[] Months = { "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez" };
     private static string Day(DateTime d) => $"{d.Day} {Months[d.Month - 1]} {d.Year}";

@@ -28,7 +28,17 @@ public static class PcDiagnosticsCollector
         try { startup = StartupManager.List().Count(e => e.Enabled); } catch { startup = 0; }
         return PcDiagnostics.Analyze(new DiagnosticsInput(modules, startup,
             Try(ReadStability), Try(ReadDeviceProblems), Try(ReadNetworkDriver), Try(ReadMonitor), Try(ReadSecurity),
-            Try(ReadGpuDrivers), Try(ReadInput), DateTime.Now, ReadBackgroundCapture(), ReadPowerScheme(), ValorantConfig.Read(), FortniteConfig.Read(), IntegratedOnlySafe()));
+            Try(ReadGpuDrivers), Try(ReadInput), DateTime.Now, ReadBackgroundCapture(), ReadPowerScheme(), ValorantConfig.Read(), FortniteConfig.Read(), IntegratedOnlySafe(), ReadVideoEncoder()));
+    }
+
+    /// <summary>Compressão de vídeo da placa (Media Foundation) + nome do processador; nulo no que não deu para ler.</summary>
+    private static VideoEncoderReading ReadVideoEncoder()
+    {
+        int? count;
+        try { count = VideoEncoderProbe.HardwareH264Count(); } catch { count = null; }
+        string? cpu;
+        try { cpu = DiagnosticShortcuts.CpuName()?.Trim(); } catch { cpu = null; }
+        return new VideoEncoderReading(count is { } n ? n > 0 : null, cpu);
     }
 
     /// <summary>

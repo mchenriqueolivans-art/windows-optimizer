@@ -30,6 +30,8 @@ public static class DiagnosticShortcuts
             new("ABRIR MONITOR DE CONFIABILIDADE", "perfmon.exe", "/rel", "Monitor de Confiabilidade (histórico de falhas, dia a dia)"),
         "security-tpm-secureboot" => new("VER O TPM DESTE PC", "tpm.msc", "", "Gerenciamento do TPM (só leitura)"),
         "gpu-old-driver" or "gpu-no-driver" => GpuSite(f.Detail),
+        // Sem compressão de vídeo: driver (site da placa). Modelo sem NVENC ou vídeo integrado desligado: BIOS, sem botão.
+        "video-encoder-missing" when f.Detail.Contains("driver", StringComparison.OrdinalIgnoreCase) => GpuSite(f.Detail),
         // Página Anti-Cheat (3 Dez 2026). Modo de teste e Vanguard não têm botão: pedem administrador ou reinício.
         "ac-drivers" => new("ABRIR GERENCIADOR DE DISPOSITIVOS", "devmgmt.msc", "", "Gerenciador de Dispositivos"),
         "ac-hvci" => new("ABRIR ISOLAMENTO DE NÚCLEO", "windowsdefender://coreisolation", "", "Segurança do Windows › Isolamento de Núcleo"),
