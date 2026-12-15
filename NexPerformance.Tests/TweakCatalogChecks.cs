@@ -66,6 +66,35 @@ static class TweakCatalogChecks
               TweakCatalog.All(TweakTestData.Desktop("NVIDIA")).SelectMany(step => step.Items).Any(item => item.ActionId == "1.6.integridade-memoria"),
             "Memory Integrity (HVCI) Enabled is the only DeviceGuard value the catalog may change (step 1.6, undoable); VBS stays blocked");
 
+        // --- regra do VALORANT (dono, 15 Dez 2026): quem joga fica com a HVCI ligada ---------------
+        {
+            var now = new DateTime(2026, 12, 15, 22, 0, 0);
+            var play = ValorantPlaytime.Summarize(new[]
+            {
+                new ValorantPlaytime.Session(now.AddDays(-1).AddHours(-3), now.AddDays(-1)),       // 3 h ontem
+                new ValorantPlaytime.Session(now.AddDays(-2).AddHours(-2), now.AddDays(-2)),       // 2 h anteontem
+                new ValorantPlaytime.Session(now.AddDays(-10).AddHours(-5), now.AddDays(-10)),     // fora da semana
+            }, now);
+            var none = ValorantPlaytime.Summarize(new[] { new ValorantPlaytime.Session(now.AddDays(-30), now.AddDays(-30).AddHours(2)) }, now);
+            check(play.HoursLast7Days == 5 && play.DaysLast7Days == 2 && play.SessionsLast14Days == 3 && play.KeepsMemoryIntegrity &&
+                  !none.KeepsMemoryIntegrity && none.HoursLast7Days == 0 &&
+                  ValorantPlaytime.ParseStart("\uFEFFLog file open, 12/13/26 17:12:31") == new DateTime(2026, 12, 13, 17, 12, 31) &&
+                  ValorantPlaytime.ParseStart("RiotClient started") is null,
+                "VALORANT playtime: hours and days of the last 7 days from the game's own logs; 14-day window decides the rule");
+            var player = TweakTestData.Desktop("NVIDIA") with { Valorant = play };
+            var nonPlayer = TweakTestData.Desktop("NVIDIA") with { Valorant = none };
+            TweakItem ValItem(MachineProfile profile, string action) => TweakCatalog.All(profile).SelectMany(step => step.Items).Single(item => item.ActionId == action);
+            check(ValItem(player, "1.6.integridade-memoria").Precondition(player) is { } why && why.Contains("VALORANT") &&
+                  ValItem(nonPlayer, "1.6.integridade-memoria").Precondition(nonPlayer) is null &&
+                  ValItem(TweakTestData.Desktop("NVIDIA"), "1.6.integridade-memoria").Precondition(TweakTestData.Desktop("NVIDIA")) is null,
+                "Step 1.6 skips turning Memory Integrity off for VALORANT players; everyone else still gets it");
+            check(ValItem(player, "2.1.valorant-hvci").Precondition(player) is null &&
+                  ValItem(nonPlayer, "2.1.valorant-hvci").Precondition(nonPlayer) is not null &&
+                  ValItem(player, "2.1.valorant-hvci").Targets.Single() is var t && t.Location == TweakSafety.HvciScenario && t.Name == "Enabled" &&
+                  TweakSafety.Forbidden(t) is null,
+                "Button 2 turns Memory Integrity back on only for VALORANT players (same allowed DeviceGuard value, undoable)");
+        }
+
         // --- guarda: nada proibido no catálogo inteiro --------------------------------------------
         var rich = TweakTestData.Desktop("NVIDIA", "AMD", "Intel") with
         {

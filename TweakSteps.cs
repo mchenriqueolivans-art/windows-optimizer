@@ -41,6 +41,9 @@ public sealed record MachineProfile
     /// <summary>Caminho completo dos mesmos executáveis (o "pacote" de cada jogo), para as preferências gráficas por jogo.</summary>
     public IReadOnlyList<string> GamePaths { get; init; } = Array.Empty<string>();
 
+    /// <summary>Tempo de VALORANT lido dos logs do jogo (15 Dez 2026); nulo = sem logs ou não lido.</summary>
+    public ValorantPlay? Valorant { get; init; }
+
     /// <summary>Nome do processador (ProcessorNameString), ex.: "AMD Ryzen 9 7950X3D 16-Core Processor"; nulo = não lido.</summary>
     public string? CpuName { get; init; }
 

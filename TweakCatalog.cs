@@ -315,8 +315,9 @@ public static class TweakCatalog
         // Pedido do dono (11 Dez 2026): Integridade de Memória (HVCI) desligada, igual a reg add ...HypervisorEnforcedCodeIntegrity
         // /v Enabled /d 0. Vale depois de reiniciar; o Desfazer volta o valor original. Se o VALORANT pedir ("VAN: Restriction"),
         // a aba Anti-Cheat ensina a religar.
-        yield return TweakItem.Set("integridade-memoria", "Integridade de Memória (HVCI) desligada", "1.6.integridade-memoria",
-            Dword(Hklm + @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0));
+        // Regra do dono (15 Dez 2026): quem joga VALORANT fica com a HVCI ligada (o Vanguard exige; ver ValorantPlaytime).
+        yield return WithPrecondition(TweakItem.Set("integridade-memoria", "Integridade de Memória (HVCI) desligada", "1.6.integridade-memoria",
+            Dword(Hklm + @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0)), ValorantKeepsHvci);
         foreach (var task in CatalogTargets.ScheduledTasks)
         {
             var target = ScheduledTaskAccessor.TargetFor(task);
@@ -539,8 +540,27 @@ public static class TweakCatalog
         Step("2.10", 9, TimeSpan.FromSeconds(6), Conference(), finish: true),
     };
 
+    /// <summary>Joga VALORANT: a Integridade de Memória fica ligada (o Vanguard barra a conta sem ela: "VAN: Restriction").</summary>
+    private static string? ValorantKeepsHvci(MachineProfile p) => p.Valorant is { KeepsMemoryIntegrity: true } v
+        ? "Você joga VALORANT (" + v.Describe() + "). A Integridade de Memória fica ligada: o VALORANT exige (VAN: Restriction)."
+        : null;
+
     private static IEnumerable<TweakItem> Games()
     {
+        // Botão 2 (dono, 15 Dez 2026): quem joga VALORANT e ficou com a HVCI desligada (otimização antiga) ganha ela de volta.
+        // Vale depois de reiniciar; o Desfazer devolve o valor de antes.
+        var hvciOn = Dword(Hklm + @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 1);
+        yield return new TweakItem
+        {
+            Id = "valorant-hvci", Title = "Integridade de Memória ligada para o VALORANT", ActionId = "2.1.valorant-hvci", Targets = new[] { hvciOn.Target },
+            Precondition = profile => profile.Valorant is { KeepsMemoryIntegrity: true } ? null : "Sem VALORANT nos últimos 14 dias; nada a mudar.",
+            Desired = context =>
+            {
+                var current = context.Accessor.Read(hvciOn.Target);
+                // Só religa quem está desligado por valor 0. Sem o valor (padrão do Windows) não é tocado.
+                return current.Exists && current.Data == "0" ? TweakDesired.Set(hvciOn) : TweakDesired.Skip("A Integridade de Memória não está desligada.");
+            },
+        };
         yield return TweakItem.Set("modo-de-jogo", "Modo de Jogo", "2.1.modo-de-jogo",
             Dword(GameBar, "AutoGameModeEnabled", 1), Dword(GameBar, "AllowAutoGameMode", 1));
         yield return TweakItem.Set("game-dvr", "Game DVR desligado", "2.1.game-dvr",

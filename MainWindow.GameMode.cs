@@ -253,13 +253,30 @@ public partial class MainWindow
     private async Task CloseForGameplayAsync(Task priority)
     {
         await Task.Delay(1200); // deixa o resultado aparecer antes do aviso
-        GlassDialog.Tell(this, "Modo de Jogo ligado",
-            "COM O MODO DE JOGO LIGADO, O HIDRA SERÁ FECHADO PARA UMA GAMEPLAY MAIS FLUIDA. Para voltar, abra pelo launcher BLACK HOLE.");
+        // Dono, 15 Dez 2026: "o modo de jogo só fechou o BLACK HOLE, não fechou o HIDRA". O aviso não segura mais o
+        // fechamento (com o jogo em tela cheia o OK fica escondido) e a janela some na hora, sem esperar o jogo abrir.
+        _ = Dispatcher.BeginInvoke(new Action(() =>
+        {
+            try
+            {
+                GlassDialog.Tell(this, "Modo de Jogo ligado",
+                    "COM O MODO DE JOGO LIGADO, O HIDRA SERÁ FECHADO PARA UMA GAMEPLAY MAIS FLUIDA. Para voltar, abra pelo launcher BLACK HOLE.");
+            }
+            catch { /* janela já fechando */ }
+        }));
+        await Task.Delay(4000);
         await Task.Run(LauncherPass.CloseLauncher);
-        await Task.WhenAny(priority, Task.Delay(TimeSpan.FromMinutes(2)));
         _exiting = true;
+        foreach (Window owned in OwnedWindows) { try { owned.Close(); } catch { } }
+        Hide();
+        _tray?.Dispose();
+        _tray = null;
+        // Invisível, só termina de segurar a prioridade do jogo (até 2 min) e encerra de vez.
+        await Task.WhenAny(priority, Task.Delay(TimeSpan.FromMinutes(2)));
         Close();
         Application.Current.Shutdown();
+        // Garantia: se algo segurar o processo, sai sozinho em 10 s.
+        _ = Task.Run(async () => { await Task.Delay(10000); Environment.Exit(0); });
     }
 
     private void AddReportRow(GameLaunchRow row)

@@ -72,6 +72,7 @@
     <Compile Include="../TweakAccessors.cs" Link="TweakAccessors.cs" />
     <Compile Include="../StartupAdvisor.cs" Link="StartupAdvisor.cs" />
     <Compile Include="../TweakSteps.cs" Link="TweakSteps.cs" />
+    <Compile Include="../ValorantPlaytime.cs" Link="ValorantPlaytime.cs" />
     <Compile Include="../RuntimeDetection.cs" Link="RuntimeDetection.cs" />
     <Compile Include="../TweakCatalog.cs" Link="TweakCatalog.cs" />
     <Compile Include="../TweakSimulation.cs" Link="TweakSimulation.cs" />

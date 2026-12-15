@@ -438,6 +438,7 @@ public static class MachineProfileProbe
                 (magic.Trim() != "0" || pattern.Trim() != "0")),
             GameExecutables = gamePaths.Select(path => Path.GetFileName(path)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
             GamePaths = gamePaths,
+            Valorant = ValorantPlaytime.Read(),
         };
     }
 
