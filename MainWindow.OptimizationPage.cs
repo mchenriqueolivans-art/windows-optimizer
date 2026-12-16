@@ -37,7 +37,9 @@ public partial class MainWindow
                              ReferenceEquals(page, PageDiag) || ReferenceEquals(page, PageAntiCheat) ||
                              ReferenceEquals(page, PageMaintenance) ||
                              // Meu PC só lê (atualizar, testar rede, exportar relatório).
-                             ReferenceEquals(page, PageMyPc);
+                             ReferenceEquals(page, PageMyPc) ||
+                             // Teste de Dispositivo só toca som, ouve o microfone e lê o teclado; não muda o Windows (16 Dez 2026).
+                             ReferenceEquals(page, PageDevices);
             bool allow = _optimizationTestSession.AllowsPageInteraction(simulated);
             // Página rolável: bloqueia só o conteúdo. Um ScrollViewer desabilitado não responde
             // à roda do mouse, e a página "somente visualização" precisa continuar rolando.

@@ -295,9 +295,10 @@ public partial class MainWindow : Window
             if (switching && IsLoaded) Entrance.Play(PageOptimize);
         }
         ShowPage(page);
+        if (page != "PageDevices") LeaveDevices();
 
         // O nome do item do menu aparece na barra de título, ao lado da marca.
-        TitlePage.Text = ReferenceEquals(item, NavAccount) ? "Conta"
+        TitlePage.Text = ReferenceEquals(item, NavAccount) ? Loc.T("Perfil")
             : item is ContentControl { Content: Panel panel } ? panel.Children.OfType<TextBlock>().LastOrDefault()?.Text ?? "" : "";
 
         // Algumas páginas carregam dados só quando abertas.
@@ -312,6 +313,7 @@ public partial class MainWindow : Window
             case "PageStartup": ScanStartup(); break;
             case "PageOptimize": InitOptimize(); break;
             case "PageAccount": RefreshAccount(); break;
+            case "PageDevices": EnsureDevices(); break;
         }
     }
 
@@ -323,7 +325,8 @@ public partial class MainWindow : Window
         PageAntiCheat,
         PageBench,
         PageStartup,
-        PageMaintenance
+        PageMaintenance,
+        PageDevices
     };
 
     private void ShowPage(string name)

@@ -74,7 +74,7 @@ public partial class MainWindow
         {
             OptEyebrow.Text = "OTIMIZAÇÕES";
             OptTitle.Text = "Otimizar o PC";
-            OptSub.Text = "Duas etapas com um reinício no meio. Tudo é salvo antes e pode ser desfeito em Configurações.";
+            OptSub.Text = "Duas etapas com um reinício no meio. Tudo é salvo antes e pode ser desfeito no Perfil.";
         }
     }
 }

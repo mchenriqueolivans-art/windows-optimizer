@@ -250,7 +250,7 @@ public partial class MainWindow
         DashSysArch.Text = f is null ? "Lendo…" : Or(f.Architecture);
 
         var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";
-        DashFooter.Text = $"HIDRA Optimizer {version}  •  Tudo o que muda no Windows pede confirmação e pode ser desfeito em Configurações";
+        DashFooter.Text = $"HIDRA Optimizer {version}  •  Tudo o que muda no Windows pede confirmação e pode ser desfeito no Perfil";
     }
 
     /// <summary>Disco principal = a unidade C: (lida por DriveMap, a mesma da página Meu PC).</summary>

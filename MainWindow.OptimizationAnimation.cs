@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Windows;
 using System.Windows.Media.Animation;
 
@@ -29,6 +29,34 @@ public partial class MainWindow
     private List<StageLogRow> _stageRows = new();
     private int _stageStep = -1;
 
+    // Pedido do dono (16 Dez 2026): se um passo passar de 5 min (winget, DISM, sfc), um aviso calmo aparece UMA vez por etapa.
+    // Texto honesto: diz que está demorando, não inventa "arquivos corrompidos" que o app não detectou.
+    private static readonly TimeSpan SlowStepNotice = TimeSpan.FromMinutes(5);
+    private const string SlowStepText = "Hmmm, essa parte está demorando mais que o normal. Fique tranquilo: estamos dando uma atenção especial ao seu computador. Logo finalizo 💚";
+    private System.Windows.Threading.DispatcherTimer? _slowStepTimer;
+    private bool _slowNoticeShown;
+
+    private void ArmSlowStepNotice()
+    {
+        _slowStepTimer?.Stop();
+        if (_slowNoticeShown || _runningStage is not (StageAction.Prepare or StageAction.Finish)) return;
+        _slowStepTimer ??= new System.Windows.Threading.DispatcherTimer { Interval = SlowStepNotice };
+        _slowStepTimer.Tick -= SlowStepTick;
+        _slowStepTimer.Tick += SlowStepTick;
+        _slowStepTimer.Start();
+    }
+
+    private void SlowStepTick(object? sender, EventArgs e)
+    {
+        _slowStepTimer?.Stop();
+        if (_slowNoticeShown || _runningStage == StageAction.None) return;
+        _slowNoticeShown = true;
+        string text = Loc.T(SlowStepText);
+        WorkflowAnimationDetail.Text = text;
+        SetWorkflowStatus(text);
+        Toast(Loc.T("Quase lá"), text, "");
+    }
+
     /// <summary>
     /// Só desenho: o nome da etapa ao lado do buraco negro usa 24 px quando a coluna lateral comporta e 20 px na
     /// janela pequena, para caber numa linha (a Viewbox ainda encolhe um pouco o nome mais longo, se preciso).
@@ -44,6 +72,7 @@ public partial class MainWindow
     {
         _runningStage = action;
         _stageStep = -1;
+        _slowNoticeShown = false;
         _stageRows = (steps ?? Array.Empty<string>())
             // A Integridade do Preparar ganha um complemento na lista. Era "realizando 43 configurações secretas" (pedido
             // do dono em 1 Dez); trocado em 3 Dez na revisão para vender: a etapa 1.12 é UMA verificação (sfc /scannow).
@@ -84,6 +113,7 @@ public partial class MainWindow
 
         WorkflowAnimationTitle.Text = _stageRows[index].Name.Split(" (")[0];
         WorkflowAnimationDetail.Text = $"{index + 1} de {_stageRows.Count}";
+        ArmSlowStepNotice();
 
         // A última etapa segura em 96%: os 100% só aparecem depois da conferência.
         double from = index / (double)_stageRows.Count;
@@ -126,6 +156,7 @@ public partial class MainWindow
         }
         finally
         {
+            _slowStepTimer?.Stop();
             StageHole.Mode = AccretionMode.Idle;
             StageHole.BeginAnimation(AccretionView.ProgressProperty, null);
             StageHole.Progress = 0;

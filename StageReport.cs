@@ -59,7 +59,7 @@ public static class StageReport
         rows.Add(new("Ico.Clock", Duration(elapsed)));
         rows.Add(new("Ico.History", simulated
             ? "Simulação: nada foi alterado no Windows."
-            : "Tudo foi salvo antes: dá para desfazer em Configurações."));
+            : "Tudo foi salvo antes: dá para desfazer no Perfil."));
 
         var title = prepare
             ? simulated ? "Simulação · Etapa 1 concluída" : "Etapa 1 concluída"

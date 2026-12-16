@@ -11,7 +11,7 @@ public sealed record TelemetrySummary(string Windows, string Build, string Cpu, 
 public sealed record TelemetryErrorFile(string Name, DateTime WrittenUtc, string Text);
 
 /// <summary>
-/// Telemetria opcional (dono, 14 Dez 2026: "Ativar Telemetria" em Configurações). Desligada por padrão.
+/// Telemetria opcional (dono, 14 Dez 2026: "Ativar Telemetria" no Perfil). Desligada por padrão.
 /// Ligada, manda para a equipe os erros do próprio HIDRA, a lista do que ele mudou no PC (sem os valores) e o modelo
 /// do PC/versão do Windows. Antes de sair, o texto perde o nome de usuário, o nome do PC, as pastas de perfil e os
 /// IDs (SID) da conta do Windows. Só o que é novo desde o último envio; no máximo de 6 em 6 horas.

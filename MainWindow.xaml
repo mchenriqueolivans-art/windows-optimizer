@@ -687,6 +687,13 @@
                                             <TextBlock Text="Manutenção" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
+                                    <!-- Teste de Dispositivo (pedido do dono, 16 Dez 2026): Som, Voz, Teclado e Rede -->
+                                    <RadioButton x:Name="NavDevices" Style="{StaticResource NavItem}" Tag="PageDevices" Checked="Nav_Checked" AutomationProperties.Name="Teste de Dispositivo">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Style="{StaticResource NavIconTile}"><local:LineIcon Data="{StaticResource Ico.Headphones}" Width="18" Height="18"/></Border>
+                                            <TextBlock Text="Teste de Dispositivo" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
                                     <!-- Modo Gamer: a mesma página do núcleo (a animação é a mesma), só com o botão do Modo de Jogo -->
                                     <!-- Fora do menu (pedido do dono, 3 Dez 2026): o Modo de Jogo abre pelo cartão do rodapé (SideGameMode).
                                          O item continua oculto porque é ele que troca a página (Nav_Checked). -->
@@ -696,17 +703,36 @@
                                             <TextBlock Text="Modo Gamer" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton x:Name="NavAccount" Style="{StaticResource NavItem}" Tag="PageAccount" Checked="Nav_Checked" AutomationProperties.Name="Configurações">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Border Style="{StaticResource NavIconTile}"><local:LineIcon Data="{StaticResource Ico.Sliders}" Width="18" Height="18"/></Border>
-                                            <TextBlock Text="Configurações" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </RadioButton>
                                 </StackPanel>
                             </ScrollViewer>
 
                             <!-- Rodapé: o Modo de Jogo mora neste cartão (pedido do dono, 3 Dez 2026; saiu do menu) + versão e conta -->
                             <StackPanel Grid.Row="2" Margin="16,0,16,16">
+                                <!-- Perfil (pedido do dono, 16 Dez 2026): saiu do meio do menu ("Configurações") e virou um cartão em destaque no rodapé -->
+                                <RadioButton x:Name="NavAccount" Tag="PageAccount" Checked="Nav_Checked" Cursor="Hand" AutomationProperties.Name="Perfil" Margin="0,0,0,6">
+                                    <RadioButton.Template>
+                                        <ControlTemplate TargetType="RadioButton">
+                                            <Border x:Name="Card" CornerRadius="16" Padding="12,11" Background="{DynamicResource VioletWash}" BorderBrush="{DynamicResource Violet}" BorderThickness="1.5">
+                                                <ContentPresenter/>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Card" Property="BorderThickness" Value="2"/></Trigger>
+                                                <Trigger Property="IsChecked" Value="True"><Setter TargetName="Card" Property="Background" Value="{DynamicResource VioletFill}"/></Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </RadioButton.Template>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Border Width="40" Height="40" CornerRadius="20" Background="{DynamicResource Violet}">
+                                            <local:LineIcon Data="{StaticResource Ico.User}" Foreground="#06140E" Width="20" Height="20" StrokeThickness="2"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Meu Perfil" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Fg}"/>
+                                            <TextBlock Text="Conta, plano e idioma" FontSize="11.5" Foreground="{DynamicResource Fg}" Opacity="0.75" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                        </StackPanel>
+                                        <local:LineIcon Grid.Column="2" Data="{StaticResource Ico.Chevron}" Foreground="{DynamicResource Fg}" Width="16" Height="16" VerticalAlignment="Center"/>
+                                    </Grid>
+                                </RadioButton>
                                 <StackPanel Orientation="Horizontal" Margin="6,12,0,0">
                                     <TextBlock x:Name="SideVersion" Text="v1.0" Foreground="{DynamicResource Faint}" FontSize="11"/>
                                     <TextBlock Text="  ·  " Foreground="{DynamicResource Faint}" FontSize="11"/>
@@ -921,7 +947,7 @@
                             </Border>
 
                             <TextBlock x:Name="DashFooter" Grid.Row="5" HorizontalAlignment="Center" Margin="0,10,0,0" FontSize="11.5" Foreground="{DynamicResource Muted}"
-                                       Text="HIDRA Optimizer  •  Tudo o que muda no Windows pede confirmação  •  E pode ser desfeito em Configurações"/>
+                                       Text="HIDRA Optimizer  •  Tudo o que muda no Windows pede confirmação  •  E pode ser desfeito no Perfil"/>
                         </Grid>
                     </ScrollViewer>
 
@@ -1509,7 +1535,7 @@
                         <StackPanel>
                             <TextBlock x:Name="OptEyebrow" Text="OTIMIZAÇÕES" Style="{StaticResource Eyebrow}"/>
                             <TextBlock x:Name="OptTitle" Text="Otimizar o PC" Style="{StaticResource H1}"/>
-                            <TextBlock x:Name="OptSub" Text="Duas etapas com um reinício no meio. Tudo é salvo antes e pode ser desfeito em Configurações."
+                            <TextBlock x:Name="OptSub" Text="Duas etapas com um reinício no meio. Tudo é salvo antes e pode ser desfeito no Perfil."
                                        Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                         </StackPanel>
 
@@ -1579,7 +1605,7 @@
                                             </StackPanel>
                                         </Border>
                                         <TextBlock Text="Preparar e otimizar" FontFamily="{StaticResource Display}" FontSize="30" FontWeight="Bold" Foreground="{DynamicResource B.fg.FF0F1B33}" Margin="0,10,0,0"/>
-                                        <TextBlock Text="Duas etapas em ordem, com um reinício entre elas. Tudo é salvo antes e pode ser desfeito em Configurações."
+                                        <TextBlock Text="Duas etapas em ordem, com um reinício entre elas. Tudo é salvo antes e pode ser desfeito no Perfil."
                                                    FontSize="13" Foreground="{DynamicResource Muted}" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                     </StackPanel>
                                 </ContentControl>
@@ -1770,7 +1796,7 @@
                         <StackPanel Margin="36,10,32,24" MaxWidth="1300">
                             <Grid Margin="0,0,0,20">
                                 <StackPanel>
-                                    <TextBlock Text="CONFIGURAÇÕES" Style="{StaticResource Eyebrow}"/>
+                                    <TextBlock Text="PERFIL" Style="{StaticResource Eyebrow}"/>
                                     <TextBlock Text="Conta e assinatura" Style="{StaticResource H1}"/>
                                     <TextBlock Text="Seu perfil, o plano, os pagamentos e, no fim, desfazer e desinstalar." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -2318,10 +2344,120 @@
                                 <ItemsControl x:Name="EnergyCards" ItemTemplate="{StaticResource CardTemplate}"/>
                             </StackPanel>
 
-                            <StackPanel x:Name="SecNet" Margin="0,18,0,0">
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ===== TESTE DE DISPOSITIVO (16 Dez 2026): Som, Voz, Teclado e Rede. Nada é gravado em disco. ===== -->
+                    <ScrollViewer x:Name="PageDevices" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="0,30,0,0">
+                        <StackPanel Margin="36,10,32,24" MaxWidth="1400">
+                            <StackPanel.Resources>
+                                <!-- Abas dos dois módulos (pedido do dono, 16 Dez 2026): Som, Voz e Rede | Teclado -->
+                                <Style x:Key="DevTabStyle" TargetType="RadioButton">
+                                    <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+                                    <Setter Property="Cursor" Value="Hand"/>
+                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="RadioButton">
+                                                <Border x:Name="Pill" CornerRadius="18" Padding="20,18" Background="{DynamicResource Card}" BorderBrush="{DynamicResource GlassEdge}" BorderThickness="2">
+                                                    <ContentPresenter/>
+                                                </Border>
+                                                <ControlTemplate.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Pill" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+                                                    <Trigger Property="IsChecked" Value="True">
+                                                        <Setter TargetName="Pill" Property="Background" Value="{DynamicResource VioletWash}"/>
+                                                        <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource Violet}"/>
+                                                        <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+                                                    </Trigger>
+                                                </ControlTemplate.Triggers>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </StackPanel.Resources>
+                            <TextBlock Text="FONE, MICROFONE, TECLADO E INTERNET" Style="{StaticResource Eyebrow}"/>
+                            <TextBlock Text="Teste de Dispositivo" Style="{StaticResource H1}"/>
+                            <TextBlock Text="Confira se tudo responde antes da partida. Os testes rodam no seu PC e nada é gravado nem enviado." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+
+                            <TextBlock Text="ESCOLHA O TESTE" Style="{StaticResource Eyebrow}" Margin="0,24,0,10"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <RadioButton x:Name="DevTabAudio" GroupName="DevTab" Style="{StaticResource DevTabStyle}" IsChecked="True" Checked="DevTab_Checked" AutomationProperties.Name="Som, Voz e Rede">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Border Width="52" Height="52" CornerRadius="16" Background="{DynamicResource VioletWash}">
+                                            <local:LineIcon Data="{StaticResource Ico.Headphones}" Foreground="{DynamicResource Violet}" Width="26" Height="26" StrokeThickness="1.8"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Som, Voz e Rede" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Fg}"/>
+                                            <TextBlock Text="Fone (esquerda e direita), microfone ouvindo a própria voz e internet" FontSize="12.5" Foreground="{DynamicResource Muted}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <local:LineIcon Grid.Column="2" Data="{StaticResource Ico.Chevron}" Foreground="{DynamicResource Muted}" Width="18" Height="18" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                    </Grid>
+                                </RadioButton>
+                                <Grid Grid.Column="2">
+                                <RadioButton x:Name="DevTabKb" GroupName="DevTab" Style="{StaticResource DevTabStyle}" Checked="DevTab_Checked" AutomationProperties.Name="Teclado">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                        <Border Width="52" Height="52" CornerRadius="16" Background="{DynamicResource VioletWash}">
+                                            <local:LineIcon Data="{StaticResource Ico.Keyboard}" Foreground="{DynamicResource Violet}" Width="26" Height="26" StrokeThickness="1.8"/>
+                                        </Border>
+                                        <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Teclado" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource Fg}"/>
+                                            <TextBlock Text="Veja se todas as teclas funcionam e quantas aceitam juntas" FontSize="12.5" Foreground="{DynamicResource Muted}" Margin="0,3,0,0" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <local:LineIcon Grid.Column="2" Data="{StaticResource Ico.Chevron}" Foreground="{DynamicResource Muted}" Width="18" Height="18" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                                    </Grid>
+                                </RadioButton>
+                                </Grid>
+                            </Grid>
+                            <StackPanel x:Name="DevAudioPanel">
+                            <Grid Margin="0,18,0,0">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <!-- Teste de Som -->
+                                <Border Style="{StaticResource CardBorder}">
+                                    <StackPanel>
+                                        <TextBlock Text="Teste de Som" Style="{StaticResource SectionTitle}"/>
+                                        <TextBlock x:Name="SoundDevice" Text="Saída: lendo…" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                                        <TextBlock Text="Coloque o fone e toque cada som. O da esquerda tem que sair só na esquerda, como os passos no jogo." Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,10,0,14"/>
+                                        <WrapPanel>
+                                            <Button x:Name="BtnToneLeft" Style="{StaticResource OutlineButton}" Content="ESQUERDA" Padding="16,9" Margin="0,0,10,10" Click="Tone_Click" Tag="Left" AutomationProperties.Name="ESQUERDA"/>
+                                            <Button x:Name="BtnToneRight" Style="{StaticResource OutlineButton}" Content="DIREITA" Padding="16,9" Margin="0,0,10,10" Click="Tone_Click" Tag="Right" AutomationProperties.Name="DIREITA"/>
+                                            <Button x:Name="BtnToneBoth" Style="{StaticResource OutlineButton}" Content="OS DOIS" Padding="16,9" Margin="0,0,10,10" Click="Tone_Click" Tag="Both" AutomationProperties.Name="OS DOIS"/>
+                                            <Button x:Name="BtnToneBass" Style="{StaticResource OutlineButton}" Content="GRAVE" Padding="16,9" Margin="0,0,10,10" Click="Tone_Click" Tag="Bass" AutomationProperties.Name="GRAVE"/>
+                                            <Button x:Name="BtnToneTreble" Style="{StaticResource OutlineButton}" Content="AGUDO" Padding="16,9" Margin="0,0,10,10" Click="Tone_Click" Tag="Treble" AutomationProperties.Name="AGUDO"/>
+                                        </WrapPanel>
+                                        <TextBlock x:Name="SoundStatus" Text="Volume baixo de propósito. Se o lado sair trocado, o fone está invertido (ou o som espacial do Windows mexe nele)." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+                                <!-- Teste de Voz -->
+                                <Border Grid.Column="2" Style="{StaticResource CardBorder}">
+                                    <StackPanel>
+                                        <TextBlock Text="Teste de Voz" Style="{StaticResource SectionTitle}"/>
+                                        <TextBlock x:Name="MicDevice" Text="Microfone: lendo…" Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                                        <Grid Margin="0,14,0,6">
+                                            <Border Height="14" CornerRadius="7" Background="{DynamicResource Track}">
+                                                <Border x:Name="MicLevelFill" Background="{DynamicResource VioletFill}" CornerRadius="7" RenderTransformOrigin="0,0.5">
+                                                    <Border.RenderTransform><ScaleTransform x:Name="MicLevel" ScaleX="0"/></Border.RenderTransform>
+                                                </Border>
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock x:Name="MicLevelText" Text="Volume da voz: microfone fechado" Style="{StaticResource Sub}" Margin="0,0,0,14"/>
+                                        <WrapPanel>
+                                            <Button x:Name="BtnMicListen" Style="{StaticResource PrimaryButton}" Content="OUVIR MINHA VOZ" Padding="18,9" Margin="0,0,10,10" Click="MicListen_Click" AutomationProperties.Name="Ouvir minha voz"/>
+                                            <Button x:Name="BtnMicRecord" Style="{StaticResource OutlineButton}" Content="GRAVAR 5 S" Padding="16,9" Margin="0,0,10,10" Click="MicRecord_Click" AutomationProperties.Name="GRAVAR 5 S"/>
+                                        </WrapPanel>
+                                        <TextBlock x:Name="MicStatus" Text="Use fone para se ouvir: na caixa de som a voz volta no microfone e apita." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+
+                            <!-- Teste de Rede (veio de Meu PC) -->
+                            <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                            <StackPanel x:Name="SecNet">
                                 <Grid Margin="0,0,0,14">
                                     <StackPanel Margin="0,0,160,0">
-                                        <TextBlock Text="Rede" Style="{StaticResource SectionTitle}"/>
+                                        <TextBlock Text="Teste de Rede" Style="{StaticResource SectionTitle}"/>
                                         <TextBlock x:Name="NetStatus" Text="Leva cerca de 30 s e usa uns 100 MB." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
                                     </StackPanel>
                                     <Button x:Name="BtnNetTest" Style="{StaticResource PrimaryButton}" Content="TESTAR" Padding="24,9"
@@ -2333,6 +2469,57 @@
                                     </Border>
                                 </Border>
                                 <ItemsControl x:Name="NetCards" ItemTemplate="{StaticResource CardTemplate}"/>
+                            </StackPanel>
+                            </Border>
+                            </StackPanel>
+                            <StackPanel x:Name="DevKbPanel" Visibility="Collapsed">
+                            <!-- Teste de Teclado -->
+                            <Border Style="{StaticResource CardBorder}" Margin="0,18,0,0">
+                                <StackPanel>
+                                    <Grid>
+                                        <StackPanel Margin="0,0,320,0">
+                                            <TextBlock Text="Teste de Teclado" Style="{StaticResource SectionTitle}"/>
+                                            <TextBlock x:Name="KbStatus" Text="Clique em TESTAR TECLADO e aperte as teclas. Aperte várias juntas: se alguma não acender, o teclado tem limite de teclas ao mesmo tempo (ghosting)." Style="{StaticResource Sub}" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">
+                                            <Button x:Name="BtnKbClear" Style="{StaticResource OutlineButton}" Content="LIMPAR" Padding="16,9" Margin="0,0,10,0" Click="KbClear_Click" AutomationProperties.Name="Limpar teste de teclado"/>
+                                            <Button x:Name="BtnKbTest" Style="{StaticResource PrimaryButton}" Content="TESTAR TECLADO" Padding="18,9" Click="KbTest_Click" AutomationProperties.Name="Testar teclado"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <Viewbox Margin="0,18,0,0" StretchDirection="Both" MaxHeight="330" HorizontalAlignment="Left">
+                                        <Canvas x:Name="KbCanvas" Width="900" Height="260"/>
+                                    </Viewbox>
+                                    <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                        <Border Width="14" Height="14" CornerRadius="3" Background="{DynamicResource Track}"/><TextBlock Text="Não apertada" Style="{StaticResource Sub}" Margin="6,0,18,0"/>
+                                        <Border Width="14" Height="14" CornerRadius="3" Background="{DynamicResource Danger}"/><TextBlock Text="Apertada agora" Style="{StaticResource Sub}" Margin="6,0,18,0"/>
+                                        <Border Width="14" Height="14" CornerRadius="3" Background="{DynamicResource Violet}"/><TextBlock Text="Funcionou" Style="{StaticResource Sub}" Margin="6,0,18,0"/>
+                                    </StackPanel>
+                                    <Grid Margin="0,16,0,0">
+                                        <Grid.ColumnDefinitions><ColumnDefinition Width="260"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="TECLAS QUE FUNCIONARAM" Style="{StaticResource Label}"/>
+                                            <TextBlock x:Name="KbCount" Text="0 de 0" Style="{StaticResource Big}"/>
+                                            <TextBlock Text="MÁXIMO DE TECLAS JUNTAS" Style="{StaticResource Label}" Margin="0,14,0,8"/>
+                                            <TextBlock x:Name="KbRollover" Text="0" Style="{StaticResource Big}"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="ÚLTIMAS TECLAS (TEMPO APERTADA)" Style="{StaticResource Label}"/>
+                                            <ItemsControl x:Name="KbLog">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Grid Margin="0,0,0,6">
+                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="160"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                                            <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Fg}" FontWeight="SemiBold" FontSize="13"/>
+                                                            <TextBlock Grid.Column="1" Text="{Binding Time}" Foreground="{DynamicResource Muted}" FontSize="13"/>
+                                                        </Grid>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </StackPanel>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
                             </StackPanel>
                         </StackPanel>
                     </ScrollViewer>
