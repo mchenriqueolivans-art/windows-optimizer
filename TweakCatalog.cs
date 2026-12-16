@@ -553,7 +553,7 @@ public static class TweakCatalog
         yield return new TweakItem
         {
             Id = "valorant-hvci", Title = "Integridade de Memória ligada para o VALORANT", ActionId = "2.1.valorant-hvci", Targets = new[] { hvciOn.Target },
-            Precondition = profile => profile.Valorant is { KeepsMemoryIntegrity: true } ? null : "Sem VALORANT nos últimos 14 dias; nada a mudar.",
+            Precondition = profile => profile.Valorant is { KeepsMemoryIntegrity: true } ? null : "Sem VALORANT nos últimos 7 dias; nada a mudar.",
             Desired = context =>
             {
                 var current = context.Accessor.Read(hvciOn.Target);

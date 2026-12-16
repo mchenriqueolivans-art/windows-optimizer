@@ -76,11 +76,12 @@ static class TweakCatalogChecks
                 new ValorantPlaytime.Session(now.AddDays(-10).AddHours(-5), now.AddDays(-10)),     // fora da semana
             }, now);
             var none = ValorantPlaytime.Summarize(new[] { new ValorantPlaytime.Session(now.AddDays(-30), now.AddDays(-30).AddHours(2)) }, now);
-            check(play.HoursLast7Days == 5 && play.DaysLast7Days == 2 && play.SessionsLast14Days == 3 && play.KeepsMemoryIntegrity &&
+            check(play.HoursLast7Days == 5 && play.DaysLast7Days == 2 && play.SessionsLast7Days == 2 && play.KeepsMemoryIntegrity &&
                   !none.KeepsMemoryIntegrity && none.HoursLast7Days == 0 &&
+                  !ValorantPlaytime.Summarize(new[] { new ValorantPlaytime.Session(now.AddDays(-10).AddHours(-5), now.AddDays(-10)) }, now).KeepsMemoryIntegrity &&
                   ValorantPlaytime.ParseStart("\uFEFFLog file open, 12/13/26 17:12:31") == new DateTime(2026, 12, 13, 17, 12, 31) &&
                   ValorantPlaytime.ParseStart("RiotClient started") is null,
-                "VALORANT playtime: hours and days of the last 7 days from the game's own logs; 14-day window decides the rule");
+                "VALORANT playtime: hours and days of the last 7 days from the game's own logs; 7-day window decides the rule (a match 10 days ago no longer counts)");
             var player = TweakTestData.Desktop("NVIDIA") with { Valorant = play };
             var nonPlayer = TweakTestData.Desktop("NVIDIA") with { Valorant = none };
             TweakItem ValItem(MachineProfile profile, string action) => TweakCatalog.All(profile).SelectMany(step => step.Items).Single(item => item.ActionId == action);

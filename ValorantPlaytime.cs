@@ -7,13 +7,13 @@ using System.Linq;
 namespace ResetExplode;
 
 /// <summary>Quanto a pessoa jogou de VALORANT. Nulo no perfil = não deu para ler (trata como "não joga").</summary>
-public sealed record ValorantPlay(double HoursLast7Days, int DaysLast7Days, int SessionsLast14Days, DateTime? LastPlayed)
+public sealed record ValorantPlay(double HoursLast7Days, int DaysLast7Days, int SessionsLast7Days, DateTime? LastPlayed)
 {
     /// <summary>
     /// Regra do dono (15 Dez 2026): quem joga VALORANT não perde a Integridade de Memória, porque o Vanguard barra a conta
-    /// sem ela ("VAN: Restriction"). Uma partida nos últimos 14 dias já conta: sem a HVCI a pessoa não joga nem uma.
+    /// sem ela ("VAN: Restriction"). Uma partida nos últimos 7 dias já conta (dono, 16 Dez: era 14): sem a HVCI a pessoa não joga nem uma.
     /// </summary>
-    public bool KeepsMemoryIntegrity => SessionsLast14Days > 0;
+    public bool KeepsMemoryIntegrity => SessionsLast7Days > 0;
 
     public string Describe() =>
         string.Format(CultureInfo.GetCultureInfo("pt-BR"), "{0:0.#} h de VALORANT nos últimos 7 dias, em {1} {2}",
@@ -78,11 +78,10 @@ public static class ValorantPlaytime
             CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var at) ? at : null;
     }
 
-    /// <summary>Horas e dias dos últimos 7 dias e sessões dos últimos 14. Sessão estranha (fim antes do início, &gt;16 h) é cortada. Puro.</summary>
+    /// <summary>Horas e dias dos últimos 7 dias e sessões dos últimos 7. Sessão estranha (fim antes do início, &gt;16 h) é cortada. Puro.</summary>
     public static ValorantPlay Summarize(IEnumerable<Session> sessions, DateTime now)
     {
         var weekStart = now.AddDays(-7);
-        var twoWeeks = now.AddDays(-14);
         double hours = 0;
         var days = new HashSet<DateTime>();
         int recent = 0;
@@ -93,7 +92,7 @@ public static class ValorantPlaytime
             if (end - s.Start > TimeSpan.FromHours(16)) end = s.Start.AddHours(16);
             if (end > now) end = now;
             if (last is null || end > last) last = end;
-            if (end >= twoWeeks) recent++;
+            if (end >= weekStart) recent++;
             if (end < weekStart) continue;
             var from = s.Start < weekStart ? weekStart : s.Start;
             hours += Math.Max(0, (end - from).TotalHours);
