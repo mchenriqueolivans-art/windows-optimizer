@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using ResetExplode;
 
 /// <summary>Testes do motor de diagnóstico (PcDiagnostics): detecções puras de RAM e inicialização.</summary>
@@ -73,12 +73,15 @@ static class DiagnosticsChecks
             var plan180 = HermesPlans.All.Single(p => p.Days == 180);
             var plan360 = HermesPlans.All.Single(p => p.Months == 12);
             var url = HermesPlans.CheckoutUrl(plan360, PaymentMethodChoice.Pix);
-            check(HermesPlans.Money(27990) == "R$ 279,90" && HermesPlans.Money(1729) == "R$ 17,29"
+            check(HermesPlans.Money(27990) == "R$ 279,90" && HermesPlans.Money(2190) == "R$ 21,90"
                   && plan90.MonthlyCents == 2997 && plan180.MonthlyCents == 2665 && plan360.MonthlyCents == 2333
                   && HermesPlans.SavingsPercent(plan30) == 0 && HermesPlans.SavingsPercent(plan90) == 13
                   && HermesPlans.SavingsPercent(plan180) == 23 && HermesPlans.SavingsPercent(plan360) == 33
                   && HermesPlans.All.Count(p => p.BestValue) == 1 && plan360.BestValue
                   && HermesPlans.Default == plan30
+                  && HermesPlans.Max(new DateTime(2027, 2, 11, 2, 59, 0, DateTimeKind.Utc)).PriceCents == 38000
+                  && HermesPlans.Max(new DateTime(2027, 2, 11, 3, 0, 0, DateTimeKind.Utc)).PriceCents == 83000
+                  && HermesPlans.SavingsPercent(HermesPlans.Max(DateTime.UtcNow)) == 0
                   && url == "https://blackholecup.com.br/loja?produto=hermes-1-ano&pagamento=pix"
                   && HermesPlans.CheckoutUrl(plan30, PaymentMethodChoice.Card).EndsWith("pagamento=cartao")
                   && HermesPlans.PayButtonText(plan30, PaymentMethodChoice.Pix) == "PAGAR COM PIX · R$ 34,58",
