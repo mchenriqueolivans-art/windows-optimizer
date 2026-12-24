@@ -18,6 +18,7 @@ public static class TweakSimulation
         HagsSupported = true,
         BitLockerOn = false,
         RamBytes = 16L * 1024 * 1024 * 1024,
+        LogicalProcessors = 8,
         SystemDriveTotalBytes = 500L * 1024 * 1024 * 1024,
         SystemDriveFreeBytes = 200L * 1024 * 1024 * 1024,
         ActivePowerScheme = Balanced,

@@ -382,5 +382,13 @@
  "Configurações do VALORANT travadas": "Configuración de VALORANT bloqueada",
  "O arquivo de configurações da conta está como somente leitura: o jogo não consegue salvar nele o que você muda no menu. Tem jogador que trava de propósito para nada mudar; se foi o seu caso, pode deixar.": "El archivo de configuración de la cuenta es de solo lectura: el juego no puede guardar en él lo que cambias en el menú. Hay jugadores que lo bloquean a propósito para que nada cambie; si fue tu caso, puedes dejarlo.",
  "1) Abra a pasta %LOCALAPPDATA%\\VALORANT\\Saved\\Config e entre na pasta da sua conta › WindowsClient. 2) Clique com o botão direito em GameUserSettings.ini › Propriedades. 3) Desmarque \"Somente leitura\" e clique em OK.": "1) Abre la carpeta %LOCALAPPDATA%\\VALORANT\\Saved\\Config y entra en la carpeta de tu cuenta › WindowsClient. 2) Haz clic derecho en GameUserSettings.ini › Propiedades. 3) Desmarca \"Solo lectura\" y haz clic en Aceptar.",
-  "Erros de Segurança": "Errores de seguridad"
+  "Erros de Segurança": "Errores de seguridad",
+ "Salve seu trabalho antes de iniciar. O HIDRA pode fechar aplicativos à força e descartar alterações não salvas.": "Guarda tu trabajo antes de iniciar. HIDRA puede forzar el cierre de aplicaciones y descartar los cambios sin guardar.",
+ "Prioridade preservada neste PC. Tempo real passa para Alta.": "Este PC conserva la prioridad actual. Tiempo real pasa a Alta.",
+ "Prioridade normal ou inferior passa para Acima do normal. Tempo real passa para Alta.": "La prioridad Normal o inferior pasa a Superior a lo normal. Tiempo real pasa a Alta.",
+ "Prioridade do jogo mantida.": "Se mantuvo la prioridad del juego.",
+ "Prioridade do jogo ajustada para Acima do normal.": "La prioridad del juego se ajustó a Superior a lo normal.",
+ "Prioridade reduzida de Tempo real para Alta.": "La prioridad bajó de Tiempo real a Alta.",
+ "Não foi possível ajustar a prioridade de todos os processos do jogo.": "No se pudo ajustar la prioridad de todos los procesos del juego.",
+ "Sem aumento de prioridade neste PC.": "La prioridad no aumentará en este PC."
 }

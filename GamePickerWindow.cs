@@ -112,7 +112,7 @@ public static class GamePickerWindow
         };
         var heroStore = new TextBlock { Foreground = Res<Brush>("Faint"), FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center };
         var rows = new StackPanel();
-        var note = new TextBlock { Foreground = Res<Brush>("Faint"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
+        var note = new TextBlock { Foreground = Res<Brush>("Warn"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) };
 
         var start = new Button { Style = Res<Style>("PrimaryButton"), Padding = new Thickness(20, 12, 20, 12), HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = false };
         System.Windows.Automation.AutomationProperties.SetName(start, "Iniciar Modo de Jogo");
@@ -140,12 +140,12 @@ public static class GamePickerWindow
         sideBody.Children.Add(heroStore);
         sideBody.Children.Add(new TextBlock { Text = "O QUE VAI ACONTECER", Style = Res<Style>("Label"), Margin = new Thickness(0, 18, 0, 10) });
         sideBody.Children.Add(rows);
-        sideBody.Children.Add(note);
         var sideGrid = new Grid();
         sideGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         sideGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         sideGrid.Children.Add(new ScrollViewer { Content = sideBody, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         var buttons = new StackPanel { Margin = new Thickness(0, 14, 0, 0) };
+        buttons.Children.Add(note);
         buttons.Children.Add(start);
         buttons.Children.Add(cancel);
         Grid.SetRow(buttons, 1);
@@ -194,7 +194,8 @@ public static class GamePickerWindow
         {
             rows.Children.Clear();
             foreach (var row in list) rows.Children.Add(Row(row, Res<Brush>("Fg"), Res<Brush>("Faint"), Res<Brush>("Violet")));
-            note.Text = text;
+            note.Text = Loc.T(text);
+            System.Windows.Automation.AutomationProperties.SetHelpText(start, note.Text);
             note.Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -202,7 +203,6 @@ public static class GamePickerWindow
         {
             var tile = Tile(game);
             tile.Click += (_, _) => Select(game);
-            tile.MouseDoubleClick += (_, _) => { if (start.IsEnabled && ReferenceEquals(selected, game)) { chosen = game; window.Close(); } };
             tiles.Add((tile, game));
             if (index < 0) grid.Children.Add(tile); else grid.Children.Insert(index, tile);
             return tile;

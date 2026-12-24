@@ -706,7 +706,8 @@ public static class TweakCatalog
             {
                 Id = "prioridade-" + exe.ToLowerInvariant(), Title = "Prioridade alta · " + exe, ActionId = "2.3.prioridade",
                 Targets = new[] { CatalogTargets.IfeoCpuPriority(exe) },
-                Precondition = IntegratedSkip,
+                Precondition = p => IntegratedSkip(p) ?? (GamePriority.Preserve(p.RamBytes, p.LogicalProcessors)
+                    ? "Sem aumento de prioridade neste PC." : null),
                 Desired = _ => TweakDesired.Set(new AppliedValue(CatalogTargets.IfeoCpuPriority(exe), ChangeValue.Of("3", ChangeDataKinds.DWord))),
             };
         foreach (var exe in excluded)

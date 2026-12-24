@@ -25,6 +25,7 @@ public sealed record MachineProfile
     /// <summary>BitLocker protegendo o disco do sistema; nulo quando não deu para saber (o BCD não é tocado).</summary>
     public bool? BitLockerOn { get; init; }
     public long RamBytes { get; init; }
+    public int LogicalProcessors { get; init; }
     public string SystemDrive { get; init; } = "C:";
     public long SystemDriveTotalBytes { get; init; }
     public long SystemDriveFreeBytes { get; init; }

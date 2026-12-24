@@ -62,7 +62,7 @@ public enum VmProduct { DockerDesktop, VirtualBox, VMware, HyperV, Wsl }
 /// <summary>Decisão explicável para um processo.</summary>
 public sealed record ProcessDecision(ProcessSnapshot Process, GameModeAction Action, string Rule, string Reason)
 {
-    /// <summary>Só processos de listas conhecidas podem ser forçados, e só se sumirem da tela ou travarem.</summary>
+    /// <summary>Autoriza encerrar mesmo uma janela responsiva após o prazo para fechamento normal.</summary>
     public bool AllowForce { get; init; }
     /// <summary>
     /// Argumento de saída limpa do próprio programa. Nenhuma regra preenche mais (o "steam.exe -shutdown" rodava
@@ -96,7 +96,7 @@ public interface IProcessSource
 }
 
 /// <summary>Estado atual de um processo já planejado.</summary>
-public sealed record ProcessLiveState(bool Exists, bool SameIdentity, bool HasVisibleWindow, bool Responding)
+public sealed record ProcessLiveState(bool Exists, bool SameIdentity, bool HasVisibleWindow, bool? Responding = null)
 {
     public static readonly ProcessLiveState Gone = new(false, false, false, false);
 }
@@ -149,7 +149,7 @@ public enum GameModeOutcome
     Closed,
     /// <summary>Já não estava mais aberto quando chegou a vez dele.</summary>
     AlreadyClosed,
-    /// <summary>Recebeu o pedido e continua aberto (pode estar perguntando se deseja salvar). Não foi forçado.</summary>
+    /// <summary>Continua aberto e o plano não autoriza o encerramento forçado.</summary>
     AskedStillOpen,
     /// <summary>Nada foi feito, com o motivo.</summary>
     Skipped,

@@ -221,7 +221,8 @@ public static class GameModeChecks
               D(plan, 802).Rule == GameModeRules.DevListening,
             "Stand-alone python without a window is closed; node in the user's open terminal and an unknown listener stay open");
         check(D(devPlan, 803).Action == GameModeAction.CloseWindowless, "Java without a window is closed when the game is not Minecraft");
-        check(D(plan, 804).Action == GameModeAction.AskToClose && !D(plan, 804).AllowForce, "A windowed user app only gets the normal close request and is never forced");
+        check(D(plan, 804).Action == GameModeAction.AskToClose && D(plan, 804).AllowForce,
+            "An eligible editor is asked to close first and can then be closed after the deadline");
         check(D(plan, 501).Action == GameModeAction.Keep, "Main browser helper processes stay open");
         check(D(plan, 502).Action == GameModeAction.AskToClose && D(plan, 502).Rule == GameModeRules.ClosablePrefix + "navegador", "A second browser is asked to close");
 
@@ -370,6 +371,7 @@ public static class GameModeChecks
     {
         public enum Behaviour { ExitsOnRequest, Ignores, SavePrompt, HidesToTray, Hangs, Gone, Reused, Throws, RefusesKill }
         public readonly Dictionary<int, Behaviour> Behaviours = new();
+        public Action? OnWait { get; set; }
         public readonly List<string> Log = new();
         private readonly HashSet<int> _closed = new(), _asked = new();
 
@@ -399,7 +401,11 @@ public static class GameModeChecks
             return p.HasVisibleWindow || args != null;
         }
 
-        public bool WaitForExit(ProcessSnapshot p, TimeSpan timeout) => _closed.Contains(p.Pid) || Of(p) == Behaviour.Gone;
+        public bool WaitForExit(ProcessSnapshot p, TimeSpan timeout)
+        {
+            OnWait?.Invoke();
+            return _closed.Contains(p.Pid) || Of(p) == Behaviour.Gone;
+        }
 
         public bool ForceClose(ProcessSnapshot p)
         {
@@ -449,7 +455,7 @@ public static class GameModeChecks
         {
             Dec(steam, GameModeAction.AskToClose, force: true, args: "-shutdown"),
             Dec(code, GameModeAction.AskToClose),
-            Dec(word, GameModeAction.AskToClose),
+            Dec(word, GameModeAction.AskToClose, force: true),
             Dec(epic, GameModeAction.AskToClose, force: true),
             Dec(hung, GameModeAction.AskToClose, force: true),
             Dec(edge, GameModeAction.AskToClose, force: true),
@@ -489,8 +495,11 @@ public static class GameModeChecks
         check(firstWindowless > lastWindowedAsk, "Executor asks windowed apps before touching windowless processes");
         check(R(steam.Pid).Outcome == GameModeOutcome.Closed && closer.Log.Contains("ask:1:-shutdown") && !R(steam.Pid).Forced, "Steam closes through its own clean shutdown");
         check(R(code.Pid).Outcome == GameModeOutcome.Closed, "A windowed app that accepts the request is closed");
-        check(R(word.Pid).Outcome == GameModeOutcome.AskedStillOpen && !closer.Log.Contains($"force:{word.Pid}"), "A windowed app refusing to close is reported and never forced");
-        check(R(edge.Pid).Outcome == GameModeOutcome.AskedStillOpen && !closer.Log.Contains($"force:{edge.Pid}"), "A forceable app still showing a responsive window (save prompt) is not forced");
+        check(R(word.Pid).Outcome == GameModeOutcome.Closed && R(word.Pid).Forced &&
+              closer.Log.Count(s => s == $"ask:{word.Pid}") == 1 && closer.Log.IndexOf($"force:{word.Pid}") > lastWindowedAsk,
+            "A responsive application is asked once before forced closure");
+        check(R(edge.Pid).Outcome == GameModeOutcome.Closed && R(edge.Pid).Forced,
+            "A responsive save prompt no longer exempts an eligible app from the deadline");
         check(R(epic.Pid).Outcome == GameModeOutcome.Closed && R(epic.Pid).Forced, "A launcher that hides to the tray after the request is forced");
         check(R(hung.Pid).Outcome == GameModeOutcome.Closed && R(hung.Pid).Forced, "An unresponsive listed process is forced");
         check(R(gone.Pid).Outcome == GameModeOutcome.AlreadyClosed && R(reused.Pid).Outcome == GameModeOutcome.Skipped && !closer.Log.Contains($"force:{reused.Pid}"),
@@ -501,19 +510,19 @@ public static class GameModeChecks
         check(result.Items.All(i => i.Pid != 15), "Kept processes are never acted on");
         check(V(VmProduct.DockerDesktop).Outcome == GameModeOutcome.Closed && V(VmProduct.Wsl).Outcome == GameModeOutcome.Closed && V(VmProduct.Wsl).FreedBytes == 4000 * MB,
             "VM products are shut down cleanly and their memory counted");
-        long expected = new[] { steam, code, epic, hung, updater, node, vmmem, docker }.Sum(p => p.MemoryBytes) + 256 * MB;
+        long expected = new[] { steam, code, word, epic, hung, edge, updater, node, vmmem, docker }.Sum(p => p.MemoryBytes) + 256 * MB;
         check(result.EstimatedFreedBytes == expected, "Freed memory estimate sums closed items and after-steps");
         check(result.AfterSteps.Select(s => s.Id).SequenceEqual(new[] { GameModeSteps.FreeMemory, GameModeSteps.FlushDns })
               && result.AfterSteps[0].State == GameModeStepState.Done && result.AfterSteps[1].State == GameModeStepState.NotConfigured,
             "Free-memory and DNS-flush steps always appear, wired or not");
-        check(result.Summary.Contains("fechados") && result.Summary.Contains("deseja salvar") && result.Summary.Contains("Limpar o cache de DNS: ainda não ligado"),
-            "Executor summary is in Portuguese and mentions what stayed open");
+        check(result.Summary.Contains("fechados") && !result.Summary.Contains("deseja salvar") && result.Summary.Contains("Limpar o cache de DNS: ainda não ligado"),
+            "Executor summary does not claim a save prompt keeps the application open");
         _ = freedByStep;
 
         // Idempotente: a segunda execução não força nem fecha nada de novo
         int forcesBefore = closer.Log.Count(l => l.StartsWith("force:"));
         var second = executor.Execute(MakePlan());
-        check(second.Items.Where(i => i.Vm == null && i.Pid is 1 or 2 or 4 or 5 or 10 or 11).All(i => i.Outcome == GameModeOutcome.AlreadyClosed),
+        check(second.Items.Where(i => i.Vm == null && i.Pid is 1 or 2 or 3 or 4 or 5 or 6 or 10 or 11).All(i => i.Outcome == GameModeOutcome.AlreadyClosed),
             "Running the executor again reports closed items as already closed");
         check(closer.Log.Count(l => l.StartsWith("force:")) - forcesBefore <= 1, "Running the executor again forces nothing new except what still refuses");
 
@@ -541,6 +550,36 @@ public static class GameModeChecks
         check(r4.AfterSteps[0].State == GameModeStepState.Failed && r4.AfterSteps[1].State == GameModeStepState.Done && r4.Items.Count == 0, "A failing after-step does not stop the next one");
         var r5 = new GameModeExecutor(new FakeCloser(), new FakeVms(new List<string>())).Execute(null);
         check(r5.Items.Count == 0 && r5.AfterSteps.All(s => s.State == GameModeStepState.NotConfigured), "A null plan executes nothing");
+
+        // Mesmo após a confirmação, respeitar a identidade, as exceções e o cancelamento durante a espera.
+        var editor = word with { Pid = 8011 };
+        var assistant = P(8012, "Claude.exe", @"C:\Apps\Claude.exe", window: true);
+        var music = P(8013, "Spotify.exe", @"C:\Apps\Spotify.exe", window: true);
+        var pinned = steam with { Pid = 8014, HasVisibleWindow = true };
+        var unknownStart = editor with { Pid = 8015, StartTimeUtc = null };
+        var retryPlan = GameModePlanner.Plan(Input([editor, assistant, music, pinned, unknownStart], freeGb: 1));
+        var simulated = new FakeCloser();
+        foreach (var d in retryPlan.Decisions) simulated.Behaviours[d.Process.Pid] = FakeCloser.Behaviour.SavePrompt;
+        var immediate = new GameModeExecutorOptions { AskTimeout = TimeSpan.Zero, ForceTimeout = TimeSpan.Zero };
+        var forced = new GameModeExecutor(simulated, new FakeVms(simulated.Log), immediate).Execute(retryPlan);
+        check(forced.Items.Where(i => i.Forced).Select(i => i.Pid).ToHashSet().SetEquals(new int?[] {8011,8012,8013}),
+            "Editor, assistant and eligible background app close after the grace period");
+        check(forced.Items.Single(i => i.Pid == 8014).Outcome == GameModeOutcome.AskedStillOpen &&
+              forced.Items.Single(i => i.Pid == 8015).Outcome == GameModeOutcome.Skipped,
+            "Protected launcher and unconfirmed process identity are never forced");
+        using var cancel = new CancellationTokenSource();
+        var cancelled = new FakeCloser { OnWait = cancel.Cancel };
+        cancelled.Behaviours[editor.Pid] = FakeCloser.Behaviour.SavePrompt;
+        var interrupted = new GameModeExecutor(cancelled, new FakeVms(cancelled.Log), immediate)
+            .Execute(GameModePlanner.Plan(Input([editor])), cancel.Token);
+        check(interrupted.Items.Single().Outcome == GameModeOutcome.Skipped && !cancelled.Log.Any(s => s.StartsWith("force:")),
+            "Cancellation while waiting prevents forced closure");
+        var changed = new FakeCloser();
+        changed.Behaviours[editor.Pid] = FakeCloser.Behaviour.Ignores;
+        changed.OnWait = () => changed.Behaviours[editor.Pid] = FakeCloser.Behaviour.Reused;
+        var swapped = new GameModeExecutor(changed, new FakeVms(changed.Log), immediate).Execute(GameModePlanner.Plan(Input([editor])));
+        check(swapped.Items.Single().Outcome == GameModeOutcome.Skipped && !changed.Log.Any(s => s.StartsWith("force:")),
+            "Revalidate identity after the grace period, even when a window remains open");
 
         // Plano real + executor: o impostor com janela nunca é forçado
         var worldPlan = GameModePlanner.Plan(Input());
@@ -645,19 +684,7 @@ public static class GameModeChecks
         check(valorantPackage.SequenceEqual(new[] { valShip, @"C:\Riot Games\VALORANT\live\VALORANT.exe" }) &&
               plainPackage.SequenceEqual(new[] { @"C:\Jogos\Celeste\Celeste.exe" }),
             "Game package: VALORANT.exe (bootstrap) + VALORANT-Win64-Shipping.exe, never the crash reporter or helpers; a plain game stays one exe");
-        check(GamePriority.RaiseTo(System.Diagnostics.ProcessPriorityClass.Normal) == System.Diagnostics.ProcessPriorityClass.AboveNormal &&
-              GamePriority.RaiseTo(System.Diagnostics.ProcessPriorityClass.BelowNormal) == System.Diagnostics.ProcessPriorityClass.AboveNormal &&
-              GamePriority.RaiseTo(System.Diagnostics.ProcessPriorityClass.High) is null &&
-              GamePriority.RaiseTo(System.Diagnostics.ProcessPriorityClass.AboveNormal) is null &&
-              GamePriority.RaiseTo(System.Diagnostics.ProcessPriorityClass.RealTime) is null &&
-              GamePriority.ProcessNames(valorantPackage).SequenceEqual(new[] { "VALORANT-Win64-Shipping", "VALORANT" }),
-            "Game Mode priority: Normal (or lower) goes to Above normal; Above normal, High and Real time are left alone");
-        check(GamePriority.Describe(Array.Empty<GamePriorityChange>()).StartsWith("Quando o jogo abrir") &&
-              GamePriority.Describe(new GamePriorityChange[] { new("VALORANT", GamePriorityOutcome.KeptHigher), new("VALORANT-Win64-Shipping", GamePriorityOutcome.Raised) })
-                  == "Prioridade do jogo: Normal → Acima do normal." &&
-              GamePriority.Describe(new GamePriorityChange[] { new("VALORANT-Win64-Shipping", GamePriorityOutcome.KeptHigher) }).Contains("mantida") &&
-              GamePriority.Describe(new GamePriorityChange[] { new("VALORANT-Win64-Shipping", GamePriorityOutcome.Denied) }).Contains("anti-cheat"),
-            "Game Mode priority line says what really happened: raised, kept, or refused by the anti-cheat");
+        PriorityChecks.Run(check, valorantPackage);
         var windowedProfile = TweakTestData.Desktop("Intel") with
         {
             WindowsBuild = 26100,

@@ -476,8 +476,13 @@ public static class GameModePlanner
             if (group != null)
             {
                 string rule = GameModeRules.ClosablePrefix + group.Id;
-                bool force = group.Id is "atualizador" or "comunicador" or "navegador";
-                if (p.HasVisibleWindow) return new ProcessDecision(p, GameModeAction.AskToClose, rule, $"{group.Label}: recebe o pedido normal de fechar.") { AllowForce = force };
+                if (p.HasVisibleWindow)
+                {
+                    bool force = group.Id != "vm-frontend" && (group.Id != "dev" || p.ListensOnTcp == false && !InOpenConsole(p));
+                    return new ProcessDecision(p, GameModeAction.AskToClose, rule, force
+                        ? $"{group.Label}: pode ser encerrado após o pedido de fechar."
+                        : $"{group.Label}: recebe só o pedido normal de fechar.") { AllowForce = force };
+                }
                 if (group.Id == "vm-frontend") return Keep(p, GameModeRules.NotListed, $"{group.Label} sem janela: fica aberta.");
                 if (group.Id == "dev")
                 {
@@ -495,7 +500,8 @@ public static class GameModePlanner
             }
 
             if (p.HasVisibleWindow)
-                return new ProcessDecision(p, GameModeAction.AskToClose, GameModeRules.Window, "Programa com janela aberta: recebe o pedido normal de fechar e nunca é forçado.");
+                return new ProcessDecision(p, GameModeAction.AskToClose, GameModeRules.Window,
+                    "Programa com janela aberta. Se não fechar no prazo, será encerrado mesmo com trabalho não salvo.") { AllowForce = true };
 
             return Keep(p, GameModeRules.NotListed, "Sem janela e fora das listas conhecidas: fica aberto.");
         }

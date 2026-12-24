@@ -382,5 +382,13 @@
  "Configurações do VALORANT travadas": "VALORANT सेटिंग्स लॉक हैं",
  "O arquivo de configurações da conta está como somente leitura: o jogo não consegue salvar nele o que você muda no menu. Tem jogador que trava de propósito para nada mudar; se foi o seu caso, pode deixar.": "अकाउंट की सेटिंग्स फ़ाइल सिर्फ़ पढ़ने के लिए है: मेनू में किए गए बदलाव गेम इसमें सेव नहीं कर पाता। कुछ खिलाड़ी इसे जानबूझकर लॉक करते हैं ताकि कुछ न बदले; अगर आपने ऐसा किया है, तो इसे रहने दें।",
  "1) Abra a pasta %LOCALAPPDATA%\\VALORANT\\Saved\\Config e entre na pasta da sua conta › WindowsClient. 2) Clique com o botão direito em GameUserSettings.ini › Propriedades. 3) Desmarque \"Somente leitura\" e clique em OK.": "1) %LOCALAPPDATA%\\VALORANT\\Saved\\Config फ़ोल्डर खोलें और अपने अकाउंट के फ़ोल्डर › WindowsClient में जाएँ। 2) GameUserSettings.ini पर राइट-क्लिक करें › Properties। 3) \"Read-only\" का निशान हटाएँ और OK पर क्लिक करें।",
-  "Erros de Segurança": "सुरक्षा त्रुटियाँ"
+  "Erros de Segurança": "सुरक्षा त्रुटियाँ",
+ "Salve seu trabalho antes de iniciar. O HIDRA pode fechar aplicativos à força e descartar alterações não salvas.": "शुरू करने से पहले अपना काम सेव करें। HIDRA ऐप्स को ज़बरदस्ती बंद कर सकता है और बिना सेव किए बदलाव खो सकते हैं।",
+ "Prioridade preservada neste PC. Tempo real passa para Alta.": "इस PC पर मौजूदा प्राथमिकता बनी रहेगी। रीयल टाइम से उच्च हो जाएगी।",
+ "Prioridade normal ou inferior passa para Acima do normal. Tempo real passa para Alta.": "सामान्य या उससे कम प्राथमिकता बढ़कर सामान्य से ऊपर हो जाएगी। रीयल टाइम घटकर उच्च हो जाएगी।",
+ "Prioridade do jogo mantida.": "गेम की प्राथमिकता नहीं बदली।",
+ "Prioridade do jogo ajustada para Acima do normal.": "गेम की प्राथमिकता सामान्य से ऊपर सेट की गई।",
+ "Prioridade reduzida de Tempo real para Alta.": "प्राथमिकता रीयल टाइम से घटाकर उच्च की गई।",
+ "Não foi possível ajustar a prioridade de todos os processos do jogo.": "गेम की सभी प्रक्रियाओं की प्राथमिकता सेट नहीं हो सकी।",
+ "Sem aumento de prioridade neste PC.": "इस PC पर प्राथमिकता नहीं बढ़ाई जाएगी।"
 }

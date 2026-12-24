@@ -7,8 +7,8 @@ namespace ResetExplode;
 /// Executa um <see cref="GameModePlan"/>. Ordem fixa:
 /// 1) máquinas virtuais, desligadas de forma limpa pelo próprio produto (Docker antes do WSL);
 /// 2) pedido normal de fechar para quem tem janela, com um prazo único para todos;
-///    depois do prazo, só é forçado o que o plano permitiu E sumiu da tela ou travou — quem continua com janela
-///    respondendo (pode estar perguntando "deseja salvar?") fica aberto e aparece no resultado;
+///    depois do prazo, encerra os programas autorizados pelo plano mesmo se ainda estiverem respondendo.
+///    Isso pode descartar trabalhos não salvos, por isso a prévia orienta a salvar antes de iniciar;
 /// 3) processos de listas conhecidas sem janela;
 /// 4) etapas finais (liberar memória, limpar o DNS), que aparecem mesmo quando ainda não foram ligadas.
 ///
@@ -108,11 +108,9 @@ public sealed class GameModeExecutor
                 if (!state.Exists) return Item(d, GameModeOutcome.Closed, "Fechou pelo pedido normal.", d.Process.MemoryBytes);
                 if (!state.SameIdentity) return Item(d, GameModeOutcome.Skipped, "O número do processo agora pertence a outro programa; nada foi feito.");
                 if (!d.AllowForce)
-                    return Item(d, GameModeOutcome.AskedStillOpen, "Recebeu o pedido e continua aberto (pode estar perguntando se deseja salvar). Não foi forçado.");
-                if (state.HasVisibleWindow && state.Responding)
-                    return Item(d, GameModeOutcome.AskedStillOpen, "Continua com a janela aberta e respondendo (pode estar perguntando se deseja salvar). Não foi forçado.");
+                    return Item(d, GameModeOutcome.AskedStillOpen, "Continua aberto. Este programa só recebe o pedido normal de fechar.");
                 if (ct.IsCancellationRequested) return Item(d, GameModeOutcome.Skipped, "Cancelado antes de encerrar.");
-                return Force(d, state.HasVisibleWindow ? "Parou de responder e foi encerrado." : "Saiu da tela sem fechar e foi encerrado.");
+                return Force(d, "Encerrado após o prazo para fechar normalmente.");
             }, d);
             items.Add(result);
         }
@@ -131,6 +129,7 @@ public sealed class GameModeExecutor
                 if (!d.AllowForce) return Item(d, GameModeOutcome.Skipped, "Fora das listas que podem ser encerradas.");
                 if (_closer.RequestClose(d.Process, d.GracefulExitArgs) && _closer.WaitForExit(d.Process, _options.ForceTimeout))
                     return Item(d, GameModeOutcome.Closed, "Fechou pelo pedido normal.", d.Process.MemoryBytes);
+                if (ct.IsCancellationRequested) return Item(d, GameModeOutcome.Skipped, "Cancelado antes de encerrar.");
                 return Force(d, "Processo sem janela encerrado.");
             }, d));
         }
@@ -143,6 +142,8 @@ public sealed class GameModeExecutor
 
     private GameModeItemResult Force(ProcessDecision d, string doneText)
     {
+        if (d.Process.StartTimeUtc is null || d.Process.Owner != ProcessOwner.CurrentUser || d.Suspicious)
+            return Item(d, GameModeOutcome.Skipped, "Não foi possível confirmar a identidade para encerrar o programa.");
         if (!_closer.ForceClose(d.Process)) return Item(d, GameModeOutcome.Failed, "Não foi possível encerrar.");
         bool gone = _closer.WaitForExit(d.Process, _options.ForceTimeout) || !_closer.Inspect(d.Process).Exists;
         return gone
@@ -228,7 +229,7 @@ public sealed class GameModeExecutor
 
         if (closed > 0) parts.Add(closed == 1 ? "1 programa fechado" : $"{closed} programas fechados");
         if (vms > 0) parts.Add(vms == 1 ? "1 máquina virtual desligada" : $"{vms} máquinas virtuais desligadas");
-        if (open > 0) parts.Add(open == 1 ? "1 continua aberto (pode estar perguntando se deseja salvar)" : $"{open} continuam abertos (podem estar perguntando se deseja salvar)");
+        if (open > 0) parts.Add(open == 1 ? "1 continua aberto" : $"{open} continuam abertos");
         if (failed > 0) parts.Add(failed == 1 ? "1 falhou" : $"{failed} falharam");
         if (skipped > 0) parts.Add(skipped == 1 ? "1 ignorado" : $"{skipped} ignorados");
         if (already > 0) parts.Add(already == 1 ? "1 já estava fechado" : $"{already} já estavam fechados");

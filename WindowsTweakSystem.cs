@@ -425,6 +425,7 @@ public static class MachineProfileProbe
             HagsSupported = HardwareScheduling.Supported(),
             BitLockerOn = BitLocker(systemDrive),
             RamBytes = Optimizer.MemoryStatus().Total,
+            LogicalProcessors = Environment.ProcessorCount,
             SystemDrive = systemDrive,
             SystemDriveTotalBytes = total,
             SystemDriveFreeBytes = free,

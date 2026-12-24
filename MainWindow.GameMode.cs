@@ -209,10 +209,10 @@ public partial class MainWindow
             // Dono, 14 Dez 2026: no Fortnite, o relatório também mostra o que segura o FPS no menu do jogo (só leitura).
             if (game.Name.Contains("Fortnite", StringComparison.OrdinalIgnoreCase))
                 foreach (var tip in FortniteTips()) AddReportRow(tip);
-            _ = StartGamePriority(game, identity);
+            var priority = StartGamePriority(game, identity, plan);
             AddReportRow(new GameLaunchRow("Ico.Monitor", "O HIDRA vai monitorar por 1 minuto em segundo plano e encerrar."));
             // Dono, 14 Dez 2026: com o Modo de Jogo ligado, o HIDRA e o launcher fecham para a gameplay ficar mais fluida.
-            _ = Dispatcher.InvokeAsync(() => CloseForGameplayAsync(identity, library, plan, result), System.Windows.Threading.DispatcherPriority.Background);
+            _ = Dispatcher.InvokeAsync(() => CloseForGameplayAsync(identity, library, plan, result, priority), System.Windows.Threading.DispatcherPriority.Background);
         }
         return result is null ? new("Modo de Jogo interrompido: " + failure)
             : new(GameModeText.ResultLine(result) + (_lastTempClean is { } cleaned ? " " + cleaned : ""), result.Summary);
@@ -221,31 +221,17 @@ public partial class MainWindow
     /// <summary>Linha medida da última limpeza de temporários do Modo de Jogo (arquivos, tamanho e o que ficou).</summary>
     private string? _lastTempClean;
 
-    private CancellationTokenSource? _priorityWatch;
+    private static bool PreserveGamePriority() =>
+        GamePriority.Preserve(Optimizer.MemoryStatus().Total, Environment.ProcessorCount);
 
-    /// <summary>
-    /// Prioridade do jogo escolhido: aplica já se estiver aberto e, se não, espera ele abrir (durante o monitoramento, sem ícone na
-    /// bandeja). Normal sobe para Acima do normal; Alta (etapa 2) fica. A linha do relatório mostra o que de fato aconteceu.
-    /// </summary>
-    private Task StartGamePriority(GamePickerItem game, GameIdentity identity)
+    private GamePrioritySession StartGamePriority(GamePickerItem game, GameIdentity identity, GameModePlan plan)
     {
-        _priorityWatch?.Cancel();
         var package = GameLibrary.PackageExecutables(new LibGame { Name = game.Name, InstallDir = identity.InstallDir ?? "", ExePath = identity.ExePath });
-        var names = GamePriority.ProcessNames(package);
-        if (names.Count == 0) return Task.CompletedTask;
-        var mainName = identity.ExePath is { Length: > 0 } exe ? Path.GetFileNameWithoutExtension(exe) : null;
-        var seen = new HashSet<int>();
-        var all = GamePriority.ApplyToRunning(names, seen);
-        SetPriorityRow(GamePriority.Describe(all));
-        if (mainName is not null && all.Any(change => change.Process.Equals(mainName, StringComparison.OrdinalIgnoreCase))) return Task.CompletedTask;
-        var watch = _priorityWatch = new CancellationTokenSource();
-        return Task.Run(() => GamePriority.WatchAsync(names, mainName, TimeSpan.FromMinutes(2), seen, all, changes =>
-            Dispatcher.BeginInvoke(() =>
-            {
-                var line = GamePriority.Describe(changes);
-                SetPriorityRow(line);
-                SetWorkflowStatus(game.Name + ": " + line);
-            }), watch.Token));
+        using var self = Process.GetCurrentProcess();
+        var priority = new GamePrioritySession(package, PreserveGamePriority(), self.SessionId);
+        priority.Observe(plan.Decisions.Select(d => d.Process));
+        SetPriorityRow(priority.Summary);
+        return priority;
     }
 
     /// <summary>Avisos do Fortnite para o relatório do Modo de Jogo (título + passo a passo). Só lê o arquivo do jogo.</summary>
@@ -263,7 +249,7 @@ public partial class MainWindow
 
     // A janela e a bandeja somem antes da observação. Nenhuma tarefa residente é instalada.
     private async Task CloseForGameplayAsync(GameIdentity game, IReadOnlyList<GameIdentity> library,
-        GameModePlan plan, GameModeResult result)
+        GameModePlan plan, GameModeResult result, GamePrioritySession priority)
     {
         await Task.Delay(3500);
         _exiting = true;
@@ -298,6 +284,11 @@ public partial class MainWindow
                 while (clock.Elapsed < GameMinuteWatch.Duration)
                 {
                     var snapshot = source.Snapshot();
+                    if (priority.Observe(snapshot))
+                    {
+                        var summary = priority.Summary;
+                        _ = Dispatcher.InvokeAsync(() => SetPriorityRow(summary));
+                    }
                     foreach (var p in snapshot) TrackReturn(p);
                     var running = snapshot.FirstOrDefault(p => p.Owner == ProcessOwner.CurrentUser &&
                         p.StartTimeUtc != null && (GameModeCatalog.SamePath(p.ExePath, game.ExePath) ||
@@ -327,7 +318,6 @@ public partial class MainWindow
         catch (Exception ex) { LogWorkflowError("Monitoramento do Modo de Jogo", ex); }
         finally
         {
-            _priorityWatch?.Cancel();
             _ = Task.Run(async () => { await Task.Delay(10000); Environment.Exit(0); });
             Close();
             Application.Current.Shutdown();

@@ -386,5 +386,13 @@
  "Configurações do VALORANT travadas": "VALORANT の設定がロックされています",
  "O arquivo de configurações da conta está como somente leitura: o jogo não consegue salvar nele o que você muda no menu. Tem jogador que trava de propósito para nada mudar; se foi o seu caso, pode deixar.": "アカウントの設定ファイルが読み取り専用です。メニューで変更した内容をゲームが保存できません。何も変わらないように意図的にロックするプレイヤーもいます。あなたがそうした場合は、そのままで構いません。",
  "1) Abra a pasta %LOCALAPPDATA%\\VALORANT\\Saved\\Config e entre na pasta da sua conta › WindowsClient. 2) Clique com o botão direito em GameUserSettings.ini › Propriedades. 3) Desmarque \"Somente leitura\" e clique em OK.": "1) %LOCALAPPDATA%\\VALORANT\\Saved\\Config フォルダーを開き、自分のアカウントのフォルダー › WindowsClient に入ります。2) GameUserSettings.ini を右クリック › プロパティ。3) 「読み取り専用」のチェックを外して OK をクリックします。",
-  "Erros de Segurança": "セキュリティエラー"
+  "Erros de Segurança": "セキュリティエラー",
+ "Salve seu trabalho antes de iniciar. O HIDRA pode fechar aplicativos à força e descartar alterações não salvas.": "開始前に作業内容を保存してください。HIDRA がアプリを強制終了すると、未保存の変更が失われることがあります。",
+ "Prioridade preservada neste PC. Tempo real passa para Alta.": "この PC では優先度を維持します。「リアルタイム」は「高」に変更します。",
+ "Prioridade normal ou inferior passa para Acima do normal. Tempo real passa para Alta.": "「通常」以下の優先度は「通常以上」に、「リアルタイム」は「高」に変更します。",
+ "Prioridade do jogo mantida.": "ゲームの優先度を維持しました。",
+ "Prioridade do jogo ajustada para Acima do normal.": "ゲームの優先度を「通常以上」に設定しました。",
+ "Prioridade reduzida de Tempo real para Alta.": "優先度を「リアルタイム」から「高」に下げました。",
+ "Não foi possível ajustar a prioridade de todos os processos do jogo.": "一部のゲームプロセスの優先度を変更できませんでした。",
+ "Sem aumento de prioridade neste PC.": "この PC では優先度を上げません。"
 }
