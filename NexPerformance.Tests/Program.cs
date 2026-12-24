@@ -1,4 +1,4 @@
-﻿using ResetExplode;
+using ResetExplode;
 using System.Diagnostics;
 using System.Text.Json;
 
@@ -7,6 +7,17 @@ var count = 0;
 void Check(bool value, string name) { if (!value) throw new Exception(name); Console.WriteLine("PASS " + name); count++; }
 void Reject(Action action, string name) { try { action(); } catch (InvalidOperationException) { Check(true, name); return; } throw new Exception(name); }
 void RejectArgument(Action action, string name) { try { action(); } catch (ArgumentException) { Check(true, name); return; } throw new Exception(name); }
+var progressSteps = Enumerable.Range(0, 22).Select(i => new OptimizationProgress(i, 22)).ToArray();
+Check(progressSteps[0].Start == 0 && progressSteps[^1].Limit == 99 &&
+      progressSteps.Zip(progressSteps.Skip(1)).All(p => p.First.Limit < p.Second.Start),
+    "Unified progress never resets between preparation and optimization");
+var stalledStep = progressSteps[11];
+Check(stalledStep.Observe(stalledStep.Target, TimeSpan.FromSeconds(2)) == stalledStep.Target &&
+      stalledStep.Observe(stalledStep.Target, TimeSpan.FromSeconds(31)) == stalledStep.Target &&
+      stalledStep.Observe(stalledStep.Target, TimeSpan.FromSeconds(32)) == stalledStep.Target + 1 &&
+      stalledStep.Observe(stalledStep.Target, TimeSpan.FromSeconds(62)) == stalledStep.Limit &&
+      stalledStep.Observe(stalledStep.Target, TimeSpan.FromMinutes(10)) == stalledStep.Limit,
+    "30 seconds with no change advances the estimate one point within the current task");
 using var settingsDirectory = new TemporarySettingsDirectory();
 var restoreTest = settingsDirectory.CreateSettings();
 var restoreSettings = restoreTest.Settings;
@@ -157,6 +168,28 @@ Check(restored.HasGameAccess(completedAt), "JSON roundtrip retains access eviden
 Check(completed.CompletionBootId == "boot-2", "Completion records its boot");
 Check(completed.AwaitsSecondRestart("boot-2", completedAt), "Same boot after completion awaits second restart");
 Check(!completed.CanActivateGameMode("boot-2", completedAt), "Game Mode locked until second restart");
+foreach (var tone in new[] { AudioTest.Tone.Left, AudioTest.Tone.Right })
+{
+    var pcm = AudioTest.Make(tone);
+    int active = tone == AudioTest.Tone.Left ? 0 : 1;
+    Check(pcm.Length % 2 == 0 && pcm.Where((_, i) => i % 2 == active).Any(x => x != 0) &&
+        pcm.Where((_, i) => i % 2 != active).All(x => x == 0), $"Stereo {tone} leaves every opposite sample silent");
+}
+Check(FirmwareMatch.CompareDell("Dell Inc.", "1.45.0", "Dell, Inc. Firmware Driver Update (0.1.44.0)") is < 0 &&
+      FirmwareMatch.CompareDell("Dell Inc.", "1.45.0", "Dell, Inc. Firmware Driver Update (0.1.46.0)") is > 0 &&
+      FirmwareMatch.CompareDell("Other", "1.45.0", "Other (0.1.46.0)") == null, "Do not treat an older Dell package as a BIOS update");
+var firmwareId = @"UEFI\RES_{11111111-1111-1111-1111-111111111111}";
+Check(FirmwareMatch.SystemIds([@"UEFI\CC_00010001"], [firmwareId, "other"]).Single() == firmwareId &&
+    !FirmwareMatch.SystemIds([@"UEFI\CC_00010002"], [firmwareId]).Any(), "BIOS excludes device firmware");
+var intelExe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Intel", "Intel Graphics Software", "IntelGraphicsSoftware.exe");
+Check(StartupAdvisor.IsIntelPanel(intelExe) && !StartupAdvisor.IsIntelPanel(intelExe.Replace(".exe", ".Service.exe")) &&
+      !StartupAdvisor.IsIntelPanel(@"C:\Temp\IntelGraphicsSoftware.exe"), "Intel startup toggle matches the panel only");
+var afterOptimization = completed with { UnifiedRun = true, OpenAfterRestart = true };
+Check(!afterOptimization.ShouldOpenGamePage(completed.CompletionBootId, completedAt) &&
+      !afterOptimization.ShouldOpenGamePage(null, completedAt) &&
+      afterOptimization.ShouldOpenGamePage("boot-3", completedAt) &&
+      !(afterOptimization with { OpenAfterRestart = false }).ShouldOpenGamePage("boot-3", completedAt),
+      "Open the game page once, only after a confirmed restart");
 Check(!completed.AwaitsSecondRestart("boot-3", completedAt) && completed.CanActivateGameMode("boot-3", completedAt),
     "Second restart unlocks Game Mode");
 Check(!completed.CanActivateGameMode(null, completedAt) && !completed.AwaitsSecondRestart(null, completedAt),
@@ -789,7 +822,6 @@ DiagnosticsChecks.Run(Check);
 ValorantConfigChecks.Run(Check);
 MaintenanceChecks.Run(Check);
 LocChecks.Run(Check);
-PartsChecks.Run(Check);
 ActivationTests.Run(Check);
 TrayChecks.Run(Check);
 HermesLoginChecks.Run(Check);
@@ -814,6 +846,7 @@ HeadlessTests.Run(Check);
 RestoreTaskTests.Run(Check, restoreRoot);
 WiringChecks.Run(Check);
 TweakAccessorChecks.Run(Check, restoreRoot);
+PlayChecks.Run(Check, restoreRoot);
 TweakCatalogChecks.Run(Check, restoreRoot);
 FixFlowChecks.Run(Check, Path.Combine(settingsDirectory.Root, "fix-flow"));
 FixSecurityChecks.Run(Check, restoreRoot);

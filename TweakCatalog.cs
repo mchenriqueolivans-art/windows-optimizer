@@ -91,7 +91,7 @@ public static class TweakCatalog
             Step("1.6", 5, TimeSpan.FromSeconds(10), Privacy()),
             Step("1.7", 6, TimeSpan.FromSeconds(3), Notifications()),
             Step("1.8", 7, TimeSpan.FromSeconds(6), Power(profile)),
-            Step("1.9", 8, TimeSpan.FromSeconds(5), Pagefile(profile)),
+            Step("1.9", 8, TimeSpan.FromSeconds(22), Pagefile(profile)),
             Step("1.10", 9, TimeSpan.FromSeconds(12), Dns(profile, settings)),
             Step("1.11", 10, TimeSpan.FromSeconds(6), WindowsUpdate()),
             Step("1.12", 11, TimeSpan.FromMinutes(8), Integrity()),
@@ -331,6 +331,33 @@ public static class TweakCatalog
                     : TweakDesired.Skip("A tarefa não existe neste Windows."),
             };
         }
+        yield return WithPrecondition(TweakItem.Set("limites-diagnostico", "Limitar diagnósticos opcionais", "1.6.telemetria",
+            Policy(CatalogTargets.DiagnosticsKey, "LimitDiagnosticLogCollection", 1),
+            Policy(CatalogTargets.DiagnosticsKey, "LimitDumpCollection", 1)),
+            p => p.WindowsBuild >= 22000 ? null : "Requer Windows 11.");
+        yield return Service("1.6", "IntelTelemetryAgent", ServiceStartTypeAccessor.Disabled, true,
+            precondition: p => p.IntelAgentVerified ? null : "Agente de telemetria Intel não confirmado.");
+        yield return Service("1.6", "AUEPLauncher", ServiceStartTypeAccessor.Disabled, true,
+            precondition: p => p.AmdSurveyVerified ? null : "Programa de experiência AMD não identificado.");
+        var edge = Policy(CatalogTargets.EdgePolicy, "StartupBoostEnabled", 0);
+        yield return new TweakItem
+        {
+            Id = "edge-boost", Title = "Pré-inicialização do Edge", ActionId = "1.6.edge", Targets = [edge.Target],
+            Precondition = p => p.EdgeInstalled ? null : "Edge não encontrado.",
+            Desired = c => c.Accessor.Read(edge.Target) is { Exists: true, Data: not "0" }
+                ? TweakDesired.Skip("Política existente do Edge preservada.") : TweakDesired.Set(edge)
+        };
+        yield return Service("1.6", "CoworkVMService", ServiceStartTypeAccessor.Demand, true,
+            precondition: p => p.CoworkVerified ? null : "Serviço do Claude Cowork não confirmado.");
+        var apple = Dword(Hkcu + CatalogTargets.StoreState + CatalogTargets.AppleTask, "State", 1);
+        yield return new TweakItem
+        {
+            Id = "apple-devices", Title = "Inicialização do Apple Devices", ActionId = "1.6.apple",
+            Targets = new[] { apple.Target },
+            Precondition = p => p.AppleTaskVerified ? null : "Tarefa do Apple Devices não confirmada.",
+            Desired = context => context.Accessor.Read(apple.Target) is { Exists: true, Data: "2" }
+                ? TweakDesired.Set(apple) : TweakDesired.Skip("Inicialização inativa ou gerenciada pelo Windows.")
+        };
         yield return Service("1.6", "DiagTrack", ServiceStartTypeAccessor.Demand, keepDisabled: true);
         yield return Service("1.6", "dmwappushservice", ServiceStartTypeAccessor.Demand, keepDisabled: true);
     }
@@ -444,6 +471,12 @@ public static class TweakCatalog
 
     private static IEnumerable<TweakItem> Pagefile(MachineProfile profile)
     {
+        yield return new TweakItem
+        {
+            Id = "ntfs-trim", Title = "TRIM do NTFS", ActionId = "1.9.trim", Targets = new[] { TrimAccessor.Target },
+            Precondition = p => p.HasSsd ? null : "SSD não confirmado.",
+            Desired = _ => TweakDesired.Set(new AppliedValue(TrimAccessor.Target, TrimAccessor.Enabled))
+        };
         var target = PagefileAccessor.Target;
         yield return new TweakItem
         {
@@ -547,6 +580,13 @@ public static class TweakCatalog
 
     private static IEnumerable<TweakItem> Games()
     {
+        var steam = Dword(Hkcu + @"Software\Valve\Steam", "GPUAccelWebViewsV3", 0);
+        yield return new TweakItem
+        {
+            Id = "steam-web", Title = "Steam · desativar aceleração web na próxima abertura", ActionId = "2.1.steam",
+            Targets = new[] { steam.Target }, Precondition = p => p.SteamInstalled ? null : "Steam não encontrada.",
+            Desired = _ => TweakDesired.Set(steam)
+        };
         // Botão 2 (dono, 15 Dez 2026): quem joga VALORANT e ficou com a HVCI desligada (otimização antiga) ganha ela de volta.
         // Vale depois de reiniciar; o Desfazer devolve o valor de antes.
         var hvciOn = Dword(Hklm + @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 1);
@@ -899,9 +939,13 @@ public static class TweakCatalog
             {
                 var checkedCount = 0;
                 var diverged = new List<string>();
-                foreach (var outcome in context.Outcomes.Where(outcome => outcome.Kind == ItemOutcomeKind.Applied).ToArray())
-                foreach (var value in outcome.AppliedValues)
+                var targets = context.PreviousValues.Select(value => (Title: "Preparação", Value: value))
+                    .Concat(context.Outcomes.Where(o => o.Kind == ItemOutcomeKind.Applied)
+                        .SelectMany(o => o.AppliedValues.Select(value => (o.Title, Value: value))))
+                    .GroupBy(pair => pair.Value.Target.Key).Select(group => group.Last());
+                foreach (var outcome in targets)
                 {
+                    var value = outcome.Value;
                     checkedCount++;
                     try
                     {

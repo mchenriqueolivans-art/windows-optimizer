@@ -12,12 +12,25 @@ public partial class MainWindow
 {
     private bool _bitLockerBusy;
 
-    private async void RunBitLockerOff(DiagnosticFinding finding)
+    private bool? _diskProtected;
+    private void DiskProtection_Click(object sender, System.Windows.RoutedEventArgs e)
     {
-        if (_bitLockerBusy || AnySystemOperationInProgress) return;
+        if (AnySystemOperationInProgress) return;
+        if (_diskProtected == true || PreviewVideo || PcDiagnostics.BitLockerPreview)
+        {
+            RunBitLockerOff();
+            return;
+        }
+        try { Process.Start(DiagnosticShortcuts.StartInfo(new("BitLocker", "control.exe", "/name Microsoft.BitLockerDriveEncryption", "BitLocker")))?.Dispose(); }
+        catch { GlassDialog.Tell(this, "BitLocker", "Procure Criptografia do dispositivo nas configurações do Windows."); }
+    }
+
+    private async void RunBitLockerOff()
+    {
+        if (AnySystemOperationInProgress || !IsLoaded) return;
         var drive = (Environment.GetEnvironmentVariable("SystemDrive") ?? "C:").TrimEnd('\\');
-        var body = Loc.T("A descriptografia roda em segundo plano.");
-        if (IsOptimizationTestMode || PcDiagnostics.BitLockerPreview)
+        var body = "O Windows vai remover a criptografia do disco em segundo plano. Para voltar a proteger seus arquivos, reative o BitLocker no Windows.";
+        if (PreviewVideo || PcDiagnostics.BitLockerPreview)
         {
             new BitLockerProgressWindow(this, drive, simulated: true).Show(); // modo teste: só a animação, nada muda
             return;

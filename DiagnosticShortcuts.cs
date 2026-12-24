@@ -18,13 +18,32 @@ public sealed record DiagnosticShortcut(string ButtonText, string File, string A
 /// </summary>
 public static class DiagnosticShortcuts
 {
+    public static DiagnosticFinding KeyboardGuide { get; } = new(
+        "keyboard-guide", "Problemas com o teclado?",
+        "Se uma tecla falha ou fica presa, comece pela limpeza. Se voltar a funcionar, pode fechar este guia.",
+        DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+        "1) Desligue o PC e desconecte ou desligue o teclado externo. Passe um pincel macio e seco entre as teclas, sem removê-las nem aplicar líquidos. Reconecte, ligue o PC e teste. " +
+        "2) Se a falha continuar, use o botão abaixo ou pressione Win + X e escolha Gerenciador de Dispositivos. Abra “Teclados”. " +
+        "3) Para identificar um teclado USB, veja qual item desaparece e volta ao reconectá-lo. Se tiver dúvida ou não tiver outra forma de digitar sua senha, pare aqui. " +
+        "4) Clique com o botão direito apenas no teclado com problema. Escolha “Desinstalar dispositivo” e mantenha o pacote de driver. Salve seu trabalho. " +
+        "5) Reinicie o PC e teste as teclas novamente. Se a falha persistir em um teclado externo, experimente outra porta ou outro computador.");
+
+    public static DiagnosticFinding MicrophoneGuide { get; } = new(
+        "microphone-guide", "Problemas com o microfone?",
+        "Confira o mudo, a entrada em Configurações › Sistema › Som e a permissão do aplicativo para usar o microfone.",
+        DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+        "1) Use o botão abaixo ou pressione Win + X e escolha Gerenciador de Dispositivos. Abra “Entradas e saídas de áudio”. " +
+        "2) Encontre o microfone usado no Teste de Voz e clique nele com o botão direito. O nome varia conforme o aparelho. Se não tiver certeza, pare aqui. " +
+        "3) Selecione “Desinstalar dispositivo” apenas no microfone com problema. Mantenha os demais dispositivos e o pacote de driver. Salve seu trabalho antes de reiniciar. " +
+        "4) Desconecte o microfone externo antes de reiniciar o PC. Mantenha-o desconectado durante toda a reinicialização. Só reconecte quando a área de trabalho do Windows aparecer. Teste a voz. Se a falha continuar, tente outra porta ou outro PC.");
+
     public static DiagnosticShortcut? For(DiagnosticFinding f) => f.Id switch
     {
         "mouse-acceleration" => new("ABRIR OPÇÕES DO MOUSE", "control.exe", "main.cpl,,2", "Propriedades do Mouse › Opções de ponteiro"),
         "keyboard-filter-keys" or "keyboard-accessibility-hotkeys" =>
             new("ABRIR CONFIGURAÇÕES DO TECLADO", "ms-settings:easeofaccess-keyboard", "", "Configurações › Acessibilidade › Teclado"),
         "monitor-low-hz" => new("ABRIR VÍDEO AVANÇADO", "ms-settings:display-advanced", "", "Configurações › Sistema › Tela › Vídeo avançado"),
-        "devices-error" or "network-generic-driver" =>
+        "devices-error" or "network-generic-driver" or "microphone-guide" or "keyboard-guide" =>
             new("ABRIR GERENCIADOR DE DISPOSITIVOS", "devmgmt.msc", "", "Gerenciador de Dispositivos"),
         "stability-bsod" or "stability-shutdown" or "stability-whea" =>
             new("ABRIR MONITOR DE CONFIABILIDADE", "perfmon.exe", "/rel", "Monitor de Confiabilidade (histórico de falhas, dia a dia)"),
@@ -34,6 +53,7 @@ public static class DiagnosticShortcuts
         "video-encoder-missing" when f.Detail.Contains("driver", StringComparison.OrdinalIgnoreCase) => GpuSite(f.Detail),
         // Página Anti-Cheat (3 Dez 2026). Modo de teste e Vanguard não têm botão: pedem administrador ou reinício.
         "ac-drivers" => new("ABRIR GERENCIADOR DE DISPOSITIVOS", "devmgmt.msc", "", "Gerenciador de Dispositivos"),
+        "uefi" or "iommu" => new("ABRIR RECUPERAÇÃO", "ms-settings:recovery", "", "Configurações › Recuperação › Inicialização avançada"),
         "ac-hvci" => new("ABRIR ISOLAMENTO DE NÚCLEO", "windowsdefender://coreisolation", "", "Segurança do Windows › Isolamento de Núcleo"),
         "ac-tpm" => new("VER O TPM DESTE PC", "tpm.msc", "", "Gerenciamento do TPM (só leitura)"),
         "ac-secureboot" => new("VER NAS INFORMAÇÕES DO SISTEMA", "msinfo32.exe", "", "Informações do Sistema › Estado da Inicialização Segura"),

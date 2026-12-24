@@ -11,16 +11,13 @@ using System.Windows.Shapes;
 namespace ResetExplode;
 
 /// <summary>
-/// "Reinício necessário": uma contagem regressiva que reinicia o PC sozinho ao chegar a zero.
-/// "Reiniciar agora" reinicia na hora; "Adiar 10 minutos" (ou fechar com X/Esc/Alt+F4) adia dez minutos e o aviso
-/// volta com uma nova contagem — então o reinício sempre acontece, só pode ser adiado.
+/// Somente o botão Reiniciar agora autoriza a reinicialização.
 /// </summary>
 public partial class RestartPromptWindow : Window
 {
     private const int MaxListedApps = 8;
 
-    private readonly DispatcherTimer _countdown;
-    private int _secondsLeft = (int)RestartPrompt.AutoRestartDelay.TotalSeconds;
+
 
     public RestartChoice Choice { get; private set; } = RestartPrompt.ClosedWithoutChoice;
 
@@ -33,8 +30,8 @@ public partial class RestartPromptWindow : Window
             if (celebrateStage == 2)
             {
                 HeroTitle.Text = "Seu PC foi otimizado!";
-                HeroText.Text = "Agora deixe ele respirar: depois do reinício o Windows se acostuma com as mudanças e você vai notar a diferença nas próximas partidas.";
-                HeroNote.Text = "O ganho principal não é só FPS: é fluidez. Menos travadinhas e uma resposta mais direta entre você e o jogo.";
+                HeroText.Text = "Reinicie para concluir os ajustes do Windows.";
+                HeroNote.Text = "Ao abrir o HIDRA novamente, confira os ajustes e escolha seu jogo.";
             }
             // Etapa 1: o dragão comemora no topo (flutua, respira e brilha); o cabeçalho pequeno sai.
             Hero.Visibility = Visibility.Visible;
@@ -57,23 +54,7 @@ public partial class RestartPromptWindow : Window
         Loaded += (_, _) => GamePickerWindow.PlaceOverOwner(this); // sem arrastar: fica no centro do app
         Loaded += (_, _) => Entrance.Play(Body, 10, 200);
 
-        // Contagem regressiva: a cada segundo atualiza o texto; ao chegar a zero, reinicia sozinho.
-        UpdateCountdownText();
-        _countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _countdown.Tick += (_, _) =>
-        {
-            _secondsLeft--;
-            if (_secondsLeft <= 0)
-            {
-                _countdown.Stop();
-                Choice = RestartChoice.RestartNow;
-                Close();
-                return;
-            }
-            UpdateCountdownText();
-        };
-        _countdown.Start();
-        Closed += (_, _) => _countdown.Stop();
+        CountdownText.Text = "Salve seu trabalho antes de reiniciar.";
     }
 
     private static System.Windows.Media.Imaging.BitmapImage Decoded(string asset, int width)
@@ -192,11 +173,8 @@ public partial class RestartPromptWindow : Window
         }
     }
 
-    private void UpdateCountdownText() =>
-        CountdownText.Text = $"O PC reinicia sozinho em {RestartPrompt.FormatCountdown(_secondsLeft)}";
-
-    private void RestartNow_Click(object sender, RoutedEventArgs e) { _countdown.Stop(); Choice = RestartChoice.RestartNow; Close(); }
-    private void Postpone_Click(object sender, RoutedEventArgs e) { _countdown.Stop(); Choice = RestartChoice.Postpone; Close(); }
+    private void RestartNow_Click(object sender, RoutedEventArgs e) { Choice = RestartChoice.RestartNow; Close(); }
+    private void Postpone_Click(object sender, RoutedEventArgs e) { Choice = RestartChoice.Postpone; Close(); }
 }
 
 /// <summary>

@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -283,7 +283,7 @@ public partial class MainWindow
     /// <summary>Roda o diagnóstico só uma vez por abertura (a leitura de hardware não muda enquanto o app está aberto).</summary>
     private void EnsureDiagnostics()
     {
-        if (_diagStarted) return;
+        if (_diagStarted) { RefreshAdvancedRows(); return; }
         _diagStarted = true;
         RefreshDiagnostics();
     }
@@ -296,6 +296,7 @@ public partial class MainWindow
     /// </summary>
     private async void RefreshDiagnostics(bool force = false)
     {
+        RefreshAdvancedRows();
         DiagWhen.Text = "Analisando…";
         DiagRefresh.IsEnabled = false;
         IReadOnlyList<DiagnosticFinding> findings;
@@ -317,9 +318,8 @@ public partial class MainWindow
         var local = readAt.ToLocalTime();
         DiagWhen.Text = local.Date == DateTime.Today ? $"Lido hoje às {local:HH:mm}" : $"Lido em {ShortDate.Day(local)}, {local:HH:mm}";
         ShowFindings(findings);
-        _lastFindings = findings;
+        _lastFindings = findings.Where(f => f.Id != PcDiagnostics.BitLockerId).ToArray();
         RefreshHealthScore();
-        RefreshParts();
     }
 
     /// <summary>Listas do Diagnóstico (em ordem e com problema). Também chamada na troca de tema, com as cores novas.</summary>
@@ -334,17 +334,16 @@ public partial class MainWindow
                 Res(Info(f) ? "Muted" : "Ok"), Res(Info(f) ? "VioletWash" : "OkWash"))).ToList();
         DiagOkSection.Visibility = DiagOkList.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        var rows = findings.Where(f => f.Severity != DiagnosticSeverity.Good).Select(f => new DiagRow(
+        var rows = findings.Where(f => f.Severity != DiagnosticSeverity.Good && f.Id != PcDiagnostics.BitLockerId &&
+            (f.Fix == DiagnosticFix.AutoFix || QuickFixes.CanFix(f.Id))).Select(f => new DiagRow(
             f.Title, f.Detail,
             Res(f.Severity == DiagnosticSeverity.Critical ? "Danger" : "Warn"),
             Res(f.Severity == DiagnosticSeverity.Critical ? "DangerWash" : "WarnWash"),
             (Geometry)FindResource(f.Severity == DiagnosticSeverity.Critical ? "Ico.AlertOctagon" : "Ico.Alert"),
             f.Severity == DiagnosticSeverity.Critical ? "CRÍTICO" : "ATENÇÃO",
-            f.Id == PcDiagnostics.BitLockerId ? "RESOLVER" : f.Fix == DiagnosticFix.AutoFix || QuickFixes.CanFix(f.Id) ? "CORRIGIR" : "COMO RESOLVER",
-            f)).OrderByDescending(r => r.Finding.Id == PcDiagnostics.BitLockerId).ToList();
+            f)).ToList();
 
         DiagList.ItemsSource = rows;
-        DiagEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private IReadOnlyList<DiagnosticFinding>? _lastFindings;
@@ -482,16 +481,11 @@ public partial class MainWindow
         return brush;
     }
 
-    /// <summary>Botão do achado: "Corrigir" leva à aba que resolve; "Como resolver" abre o passo a passo (hardware/BIOS).</summary>
+    /// <summary>Mostra apenas correções disponíveis pelo HIDRA.</summary>
     private void DiagAction_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: DiagRow row }) return;
         var f = row.Finding;
-        if (f.Id == PcDiagnostics.BitLockerId)
-        {
-            RunBitLockerOff(f);
-            return;
-        }
         if (QuickFixes.CanFix(f.Id))
         {
             RunQuickFix(f);
@@ -502,14 +496,13 @@ public partial class MainWindow
             if (f.Id == "startup-heavy") NavStartup.IsChecked = true;
             else NavOptimizeMain.IsChecked = true;
         }
-        else
-            ShowHowTo(f);
     }
 
     // ---------------- Como resolver: painel no meio com passo a passo + atalho do Windows ----------------
 
     private DiagnosticShortcut? _howToShortcut;
     private bool _howToKeysHooked;
+    private bool _keepGuideOpen;
 
     private sealed record HowToStep(int Number, string Text);
 
@@ -517,10 +510,24 @@ public partial class MainWindow
     {
         bool critical = f.Severity == DiagnosticSeverity.Critical;
         HowToTitle.Text = f.Title;
+        HowToDetail.Visibility = Visibility.Visible;
         HowToDetail.Text = f.Detail;
         HowToIcon.Data = (Geometry)FindResource(critical ? "Ico.AlertOctagon" : "Ico.Alert");
         HowToIcon.Foreground = Res(critical ? "Danger" : "Warn");
         HowToIconWash.Background = Res(critical ? "DangerWash" : "WarnWash");
+        _keyboardGuide = f.Id == DiagnosticShortcuts.KeyboardGuide.Id;
+        bool guide = _keyboardGuide || f.Id == DiagnosticShortcuts.MicrophoneGuide.Id;
+        _keepGuideOpen = guide;
+        GuideLabel.Foreground = Res(guide ? "Muted" : "Violet");
+        HowToOpen.Style = (Style)FindResource(guide ? "GuideShortcut" : "PrimaryButton");
+        HowToList.Visibility = HowToFooter.Visibility = guide ? Visibility.Collapsed : Visibility.Visible;
+        MicWalkthrough.Visibility = MicNavigation.Visibility = guide ? Visibility.Visible : Visibility.Collapsed;
+        if (guide)
+        {
+            HowToIcon.Data = (Geometry)FindResource(_keyboardGuide ? "Ico.Keyboard" : "Ico.Headphones");
+            HowToIcon.Foreground = Res("Muted");
+            HowToIconWash.Background = Res("Track");
+        }
         HowToSteps.ItemsSource = DiagnosticShortcuts.Steps(f.HowTo).Select((s, i) => new HowToStep(i + 1, s)).ToList();
 
         _howToShortcut = DiagnosticShortcuts.For(f);
@@ -531,6 +538,7 @@ public partial class MainWindow
             HowToCommand.Text = $"Abre: {s.Where}\nComando: {s.Command}";
         }
 
+        if (guide) ShowMicPage(0);
         if (!_howToKeysHooked)
         {
             _howToKeysHooked = true;
@@ -544,6 +552,7 @@ public partial class MainWindow
             };
         }
         HowToSheet.Visibility = Visibility.Visible;
+        if (guide) MicNext.Focus();
         if (IsLoaded) Entrance.Play(HowToCard);
     }
 
@@ -557,7 +566,7 @@ public partial class MainWindow
         try
         {
             System.Diagnostics.Process.Start(DiagnosticShortcuts.StartInfo(s))?.Dispose();
-            HowToSheet.Visibility = Visibility.Collapsed;
+            if (!_keepGuideOpen) HowToSheet.Visibility = Visibility.Collapsed;
         }
         catch (Exception ex)
         {
@@ -567,7 +576,7 @@ public partial class MainWindow
 
     /// <summary>Uma linha do painel de diagnóstico, já pronta para a UI (cor, ícone, rótulo e ação).</summary>
     private sealed record DiagRow(string Title, string Detail, Brush Accent, Brush Wash, Geometry Icon,
-        string SeverityText, string ActionText, DiagnosticFinding Finding);
+        string SeverityText, DiagnosticFinding Finding);
 
     /// <summary>Uma recomendação do Dashboard (ícone num círculo colorido + título + texto).</summary>
     private sealed record RecRow(string Title, string Detail, Geometry Icon, Brush Accent, Brush Wash);
@@ -611,9 +620,9 @@ public partial class MainWindow
                 OptimizationStage.Finish => ("Falta a etapa 2",
                     "A etapa 1 está pronta. Rode a etapa 2 em Otimizações e reinicie o PC para liberar o Modo de Jogo."),
                 OptimizationStage.AwaitingSecondRestart => ("Só falta reiniciar",
-                    "As 2 etapas estão feitas. Reinicie o PC e o Modo de Jogo libera aqui."),
+                    "Otimização concluída. Reinicie o PC e o Modo de Jogo libera aqui."),
                 OptimizationStage.Prepare => ("Otimize primeiro",
-                    "O Modo de Jogo usa o Windows já otimizado. Faça as 2 etapas em Otimizações (com um reinício entre elas) e ele libera aqui."),
+                    "O Modo de Jogo usa o Windows já otimizado. Use Otimizar e reinicie ao final."),
                 _ => ("Ainda bloqueado", "Abra Otimizações para ver o que falta para liberar o Modo de Jogo."),
             };
         PaintSideGameMode(buttons.GameMode, used);
@@ -638,17 +647,17 @@ public partial class MainWindow
         if (!show) return;
         var done = IsOptimizationTestMode ? null : _settings.OptimizationWorkflow?.CompletedAtUtc;
         GameHubBody.Text = done is { } d
-            ? $"As 2 etapas foram aplicadas em {ShortDate.Day(d.ToLocalTime())}. Antes de jogar, ative o Modo de Jogo: ele deixa o Windows no ponto e abre o seu jogo."
-            : "As 2 etapas foram aplicadas neste PC. Antes de jogar, ative o Modo de Jogo: ele deixa o Windows no ponto e abre o seu jogo.";
+            ? $"PC otimizado em {ShortDate.Day(d.ToLocalTime())}. Escolha o jogo e ative o Modo de Jogo sem reiniciar o PC."
+            : "PC otimizado. Escolha o jogo e ative o Modo de Jogo sem reiniciar o PC.";
         GameHubRenew.Text = done is { } r
-            ? $"Etapas 1 e 2 liberam de novo em {ShortDate.Day(r.Add(OptimizationLifecycle.GameAccessWindow).ToLocalTime())}"
-            : "Etapas 1 e 2 liberam de novo em 10 dias";
+            ? $"Nova otimização disponível em {ShortDate.Day(r.Add(OptimizationLifecycle.GameAccessWindow).ToLocalTime())}"
+            : "Nova otimização disponível em 10 dias";
         (string text, bool enabled, string hint) = state switch
         {
             StageButtonState.Running => ("Ativando…", false, ""),
             StageButtonState.Available => ("Ativar Modo de Jogo", true, ""),
             _ when online => ("Ver resultado", true, "Online · ativo até reiniciar o PC"),
-            StageButtonState.WaitingRestart => ("Reinicie para ativar", false, "Já usado nesta inicialização"),
+            StageButtonState.WaitingRestart => ("Modo de Jogo ativo", false, "Ativado nesta sessão"),
             _ => ("Ativar Modo de Jogo", false, ""),
         };
         GameHubButtonText.Text = text;

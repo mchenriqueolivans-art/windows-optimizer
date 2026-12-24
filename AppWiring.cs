@@ -445,18 +445,18 @@ public sealed record GameModeUnlockStep(string Label, bool Done);
 /// </summary>
 public static class GameModePanelText
 {
-    public static readonly IReadOnlyList<string> UnlockLabels = new[] { "Etapa 1 · Preparar", "1º reinício", "Etapa 2 · Otimizar", "2º reinício" };
+    public static readonly IReadOnlyList<string> UnlockLabels = new[] { "Etapa 1 · Preparar", "Etapa 2 · Otimizar", "Reiniciar" };
 
-    /// <summary>Os 4 passos com o que já foi feito. Vazio quando o estado não diz quanto falta (relógio atrasado, reinício não confirmado).</summary>
+    /// <summary>Os passos com o que já foi feito. Vazio quando o estado não diz quanto falta (relógio atrasado, reinício não confirmado).</summary>
     public static IReadOnlyList<GameModeUnlockStep> UnlockSteps(OptimizationStage stage)
     {
         int done = stage switch
         {
             OptimizationStage.Prepare => 0,
             OptimizationStage.AwaitingFirstRestart => 1,
-            OptimizationStage.Finish => 2,
-            OptimizationStage.AwaitingSecondRestart => 3,
-            OptimizationStage.GameMode => 4,
+            OptimizationStage.Finish => 1,
+            OptimizationStage.AwaitingSecondRestart => 2,
+            OptimizationStage.GameMode => 3,
             _ => -1,
         };
         if (done < 0) return Array.Empty<GameModeUnlockStep>();

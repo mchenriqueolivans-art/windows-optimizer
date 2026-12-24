@@ -109,6 +109,8 @@ public static class TweakSafety
                 if (desired is { Exists: true } && desired.Data is not ("1" or "2" or "3" or "5" or "6")) return "Prioridade fora do intervalo.";
                 return null;
             }
+            case ChangeKind.DeviceOption:
+                return CatalogTargets.ValidOption(target) ? null : "Opção desconhecida.";
             case ChangeKind.ServiceStartType:
                 if (ForbiddenServices.Contains(target.Location, StringComparer.OrdinalIgnoreCase)) return "Serviço de segurança ou de anti-cheat: " + target.Location;
                 if (!CatalogTargets.Services.Contains(target.Location, StringComparer.OrdinalIgnoreCase)) return "Serviço fora do catálogo: " + target.Location;
@@ -116,6 +118,8 @@ public static class TweakSafety
             case ChangeKind.BootSetting:
                 return target.Location == CatalogTargets.BootEntry && CatalogTargets.BootValues.Contains(target.Name ?? "", StringComparer.OrdinalIgnoreCase)
                     ? null : "Valor do BCD fora do catálogo: " + target.Name;
+            case ChangeKind.NtfsTrim:
+                return target == TrimAccessor.Target && (desired is null || TrimAccessor.Valid(desired)) ? null : "TRIM inválido.";
             case ChangeKind.PagefileSetting:
                 if (desired is null) return null;
                 if (!desired.Exists || !PagefileValue.TryParse(desired.Data, out var pagefile)) return "Arquivo de paginação fora do formato.";

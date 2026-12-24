@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 
 namespace ResetExplode;
@@ -17,11 +17,11 @@ public partial class MainWindow
     private StageAction _runningStage = StageAction.None;
 
     private bool IsOptimizationTestMode => _optimizationTestSession.IsEnabled;
-    private bool AnySystemOperationInProgress => OptimizationPageState.AnyOperationInProgress(
+    private bool AnySystemOperationInProgress => _writingOption || _bitLockerBusy || OptimizationPageState.AnyOperationInProgress(
         _workflowOperationRunning || _gameModeRunning || _gameModePlanning || _updateRunning, _dnsBusy, _cleanBusy);
 
     /// <summary>Uma etapa que altera o Windows está rodando: fechar a janela agora deixaria tudo pela metade.</summary>
-    private bool StepRunning => _workflowOperationRunning || _gameModeRunning || _dnsBusy || _cleanBusy;
+    private bool StepRunning => _writingOption || _workflowOperationRunning || _gameModeRunning || _dnsBusy || _cleanBusy;
 
     /// <summary>
     /// No modo teste, as páginas que leem ou alteram o PC ficam só para ver. Otimizar (simulada), Visão geral
@@ -46,7 +46,12 @@ public partial class MainWindow
             if (page is ScrollViewer { Content: UIElement content } viewer)
             {
                 viewer.IsEnabled = true;
-                content.IsEnabled = allow;
+                // A lista permite consultar e filtrar na simulação. Só os interruptores alteram o Windows.
+                if (ReferenceEquals(page, PageStartup))
+                {
+                    StartupList.IsEnabled = allow && !App.StartInOptimizationTestMode;
+                }
+                else content.IsEnabled = allow;
             }
             else page.IsEnabled = allow;
         }
@@ -83,8 +88,7 @@ public partial class MainWindow
         var state = CurrentPageState();
         var buttons = state.ButtonsWhile(_runningStage);
 
-        PaintStageButton(BtnWorkflowPrepare, buttons.Prepare);
-        PaintStageButton(BtnWorkflowFinish, buttons.Finish);
+
         PaintStageButton(BtnOptimize, buttons.GameMode);
         // Pedido do dono: Modo de Jogo já usado não mostra "REINICIE O PC" (parecia botão/ação). Vira um selo
         // positivo "ATIVADO" e a legenda abaixo explica que, para usar de novo, é só reiniciar.
@@ -114,12 +118,12 @@ public partial class MainWindow
         if (buttons.RunningAction != StageAction.None) return "";
         if (state.Stage == OptimizationStage.ClockBehind) return "Ajuste a data e hora do Windows.";
         if (state.FinishFailedItems > 0 && buttons.Finish == StageButtonState.Available)
-            return "Tente de novo no botão 2.";
+            return "Use Tentar de novo.";
         if (buttons.Finish == StageButtonState.WaitingRestart) return "Reinicie para liberar a etapa 2 (são 2 reinícios no total).";
         if (buttons.GameMode == StageButtonState.WaitingRestart)
             return state.Stage == OptimizationStage.GameMode
-                ? "Modo de jogo ativado. Se quiser usar de novo, reinicie."
-                : "2º e último reinício: ele libera o Modo de Jogo. Depois não pede mais.";
+                ? "Modo de Jogo ativo nesta sessão."
+                : "Reinicie para liberar o Modo de Jogo.";
         if (buttons.GameMode == StageButtonState.Available && !IsOptimizationTestMode &&
             _settings.OptimizationWorkflow?.CompletedAtUtc is { } completed)
             return $"Otimização válida até {ShortDate.Day(completed.Add(OptimizationLifecycle.GameAccessWindow).ToLocalTime())}.";
@@ -135,7 +139,7 @@ public partial class MainWindow
         if (buttons.RunningAction != StageAction.None) return line;
         if (_gameView)
             return line.Length == 0 && buttons.GameMode == StageButtonState.Locked
-                ? "Libera depois das 2 etapas de Otimizações e do 2º reinício." : line;
+                ? "Libera após otimizar e reiniciar." : line;
         if (state.Stage == OptimizationStage.GameMode)
         {
             var until = !IsOptimizationTestMode && _settings.OptimizationWorkflow?.CompletedAtUtc is { } done
@@ -155,7 +159,7 @@ public partial class MainWindow
         {
             case "restart2":
                 Dispatcher.BeginInvoke(new Action(() =>
-                    new RestartPromptWindow("Otimização concluída.", celebrateStage: 2) { Owner = this }.ShowDialog()));
+                    ShowCompletion(true, null)));
                 break;
             case "restart":
                 Dispatcher.BeginInvoke(new Action(() =>
@@ -201,6 +205,7 @@ internal static class StagePreview
         var completed = prepared.Complete(now.AddMinutes(-10), "boot-2", "preview", verified: true);
         return Name switch
         {
+            "game" => OptimizationPageState.From(completed, now, currentBootId: "boot-3"),
             "wait1" => OptimizationPageState.From(prepared, now, currentBootId: "boot-1"),
             "wait2" => OptimizationPageState.From(completed, now, currentBootId: "boot-2"),
             "used" => OptimizationPageState.From(completed.UseGameMode("boot-3", now), now, currentBootId: "boot-3"),

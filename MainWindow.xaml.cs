@@ -1,4 +1,4 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -86,8 +86,15 @@ public partial class MainWindow : Window
                 // settings.json danificado foi guardado à parte e recuperado (ou recomeçado): avisa uma vez.
                 if (_settings.RecoveryNote is { } recovered && !App.StartInOptimizationTestMode) Toast("Configurações", recovered, "");
                 PaintDashFromCache();
+                if (_openGameOnLoad || StagePreview.Requested(App.StartInOptimizationTestMode)?.Stage == OptimizationStage.GameMode)
+                {
+                    _openGameOnLoad = false;
+                    OpenOptimizeView(game: false);
+                    RefreshWorkflow();
+                }
                 FinishUpdateCleanup();
                 await LoadHardwareAsync();
+                await CheckOptimizedBootAsync();
                 StartTelemetry(); // só faz algo se a pessoa ligou "Ativar Telemetria"
             }
             catch (Exception ex) { App.ReportUnexpected(ex, "Abertura da janela"); }
@@ -100,6 +107,7 @@ public partial class MainWindow : Window
             bool max = WindowState == WindowState.Maximized;
             Root.BorderThickness = max ? new Thickness(0) : new Thickness(1);
             SyncLiveTimer();
+            SyncOptimizeNeon();
             BtnMax.Content = max ? "" : "";
         };
         // Fechar (X, Alt+F4) não encerra: recolhe para a bandeja e o app segue rodando em segundo plano.

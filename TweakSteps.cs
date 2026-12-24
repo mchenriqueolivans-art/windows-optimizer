@@ -7,7 +7,14 @@ namespace ResetExplode;
 /// <summary>O que o app sabe do PC antes de rodar os botões 1 e 2 (lido sem alterar nada).</summary>
 public sealed record MachineProfile
 {
-    /// <summary>Notebook: tem bateria. Recebe o plano Alto desempenho (desktop recebe Desempenho máximo), mas não os itens "só desktop".</summary>
+    // A ausência de confirmação sempre preserva os aplicativos.
+    public bool EdgeInstalled { get; init; }
+    public bool AmdSurveyVerified { get; init; }
+    public bool IntelAgentVerified { get; init; }
+    public bool CoworkVerified { get; init; }
+    public bool AppleTaskVerified { get; init; }
+    public bool HasSsd { get; init; }
+    public bool SteamInstalled { get; init; }
     public bool HasBattery { get; init; }
     /// <summary>"NVIDIA", "AMD", "Intel".</summary>
     public IReadOnlyList<string> GpuVendors { get; init; } = Array.Empty<string>();
@@ -70,6 +77,8 @@ public sealed record AppliedValue(ChangeTarget Target, ChangeValue Value);
 /// <summary>Resultado de um item: aplicado, já estava, pulado (com motivo) ou falhou (com motivo).</summary>
 public sealed record ItemOutcome(string StepId, string ItemId, string Title, ItemOutcomeKind Kind, string Detail)
 {
+    public bool CanRetry { get; init; }
+    public int Retries { get; init; }
     public IReadOnlyList<AppliedValue> AppliedValues { get; init; } = Array.Empty<AppliedValue>();
 
     public string Label => Kind switch
@@ -184,6 +193,8 @@ public sealed class TweakContext
     public MachineProfile Profile { get; }
     public ITweakSystem System { get; }
     public Func<DateTimeOffset> Clock { get; }
+    public IReadOnlyList<AppliedValue> PreviousValues { get; set; } = Array.Empty<AppliedValue>();
+    public Action<int>? Pause { get; init; }
     public List<ItemOutcome> Outcomes { get; } = new();
 
     /// <summary>
@@ -262,6 +273,17 @@ public static class TweakRunner
             {
                 result = new[] { Outcome(step, item, ItemOutcomeKind.Failed, ex.Message) };
             }
+            if (context.Pause is { } pause)
+            {
+                if (item.Restorable && item.Action is null && result.Count == 1 && result[0].CanRetry)
+                {
+                    var first = result[0];
+                    pause(600);
+                    var retry = RunSet(step, item, context);
+                    result = new[] { retry with { Retries = 1, Detail = $"Primeira tentativa — {first.Detail} Nova tentativa — {retry.Detail}" } };
+                }
+                if (result.Any(o => o.Kind is ItemOutcomeKind.Applied or ItemOutcomeKind.Failed)) pause(120);
+            }
             outcomes.AddRange(result);
             context.Outcomes.AddRange(result);
         }
@@ -296,7 +318,7 @@ public static class TweakRunner
             try { befores.Add((value, context.Accessor.Read(value.Target))); }
             catch (Exception ex)
             {
-                return Outcome(step, item, ItemOutcomeKind.Failed, $"Não foi possível ler {value.Target.Describe()}: {ex.Message}. Nada foi alterado.");
+                return Outcome(step, item, ItemOutcomeKind.Failed, $"Não foi possível ler {value.Target.Describe()}: {ex.Message}. Nada foi alterado.") with { CanRetry = ex is IOException or TimeoutException };
             }
         }
 
@@ -305,6 +327,7 @@ public static class TweakRunner
 
         var planned = diffs.Select(pair => new PlannedChange(item.ActionId, item.Title, pair.Desired.Target)).ToArray();
         var started = false;
+        bool transient = false;
         string? failure = null;
         try
         {
@@ -324,6 +347,7 @@ public static class TweakRunner
         }
         catch (Exception ex)
         {
+            transient = ex is IOException or TimeoutException;
             failure = "Não aplicado: " + ex.Message;
         }
 
@@ -335,11 +359,13 @@ public static class TweakRunner
                 try { current = context.Accessor.Read(pair.Desired.Target); }
                 catch (Exception ex)
                 {
+                    transient = ex is IOException or TimeoutException;
                     failure = "A releitura falhou: " + ex.Message;
                     break;
                 }
                 if (!current.SameAs(pair.Desired.Value))
                 {
+                    transient = true;
                     failure = $"O Windows não confirmou {pair.Desired.Target.Describe()}.";
                     break;
                 }
@@ -353,7 +379,8 @@ public static class TweakRunner
             };
 
         var undo = Undo(item, context, diffs.Select(pair => (pair.Desired.Target, pair.Before)).ToArray());
-        return Outcome(step, item, ItemOutcomeKind.Failed, failure + (undo is null ? " O valor anterior foi mantido." : " " + undo));
+        return Outcome(step, item, ItemOutcomeKind.Failed, failure + (undo is null ? " O valor anterior foi mantido." : " " + undo))
+            with { CanRetry = transient && undo is null };
     }
 
     /// <summary>Devolve os valores anteriores do que mudou; nulo quando tudo voltou, senão o motivo.</summary>

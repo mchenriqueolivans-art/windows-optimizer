@@ -83,7 +83,17 @@ sealed class FakeMachine
 
     public FakeMachine()
     {
+        string trim = "1";
         Accessor = new CompositeStateAccessor()
+            .Register(ChangeKind.NtfsTrim, new TrimAccessor(args =>
+            {
+                if (args.SequenceEqual(new[] { "behavior", "query", "DisableDeleteNotify" }))
+                    return new ProcessResult(0, $"ReFS DisableDeleteNotify = 0\r\nNTFS DisableDeleteNotify = {trim}  (TRIM)");
+                if (args.Length != 5 || !args.Take(4).SequenceEqual(new[] { "behavior", "set", "DisableDeleteNotify", "NTFS" }))
+                    return new ProcessResult(1, "");
+                trim = args[4];
+                return new ProcessResult(0, "");
+            }))
             .Register(ChangeKind.RegistryValue, State)
             .Register(ChangeKind.PolicyValue, State)
             .Register(ChangeKind.IfeoPerfOptions, State)

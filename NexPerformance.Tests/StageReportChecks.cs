@@ -37,7 +37,7 @@ static class StageReportChecks
               finish.Note.Contains("Modo de Jogo") && finish.Rows.Any(r => r.Text == "Levou 40 s.") && !finish.Rows.Any(r => r.Warn),
             "Stage report: step 2 without failures says the Game Mode unlocks after the restart (singular wording)");
         var pending = StageReport.Build(prepare: false, new[] { O("a", ItemOutcomeKind.Failed, "x") }, TimeSpan.FromSeconds(5), simulated: false);
-        check(pending.Title == "Etapa 2 com pendências" && pending.Note.Contains("botão 2"),
+        check(pending.Title == "Etapa 2 com pendências" && pending.Note.Contains("Tentar de novo"),
             "Stage report: step 2 with failures is not called 'concluída' and says to retry");
         var simulated = StageReport.Build(prepare: true, new[] { O("a", ItemOutcomeKind.Applied) }, TimeSpan.FromSeconds(3), simulated: true);
         check(simulated.Title.StartsWith("Simulação") && simulated.Rows.Any(r => r.Text == "Simulação: nada foi alterado no Windows."),

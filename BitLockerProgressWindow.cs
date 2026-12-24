@@ -83,7 +83,7 @@ public sealed class BitLockerProgressWindow : Window
             Background = new SolidColorBrush(Color.FromArgb(0x26, 0x10, 0xB9, 0x81)),
             Child = new TextBlock
             {
-                Text = Loc.T("Pois é, meu nobre: essa demora toda é o trabalho que o BitLocker fazia em cada leitura e gravação do seu PC."),
+                Text = Loc.T("O tempo depende do tamanho do disco e da atividade do computador."),
                 Foreground = Res<Brush>("Fg"), FontSize = 13.5, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap,
                 TextAlignment = TextAlignment.Center,
             },

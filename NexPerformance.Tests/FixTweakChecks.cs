@@ -57,8 +57,8 @@ static class FixTweakChecks
             Proc(821, "conhost.exe", @"C:\Windows\System32\conhost.exe", 820, window: true),
         });
         check(Decision(plan, 801).Action == GameModeAction.Keep && Decision(plan, 802).Action == GameModeAction.Keep &&
-              Decision(plan, 803).Action == GameModeAction.CloseWindowless,
-            "Fix I9: a windowless dev runtime is still closed, but never while it holds a listening TCP port (or that is unknown)");
+              Decision(plan, 803).Action == GameModeAction.Keep && Decision(plan, 803).Rule == GameModeRules.NotListed,
+            "Fix I9: listeners, unknown TCP state and standalone Node without confirmed application origin stay open");
         check(Decision(plan, 812).Action == GameModeAction.Keep && Decision(plan, 820).Action == GameModeAction.Keep,
             "Fix I9: a dev runtime attached to a console the user has open (terminal window or visible console) stays open");
 
@@ -394,6 +394,32 @@ static class FixTweakChecks
               TweakSafety.Forbidden(new ChangeTarget(ChangeKind.PolicyValue, @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsRunInBackground")) is not null,
             "Fix I4/I5: the safety guard now refuses firewall-notification and machine-wide background-app targets");
 
+        var manufacturer = w11 with { AmdSurveyVerified = true, EdgeInstalled = true };
+        var amd = TweakTestData.Machine(manufacturer);
+        var edge = new ChangeTarget(ChangeKind.PolicyValue, CatalogTargets.EdgePolicy, "StartupBoostEnabled");
+        amd.State[edge] = ChangeValue.Of("1", ChangeDataKinds.DWord);
+        RunItem(w11, "1.6", "servico-aueplauncher", amd, root, "unverified-amd");
+        check(amd.Tools.Services["AUEPLauncher"] == 2, "Unverified AMD program stays automatic");
+        RunItem(manufacturer, "1.6", "servico-aueplauncher", amd, root, "verified-amd");
+        check(amd.Tools.Services["AUEPLauncher"] == 4 && amd.State[edge].Data == "1", "Only confirmed AMD survey disabled and explicit Edge policy preserved");
+        amd.State[edge] = ChangeValue.Missing;
+        RunItem(manufacturer, "1.6", "edge-boost", amd, root, "edge-boost");
+        check(amd.State[edge].Data == "0", "Existing Edge install gets startup boost disabled");
+        var verified = w11 with { IntelAgentVerified = true, CoworkVerified = true, AppleTaskVerified = true };
+        var services = TweakTestData.Machine(verified);
+        RunItem(w11, "1.6", "servico-inteltelemetryagent", services, root, "unverified-intel");
+        check(services.Tools.Services["IntelTelemetryAgent"] == 2, "Unknown Intel service is preserved");
+        RunItem(verified, "1.6", "servico-inteltelemetryagent", services, root, "verified-intel");
+        RunItem(verified, "1.6", "servico-coworkvmservice", services, root, "verified-cowork");
+        check(services.Tools.Services["IntelTelemetryAgent"] == 4 && services.Tools.Services["CoworkVMService"] == 3 &&
+            !CatalogTargets.Services.Contains("dptftcs"), "Only the dedicated Intel agent is disabled, Claude is manual");
+        var state = new ChangeTarget(ChangeKind.RegistryValue, @"HKEY_CURRENT_USER\" + CatalogTargets.StoreState + CatalogTargets.AppleTask, "State");
+        foreach (var initial in new[] { "0", "1", "2", "3", "4" })
+        {
+            services.State[state] = ChangeValue.Of(initial, ChangeDataKinds.DWord);
+            RunItem(verified, "1.6", "apple-devices", services, root, "apple-start-" + initial);
+            check(services.State[state].Data == (initial == "2" ? "1" : initial), "Apple task respects state " + initial);
+        }
         var telemetry = new ChangeTarget(ChangeKind.PolicyValue, @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry");
         var enterprise = TweakTestData.Machine(w11);
         enterprise.State[telemetry] = ChangeValue.Of("0", ChangeDataKinds.DWord);

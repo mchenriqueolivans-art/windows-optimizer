@@ -224,12 +224,15 @@ public static class WindowsStateAccessors
             .Register(ChangeKind.PolicyValue, registry)
             .Register(ChangeKind.IfeoPerfOptions, registry)
             .Register(ChangeKind.StartupItem, registry)
+            .Register(ChangeKind.DeviceOption, new DeviceOptions())
             .Register(ChangeKind.ServiceStartType, WindowsServiceConfig.CreateAccessor())
             .Register(ChangeKind.PowerScheme, new WindowsPowerSchemeAccessor())
             .Register(ChangeKind.PowerSetting, new WindowsPowerSettingAccessor())
             .Register(ChangeKind.Dns, new DnsStateAccessor(dnsBackend))
             .Register(ChangeKind.FileQuarantine, new QuarantineStateAccessor())
             .Register(ChangeKind.BootSetting, new BootSettingAccessor(WindowsProcessRunner.Run, bitLockerOn: MachineProfileProbe.SystemDriveBitLocker))
+            .Register(ChangeKind.NtfsTrim, new TrimAccessor(args => WindowsProcessRunner.Run(
+                SystemTools.StartInfo("fsutil.exe", args), TimeSpan.FromSeconds(4))))
             .Register(ChangeKind.PagefileSetting, new PagefileAccessor(new WindowsPagefileBackend()))
             .Register(ChangeKind.WindowsFeature, new WindowsFeatureAccessor(WindowsProcessRunner.Run))
             .Register(ChangeKind.ScheduledTaskState, new ScheduledTaskAccessor(WindowsProcessRunner.Run, isRegistered: TaskRegistered));

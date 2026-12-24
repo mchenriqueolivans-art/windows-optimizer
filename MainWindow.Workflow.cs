@@ -7,6 +7,35 @@ namespace ResetExplode;
 
 public partial class MainWindow
 {
+    private async Task CheckOptimizedBootAsync()
+    {
+        if (App.StartInOptimizationTestMode || IsOptimizationTestMode || AnySystemOperationInProgress ||
+            _settings.LoadFailure != null || _settings.OptimizationWorkflow is not { UnifiedRun: true } state ||
+            !state.CanActivateGameMode(ReadWorkflowBoot(), DateTimeOffset.UtcNow)) return;
+        try
+        {
+            var issues = await Task.Run(() =>
+            {
+                var entries = RestoreRuntime.OpenStorage().Journal().Load().Entries;
+                var reader = WindowsStateAccessors.Create(_dnsBackend);
+                var problems = new List<string>();
+                foreach (var entry in entries.Where(x => x.Status == ChangeStatus.Applied && x.Applied != null &&
+                    x.TimestampUtc >= state.PreparedAtUtc && x.Target.Kind is not (ChangeKind.NonRestorable or ChangeKind.FileQuarantine or ChangeKind.StartupItem)))
+                {
+                    try { if (!reader.Read(entry.Target).SameAs(entry.Applied!)) problems.Add(entry.ActionId + " divergente"); }
+                    catch (Exception ex) { problems.Add(entry.ActionId + " " + ex.GetType().Name); }
+                }
+                return problems;
+            });
+            if (issues.Count > 0 && _settings.OptimizationWorkflow == state)
+            {
+                LogWorkflowError("Conferência após reinício", new InvalidOperationException(string.Join(Environment.NewLine, issues)));
+                Toast("Otimização", $"{issues.Count} ajuste(s) sem confirmação após reiniciar.", "");
+            }
+        }
+        catch (Exception ex) { LogWorkflowError("Conferência após reinício", ex); }
+    }
+
     private string? _workflowBootId;
     private bool _workflowOperationRunning;
     private readonly IJournalStateQuery _journalQuery = new RestoreJournalQuery(RestoreRuntime.Root);
@@ -86,7 +115,7 @@ public partial class MainWindow
             try
             {
                 var message = page.Stage == OptimizationStage.AwaitingSecondRestart
-                    ? "Otimização concluída. Este é o 2º e último reinício: ele faz os ajustes valerem e libera o Modo de Jogo. Depois dele não pede mais."
+                    ? "Reinicie uma vez para aplicar os ajustes e liberar o Modo de Jogo."
                     : "Etapa 1 (Preparar) concluída. Reinicie para liberar a etapa 2 (Otimizar). São 2 reinícios no total: um aqui e o último depois de otimizar.";
                 ShowAppForPopup();
                 var window = new RestartPromptWindow(message, celebrateStage: page.Stage == OptimizationStage.AwaitingSecondRestart ? 2 : 1) { Owner = this };
@@ -132,8 +161,6 @@ public partial class MainWindow
                 testModeCompleted: _optimizationTestSession.IsCompleted,
                 canFinish: _optimizationTestSession.CanFinish,
                 workflowActionInProgress: AnySystemOperationInProgress);
-            BtnWorkflowPrepare.IsEnabled = page.CanPrepare;
-            BtnWorkflowFinish.IsEnabled = page.CanFinish;
             // Simulação: o selo MODO TESTE já diz tudo; a linha só aparece quando há algo a fazer (reiniciar).
             SetWorkflowStatus(StageStatusLine());
             RefreshOptimizationPageState();
@@ -150,8 +177,6 @@ public partial class MainWindow
                 workflowActionInProgress: AnySystemOperationInProgress,
                 workflowPersistenceAvailable: _settings.LoadFailure is null,
                 currentBootId: ReadWorkflowBoot());
-            BtnWorkflowPrepare.IsEnabled = page.CanPrepare;
-            BtnWorkflowFinish.IsEnabled = page.CanFinish;
             // Uma linha curta, só quando há algo a dizer (os botões mostram o resto).
             SetWorkflowStatus(_settings.LoadFailure is { } loadFailure ? "Trava segura: " + loadFailure :
                 page.Stage == OptimizationStage.RestartUnconfirmed ? "Reinício não confirmado. Reinicie o PC." :
@@ -163,7 +188,7 @@ public partial class MainWindow
         }
         catch (Exception ex)
         {
-            BtnWorkflowFinish.IsEnabled = false;
+            BtnWorkflowPrepare.IsEnabled = false;
             SetWorkflowStatus("Não foi possível verificar a inicialização: " + ex.Message);
             RefreshOptimizationPageState();
         }
@@ -180,7 +205,8 @@ public partial class MainWindow
     private async void WorkflowPrepare_Click(object sender, RoutedEventArgs e)
     {
         if (AnySystemOperationInProgress) return;
-        // Pedido do dono (11 Dez 2026): a versão nova é instalada ao clicar na Etapa 1 (Preparar).
+        if (CurrentPageState().CanFinish) { await FinishWorkflowAsync(); return; }
+        if (!CurrentPageState().CanPrepare) return;
         if (_updateRunning) return;
         if (_updateOffer is not null)
         {
@@ -207,9 +233,9 @@ public partial class MainWindow
             }
             finally
             {
-                await EndStageAsync(simulated);
                 _workflowOperationRunning = false;
-                if (simulated && simulatedReport is not null) { ShowStageReport(simulatedReport); ShowSimulatedRestart(1); }
+                if (simulated && simulatedReport is not null) await ContinueOptimizationAsync(simulatedReport);
+                else await EndStageAsync(false);
                 RefreshWorkflow();
                 if (simulationStatus != null) { SetWorkflowStatus(simulationStatus); ShowStageFailure("Simulação não concluída", simulationStatus); }
             }
@@ -224,7 +250,8 @@ public partial class MainWindow
         }
         if (!RequireAdmin()) return;
 
-        string? resultStatus = null, note = null;
+        CatalogRun? preparation = null;
+        string? resultStatus = null;
         StageReportView? stageReport = null;
         var clock = System.Diagnostics.Stopwatch.StartNew();
         try
@@ -236,7 +263,7 @@ public partial class MainWindow
                 return;
             }
             var recorder = RequireJournal();
-            if (!GlassDialog.Ask(this, "Etapa 1 · Preparar", StageConfirmText(prepare: true), "PREPARAR")) return;
+            if (!GlassDialog.Ask(this, "Otimizar", StageConfirmText(prepare: true), "OTIMIZAR")) return;
 
             clock.Restart();
             _workflowOperationRunning = true;
@@ -251,7 +278,7 @@ public partial class MainWindow
                 run.TransactionSteps, snapshots, next => OnUiThread(() =>
                 {
                     // O ciclo fica ligado ao diário em que foi feito (desinstalar ou restaurar tudo o encerra).
-                    _settings.OptimizationWorkflow = next with { JournalIdentity = _journalQuery.Read().Identity };
+                    _settings.OptimizationWorkflow = next with { UnifiedRun = true, JournalIdentity = _journalQuery.Read().Identity };
                     try { _settings.Save(); }
                     catch { _settings.OptimizationWorkflow = current; throw; }
                 })));
@@ -266,24 +293,33 @@ public partial class MainWindow
                 throw new InvalidOperationException((result.Failure ?? "Preparação não concluída.") + " " + recovery + " Relatório: " + report + ".");
             }
             foreach (var tweak in _tweaks) tweak.Refresh();
-            resultStatus = null; // o botão 1 vira CONCLUÍDO e a linha pede o reinício
+            if (run.Context.Outcomes.Any(o => o.ItemId == "servico-inteltelemetryagent" &&
+                o.Kind is ItemOutcomeKind.Applied or ItemOutcomeKind.AlreadySet))
+            {
+                try { await Task.Run(BackgroundInventory.StopIntelAgent); }
+                catch (Exception ex) { LogWorkflowError("Parar agente Intel", ex); }
+            }
+            preparation = run;
             stageReport = StageReport.Build(prepare: true, run.Context.Outcomes, clock.Elapsed, simulated: false, Loc.T);
-            var failed = StageVerdict.FailedItems(StageReport.FinalOutcomes(run.Context.Outcomes));
-            if (failed > 0 || reportFailure is not null)
-                note = (failed > 0 ? NotAppliedText(failed) + " " : "") + (reportFailure is null ? "" : "Relatório não salvo. ") + "Reinicie o PC.";
+
+            if (reportFailure is not null)
+                stageReport = stageReport with { Rows = stageReport.Rows.Append(new StageReportRow("Ico.Alert", "Relatório da preparação não salvo.", Warn: true)).ToArray() };
         }
         catch (Exception ex)
         {
+            LogWorkflowError("Preparação", ex);
             resultStatus = "Preparação não concluída: " + ex.Message;
         }
         finally
         {
-            await EndStageAsync(resultStatus == null);
             _workflowOperationRunning = false;
-            // O relatório vem antes do aviso de reinício (que o RefreshWorkflow pode abrir).
-            if (resultStatus == null && stageReport is not null) ShowStageReport(stageReport);
+            if (resultStatus == null && stageReport is not null && preparation is not null)
+            {
+                await ContinueOptimizationAsync(stageReport, preparation);
+            }
+            else await EndStageAsync(false);
             RefreshWorkflow();
-            if ((resultStatus ?? note) is { } line) SetWorkflowStatus(line);
+            if (resultStatus != null) SetWorkflowStatus(resultStatus);
             if (resultStatus is not null) ShowStageFailure("Etapa 1 não concluída", resultStatus);
         }
     }
@@ -324,9 +360,31 @@ public partial class MainWindow
         SetWorkflowStatus($"Modo teste: em {TestModeResetDelay.TotalSeconds:0} s o ciclo volta à etapa 1 para testar de novo.");
     }
 
-    private static string NotAppliedText(int failed) => failed == 1 ? "1 item não aplicado." : $"{failed} itens não aplicados.";
 
-    private async void WorkflowFinish_Click(object sender, RoutedEventArgs e)
+
+    private static StageReportView CombinedReport(StageReportView? first, StageReportView last) =>
+        first is null ? last : last with
+        {
+            Rows = new[] { new StageReportRow("Ico.Power", "Preparação") }.Concat(first.Rows)
+                .Append(new StageReportRow("Ico.Rocket", "Otimização")).Concat(last.Rows).ToArray(),
+            Title = first.Rows.Any(r => r.Warn) && !last.Rows.Any(r => r.Warn) ? "Otimização com avisos" : last.Title
+        };
+
+    private void LogWorkflowError(string source, Exception error)
+    {
+        if (IsOptimizationTestMode || App.StartInOptimizationTestMode) return;
+        if (CrashLog.Write(CrashLog.DefaultFolder, error, source, DateTimeOffset.UtcNow) != null)
+            _ = SendTelemetryAsync(force: false);
+    }
+
+    private async Task ContinueOptimizationAsync(StageReportView first, CatalogRun? preparation = null)
+    {
+        // Mantém o mesmo anel. Se a segunda operação for bloqueada antes de iniciar, encerra a animação.
+        try { await FinishWorkflowAsync(first, preparation); }
+        finally { if (_runningStage == StageAction.Prepare) await EndStageAsync(false); }
+    }
+
+    private async Task FinishWorkflowAsync(StageReportView? first = null, CatalogRun? preparation = null)
     {
         if (AnySystemOperationInProgress) return;
         if (IsOptimizationTestMode)
@@ -348,7 +406,7 @@ public partial class MainWindow
             {
                 await EndStageAsync(simulationStatus == null);
                 _workflowOperationRunning = false;
-                if (simulationStatus == null && simulatedReport is not null) { ShowStageReport(simulatedReport); ShowSimulatedRestart(2); }
+                if (simulationStatus == null && simulatedReport is not null) ShowCompletion(true, null);
                 RefreshWorkflow();
                 if (simulationStatus != null) { SetWorkflowStatus(simulationStatus); ShowStageFailure("Simulação não concluída", simulationStatus); }
                 else ScheduleTestModeReset();
@@ -378,13 +436,15 @@ public partial class MainWindow
             if (!HasVerifiedPreparationSnapshot(state))
                 throw new InvalidOperationException("Snapshot da preparação ausente ou inválido; rode Preparar PC novamente.");
             var recorder = RequireJournal();
-            if (!GlassDialog.Ask(this, "Etapa 2 · Otimizar", StageConfirmText(prepare: false), "OTIMIZAR")) return;
+            if (first is null && !GlassDialog.Ask(this, "Continuar otimização", StageConfirmText(prepare: false), "OTIMIZAR")) return;
             clock.Restart();
             _workflowOperationRunning = true;
             RefreshWorkflow();
             BeginStage(StageAction.Finish, TweakCatalog.FinishNames);
             ReportStageStep(0, TimeSpan.FromSeconds(20)); // leitura do PC e captura dos valores atuais
             var run = await CatalogRunAsync(recorder, (profile, _) => TweakCatalog.Finish(profile));
+            if (preparation != null)
+                run.Context.PreviousValues = preparation.Context.Outcomes.SelectMany(o => o.AppliedValues).ToArray();
             var snapshotStore = WorkflowSnapshotStore();
             var transaction = await Task.Run(() => OptimizationTransaction.Execute(run.TransactionSteps, snapshotStore));
             // Auditoria R6: os mesmos itens falhando de novo (serviço protegido, valor recusado...) liberam
@@ -425,9 +485,14 @@ public partial class MainWindow
             stageReport = StageReport.Build(prepare: false, run.Context.Outcomes, clock.Elapsed, simulated: false, Loc.T);
             // Otimização concluída: o app passa a segurar o timer do sistema em 0,5 ms (ganho real, solto no Desfazer).
             bool previousTimer = _settings.HighTimerResolution;
-            if (failed == 0) _settings.HighTimerResolution = true;
+            if (failed == 0)
+            {
+                _settings.HighTimerResolution = true;
+                _settings.OptimizationWorkflow = _settings.OptimizationWorkflow with { OpenAfterRestart = state.UnifiedRun };
+            }
             try { _settings.Save(); } catch { _settings.OptimizationWorkflow = previous; _settings.HighTimerResolution = previousTimer; throw; }
             if (failed == 0) TimerTuning.Apply(true);
+            string? autoOpenIssue = failed == 0 && state.UnifiedRun ? AutoStart.Set(true) : null;
             // Dono, 14 Dez 2026: VALORANT e Fortnite com gráficos em 1 e VSync desligado (cópia do original p/ o Desfazer).
             var games = await Task.Run(() => GameConfigTweaks.Apply(_settings));
             if (games.Count > 0)
@@ -436,23 +501,34 @@ public partial class MainWindow
             RefreshWorkflow();
             resultStatus = null; // o botão 2 vira CONCLUÍDO (ou mostra as falhas) e a linha diz o próximo passo
             if (failed > 0)
-                note = "Tente de novo no botão 2; se os mesmos itens falharem, dá para concluir assim mesmo." +
+                note = "Há ajustes pendentes. Use Tentar de novo." +
                        (reportFailure is null ? "" : " Relatório não salvo.");
             else if (acceptedNote is not null)
                 note = "Concluído com itens não aplicados (no relatório). Reinicie o PC.";
             else if (reportFailure is not null)
                 note = "Relatório não salvo. Reinicie o PC.";
+            if (autoOpenIssue != null)
+            {
+                note = "Após reiniciar, abra o HIDRA pelo launcher. " + autoOpenIssue;
+                stageReport = stageReport with { Rows = stageReport.Rows.Append(new StageReportRow("Ico.Alert", note, null, true)).ToList() };
+            }
             if ((failed > 0 || acceptedNote is not null) && reportFailure is null) noteTip = "Relatório: " + ReportTextPath(report);
         }
         catch (Exception ex)
         {
+            LogWorkflowError("Otimização", ex);
             resultStatus = "Fluxo não concluído: " + ex.Message + " Para desfazer: Conta › Desfazer otimização.";
         }
         finally
         {
             await EndStageAsync(resultStatus == null && finishFailed == 0);
             _workflowOperationRunning = false;
-            if (resultStatus == null && stageReport is not null) ShowStageReport(stageReport);
+            if (resultStatus == null && stageReport is not null)
+            {
+                var complete = CombinedReport(first, stageReport);
+                if (finishFailed > 0) ShowStageReport(complete);
+                else ShowCompletion(false, note ?? (complete.Rows.Any(r => r.Warn) ? "Alguns ajustes ficaram pendentes. Consulte o relatório." : null));
+            }
             RefreshWorkflow();
             if ((resultStatus ?? note) is { } line) SetWorkflowStatus(line);
             if (resultStatus == null && noteTip != null) WorkflowStatus.ToolTip = noteTip;
@@ -484,8 +560,12 @@ public partial class MainWindow
         var legacy = new AppSettings { TweakBackup = new Dictionary<string, string?>(_settings.TweakBackup) };
         var profile = await Task.Run(() => MachineProfileProbe.Read(customGames, accessor, _dnsBackend));
         var steps = build(profile, legacy);
-        var context = new TweakContext(accessor, recorder, profile, new WindowsTweakSystem(accessor));
-        IProgress<int> started = new Progress<int>(index => ReportStageStep(index, steps[index].Expected));
+        var context = new TweakContext(accessor, recorder, profile, new WindowsTweakSystem(accessor)) { Pause = Thread.Sleep };
+        var sourceStage = _runningStage;
+        IProgress<int> started = new Progress<int>(index =>
+        {
+            if (_runningStage == sourceStage) ReportStageStep(index, steps[index].Expected);
+        });
         return new CatalogRun(steps, context, TweakRunner.AsTransactionSteps(steps, context, started.Report));
     }
 
@@ -499,9 +579,7 @@ public partial class MainWindow
         var steps = prepare ? TweakCatalog.Prepare(context.Profile) : TweakCatalog.Finish(context.Profile);
         BeginStage(prepare ? StageAction.Prepare : StageAction.Finish, steps.Select(step => step.Name).ToArray());
         // Pedido do dono (3 Dez 2026): o tempo real já foi visto; a simulação volta a ser rápida (cerca de 1,2 s por etapa).
-        // A linha ainda diz quanto a otimização de verdade leva (soma de TweakStep.Expected). Nada é aplicado.
-        var total = TimeSpan.FromTicks(steps.Sum(step => step.Expected.Ticks));
-        SetWorkflowStatus($"Modo teste acelerado (a de verdade leva cerca de {Math.Ceiling(total.TotalMinutes):0} min). Nada é aplicado.");
+        SetWorkflowStatus("");
         for (int index = 0; index < steps.Count; index++)
         {
             var step = steps[index];
@@ -512,11 +590,38 @@ public partial class MainWindow
     }
 
     /// <summary>Relatório da etapa na mesma janela de vidro do resultado do Modo de Jogo.</summary>
-    /// <summary>Modo teste: mostra a janela de reinício da etapa (com a animação) sem reiniciar nada.</summary>
-    private void ShowSimulatedRestart(int stage)
+
+    private void ShowCompletion(bool simulation, string? notice)
     {
-        ShowAppForPopup();
-        new RestartPromptWindow(stage == 1 ? "Simulação: nada foi alterado e o PC não vai reiniciar." : "Simulação: nada foi alterado e o PC não vai reiniciar.", celebrateStage: stage) { Owner = this }.ShowDialog();
+        simulation |= IsOptimizationTestMode || App.StartInOptimizationTestMode;
+        if (!simulation && (GameOrFullScreenRunning() || _restartPromptOpen || OwnedWindows.Count != 0 ||
+            CurrentPageState().Stage != OptimizationStage.AwaitingSecondRestart)) return;
+        _restartPromptOpen = true;
+        try
+        {
+            var dialog = new OptimizationCompleteWindow(simulation, notice) { Owner = this };
+            AppForeground.Visibility = Visibility.Hidden;
+            try
+            {
+                ShowAppForPopup();
+                dialog.ShowDialog();
+            }
+            finally
+            {
+                AppForeground.Visibility = Visibility.Visible;
+            }
+            if (simulation) return;
+            _restartPrompt = _restartPrompt.Apply(RestartChoice.Postpone, DateTimeOffset.UtcNow);
+            if (dialog.Choice == RestartChoice.RestartNow && !GameOrFullScreenRunning() &&
+                !AnySystemOperationInProgress && CurrentPageState().Stage == OptimizationStage.AwaitingSecondRestart)
+                SystemRestart.Request();
+        }
+        catch (Exception ex)
+        {
+            LogWorkflowError("Conclusão da otimização", ex);
+            SetWorkflowStatus("Reinicie pelo menu Iniciar para concluir a otimização.");
+        }
+        finally { _restartPromptOpen = false; }
     }
 
     private void ShowStageReport(StageReportView view)
@@ -534,7 +639,7 @@ public partial class MainWindow
         try
         {
             var profile = TweakSimulation.Context().Profile;
-            minutes = StageReport.ExpectedMinutes(prepare ? TweakCatalog.Prepare(profile) : TweakCatalog.Finish(profile));
+            minutes = StageReport.ExpectedMinutes(prepare ? TweakCatalog.All(profile) : TweakCatalog.Finish(profile));
         }
         catch (Exception) { minutes = 0; }
         var time = minutes > 0 ? Loc.T(string.Format("Leva cerca de {0} min.", minutes)) + " " : "";
@@ -542,9 +647,9 @@ public partial class MainWindow
         var update = prepare ? " " + Loc.T("O Windows Update fica pausado até você religar no Perfil.") : "";
         // O que a etapa 1 instala (Visual C++, DirectX) não sai pelo Desfazer; quem confirma precisa saber (5 Dez 2026).
         var components = prepare ? " " + Loc.T("Componentes que faltarem (Visual C++ e DirectX) são instalados e ficam no PC.") : "";
-        return time + Loc.T(prepare
-            ? "No fim pede 1 reinício. O estado atual é salvo antes e tudo pode ser desfeito no Perfil."
-            : "No fim pede o último reinício. Os valores originais são salvos antes e tudo pode ser desfeito no Perfil.") + components + update;
+        return "Salve seus arquivos. Ao concluir, o PC vai reiniciar em 10 segundos. Você poderá adiar. " + time + Loc.T(prepare
+            ? "Preparação e otimização rodam em sequência com um reinício no fim. Limita diagnósticos opcionais, a coleta do programa de experiência AMD e a pré-inicialização do Edge. Quando identificados, desativa o agente de telemetria Intel e o início do Apple Devices e deixa o Claude Cowork em início manual. Finalize sincronizações e tarefas antes de continuar. Inclui ajustes de jogos, desativação da Integridade de Memória e limpeza de arquivos e logs. O Perfil restaura os ajustes reversíveis."
+            : "O Perfil restaura os ajustes reversíveis.") + components + update;
     }
 
     /// <summary>Executa na linha da tela e devolve a falha para quem chamou (a trava do ciclo depende disso).</summary>
@@ -563,9 +668,12 @@ public partial class MainWindow
     /// Relatório da execução: JSON (transação e itens) e texto simples, na pasta de relatórios do app. Devolve o id
     /// sempre; se a gravação falhar, o motivo sai em <paramref name="writeFailure"/> e a etapa não muda de resultado.
     /// </summary>
-    private static string WriteCatalogReport(string title, string? boot, CatalogRun run, OptimizationTransactionResult transaction,
+    private string WriteCatalogReport(string title, string? boot, CatalogRun run, OptimizationTransactionResult transaction,
         string? failure, out string? writeFailure, string? acceptedNote = null)
     {
+        var errors = StageReport.FinalOutcomes(run.Context.Outcomes).Where(o => o.Kind == ItemOutcomeKind.Failed)
+            .Select(o => $"{o.StepId}/{o.ItemId} (+{o.Retries}) — {o.Detail}").ToArray();
+        if (errors.Length > 0) LogWorkflowError(title, new InvalidOperationException(string.Join(Environment.NewLine, errors)));
         var report = Guid.NewGuid().ToString("N");
         writeFailure = null;
         try
@@ -577,7 +685,7 @@ public partial class MainWindow
                 ("Date", DateTimeOffset.UtcNow),
                 ("Title", title),
                 ("Boot", boot),
-                ("Succeeded", transaction.Succeeded),
+                ("Succeeded", transaction.Succeeded && errors.Length == 0), ("Retries", outcomes.Sum(o => o.Retries)),
                 ("SnapshotId", transaction.Snapshot?.Id),
                 ("Steps", run.Steps.Select(step => JsonCampos.De(("Id", step.Id), ("Name", step.Name))).ToArray()),
                 ("Items", outcomes.Select(outcome => JsonCampos.De(("StepId", outcome.StepId), ("ItemId", outcome.ItemId), ("Title", outcome.Title), ("Result", outcome.Label), ("Detail", outcome.Detail))).ToArray()),
@@ -595,6 +703,7 @@ public partial class MainWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
             writeFailure = ex.Message;
+            LogWorkflowError("Relatório", ex);
         }
         return report;
     }

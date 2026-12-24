@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using ResetExplode;
 
 /// <summary>Testes da Manutenção Programada: horários, atraso (PC desligado), textos e histórico.</summary>
@@ -48,7 +48,7 @@ static class MaintenanceChecks
         var fresh = new MaintenanceSettings { Enabled = true, EnabledAt = wed, Frequency = MaintenanceFrequency.Weekly, Day = DayOfWeek.Sunday, Hour = 20 };
         check(!MaintenanceRules.IsDue(fresh, wed.AddMinutes(5)), "Manutenção: ligar agora não dispara por um horário que já passou");
         check(!MaintenanceRules.IsDue(new MaintenanceSettings { Enabled = false }, wed), "Manutenção: desligada nunca roda");
-        var none = new MaintenanceSettings { Enabled = true, CleanTemp = false, FlushDns = false, HealthCheck = false, AntiCheatCheck = false };
+        var none = new MaintenanceSettings { Enabled = true, CleanTemp = false, FlushDns = false, HealthCheck = false };
         check(!MaintenanceRules.IsDue(none, wed), "Manutenção: sem nenhuma tarefa escolhida não roda");
 
         var ten = new MaintenanceSettings { Enabled = true, Frequency = MaintenanceFrequency.TenDays, Hour = 20, EnabledAt = new DateTime(2026, 12, 3, 21, 0, 0) };
@@ -88,9 +88,12 @@ static class MaintenanceChecks
               && history.LastRun == wed.AddDays(12),
             "Manutenção: o histórico mostra só a última feita");
 
-        check(MaintenanceRules.Catalog.Count == 4 && MaintenanceRules.Catalog.All(info => info.Explain.Length > 20)
-              && new MaintenanceSettings().ChosenTasks().Count == 4,
-            "Manutenção: quatro tarefas, todas explicadas e ligadas por padrão");
+        check(!MaintenanceRules.AllTasks.Contains(MaintenanceTask.AntiCheatCheck) &&
+              MaintenanceRules.Catalog.Select(x => x.Task).SequenceEqual(MaintenanceRules.AllTasks),
+            "Manutenção: apenas tarefas visíveis podem ser agendadas");
+        check(MaintenanceRules.Catalog.Count == 3 && MaintenanceRules.Catalog.All(info => info.Explain.Length > 20)
+              && new MaintenanceSettings().ChosenTasks().Count == 3,
+            "Manutenção: três tarefas, todas explicadas e ligadas por padrão");
 
         const string launcher = @"C:\Program Files\HIDRA\HIDRA.exe";
         const string sid = "S-1-5-21-111-222-333-1001";

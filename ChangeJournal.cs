@@ -40,6 +40,8 @@ public enum ChangeKind
     PowerScheme,
     /// <summary>Image File Execution Options\&lt;exe&gt;\PerfOptions (prioridade de CPU de um jogo).</summary>
     IfeoPerfOptions,
+    NtfsTrim,
+    DeviceOption,
 }
 
 public enum ChangeStatus

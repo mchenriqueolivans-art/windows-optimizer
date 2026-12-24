@@ -64,6 +64,16 @@ public static class StartupManager
     public static IReadOnlyList<StartupEntry> Suggested(IEnumerable<StartupEntry> entries) =>
         entries.Where(e => e.Enabled && e.Verdict.Advice == StartupAdvice.Suggest).ToList();
 
+    public static StartupEntry? IntelPanel()
+    {
+        var entries = new List<StartupEntry>();
+        ReadRun(entries, RegistryHive.CurrentUser, RegistryView.Default, "Run", false, "Usuário");
+        ReadRun(entries, RegistryHive.LocalMachine, RegistryView.Registry64, "Run", true, "Todos");
+        ReadRun(entries, RegistryHive.LocalMachine, RegistryView.Registry32, "Run32", true, "Todos");
+        var matches = entries.Where(e => !e.FileMissing && StartupAdvisor.IsIntelPanel(e.ExePath)).ToArray();
+        return matches.Length == 1 ? matches[0] : null;
+    }
+
     public static List<StartupEntry> List()
     {
         var list = new List<StartupEntry>();

@@ -1,9 +1,9 @@
-﻿namespace ResetExplode;
+namespace ResetExplode;
 
 /// <summary>Com que frequência a Manutenção Programada roda.</summary>
 public enum MaintenanceFrequency { Daily, Weekly, Monthly, TenDays }
 
-/// <summary>As quatro tarefas da manutenção. Nenhuma desfaz otimização nem mexe em arquivo pessoal.</summary>
+/// <summary>AntiCheatCheck permanece apenas para ler o histórico antigo. Nenhuma desfaz otimização nem mexe em arquivo pessoal.</summary>
 public enum MaintenanceTask { CleanTemp, FlushDns, HealthCheck, AntiCheatCheck }
 
 /// <summary>Uma etapa de uma rodada: o que era, se deu certo e o que aconteceu (texto medido, nunca inventado).</summary>
@@ -44,7 +44,6 @@ public sealed class MaintenanceSettings
     public bool CleanTemp { get; set; } = true;
     public bool FlushDns { get; set; } = true;
     public bool HealthCheck { get; set; } = true;
-    public bool AntiCheatCheck { get; set; } = true;
 
     public DateTime? LastRun { get; set; }
     public List<MaintenanceRunRecord> History { get; set; } = new();
@@ -54,7 +53,7 @@ public sealed class MaintenanceSettings
         MaintenanceTask.CleanTemp => CleanTemp,
         MaintenanceTask.FlushDns => FlushDns,
         MaintenanceTask.HealthCheck => HealthCheck,
-        _ => AntiCheatCheck,
+        _ => false,
     };
 
     public void Set(MaintenanceTask task, bool on)
@@ -64,7 +63,6 @@ public sealed class MaintenanceSettings
             case MaintenanceTask.CleanTemp: CleanTemp = on; break;
             case MaintenanceTask.FlushDns: FlushDns = on; break;
             case MaintenanceTask.HealthCheck: HealthCheck = on; break;
-            default: AntiCheatCheck = on; break;
         }
     }
 
@@ -88,19 +86,17 @@ public static class MaintenanceRules
 {
     public static readonly IReadOnlyList<MaintenanceTask> AllTasks = new[]
     {
-        MaintenanceTask.CleanTemp, MaintenanceTask.FlushDns, MaintenanceTask.HealthCheck, MaintenanceTask.AntiCheatCheck,
+        MaintenanceTask.CleanTemp, MaintenanceTask.FlushDns, MaintenanceTask.HealthCheck,
     };
 
     public static readonly IReadOnlyList<MaintenanceTaskInfo> Catalog = new[]
     {
         new MaintenanceTaskInfo(MaintenanceTask.CleanTemp, "Limpar arquivos temporários",
-            "Apaga as sobras que programas deixam na pasta Temp. Seus arquivos, fotos e jogos não são tocados.", "Ico.Trash"),
-        new MaintenanceTaskInfo(MaintenanceTask.FlushDns, "Renovar o cache de internet (DNS)",
-            "Esquece endereços de sites guardados. Ajuda quando uma página ou jogo online não conecta.", "Ico.Globe"),
+            "Remove arquivos temporários deixados pelos aplicativos.", "Ico.Trash"),
+        new MaintenanceTaskInfo(MaintenanceTask.FlushDns, "Limpar cache DNS",
+            "Força uma nova consulta ao acessar sites e jogos.", "Ico.Globe"),
         new MaintenanceTaskInfo(MaintenanceTask.HealthCheck, "Checar a saúde do PC",
-            "Refaz o Diagnóstico: memória, disco, temperatura e o que mais pode estar pesando. Só olha, não muda nada.", "Ico.Activity"),
-        new MaintenanceTaskInfo(MaintenanceTask.AntiCheatCheck, "Conferir o Anti-Cheat",
-            "Vê se TPM, Secure Boot e o resto continuam ligados, para os jogos não bloquearem. Só olha, não muda nada.", "Ico.ShieldCheck"),
+            "Atualiza o diagnóstico de memória, disco e temperatura.", "Ico.Activity"),
     };
 
     public static MaintenanceTaskInfo Info(MaintenanceTask task) => Catalog.First(info => info.Task == task);

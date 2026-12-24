@@ -92,7 +92,7 @@ static class LauncherChecks
               LinkRejected("file:///C:/Windows/System32/cmd.exe") && LinkRejected("ms-settings:") && LinkRejected(@"C:\x.exe") &&
               LinkRejected("https://a.com/\" /select") && LinkRejected("https://a.com/ x") && LinkRejected(""),
             "I6: links open through rundll32 url.dll (full path, URL as its own argument), only http/https");
-        var urlCallers = new[] { "HermesAuth.cs", "LoginWindow.xaml.cs", "MainWindow.Plans.cs", "MainWindow.Parts.cs", "ActivationWindow.xaml.cs", "MainWindow.Dash.cs" };
+        var urlCallers = new[] { "HermesAuth.cs", "LoginWindow.xaml.cs", "MainWindow.Plans.cs", "ActivationWindow.xaml.cs", "MainWindow.Dash.cs" };
         check(urlCallers.All(file => !Fix2Checks.Source(file).Contains("UseShellExecute = true", StringComparison.Ordinal)) &&
               Fix2Checks.Source("MainWindow.Update.cs").Contains("UseShellExecute = !Elevation.IsElevated", StringComparison.Ordinal) &&
               Fix2Checks.Source("SetupCommands.cs").Contains("UseShellExecute = !Elevation.IsElevated", StringComparison.Ordinal),

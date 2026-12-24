@@ -117,6 +117,8 @@ public sealed class RestoreAllowList : IRestoreTargetPolicy
             ChangeKind.RegistryValue or ChangeKind.PolicyValue => RegistryRule(target, value),
             ChangeKind.IfeoPerfOptions => IfeoRule(target, value),
             ChangeKind.StartupItem => StartupRule(target, value),
+            ChangeKind.DeviceOption => CatalogTargets.ValidOption(target) && value.Exists && value.DataKind == null && value.Data is "0" or "1"
+                ? null : "Opção de dispositivo inválida.",
             ChangeKind.ServiceStartType => ServiceRule(target, value),
             ChangeKind.Dns => DnsRule(target, value),
             ChangeKind.PowerScheme => target.Location == WindowsTweaks.ActivePowerSchemeLocation && target.Name is null &&
@@ -127,6 +129,7 @@ public sealed class RestoreAllowList : IRestoreTargetPolicy
                                       CatalogTargets.BootValues.Contains(target.Name ?? "", StringComparer.OrdinalIgnoreCase) &&
                                       (!value.Exists || value.Data is "Yes" or "No")
                 ? null : "Valor de inicialização (BCD) que o aplicativo não altera.",
+            ChangeKind.NtfsTrim => target == TrimAccessor.Target && TrimAccessor.Valid(value) ? null : "TRIM inválido.",
             ChangeKind.PagefileSetting => target.Location == CatalogTargets.PagefileLocation && target.Name is null && value.Exists &&
                                           PagefileValue.TryParse(value.Data, out var pagefile) && (pagefile.Automatic || pagefile.Entries.Count > 0)
                 ? null : "Configuração de paginação fora do formato do aplicativo.",
@@ -231,6 +234,9 @@ public sealed class RestoreAllowList : IRestoreTargetPolicy
 
     private string? RegistryRule(ChangeTarget target, ChangeValue value)
     {
+        foreach (var setting in new[] { AdvancedVideoSetting.Mpo, AdvancedVideoSetting.Wpf })
+            if (Normalize(target) == Normalize(setting.Target))
+                return setting.Known(value) ? null : "Valor de vídeo desconhecido.";
         if (RegistryValueRule(value) is { } bad) return bad;
         if (_exact.Contains(Normalize(target))) return null;
         if (target.Kind == ChangeKind.PolicyValue) return "Política do Registro fora do catálogo.";

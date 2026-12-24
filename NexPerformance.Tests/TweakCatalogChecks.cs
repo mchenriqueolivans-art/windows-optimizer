@@ -26,7 +26,55 @@ static class TweakCatalogChecks
         ItemOutcome Item(IEnumerable<ItemOutcome> outcomes, string itemId) => outcomes.Single(outcome => outcome.ItemId == itemId);
 
         // --- as etapas são as do catálogo ---------------------------------------------------------
-        var desktop = TweakTestData.Desktop("NVIDIA");
+        var desktop = TweakTestData.Desktop("NVIDIA") with { SteamInstalled = true, HasSsd = true };
+        var review = Arrange("review", desktop);
+        var bar = new ChangeTarget(ChangeKind.RegistryValue, @"HKEY_CURRENT_USER\Software\Microsoft\GameBar", "AllowAutoGameMode");
+        var auto = bar with { Name = "AutoGameModeEnabled" };
+        var on = ChangeValue.Of("1",ChangeDataKinds.DWord);
+        var off = ChangeValue.Of("0",ChangeDataKinds.DWord);
+        review.Machine.State[auto] = on;
+        review.Machine.State[bar] = off;
+        var detected = OptimizationReview.Inspect(review.Machine.Accessor, [], UserSid);
+        check(detected.Single().Target == bar && !detected.Single().Drift, "Contradictory game mode values produce a targeted repair");
+        OptimizationReview.Apply(detected, review.Machine.Accessor,new ChangeRecorder(review.Journal,review.Machine.Accessor,()=>T0,UserSid));
+        check(review.Machine.State[bar] == on && review.Journal.Load().Entries.Single().Before == off, "Repair checks and saves original");
+        review.Machine.State[bar] = ChangeValue.Missing;
+        check(OptimizationReview.Inspect(review.Machine.Accessor,review.Journal.Load().Entries,UserSid).Single().Drift &&
+            OptimizationReview.Inspect(review.Machine.Accessor,review.Journal.Load().Entries,"S-1-5-21-11").Count == 0,
+            "Recovery follows applied values for the exact user only");
+        check(CatalogTargets.ValidOption(new(ChangeKind.DeviceOption,"compression")) &&
+            !CatalogTargets.ValidOption(new(ChangeKind.DeviceOption, "other")) &&
+            !CatalogTargets.ValidOption(new(ChangeKind.DeviceOption, Guid.NewGuid().ToString(), "arbitrary")), "Only exact hardware options accepted");
+        var mpo = Arrange("mpo-only", desktop);
+        var mpoState = mpo.Machine.Accessor;
+        var mpoRecorder = new ChangeRecorder(mpo.Journal, mpoState, () => T0, UserSid);
+        check(!TweakCatalog.All(desktop).SelectMany(step => step.PlannedChanges()).Any(c => c.Target == AdvancedVideoSetting.Mpo.Target),
+            "MPO stays outside automatic optimization");
+        AdvancedVideoSetting.Mpo.Toggle(mpoState, mpoRecorder, ChangeValue.Missing);
+        check(mpoState.Read(AdvancedVideoSetting.Mpo.Target) == AdvancedVideoSetting.Mpo.Disabled &&
+            mpo.Journal.Load().Entries.Single().Before == ChangeValue.Missing, "MPO records absent value before disabling");
+        AdvancedVideoSetting.Mpo.Toggle(mpoState, mpoRecorder, AdvancedVideoSetting.Mpo.Disabled);
+        check(mpoState.Read(AdvancedVideoSetting.Mpo.Target) == ChangeValue.Missing && mpo.Journal.Load().Entries.Count == 0,
+            "MPO default removes override and clears its journal entry");
+        mpoState.Write(AdvancedVideoSetting.Mpo.Target, AdvancedVideoSetting.Mpo.Disabled);
+        AdvancedVideoSetting.Mpo.Toggle(mpoState, mpoRecorder, AdvancedVideoSetting.Mpo.Disabled);
+        check(new RestoreEngine(mpo.Journal, mpoState, () => T0, allow).Run("teste").Succeeded &&
+            mpoState.Read(AdvancedVideoSetting.Mpo.Target) == AdvancedVideoSetting.Mpo.Disabled, "Profile undo restores pre-existing MPO override");
+        var customMpo = ChangeValue.Of("7", ChangeDataKinds.DWord);
+        mpoState.Write(AdvancedVideoSetting.Mpo.Target, customMpo);
+        bool keptMpo = false;
+        try { AdvancedVideoSetting.Mpo.Toggle(mpoState, mpoRecorder, AdvancedVideoSetting.Mpo.Disabled); }
+        catch (InvalidOperationException) { keptMpo = true; }
+        check(keptMpo && !AdvancedVideoSetting.Mpo.Known(customMpo) && mpoState.Read(AdvancedVideoSetting.Mpo.Target) == customMpo &&
+            allow.Reject(AdvancedVideoSetting.Mpo.Target, customMpo) != null, "Keep unknown or externally changed MPO settings");
+        var wpf = AdvancedVideoSetting.Wpf;
+        check(!TweakCatalog.All(desktop).SelectMany(step => step.PlannedChanges()).Any(c => c.Target == wpf.Target) &&
+            allow.Reject(wpf.Target.ForUser(UserSid), wpf.Disabled) == null, "WPF is manual only and restorable for the user");
+        wpf.Toggle(mpoState, mpoRecorder, ChangeValue.Missing);
+        check(mpoState.Read(wpf.Target) == wpf.Disabled && mpoState.Read(AdvancedVideoSetting.Mpo.Target) == customMpo,
+            "Disable WPF independently of MPO");
+        wpf.Toggle(mpoState, mpoRecorder, wpf.Disabled);
+        check(mpoState.Read(wpf.Target) == ChangeValue.Missing, "Enable WPF by returning to the default");
         var prepare = TweakCatalog.Prepare(desktop);
         var finish = TweakCatalog.Finish(desktop);
         check(prepare.Select(step => step.Id).SequenceEqual(Enumerable.Range(1, 12).Select(n => "1." + n)) &&
@@ -47,9 +95,9 @@ static class TweakCatalogChecks
               prepare.Concat(finish).Where(step => step.Id != "1.11").SelectMany(step => step.Items).All(item => item.ActionId != TweakCatalog.WindowsUpdateActionId),
             "Step 1.11 declares exactly the update service and two policies, and only they carry the Windows Update action id");
         check(Targets(prepare, "1.6").Count(target => target.Kind == ChangeKind.ScheduledTaskState) == 5 &&
-              Targets(prepare, "1.6").Where(target => target.Kind == ChangeKind.ServiceStartType).Select(target => target.Location).SequenceEqual(new[] { "DiagTrack", "dmwappushservice" }) &&
+              Targets(prepare, "1.6").Where(target => target.Kind == ChangeKind.ServiceStartType).Select(target => target.Location).SequenceEqual(new[] { "IntelTelemetryAgent", "AUEPLauncher", "CoworkVMService", "DiagTrack", "dmwappushservice" }) &&
               Targets(prepare, "1.3").Where(target => target.Kind == ChangeKind.WindowsFeature).Select(target => target.Location).SequenceEqual(new[] { "NetFx3", "LegacyComponents", "DirectPlay" }) &&
-              Targets(prepare, "1.9").Single().Kind == ChangeKind.PagefileSetting &&
+              Targets(prepare, "1.9").SequenceEqual(new[] { TrimAccessor.Target, PagefileAccessor.Target }) &&
               Targets(finish, "2.8").Where(target => target.Kind == ChangeKind.BootSetting).Select(target => target.Name)
                   .SequenceEqual(new[] { "useplatformclock", "disabledynamictick" }) &&
               Targets(finish, "2.8").Any(target => target.Kind == ChangeKind.RegistryValue && target.Name == "GlobalTimerResolutionRequests" &&
@@ -155,6 +203,15 @@ static class TweakCatalogChecks
         var full = Arrange("tweaks-full", desktop);
         var original = TweakTestData.Machine(desktop);
         var first = RunAll(full.Context, prepare.Concat(finish));
+        check(Item(first, "ntfs-trim").Kind == ItemOutcomeKind.Applied &&
+            full.Machine.Accessor.Read(TrimAccessor.Target) == TrimAccessor.Enabled &&
+            Item(first, "steam-web").Kind == ItemOutcomeKind.Applied &&
+            full.Machine.Accessor.Read(Targets(finish, "2.1").Single(t => t.Name == "GPUAccelWebViewsV3")).Data == "0",
+            "NTFS TRIM and Steam GPU web rendering are applied by the unified catalog");
+        bool rejectedTrim = false;
+        try { new TrimAccessor(_ => new ProcessResult(0, "ReFS DisableDeleteNotify = 1")).Read(TrimAccessor.Target); }
+        catch (InvalidOperationException) { rejectedTrim = true; }
+        check(rejectedTrim, "Never derive NTFS TRIM from ReFS");
         var failed = first.Where(outcome => outcome.Kind == ItemOutcomeKind.Failed).ToArray();
         check(failed.Length == 0 && prepare.Concat(finish).All(step => step.Items.All(item => first.Any(outcome => outcome.StepId == step.Id && (outcome.ItemId == item.Id || item.Id == "logs" && outcome.ItemId.StartsWith("log-"))))) &&
               first.Count(outcome => outcome.Kind == ItemOutcomeKind.Applied) > 50,
@@ -210,7 +267,7 @@ static class TweakCatalogChecks
         check(restore.Succeeded && restore.Failed.Count == 0 && restore.Rejected.Count == 0 && mismatched.Length == 0 &&
               restore.Restored.Select(item => item.Entry.Target.Kind).ToHashSet().IsSupersetOf(new[]
               {
-                  ChangeKind.BootSetting, ChangeKind.PagefileSetting, ChangeKind.WindowsFeature, ChangeKind.ScheduledTaskState,
+                  ChangeKind.NtfsTrim, ChangeKind.BootSetting, ChangeKind.PagefileSetting, ChangeKind.WindowsFeature, ChangeKind.ScheduledTaskState,
                   ChangeKind.ServiceStartType, ChangeKind.PowerSetting, ChangeKind.PowerScheme, ChangeKind.Dns, ChangeKind.IfeoPerfOptions,
                   ChangeKind.PolicyValue, ChangeKind.RegistryValue,
               }) && restore.NotRestorable.Count >= 4,
@@ -316,7 +373,7 @@ static class TweakCatalogChecks
 
         var tightDisk = desktop with { SystemDriveTotalBytes = 100L << 30, SystemDriveFreeBytes = 10L << 30, SystemPagefileAllocatedBytes = 1L << 30 };
         var tight = Arrange("tweaks-pagefile-tight", tightDisk);
-        var tightOutcome = RunAll(tight.Context, TweakCatalog.Prepare(tightDisk).Where(step => step.Id == "1.9")).Single();
+        var tightOutcome = RunAll(tight.Context, TweakCatalog.Prepare(tightDisk).Where(step => step.Id == "1.9")).Single(x => x.ItemId == "pagefile");
         check(tightOutcome.Kind == ItemOutcomeKind.Skipped && tight.Machine.Pagefile.Writes == 0 && tight.Machine.Pagefile.Value.Automatic,
             "Pagefile step keeps automatic when the 15% free-space guard trips");
 
@@ -326,6 +383,27 @@ static class TweakCatalogChecks
         const string activity = @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System";
         var publishPolicy = new ChangeTarget(ChangeKind.PolicyValue, activity, "UploadUserActivities");
         var feedPolicy = new ChangeTarget(ChangeKind.PolicyValue, activity, "EnableActivityFeed");
+        var unified = new OptimizationLifecycle().Prepare(T0, "boot", "snapshot") with { UnifiedRun = true };
+        check(unified.CanFinish("boot", T0) && !unified.CanFinish(null, T0) &&
+              OptimizationPageState.From(unified, T0, canFinish: true, currentBootId: "boot").CanFinish,
+            "Unified preparation continues in the same known boot");
+        var done = unified.Complete(T0, "boot", "report", true);
+        check(!done.CanActivateGameMode("boot", T0) && done.CanActivateGameMode("next", T0),
+            "Unified cycle needs one final restart");
+        var retry = Arrange("unified-retry", desktop);
+        var pauses = new List<int>();
+        retry.Machine.State.IgnoreWritesFor.Add(publishPolicy.Key);
+        var paced = new TweakContext(retry.Context.Accessor, retry.Context.Recorder, desktop, retry.System)
+        {
+            Pause = ms => { pauses.Add(ms); if (ms == 600) retry.Machine.State.IgnoreWritesFor.Clear(); }
+        };
+        var stepRetry = prepare.Single(s => s.Id == "1.6");
+        var retried = TweakRunner.RunStep(stepRetry, paced);
+        check(Item(retried, "historico") is { Retries: 1, Kind: ItemOutcomeKind.Applied } &&
+              pauses.Count(ms => ms == 600) == 1 && pauses.Contains(120), "One retry after unconfirmed write");
+        var writes = retry.Machine.State.Writes.Count;
+        TweakRunner.RunStep(stepRetry, paced);
+        check(writes == retry.Machine.State.Writes.Count, "No duplicate writes on repeated verification");
         isolation.Machine.State.FailWritesFor.Add(publishPolicy.Key);
         var privacy = RunAll(isolation.Context, TweakCatalog.Prepare(desktop).Where(step => step.Id == "1.6"));
         check(Item(privacy, "historico").Kind == ItemOutcomeKind.Failed && isolation.Machine.State[feedPolicy] is { Exists: false } &&

@@ -82,19 +82,17 @@ public static class PeripheralsChecks
                 new("Memória abaixo da velocidade nominal", "A RAM roda a 2667 de 3200 MT/s.", ReportBuilder.Warning, "Confira no BIOS/UEFI se o perfil XMP/EXPO está ligado."),
                 new("Monitor", "144 Hz em 1920 x 1080.", ReportBuilder.Ok, null),
             },
-            Parts = new ReportParts("NOTEBOOK", "Notebook: processador e placa de vídeo não são trocáveis", "Detalhe.", null, "Core i5-1235U", "Iris Xe Graphics",
-                new(), new(), new() { new("Base cooler turbo para notebook gamer", "Para notebook", "Ajuda o notebook a ficar mais frio.", null, null) }),
         };
         var t2 = ReportBuilder.Text(full);
         check(t2.Contains("== DIAGNÓSTICO ==") && t2.Contains("Nota do PC: 67/100") && t2.Contains("- [ATENÇÃO] Memória abaixo da velocidade nominal")
               && t2.Contains("Como resolver: Confira no BIOS/UEFI") && t2.Contains("- Monitor: 144 Hz em 1920 x 1080."),
             "Relatório: nota, problemas com como resolver e o que foi conferido");
-        check(t2.Contains("== PEÇAS RECOMENDADAS ==") && t2.Contains("Base cooler turbo para notebook gamer (Para notebook)"), "Relatório: peças e acessórios recomendados");
-        check(t2.IndexOf("== DIAGNÓSTICO ==") < t2.IndexOf("== SISTEMA ==") && t2.IndexOf("== PEÇAS RECOMENDADAS ==") < t2.IndexOf("== OTIMIZAÇÃO APLICADA =="),
-            "Relatório: diagnóstico no começo, peças antes da otimização");
+        check(!t2.Contains("PEÇAS RECOMENDADAS") && !ReportBuilder.Json(full).Contains("pecas_recomendadas"), "Relatório sem recomendações de compra");
+        check(t2.IndexOf("== DIAGNÓSTICO ==") < t2.IndexOf("== SISTEMA =="),
+            "Relatório: diagnóstico no começo");
         var h2 = ReportBuilder.Html(full);
         check(h2.Contains("67<small>/100</small>") && !h2.Contains("Como resolver") && !h2.Contains("Memória abaixo da velocidade nominal")
-              && h2.Contains("Conferido neste PC") && h2.Contains("Base cooler turbo"), "Relatório HTML/PDF: nota, conferidos e peças, sem os cartões de problema");
+              && h2.Contains("Conferido neste PC") && !h2.Contains("Peças recomendadas"), "Relatório HTML/PDF: nota e conferidos, sem os cartões de problema");
         check(ReportBuilder.Json(full).Contains("\"nota_do_pc\": 67"), "Relatório JSON: nota do PC");
 
         // Número da etiqueta (Service Tag) em destaque

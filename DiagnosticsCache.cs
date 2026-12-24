@@ -13,7 +13,7 @@ public sealed record DiagnosticsCache
 {
     public static readonly TimeSpan MaxAge = TimeSpan.FromHours(24);
     /// <summary>2 (3 Dez 2026): correções de um clique e achados novos (gravação em segundo plano, plano de energia).</summary>
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     public int Version { get; init; } = CurrentVersion;
     public DateTimeOffset SavedAt { get; init; }

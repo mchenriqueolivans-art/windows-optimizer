@@ -204,7 +204,7 @@ static class SecHermesAppChecks
         foreach (var (file, variable) in new[]
         {
             ("LocWpf.cs", "HERMES_LOC_MISSES"), ("MainWindow.Disks.cs", "HERMES_REPORT_TO"),
-            ("MainWindow.Parts.cs", "HERMES_PARTS_DEMO"), ("HermesLogin.cs", "ServerOverrideVariable"),
+            ("HermesLogin.cs", "ServerOverrideVariable"),
         })
         {
             var source = Fix2Checks.Source(file);

@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -28,6 +28,7 @@ public partial class MainWindow
             PreviewKeyUp += Kb_PreviewKeyUp;
             Closed += (_, _) => { StopMic(); _toneCts?.Cancel(); };
         }
+        if (DevTabKb.IsChecked == true && !_kbActive) SetKbActive(true);
         Task.Run(() => (AudioTest.OutputName(), AudioTest.InputName())).ContinueWith(t =>
         {
             var (o, i) = t.Result;
@@ -44,24 +45,33 @@ public partial class MainWindow
         if (_kbActive) SetKbActive(false);
     }
 
-    /// <summary>Dois módulos na mesma página: Som, Voz e Rede | Teclado. Trocar de módulo fecha o que o outro abriu.</summary>
     private void DevTab_Checked(object sender, RoutedEventArgs e)
     {
-        if (DevKbPanel == null || DevAudioPanel == null) return; // durante InitializeComponent
-        bool kb = ReferenceEquals(sender, DevTabKb);
-        DevAudioPanel.Visibility = kb ? Visibility.Collapsed : Visibility.Visible;
-        DevKbPanel.Visibility = kb ? Visibility.Visible : Visibility.Collapsed;
-        if (kb) { StopMic(); _toneCts?.Cancel(); }
-        else if (_kbActive) SetKbActive(false);
-        if (IsLoaded) Entrance.Play(kb ? DevKbPanel : DevAudioPanel);
+        if (DevKbPanel == null || DevNetworkPanel == null || DevAudioPanel == null) return;
+        FrameworkElement selected = sender == DevTabNetwork ? DevNetworkPanel : sender == DevTabKb ? DevKbPanel : DevAudioPanel;
+        foreach (var panel in new FrameworkElement[] { DevAudioPanel, DevNetworkPanel, DevKbPanel })
+            panel.Visibility = panel == selected ? Visibility.Visible : Visibility.Collapsed;
+        if (selected != DevAudioPanel) { StopMic(); _toneCts?.Cancel(); }
+        SetKbActive(selected == DevKbPanel);
+        if (IsLoaded) Entrance.Play(selected);
     }
 
     // ================= Teste de Som =================
 
     private CancellationTokenSource? _toneCts;
+    private readonly SemaphoreSlim _playback = new(1, 1);
+
+    private async Task PlayOneAsync(short[] samples, int channels, CancellationToken token)
+    {
+        await _playback.WaitAsync(token);
+        try { await AudioTest.Play(samples, channels, token); }
+        finally { _playback.Release(); }
+    }
 
     private async void Tone_Click(object sender, RoutedEventArgs e)
     {
+        if (_recording) { SoundStatus.Text = "Aguarde o teste de voz terminar."; return; }
+        if (_mic != null) { StopMic(); MicStatus.Text = "Microfone fechado para isolar o som."; }
         var tone = Enum.Parse<AudioTest.Tone>((string)((FrameworkElement)sender).Tag);
         _toneCts?.Cancel();
         var cts = _toneCts = new CancellationTokenSource();
@@ -76,11 +86,15 @@ public partial class MainWindow
         SoundStatus.Text = Loc.T(name);
         try
         {
-            await AudioTest.Play(AudioTest.Make(tone), 2, cts.Token);
+            await PlayOneAsync(AudioTest.Make(tone), 2, cts.Token);
             if (!cts.IsCancellationRequested)
-                SoundStatus.Text = Loc.T("Pronto. Se o lado saiu trocado, o fone está invertido (ou o som espacial do Windows mexe nele).");
+                SoundStatus.Text = tone is AudioTest.Tone.Left or AudioTest.Tone.Right
+                    ? "Ouviu nos dois lados? Confira o áudio mono, o som espacial e os efeitos do fone."
+                    : "Teste concluído.";
         }
-        catch (Exception ex) { SoundStatus.Text = Loc.T(ex.Message); }
+        catch (OperationCanceledException) when (cts.IsCancellationRequested) { }
+        catch (Exception ex) { if (!cts.IsCancellationRequested) SoundStatus.Text = Loc.T(ex.Message); }
+        finally { if (_toneCts == cts) _toneCts = null; cts.Dispose(); }
     }
 
     // ================= Teste de Voz =================
@@ -128,8 +142,68 @@ public partial class MainWindow
         MicLevelText.Text = Loc.T("Volume da voz: microfone fechado");
     }
 
+    private bool _keyboardGuide;
+    private int _guidePage;
+    private int _guideLast;
+
+    private void ShowMicPage(int page)
+    {
+        var guide = _keyboardGuide ? DiagnosticShortcuts.KeyboardGuide : DiagnosticShortcuts.MicrophoneGuide;
+        var steps = DiagnosticShortcuts.Steps(guide.HowTo);
+        _guideLast = steps.Count - 1;
+        _guidePage = Math.Clamp(page, 0, _guideLast);
+        int index = _guidePage + (_keyboardGuide ? 0 : 1);
+        string[] titles = ["Limpe e teste", "Abra o gerenciador", _keyboardGuide ? "Identifique o teclado" : "Identifique o microfone",
+            "Remova apenas o dispositivo", "Reinicie e teste"];
+        FrameworkElement[] pictures = [KeyboardCleanPicture, MicMenuPicture, MicDevicePicture, MicRemovePicture, MicRestartPicture];
+        MenuCategory.Text = DeviceCategory.Text = _keyboardGuide ? "⌄   Teclados" : "⌄   Entradas e saídas de áudio";
+        DeviceOther.Text = _keyboardGuide ? "Teclado padrão PS/2" : "Fones de ouvido";
+        DeviceExample.Text = _keyboardGuide ? "Teclado HID (exemplo)" : "Microfone (exemplo)";
+        RestartIcon.Data = (System.Windows.Media.Geometry)FindResource(_keyboardGuide ? "Ico.Keyboard" : "Ico.Headphones");
+        RestartAction.Text = _keyboardGuide ? "Entrar no Windows" : "Reconectar";
+        RestartTest.Text = _keyboardGuide ? "Testar teclas" : "Testar a voz";
+        MicPageTitle.Text = titles[index];
+        MicPageNumber.Text = $"{_guidePage + 1} de {steps.Count}";
+        MicInstruction.Text = steps[_guidePage];
+        for (int i = 0; i < pictures.Length; i++)
+            pictures[i].Visibility = i == index ? Visibility.Visible : Visibility.Collapsed;
+        HowToCommand.Visibility = Visibility.Collapsed;
+        HowToOpen.Visibility = index == 1 ? Visibility.Visible : Visibility.Collapsed;
+        HowToDetail.Visibility = _guidePage == 0 ? Visibility.Visible : Visibility.Collapsed;
+        MicBack.Visibility = _guidePage == 0 ? Visibility.Hidden : Visibility.Visible;
+        MicNext.Content = _guidePage == _guideLast ? "Concluir" : "Próximo";
+        if (_guidePage > 0) Entrance.Play(pictures[index]);
+    }
+
+    private void MicGuideBack_Click(object sender, RoutedEventArgs e) => ShowMicPage(_guidePage - 1);
+    private void MicGuideNext_Click(object sender, RoutedEventArgs e)
+    {
+        if (_guidePage < _guideLast) ShowMicPage(_guidePage + 1);
+        else
+        {
+            HowToSheet.Visibility = Visibility.Collapsed;
+            (_keyboardGuide ? KbHelp : MicHelp).Focus();
+        }
+    }
+
+    private void KbHelp_Click(object sender, RoutedEventArgs e)
+    {
+        ReleaseTestKeys();
+        ShowHowTo(DiagnosticShortcuts.KeyboardGuide);
+    }
+
+    private void MicHelp_Click(object sender, RoutedEventArgs e)
+    {
+        _toneCts?.Cancel();
+        StopMic();
+        MicStatus.Text = "Microfone fechado. Você pode repetir o teste ao voltar.";
+        ShowHowTo(DiagnosticShortcuts.MicrophoneGuide);
+    }
+
     private void MicListen_Click(object sender, RoutedEventArgs e)
     {
+        if (_recording) return;
+        _toneCts?.Cancel();
         if (_mic is { Monitor: true }) { StopMic(); MicStatus.Text = Loc.T("Microfone fechado."); return; }
         if (!OpenMic()) return;
         _mic!.Monitor = true;
@@ -140,8 +214,10 @@ public partial class MainWindow
     private async void MicRecord_Click(object sender, RoutedEventArgs e)
     {
         if (_recording) return;
+        _toneCts?.Cancel();
         bool wasOpen = _mic != null;
         if (!OpenMic()) return;
+        var session = _toneCts = new CancellationTokenSource();
         _mic!.Monitor = false;
         BtnMicListen.Content = Loc.T("OUVIR MINHA VOZ");
         _recording = true;
@@ -152,22 +228,31 @@ public partial class MainWindow
             for (int s = 5; s > 0; s--)
             {
                 MicStatus.Text = string.Format(Loc.T("Gravando… fale normalmente, como no jogo ({0} s)"), s);
-                await Task.Delay(1000);
+                await Task.Delay(1000, session.Token);
                 if (_mic == null) return; // saiu da página
             }
             var rec = _mic.TakeRecording();
             if (!wasOpen) StopMic();
             var r = AudioTest.Analyze(rec);
             MicStatus.Text = Loc.T("Tocando a gravação: é assim que os outros te ouvem…");
-            if (!r.AllSilent) await AudioTest.Play(rec.ToArray(), 1, CancellationToken.None);
+            _recording = true;
+            BtnMicRecord.IsEnabled = false;
+            if (!r.AllSilent) await PlayOneAsync(rec.ToArray(), 1, session.Token);
+            if (session.IsCancellationRequested) return;
             MicStatus.Text = Loc.T(r.Verdict) + "  " +
                 string.Format(Loc.T("(voz {0} dB · ruído de fundo {1} dB · pico {2} dB)"), Math.Round(r.VoiceDb), Math.Round(r.NoiseDb), Math.Round(r.PeakDb));
         }
+        catch (OperationCanceledException) when (session.IsCancellationRequested) { }
         catch (Exception ex) { MicStatus.Text = Loc.T(ex.Message); }
         finally
         {
-            _recording = false;
-            BtnMicRecord.IsEnabled = true;
+            if (_toneCts == session)
+            {
+                _toneCts = null;
+                _recording = false;
+                BtnMicRecord.IsEnabled = true;
+            }
+            session.Dispose();
         }
     }
 
@@ -225,15 +310,18 @@ public partial class MainWindow
     private void SetKbActive(bool on)
     {
         _kbActive = on;
-        BtnKbTest.Content = Loc.T(on ? "PARAR TESTE" : "TESTAR TECLADO");
+        if (on) ResetKeyboard();
         if (on) { Keyboard.ClearFocus(); Focus(); }
+        ReleaseTestKeys();
+    }
+
+    private void ReleaseTestKeys()
+    {
         foreach (var k in _kbDown.Keys.ToList()) Paint(k, _kbTested.Contains(k) ? "Violet" : "Track");
         _kbDown.Clear();
     }
 
-    private void KbTest_Click(object sender, RoutedEventArgs e) => SetKbActive(!_kbActive);
-
-    private void KbClear_Click(object sender, RoutedEventArgs e)
+    private void ResetKeyboard()
     {
         _kbTested.Clear();
         _kbDown.Clear();
@@ -259,7 +347,7 @@ public partial class MainWindow
         _ => e.Key,
     };
 
-    private bool KbListening => _kbActive && PageDevices.Visibility == Visibility.Visible && DevKbPanel.Visibility == Visibility.Visible;
+    private bool KbListening => _kbActive && HowToSheet.Visibility != Visibility.Visible && PageDevices.Visibility == Visibility.Visible && DevKbPanel.Visibility == Visibility.Visible;
 
     private void Kb_PreviewKeyDown(object sender, KeyEventArgs e)
     {
@@ -279,6 +367,7 @@ public partial class MainWindow
         e.Handled = true;
         var key = RealKey(e);
         // Print Screen só avisa quando solta: conta como apertada e solta.
+        if (key != Key.PrintScreen && !_kbDown.ContainsKey(key)) return;
         long start = _kbDown.TryGetValue(key, out var t) ? t : _kbClock.ElapsedTicks;
         _kbDown.Remove(key);
         double ms = (_kbClock.ElapsedTicks - start) * 1000.0 / Stopwatch.Frequency;

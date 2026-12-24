@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -7,7 +7,7 @@ namespace ResetExplode;
 
 /// <summary>
 /// Manutenção Programada (pedido do dono, 3 Dez 2026, a partir do item do NEX, "mais organizado e prático, para leigo"):
-/// 1) QUANDO (frequência, dia, horário), 2) O QUE FAZER (quatro tarefas com explicação), histórico das últimas rodadas.
+/// 1) QUANDO (frequência, dia, horário), 2) O QUE FAZER (três tarefas com explicação).
 /// Um relógio de 1 minuto confere <see cref="MaintenanceRules.IsDue"/>; o app abre com o Windows na bandeja
 /// (<see cref="AutoStart"/>) para o horário valer. Cada resultado é medido na hora; nada é estimado.
 /// </summary>
@@ -18,26 +18,40 @@ public partial class MainWindow
     private bool _mtPainting;
 
     private MaintenanceSettings Mt => _settings.Maintenance;
+    private bool _openGameOnLoad;
+    private bool WaitingForGameBoot => _settings.OptimizationWorkflow is { OpenAfterRestart: true, UnifiedRun: true } cycle &&
+        cycle.HasGameAccess(DateTimeOffset.UtcNow);
 
     /// <summary>Aberto com --tray: fica só no ícone perto do relógio (sem bandeja, a janela abre normal).</summary>
     public bool StartsInTray
     {
         get
         {
-            if (_tray is null) return false;
+            if (_tray is null || _openGameOnLoad) return false;
             ShowInTaskbar = false;
             return true;
         }
     }
 
     private sealed record MtTaskRow(MaintenanceTask Task, string Title, string Explain, Geometry Icon, bool On);
-    private sealed record MtHistoryRow(string When, string Kind, string Summary, string Details, Brush Accent, Brush Wash, Geometry Icon);
 
     /// <summary>Chamado no fim do construtor: liga o relógio e garante a abertura com o Windows se a manutenção está ligada.</summary>
     private void StartMaintenanceScheduler()
     {
+        if (Mt.Enabled && Mt.ChosenTasks().Count == 0) Mt.Enabled = false;
         if (App.StartInOptimizationTestMode) return; // modo de teste: nunca roda sozinho
-        AutoStart.Sync(Mt.Enabled); // cria ou apaga a tarefa de logon e tira a entrada antiga da chave Run
+        if (WaitingForGameBoot && _settings.LoadFailure == null)
+        {
+            var cycle = _settings.OptimizationWorkflow;
+            _openGameOnLoad = cycle.ShouldOpenGamePage(ReadWorkflowBoot(), DateTimeOffset.UtcNow);
+            if (_openGameOnLoad)
+            {
+                _settings.OptimizationWorkflow = cycle with { OpenAfterRestart = false };
+                try { _settings.Save(); }
+                catch (Exception ex) { LogWorkflowError("Abertura após reiniciar", ex); }
+            }
+        }
+        AutoStart.Sync(Mt.Enabled || WaitingForGameBoot); // cria ou apaga a tarefa de logon e tira a entrada antiga da chave Run
         _mtTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
         _mtTimer.Tick += (_, _) =>
         {
@@ -107,7 +121,7 @@ public partial class MainWindow
                     var chip = new RadioButton
                     {
                         Content = MaintenanceRules.DayShortName(day), GroupName = "MtDay", Tag = day,
-                        Style = (Style)FindResource("Chip"), MinWidth = 54, FontSize = 12.5,
+                        Style = (Style)MtDays.FindResource("MtChoice"),
                         HorizontalContentAlignment = HorizontalAlignment.Center,
                     };
                     System.Windows.Automation.AutomationProperties.SetName(chip, MaintenanceRules.DayName(day));
@@ -128,60 +142,28 @@ public partial class MainWindow
             if (Mt.Enabled && count > 0)
             {
                 bool late = MaintenanceRules.IsDue(Mt, now);
-                MtNextLabel.Text = "PRÓXIMA MANUTENÇÃO";
-                MtNext.Text = late ? "Daqui a pouco" : MaintenanceRules.WhenText(MaintenanceRules.NextSlot(Mt, now), now);
-                MtSchedule.Text = MaintenanceRules.ScheduleText(Mt) + " · " + tasks;
-                MtEnabledText.Text = "Ligada";
+                MtNext.Text = late ? "Em breve" : MaintenanceRules.WhenText(MaintenanceRules.NextSlot(Mt, now), now);
+                MtSchedule.Text = MaintenanceRules.ScheduleText(Mt) + "  ·  " + tasks;
                 MtHeroWash.Background = Res("VioletWash");
                 MtHeroIcon.Foreground = Res("Violet");
             }
             else
             {
-                MtNextLabel.Text = "MANUTENÇÃO AUTOMÁTICA";
                 MtNext.Text = "Desligada";
-                MtSchedule.Text = count == 0
-                    ? "Escolha ao menos uma tarefa em \"O que fazer\"."
-                    : $"Ligue ao lado para fazer: {MaintenanceRules.ScheduleText(Mt)} ({tasks}).";
-                MtEnabledText.Text = "Desligada";
+                MtSchedule.Text = count == 0 ? "Escolha pelo menos uma tarefa." : MaintenanceRules.ScheduleText(Mt) + "  ·  " + tasks;
                 MtHeroWash.Background = Res("GlassWell");
                 MtHeroIcon.Foreground = Res("Muted");
             }
 
-            if (!_mtRunning) PaintMaintenanceStatus(now);
-
-            MtHistory.ItemsSource = Mt.History.Select(run => ToHistoryRow(run, now)).ToList();
-            MtHistoryEmpty.Visibility = Mt.History.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (!_mtRunning)
+            {
+                bool needsApp = Mt.Enabled && !AutoStart.IsRegistered() && AutoStart.InstalledLauncher() is null;
+                MtStatusBox.Visibility = needsApp ? Visibility.Visible : Visibility.Collapsed;
+                MtStatus.Text = needsApp ? "Mantenha o HIDRA aberto. Esta cópia não inicia com o Windows." : "";
+                MtStatusIcon.Data = (Geometry)FindResource("Ico.Info");
+            }
         }
         finally { _mtPainting = false; }
-    }
-
-    private void PaintMaintenanceStatus(DateTime now)
-    {
-        if (Mt.History.FirstOrDefault() is { } last)
-        {
-            bool allOk = last.Steps.All(step => step.Ok);
-            MtStatusIcon.Data = (Geometry)FindResource(allOk ? "Ico.CheckCircle" : "Ico.Alert");
-            MtStatusIcon.Foreground = Res(allOk ? "Ok" : "Warn");
-            MtStatus.Text = $"Última: {MaintenanceRules.PastText(last.At, now)} ({(last.Automatic ? "automática" : "manual")}) · {MaintenanceRules.Summary(last)}";
-        }
-        else
-        {
-            MtStatusIcon.Data = (Geometry)FindResource("Ico.History");
-            MtStatusIcon.Foreground = Res("Muted");
-            MtStatus.Text = "Ainda não rodou nenhuma vez.";
-        }
-        if (Mt.Enabled && !AutoStart.IsRegistered() && AutoStart.InstalledLauncher() is null)
-            MtStatus.Text += "  ·  Esta cópia não abre com o Windows: só roda com o HIDRA aberto.";
-    }
-
-    private MtHistoryRow ToHistoryRow(MaintenanceRunRecord run, DateTime now)
-    {
-        bool allOk = run.Steps.All(step => step.Ok);
-        var details = string.Join("  ·  ", run.Steps.Select(step => step.Text));
-        return new MtHistoryRow(MaintenanceRules.PastText(run.At, now), run.Automatic ? "AUTOMÁTICA" : "MANUAL",
-            MaintenanceRules.Summary(run), details,
-            Res(allOk ? "Ok" : "Warn"), Res(allOk ? "OkWash" : "WarnWash"),
-            (Geometry)FindResource(allOk ? "Ico.CheckCircle" : "Ico.Alert"));
     }
 
     // ---------------- Escolhas ----------------
@@ -197,7 +179,7 @@ public partial class MainWindow
         }
         Mt.Enabled = on;
         if (on) Mt.EnabledAt = DateTime.Now;
-        string? autoStartProblem = IsOptimizationTestMode ? null : AutoStart.Set(on);
+        string? autoStartProblem = IsOptimizationTestMode ? null : AutoStart.Set(on || WaitingForGameBoot);
         SaveMaintenance();
         PaintMaintenance();
         if (on)
@@ -242,7 +224,7 @@ public partial class MainWindow
         if (Mt.Enabled && Mt.ChosenTasks().Count == 0)
         {
             Mt.Enabled = false;
-            if (!IsOptimizationTestMode) AutoStart.Set(false);
+            if (!IsOptimizationTestMode) AutoStart.Set(WaitingForGameBoot);
         }
         SaveMaintenance();
         PaintMaintenance();
@@ -270,6 +252,7 @@ public partial class MainWindow
             {
                 var info = MaintenanceRules.Info(tasks[i]);
 
+                MtStatusBox.Visibility = Visibility.Visible;
                 MtStatusIcon.Data = (Geometry)FindResource(info.Icon);
                 MtStatusIcon.Foreground = Res("Violet");
                 MtStatus.Text = $"Fazendo agora ({i + 1} de {tasks.Count}): {info.Title}…";
@@ -292,7 +275,7 @@ public partial class MainWindow
         var body = MaintenanceRules.Summary(run);
         if (automatic && !IsVisible)
         {
-            try { _tray?.ShowBalloon(title, body + ". Clique no ícone para ver."); }
+            try { _tray?.ShowBalloon(title, body); }
             catch (Exception) { /* sem balão: o histórico já guardou */ }
         }
         else Toast(title, body, "");
@@ -350,12 +333,7 @@ public partial class MainWindow
                 break;
             }
             default:
-            {
-                var report = AntiCheatCollector.Read();
-                step.Ok = true;
-                step.Text = report.Score is { } score ? $"Anti-Cheat: nota {score}/100, {report.Status.ToLowerInvariant()}" : "Anti-Cheat: " + report.Status;
-                break;
-            }
+                throw new ArgumentOutOfRangeException(nameof(task));
         }
         return step;
     }

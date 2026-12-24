@@ -3,6 +3,10 @@ namespace ResetExplode;
 /// <summary>Persistent evidence of the two-stage workflow; UI clicks never grant access.</summary>
 public sealed record OptimizationLifecycle
 {
+    public bool UnifiedRun { get; init; }
+    public bool OpenAfterRestart { get; init; }
+    public bool ShouldOpenGamePage(string? boot, DateTimeOffset now) =>
+        OpenAfterRestart && UnifiedRun && CanActivateGameMode(boot, now);
     public DateTimeOffset? PreparedAtUtc { get; init; }
     public string? PreparationBootId { get; init; }
     public string? PreparationSnapshotId { get; init; }
@@ -63,7 +67,7 @@ public sealed record OptimizationLifecycle
         PreparedAtUtc is { } prepared && prepared <= now &&
         !string.IsNullOrWhiteSpace(PreparationBootId) &&
         !string.IsNullOrWhiteSpace(PreparationSnapshotId) &&
-        !string.IsNullOrWhiteSpace(currentBootId) && currentBootId != PreparationBootId;
+        !string.IsNullOrWhiteSpace(currentBootId) && (UnifiedRun || currentBootId != PreparationBootId);
 
     /// <summary>Janela em que a otimização vale: só o Modo de Jogo fica; os botões 1 e 2 somem e voltam quando ela expira (pedido do dono: 10 dias, 11 Dez 2026).</summary>
     public static readonly TimeSpan GameAccessWindow = TimeSpan.FromDays(10);
@@ -108,7 +112,7 @@ public sealed record OptimizationLifecycle
     public OptimizationLifecycle Complete(DateTimeOffset now, string bootId, string reportId, bool verified)
     {
         if (!verified || !CanFinish(bootId, now))
-            throw new InvalidOperationException("A conclusão exige reinicialização e verificação bem-sucedida.");
+            throw new InvalidOperationException("A conclusão exige preparação válida e verificação bem-sucedida.");
         ArgumentException.ThrowIfNullOrWhiteSpace(reportId);
         return this with
         {

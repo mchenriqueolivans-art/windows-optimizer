@@ -18,6 +18,35 @@ public partial class MainWindow
         new(Path.Combine(AppSettings.Folder, "dns-snapshots"));
     private readonly NexDnsCacheEngine _dnsCacheEngine = new(new WindowsNexDnsCacheBackend());
     private bool _dnsBusy;
+
+    // Curvas vetoriais estáticas, compartilhadas entre as instâncias da janela.
+    public static Geometry OptimizerWave { get; } = CreateWave();
+
+    private static Geometry CreateWave()
+    {
+        var wave = new StreamGeometry();
+        using (var ctx = wave.Open())
+        {
+            for (int i = 0; i <= 24; i++)
+            {
+                double t = i / 24d;
+                ctx.BeginFigure(new Point(0, 50 + 65 * t), false, false);
+                ctx.BezierTo(new Point(180, 320 - 360 * t), new Point(290, -90 + 255 * t),
+                    new Point(600, 98), true, true);
+                ctx.BezierTo(new Point(850, 295 - 305 * t), new Point(1060, -120 + 420 * t),
+                    new Point(1200, 135 - 90 * t), true, true);
+            }
+        }
+        wave.Freeze();
+        return wave;
+    }
+
+    private void DnsTiles_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Primitives.UniformGrid tiles)
+            tiles.Columns = e.NewSize.Width >= 870 ? 6 : 3;
+    }
+
     private bool _dnsCardReady;
     private bool _dnsCardLoading;
     /// <summary>Escolha feita no modo teste: só na memória (o modo teste não grava nada).</summary>
@@ -52,7 +81,9 @@ public partial class MainWindow
     /// <summary>Clicar num provedor (pedido do dono, sem botão separado): guarda a escolha para a etapa 1 e aplica na hora.</summary>
     private void DnsOption_Checked(object sender, RoutedEventArgs e)
     {
-        if (_dnsCardLoading || sender is not RadioButton { Tag: string id }) return;
+        if (sender is not RadioButton { Tag: string id }) return;
+        DnsSelectedName.Text = DnsNames.GetValueOrDefault(id, "Automático");
+        if (_dnsCardLoading) return;
         var previous = CurrentDnsChoice();
         if (AnySystemOperationInProgress || (!IsOptimizationTestMode && !RequireAdmin()))
         {
@@ -196,11 +227,15 @@ public partial class MainWindow
         OptClassicButtons.Visibility = _gameView ? Visibility.Visible : Visibility.Collapsed;
 
         bool retry = state.FinishFailedItems > 0 && buttons.Finish == StageButtonState.Available;
-        PaintStage(buttons.Prepare, PrepPill, PrepPillIcon, PrepPillText, BtnWorkflowPrepare, PrepCtaIcon, PrepCtaText,
-            "Iniciar preparação", "Preparando…", "Ico.Power");
-        PaintStage(buttons.Finish, FinPill, FinPillIcon, FinPillText, BtnWorkflowFinish, FinCtaIcon, FinCtaText,
-            retry ? "Tentar de novo" : "Otimizar tudo", "Otimizando…", "Ico.Rocket");
-
+        var resume = state.Stage is OptimizationStage.Finish or OptimizationStage.AwaitingFirstRestart;
+        var current = state.RestartPending ? StageButtonState.WaitingRestart : resume ? buttons.Finish : buttons.Prepare;
+        PaintStageButton(BtnWorkflowPrepare, current);
+        PaintStage(current, PrepPill, PrepPillIcon, PrepPillText, BtnWorkflowPrepare, PrepCtaIcon, PrepCtaText,
+            retry ? "Tentar de novo" : resume ? "Continuar otimização" : "Otimizar", "Otimizando…", "Ico.Rocket");
+        System.Windows.Automation.AutomationProperties.SetName(BtnWorkflowPrepare, PrepCtaText.Text);
+        ActionHint.Text = state.RestartPending ? "Reinicie quando estiver pronto para continuar." :
+            IsOptimizationTestMode ? "Simulação. Nenhuma alteração será feita no Windows." :
+            retry ? "Confira as pendências antes de continuar." : "Ao concluir, o PC reinicia em 10 segundos. Você pode adiar.";
         bool busy = AnySystemOperationInProgress;
         if (DnsAuto?.Parent is UIElement options) options.IsEnabled = !busy;
 
@@ -208,7 +243,7 @@ public partial class MainWindow
             buttons.RunningAction != StageAction.None || busy ? ("Em andamento", (Geometry)FindResource("Ico.Activity")) :
             buttons.Prepare == StageButtonState.Available ? ("Pronto para começar", (Geometry)FindResource("Ico.Zap")) :
             buttons.Finish == StageButtonState.WaitingRestart ? ("Aguardando reinício", (Geometry)FindResource("Ico.Refresh")) :
-            buttons.Finish == StageButtonState.Available ? ("Etapa 2 liberada", (Geometry)FindResource("Ico.Rocket")) :
+            buttons.Finish == StageButtonState.Available ? ("Preparação salva", (Geometry)FindResource("Ico.Rocket")) :
             buttons.Prepare == StageButtonState.Done && buttons.Finish == StageButtonState.Done
                 ? ("Otimização concluída", (Geometry)FindResource("Ico.CheckCircle"))
                 : ("Bloqueado", (Geometry)FindResource("Ico.Lock"));
@@ -216,7 +251,7 @@ public partial class MainWindow
     }
 
     private static string DefaultStatusLine(StageButtons buttons) =>
-        buttons.Prepare == StageButtonState.Available ? "Comece pela etapa 1 e siga a ordem da tela." :
+        buttons.Prepare == StageButtonState.Available ? "O HIDRA executa as duas etapas em sequência." :
         buttons.Finish == StageButtonState.Available ? "Clique em Otimizar tudo para concluir." :
         buttons.Prepare == StageButtonState.Done && buttons.Finish == StageButtonState.Done ? "Clique em Modo de Jogo, no menu ao lado." :
         "";
@@ -242,7 +277,8 @@ public partial class MainWindow
 
         (string text, string geometry, Brush fg, Brush bg, Brush edge) = state switch
         {
-            StageButtonState.Available => (label, icon, Brushes.White, CtaBlue, CtaBlue),
+            StageButtonState.Available => (label, icon, Frozen(new SolidColorBrush(Color.FromRgb(4, 32, 28))),
+                Frozen(new LinearGradientBrush(Color.FromRgb(60, 244, 183), Color.FromRgb(22, 213, 167), 0)), Brushes.Transparent),
             StageButtonState.Running => (runningLabel, "Ico.Activity", Brushes.White, CtaBlueSoft, CtaBlueSoft),
             StageButtonState.Done => ("Concluído", "Ico.Check", ok, CtaDone, CtaDoneEdge),
             StageButtonState.WaitingRestart => ("Aguardando reinício", "Ico.Lock", muted, CtaMuted, CtaMutedEdge),

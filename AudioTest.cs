@@ -180,6 +180,9 @@ public static class AudioTest
     /// <summary>Toca amostras PCM 16 bits no dispositivo padrão e espera terminar (ou cancelar).</summary>
     public static Task Play(short[] samples, int channels, CancellationToken ct) => Task.Run(() =>
     {
+        if (ct.IsCancellationRequested) return;
+        if (channels == 2 && StereoOutput.TryRaw(samples, ct)) return;
+        if (ct.IsCancellationRequested) return;
         var fmt = WaveFormat.Pcm16(channels);
         int err = waveOutOpen(out var h, WaveMapper, ref fmt, IntPtr.Zero, IntPtr.Zero, 0);
         if (err != 0) throw new InvalidOperationException("Nenhuma saída de som respondeu (fone ou caixa desconectado?).");
@@ -187,8 +190,8 @@ public static class AudioTest
         try
         {
             Marshal.Copy(samples, 0, buf.Data, samples.Length);
-            waveOutPrepareHeader(h, buf.Hdr, HdrSize);
-            waveOutWrite(h, buf.Hdr, HdrSize);
+            if (waveOutPrepareHeader(h, buf.Hdr, HdrSize) != 0 || waveOutWrite(h, buf.Hdr, HdrSize) != 0)
+                throw new InvalidOperationException("Não foi possível reproduzir o teste.");
             while ((Flags(buf.Hdr) & Done) == 0 && !ct.IsCancellationRequested) Thread.Sleep(20);
         }
         finally

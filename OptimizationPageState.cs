@@ -190,7 +190,7 @@ public sealed record OptimizationPageState(string NavigationLabel, bool ShowGame
             string.IsNullOrWhiteSpace(lifecycle.PreparationBootId))
             return OptimizationStage.Prepare;
         if (!bootKnown) return OptimizationStage.RestartUnconfirmed;
-        return currentBootId == lifecycle.PreparationBootId
+        return !lifecycle.UnifiedRun && currentBootId == lifecycle.PreparationBootId
             ? OptimizationStage.AwaitingFirstRestart
             : OptimizationStage.Finish;
     }

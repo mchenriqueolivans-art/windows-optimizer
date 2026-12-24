@@ -8,6 +8,32 @@ namespace ResetExplode;
 /// <summary>Saída de um programa do Windows: código de saída e texto da saída padrão.</summary>
 public sealed record ProcessResult(int ExitCode, string Output);
 
+public sealed class TrimAccessor(Func<string[], ProcessResult> run) : ISystemStateAccessor
+{
+    public static readonly ChangeTarget Target = new(ChangeKind.NtfsTrim, "NTFS");
+    public static readonly ChangeValue Enabled = ChangeValue.Of("0", ChangeDataKinds.DWord);
+    public static readonly ChangeValue Disabled = ChangeValue.Of("1", ChangeDataKinds.DWord);
+    public static bool Valid(ChangeValue value) => value == Enabled || value == Disabled;
+
+    public ChangeValue Read(ChangeTarget target)
+    {
+        if (target != Target) throw new InvalidOperationException("Alvo TRIM inválido.");
+        var result = run(["behavior", "query", "DisableDeleteNotify"]);
+        var matches = System.Text.RegularExpressions.Regex.Matches(result.Output,
+            @"(?im)^[ \t]*NTFS[ \t]+DisableDeleteNotify[ \t]*=[ \t]*([01])\b");
+        if (result.ExitCode != 0 || matches.Count != 1)
+            throw new InvalidOperationException("Não foi possível confirmar o TRIM do NTFS.");
+        return matches[0].Groups[1].Value == "0" ? Enabled : Disabled;
+    }
+
+    public void Write(ChangeTarget target, ChangeValue value)
+    {
+        if (target != Target || !Valid(value)) throw new InvalidOperationException("TRIM inválido.");
+        if (run(["behavior", "set", "DisableDeleteNotify", "NTFS", value.Data!]).ExitCode != 0 || Read(target) != value)
+            throw new InvalidOperationException("Falha ao confirmar o TRIM do NTFS.");
+    }
+}
+
 /// <summary>Executa um programa já montado (caminho absoluto, argumentos em lista) e espera até o limite.</summary>
 public delegate ProcessResult ProcessRunner(ProcessStartInfo startInfo, TimeSpan timeout);
 

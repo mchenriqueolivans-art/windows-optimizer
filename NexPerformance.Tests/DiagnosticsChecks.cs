@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using ResetExplode;
 
 /// <summary>Testes do motor de diagnóstico (PcDiagnostics): detecções puras de RAM e inicialização.</summary>
@@ -155,6 +155,15 @@ static class DiagnosticsChecks
                   && amdOther.File == AmdDriverPage.Generic,
                 "Vídeo integrado AMD abre a página do processador; sem modelo conhecido, a página geral");
             var oneLine = DiagnosticShortcuts.Steps("Troque o pente de RAM.");
+            var keyboardGuide = DiagnosticShortcuts.KeyboardGuide;
+            var stepsKb = DiagnosticShortcuts.Steps(keyboardGuide.HowTo);
+            check(stepsKb.Count == 5 && stepsKb[0].Contains("pincel") &&
+                DiagnosticShortcuts.For(keyboardGuide) is { File: "devmgmt.msc", Arguments: "" },
+                "Keyboard guide starts with cleaning and only opens Device Manager");
+            var micGuide = DiagnosticShortcuts.MicrophoneGuide;
+            check(DiagnosticShortcuts.Steps(micGuide.HowTo).Count == 4 &&
+                DiagnosticShortcuts.For(micGuide) is { File: "devmgmt.msc", Arguments: "" },
+                "Microphone guide has four manual steps and only opens Device Manager");
             check(DiagnosticShortcuts.For(F("mouse-acceleration"))?.Command == "control.exe main.cpl,,2"
                   && DiagnosticShortcuts.For(F("keyboard-accessibility-hotkeys"))?.Command == "ms-settings:easeofaccess-keyboard"
                   && DiagnosticShortcuts.For(F("devices-error"))?.File == "devmgmt.msc"

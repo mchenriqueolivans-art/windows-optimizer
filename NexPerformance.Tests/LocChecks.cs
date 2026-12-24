@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -77,17 +77,6 @@ static class LocChecks
             var monitor = Tr("144 Hz em 1920 x 1080, o máximo que ele aceita nessa resolução.");
             check(!monitor.Contains("aceita nessa") && monitor.Contains("144") && monitor.Contains("1920"), $"Idioma {code}: frase do monitor traduzida inteira ({monitor})");
             check(Tr("TPM 2.0 ativo e Secure Boot ligado.") != "TPM 2.0 ativo e Secure Boot ligado.", $"Idioma {code}: frase do TPM traduzida");
-            var loss = Tr("Seu processador está segurando a placa de vídeo em cerca de 30%");
-            check(loss.Contains("30") && !loss.Contains("segurando"), $"Idioma {code}: gargalo traduzido ({loss})");
-            var fit = Tr("Mesmo soquete AM4: troca só o processador");
-            check(fit.Contains("AM4") && !fit.Contains("soquete"), $"Idioma {code}: soquete traduzido ({fit})");
-            check(Tr("EQUILÍBRIO IDEAL") != "EQUILÍBRIO IDEAL" || code == "es", $"Idioma {code}: selo em caixa alta traduzido");
-            var psu = Tr("Fonte recomendada pelo fabricante: 550 W.");
-            check(psu.Contains("550 W") && !psu.Contains("Fonte"), $"Idioma {code}: fonte traduzida com 550 W junto ({psu})");
-            var ramName = Tr("Memória 8 GB DDR4 3200 (notebook)");
-            check(ramName.Contains("DDR4 3200") && !ramName.Contains("(notebook)") && !ramName.Contains("Memória"), $"Idioma {code}: nome da memória traduzido ({ramName})");
-            var mult = Tr("Cerca de 5x o FPS (estimado)");
-            check(mult.Contains('5') && !mult.Contains("estimado") || code == "es" && mult.Contains("los FPS"), $"Idioma {code}: ganho em x traduzido ({mult})");
         }
     }
 

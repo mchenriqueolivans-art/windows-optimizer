@@ -28,6 +28,7 @@ public sealed record GameIdentity(string Name, string Store, string? ExePath, st
 /// <summary>Tudo que o planejador precisa. Valores ausentes ou inválidos levam a um plano vazio, nunca a um palpite.</summary>
 public sealed record GameModeInput
 {
+    public IReadOnlyDictionary<int, string[]> ServiceHosts { get; init; } = new Dictionary<int, string[]>();
     public IReadOnlyList<ProcessSnapshot> Processes { get; init; } = Array.Empty<ProcessSnapshot>();
     public GameIdentity? Game { get; init; }
     /// <summary>Jogos instalados conhecidos, para reconhecer "outro jogo" pela pasta. Opcional.</summary>

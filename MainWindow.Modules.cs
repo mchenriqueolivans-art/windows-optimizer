@@ -67,14 +67,14 @@ public partial class MainWindow
         {
             OptEyebrow.Text = "MODO GAMER";
             OptTitle.Text = "Modo de Jogo";
-            OptSub.Text = $"Ajusta o PC para o jogo escolhido. Libera depois das 2 etapas de Otimizações e do 2º reinício; " +
+            OptSub.Text = $"Ajusta o PC para o jogo escolhido. Libera após otimizar e reiniciar. " +
                           $"a otimização vale {OptimizationLifecycle.GameAccessWindow.TotalDays:0} dias.";
         }
         else
         {
-            OptEyebrow.Text = "OTIMIZAÇÕES";
-            OptTitle.Text = "Otimizar o PC";
-            OptSub.Text = "Duas etapas com um reinício no meio. Tudo é salvo antes e pode ser desfeito no Perfil.";
+            OptEyebrow.Text = IsOptimizationTestMode ? "SIMULAÇÃO" : "HIDRA";
+            OptTitle.Text = "Otimização em andamento";
+            OptSub.Text = IsOptimizationTestMode ? "Nenhuma alteração será feita no Windows." : "Mantenha o HIDRA aberto até a verificação terminar.";
         }
     }
 }

@@ -258,8 +258,8 @@ public static class PcDiagnostics
             }
             var version = string.IsNullOrWhiteSpace(g.Version) ? "" : " " + g.Version!.Trim();
             if (g.Date is { } date && date <= now && now - date > GpuDriverMaxAge)
-                yield return new DiagnosticFinding("gpu-old-driver", "Driver de vídeo desatualizado",
-                    $"{g.Name}: driver{version} de {Day(date)}, com mais de 6 meses. Drivers novos trazem correções e desempenho para jogos recentes.",
+                yield return new DiagnosticFinding("gpu-old-driver", "Driver de vídeo com mais de 6 meses",
+                    $"{g.Name}: driver{version} de {Day(date)}. Confira se o fabricante oferece uma versão mais recente.",
                     DiagnosticSeverity.Warning, DiagnosticFix.Guide,
                     "Atualize pelo site oficial: NVIDIA App / nvidia.com/drivers, AMD (página do seu modelo, instalador completo AMD Software: Adrenalin Edition; evite o instalador pequeno de detecção automática, que costuma travar), ou Intel Assistente de Driver e Suporte. Escolha a instalação limpa se o instalador oferecer.");
             else

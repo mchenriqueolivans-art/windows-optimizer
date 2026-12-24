@@ -135,6 +135,45 @@ public static class GameModeChecks
 
     public static void Run(Action<bool, string> check)
     {
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "claude");
+        var app = P(8001, "Claude.exe", Path.Combine(folder, "Claude.exe")) with { ListensOnTcp = false };
+        var shell = P(8002, "cmd.exe", @"C:\Windows\System32\cmd.exe", 8001) with { ListensOnTcp = false };
+        var node = P(8003, "node.exe", Path.Combine(folder, "bin", "node.exe"), 8002) with { ListensOnTcp = false };
+        var host = P(8004, "SharedHost.exe", Path.Combine(folder, "SharedHost.exe")) with { HasVisibleWindow = true };
+        check(GameModePlanner.Plan(Input([host])).HasNoActions, "Unclassified third party Host is preserved");
+        check(GameModePlanner.Plan(Input([app]) with
+            { ServiceHosts = new Dictionary<int, string[]> { [app.Pid] = ["One", "Two"] } }).HasNoActions,
+            "A service host is kept even if it matches a closable app");
+        var helpers = GameModePlanner.Plan(Input([app, shell, node]));
+        check(helpers.ToCloseWindowless.Count() == 3, "Hidden assistant and its dedicated CMD and bundled Node");
+        check(GameModePlanner.Plan(Input([app, shell, node with { ListensOnTcp = true }])).HasNoActions,
+            "Listening Node protects the assistant tree");
+        check(GameModePlanner.Plan(Input([shell, node])).HasNoActions, "Never force unknown CMD or Node");
+        var closed = new GameModeResult([new GameModeItemResult("Claude", app.Pid, GameModeAction.CloseWindowless,
+            GameModeOutcome.Closed, "", 0)], [], 0, "");
+        var back = app with { Pid = 9001 };
+        var fresh = GameModePlanner.Plan(Input([back]));
+        var visible = new HashSet<(int, DateTime?)>();
+        check(GameModePlanner.Reopened(helpers, closed, fresh, visible).ToCloseWindowless.Single().Process == back &&
+            GameModePlanner.Reopened(helpers, closed, helpers, visible).HasNoActions, "Retry only a new instance of a closed app");
+        var leftover = GameModePlanner.Plan(Input([node]));
+        check(GameModePlanner.Reopened(helpers, closed, leftover, visible).ToCloseWindowless.Single().Process == node,
+            "An orphaned bundled assistant helper must keep its original identity");
+        check(GameModePlanner.Reopened(helpers, closed, GameModePlanner.Plan(Input([node with { ListensOnTcp = true }])), visible).HasNoActions &&
+              GameModePlanner.Reopened(helpers, closed, GameModePlanner.Plan(Input([node with { StartTimeUtc = DateTime.UtcNow }])), visible).HasNoActions,
+            "Listening and reused helper processes stay open");
+        visible.Add((back.Pid, back.StartTimeUtc));
+        check(GameModePlanner.Reopened(helpers, closed, fresh, visible).HasNoActions, "Leave manually reopened apps alone");
+        var minute = new GameMinuteWatch();
+        minute.Track(app, () => null);
+        foreach (double load in new[] { 30, 24, 80, 30, 22 }) minute.Sample(load);
+        check(minute.Sampling && minute.NextDelay(TimeSpan.Zero).TotalSeconds == 1, "Game launch waits for consecutive low CPU samples");
+        minute.Sample(35);
+        check(!minute.Sampling && minute.NextDelay(TimeSpan.FromSeconds(58)).TotalSeconds == 2 &&
+            minute.NextDelay(TimeSpan.FromSeconds(60)) == TimeSpan.Zero, "Stable game keeps the fixed one-minute monitoring deadline");
+        minute.Track(back, () => null);
+        for (int i = 0; i < 30; i++) minute.Sample(85);
+        check(!minute.Sampling, "Heavy game stops stabilization checks after 30 samples");
         PanelText(check);
         Planner(check);
         Families(check);
@@ -232,7 +271,14 @@ public static class GameModeChecks
         // PID reaproveitado: "pai" que nasceu depois do filho não é pai
         var reused = World();
         reused.Add(P(950, "node.exe", @"C:\Program Files\nodejs\node.exe", 411) with { StartTimeUtc = new DateTime(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc), ListensOnTcp = false });
-        check(D(GameModePlanner.Plan(Input(reused)), 950).Action == GameModeAction.CloseWindowless, "A reused parent PID does not pull a process into the game tree");
+        check(D(GameModePlanner.Plan(Input(reused)), 950).Rule == GameModeRules.NotListed, "An unverified node with a reused parent PID stays open outside the game tree");
+        var assistant = P(951, "Claude.exe", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Claude\app-1\Claude.exe")) with { ListensOnTcp = false };
+        var assistants = GameModePlanner.Plan(Input(World().Append(assistant)
+            .Append(assistant with { Pid = 952, ExePath = @"C:\Downloads\Claude.exe" })
+            .Append(assistant with { Pid = 953, ListensOnTcp = true }).ToList()));
+        check(D(assistants, 951).Action == GameModeAction.CloseWindowless &&
+              D(assistants, 952).Action == GameModeAction.Keep && D(assistants, 953).Action == GameModeAction.Keep,
+              "Background assistant requires recognized path and no TCP listener");
 
         // Entrada vazia ou ilegível
         check(GameModePlanner.Plan(null).HasNoActions && GameModePlanner.Plan(null).Decisions.Count == 0, "Null input gives an empty safe plan");
@@ -633,10 +679,10 @@ public static class GameModeChecks
     private static void PanelText(Action<bool, string> check)
     {
         static int Done(OptimizationStage stage) => GameModePanelText.UnlockSteps(stage).Count(s => s.Done);
-        check(GameModePanelText.UnlockSteps(OptimizationStage.Prepare).Count == 4 && Done(OptimizationStage.Prepare) == 0 &&
-              Done(OptimizationStage.AwaitingFirstRestart) == 1 && Done(OptimizationStage.Finish) == 2 &&
-              Done(OptimizationStage.AwaitingSecondRestart) == 3 && Done(OptimizationStage.GameMode) == 4,
-            "Painel do Modo de Jogo: cada estado marca os passos feitos na ordem (etapa 1, 1º reinício, etapa 2, 2º reinício)");
+        check(GameModePanelText.UnlockSteps(OptimizationStage.Prepare).Count == 3 && Done(OptimizationStage.Prepare) == 0 &&
+              Done(OptimizationStage.AwaitingFirstRestart) == 1 && Done(OptimizationStage.Finish) == 1 &&
+              Done(OptimizationStage.AwaitingSecondRestart) == 2 && Done(OptimizationStage.GameMode) == 3,
+            "Painel do Modo de Jogo: cada estado marca os passos feitos na ordem (preparar, otimizar, reiniciar)");
         check(GameModePanelText.UnlockSteps(OptimizationStage.RestartUnconfirmed).Count == 0 &&
               GameModePanelText.UnlockSteps(OptimizationStage.ClockBehind).Count == 0,
             "Painel do Modo de Jogo: sem contagem confiável (reinício não confirmado, relógio atrasado) não inventa passos");

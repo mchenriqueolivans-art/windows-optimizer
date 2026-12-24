@@ -51,6 +51,7 @@ public sealed class SimulatedStateAccessor : ISystemStateAccessor
             ChangeKind.PowerScheme => ChangeValue.Of(_profile.ActivePowerScheme ?? "381b4222-f694-41f0-9685-ff5bb260df2e", ChangeDataKinds.PowerScheme),
             ChangeKind.PowerSetting => ChangeValue.Of(target.Location == CatalogTargets.HibernateLocation ? "on" : "600"),
             ChangeKind.Dns => DnsStateAccessor.ValueOf(Array.Empty<string>()),
+            ChangeKind.NtfsTrim => TrimAccessor.Disabled,
             ChangeKind.PagefileSetting => PagefileValue.Auto.ToChangeValue(),
             ChangeKind.WindowsFeature => ChangeValue.Of("Disabled"),
             ChangeKind.ScheduledTaskState => ChangeValue.Of("Enabled"),
