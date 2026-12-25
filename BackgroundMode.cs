@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Modo leve (pedido do dono, 3 Dez 2026): com a janela minimizada ou só na bandeja, o Hermes não pode pesar no PC

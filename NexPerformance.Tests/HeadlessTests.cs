@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 using static RestoreTestData;
 
 /// <summary>Comandos sem janela: argumentos, decisões e códigos de saída. Nada é executado de verdade.</summary>

@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 
 /// <summary>Tema HIDRA: a conversão das cores do Hermes para o escuro.</summary>
 static class ThemeChecks

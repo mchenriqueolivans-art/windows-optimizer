@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 
 /// <summary>
 /// Desfazer da config dos jogos (dono, 14 Dez 2026): volta só o que o HIDRA mudou e ainda está como ele deixou, guarda

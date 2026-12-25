@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Regra do dono (14 Dez 2026): o HIDRA só abre pelo launcher BLACK HOLE, como na Riot. Ao clicar em ABRIR, o launcher

@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 
 /// <summary>Telas (EDID), teclado/mouse e o relatório completo (diagnóstico, peças, modelo do PC).</summary>
 public static class PeripheralsChecks

@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Configurações > Aplicativo > Idioma: marca o idioma salvo e troca a interface na hora (Loc).</summary>
 public partial class MainWindow

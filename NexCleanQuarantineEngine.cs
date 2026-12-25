@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 public sealed record NexCleanCandidate(
     string Id,

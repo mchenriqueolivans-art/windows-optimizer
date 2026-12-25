@@ -2,7 +2,7 @@
 
 ## Intencao
 
-Usar o codigo e a interface completos do RESET EXPLODE como produto principal. O NEX Optimizer deixa de ser uma interface concorrente e passa a fornecer fluxos e funcoes adicionais dentro da navegacao do RESET.
+Usar o codigo e a interface completos do HIDRA como produto principal. O NEX Optimizer deixa de ser uma interface concorrente e passa a fornecer fluxos e funcoes adicionais dentro da navegacao do RESET.
 
 ## Decisoes
 

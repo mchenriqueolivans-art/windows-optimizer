@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Correções de um clique do Diagnóstico (pedido do dono, 3 Dez 2026: "focar nos botões e melhorar de fato o PC").

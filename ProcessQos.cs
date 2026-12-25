@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Runtime;
 using System.Runtime.InteropServices;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Chamadas ao Windows do modo leve (<see cref="BackgroundModeRules"/>). Só tocam o processo do próprio Hermes.

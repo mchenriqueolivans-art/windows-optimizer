@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Nomes fixos do BLACK HOLE instalado e as regras de caminho do instalador.

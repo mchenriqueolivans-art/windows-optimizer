@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// "Gerenciar assinatura" (pedido do dono, 3 Dez 2026): painel no meio com o plano atual, os planos (valor por mês e

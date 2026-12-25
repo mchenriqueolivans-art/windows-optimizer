@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Aplica e desfaz as correções de um clique (<see cref="QuickFixes"/>). Tudo nas configurações DESTA conta ou do

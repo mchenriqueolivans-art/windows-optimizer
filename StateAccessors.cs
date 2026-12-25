@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// DNS IPv4 de um adaptador (alvo = nome do adaptador; valor = DNS FIXO separado por vírgula, vazio = automático/DHCP).

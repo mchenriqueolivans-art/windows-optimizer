@@ -5,7 +5,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using LibreHardwareMonitor.Hardware;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 public partial class MainWindow : Window
 {

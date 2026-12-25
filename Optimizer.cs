@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary><see cref="Trimmed"/> fica sempre 0: o app não esvazia mais o working set de nenhum processo.</summary>
 public sealed record CleanupResult(long FreedBytes, int Trimmed, bool StandbyPurged, string? StandbyError);

@@ -2,7 +2,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>O que o app sabe do PC antes de rodar os botões 1 e 2 (lido sem alterar nada).</summary>
 public sealed record MachineProfile

@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Página Anti-Cheat (pedido do dono, 3 Dez 2026, a partir da tela do NEX): lê o PC fora da UI (<see cref="AntiCheatCollector"/>),

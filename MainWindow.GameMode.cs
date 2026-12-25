@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Botão MODO DE JOGO: escolhe o jogo (uma vez, lembrado), lê os programas abertos, planeja
@@ -202,7 +202,7 @@ public partial class MainWindow
         if (result is not null)
         {
             var problems = result.AfterSteps.Where(s => s.State == GameModeStepState.Failed).Select(s => s.Id + " — " + s.Detail)
-                .Concat(result.Items.Where(i => i.Outcome == ResetExplode.GameModeOutcome.Failed).Select(i => i.Action + " — " + i.Detail)).ToArray();
+                .Concat(result.Items.Where(i => i.Outcome == HIDRA.GameModeOutcome.Failed).Select(i => i.Action + " — " + i.Detail)).ToArray();
             if (problems.Length > 0) LogWorkflowError("Modo de Jogo", new InvalidOperationException(string.Join(Environment.NewLine, problems)));
             _gameResult = ResultReport(result, plan);
             if (!resetVideo) AddReportRow(new GameLaunchRow("Ico.Monitor", GameModePanelText.VideoKept(mustClose)));
@@ -267,9 +267,12 @@ public partial class MainWindow
                 var source = new WindowsProcessSource();
                 var cpu = new CpuLoadSampler();
                 var watch = new GameMinuteWatch();
+                using var self = Process.GetCurrentProcess();
+                var background = new BackgroundPrioritySession(game.ExePath is { } exe ? new[] { exe } : Array.Empty<string>(),
+                    game.InstallDir, self.SessionId);
                 var observed = new HashSet<(int, DateTime?)>();
                 var paths = plan.Decisions.Where(d => result.Items.Any(i => i.Pid == d.Process.Pid &&
-                    i.Outcome == ResetExplode.GameModeOutcome.Closed)).Select(d => d.Process.ExePath)
+                    i.Outcome == HIDRA.GameModeOutcome.Closed)).Select(d => d.Process.ExePath)
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var helpers = plan.ToCloseWindowless.Where(d => d.Rule == GameModeRules.ClosablePrefix + "auxiliar")
                     .Select(d => (d.Process.Pid, d.Process.StartTimeUtc)).ToHashSet();
@@ -289,6 +292,7 @@ public partial class MainWindow
                         var summary = priority.Summary;
                         _ = Dispatcher.InvokeAsync(() => SetPriorityRow(summary));
                     }
+                    background.Observe(snapshot);
                     foreach (var p in snapshot) TrackReturn(p);
                     var running = snapshot.FirstOrDefault(p => p.Owner == ProcessOwner.CurrentUser &&
                         p.StartTimeUtc != null && (GameModeCatalog.SamePath(p.ExePath, game.ExePath) ||
@@ -311,7 +315,7 @@ public partial class MainWindow
                 if (retry.HasNoActions) return;
                 using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
                 var pass = new GameModeExecutor(new WindowsProcessCloser(), new WindowsVmController()).Execute(retry, limit.Token);
-                if (pass.Items.Any(i => i.Outcome == ResetExplode.GameModeOutcome.Failed))
+                if (pass.Items.Any(i => i.Outcome == HIDRA.GameModeOutcome.Failed))
                     throw new InvalidOperationException("Falha ao fechar aplicativos que voltaram em segundo plano.");
             }).WaitAsync(TimeSpan.FromSeconds(70));
         }

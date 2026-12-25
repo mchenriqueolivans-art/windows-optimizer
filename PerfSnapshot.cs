@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Uma medição de desempenho do PC num instante — tudo medido de verdade, nada estimado. É o "antes" e o "depois"

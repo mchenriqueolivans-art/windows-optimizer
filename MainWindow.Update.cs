@@ -3,7 +3,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Atualização automática (pedido do dono, 3 Dez 2026). A renovação da licença traz a oferta assinada (AppUpdate.Accept);

@@ -1,6 +1,6 @@
-<Window x:Class="ResetExplode.OptimizationCompleteWindow"
+<Window x:Class="HIDRA.OptimizationCompleteWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:local="clr-namespace:ResetExplode"
+        xmlns:local="clr-namespace:HIDRA"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Otimização concluída" WindowStyle="None" AllowsTransparency="True"
         Background="Transparent" Foreground="White" ShowInTaskbar="False" ResizeMode="NoResize"

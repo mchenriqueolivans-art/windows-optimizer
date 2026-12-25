@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Modo leve da janela (<see cref="BackgroundModeRules"/>): minimizada ou na bandeja, para as animações, entra no modo

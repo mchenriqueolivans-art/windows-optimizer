@@ -6,7 +6,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 public partial class OptimizationCompleteWindow : Window
 {

@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Teste de Som e Teste de Voz (pedido do dono, 16 Dez 2026), direto pelo áudio do Windows (winmm), sem biblioteca de fora.

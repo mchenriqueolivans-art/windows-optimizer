@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Página Otimizar: três botões sempre na tela (1 · PREPARAR, 2 · OTIMIZAR, MODO DE JOGO), um liberado por vez.

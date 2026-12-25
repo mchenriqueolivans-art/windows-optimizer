@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 using static RestoreTestData;
 
 /// <summary>Catálogo completo na leitura inicial e lista do que o restaurador aceita gravar.</summary>

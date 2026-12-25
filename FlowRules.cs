@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Se existe um diário ativo (não arquivado). <see cref="Unknown"/> = não deu para ler (sem administrador, erro).</summary>
 public enum JournalPresence { Unknown, None, Active }

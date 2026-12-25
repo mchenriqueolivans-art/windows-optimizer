@@ -17,7 +17,7 @@
 
 .PARAMETER Atualizacao
   Tambem gera ..Hermes-atualizacao-<versao> com os pedacos de 9,5 MB e o HermesApp.json da atualizacao automatica.
-  Antes: subir a <Version> no ResetExplode.csproj E no PropertiesPublishProfilesBlackHole.pubxml.
+  Antes: subir a <Version> no HIDRA.csproj E no PropertiesPublishProfilesBlackHole.pubxml.
 
 .PARAMETER Notas
   Novidades (ate 600 caracteres) que o app mostra antes de atualizar. Ex.: -Notas "Modo de Jogo mais rapido."
@@ -118,7 +118,7 @@ if ($Atualizacao) {
     # Ensaio: a chave abre, e P-256 e e a mesma do app (senao para agora, antes de compilar).
     [void](Get-UpdateSignature 'BLACKHOLE-ATUALIZACAO-v1-ensaio')
 }
-$project = Join-Path $root 'ResetExplode.csproj'
+$project = Join-Path $root 'HIDRA.csproj'
 $marker = '.blackhole-dist'
 $Output = [System.IO.Path]::GetFullPath($Output)
 

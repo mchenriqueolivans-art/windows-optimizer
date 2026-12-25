@@ -3,7 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Manutenção Programada (pedido do dono, 3 Dez 2026, a partir do item do NEX, "mais organizado e prático, para leigo"):

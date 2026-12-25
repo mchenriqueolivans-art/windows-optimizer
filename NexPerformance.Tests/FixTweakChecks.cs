@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 using static RestoreTestData;
 
 /// <summary>
@@ -31,7 +31,7 @@ static class FixTweakChecks
             Processes = new[]
             {
                 Proc(150, "explorer.exe", @"C:\Windows\explorer.exe", 0, window: true),
-                Proc(9000, "ResetExplode.exe", @"C:\Program Files\BLACK HOLE\ResetExplode.exe", 150, window: true),
+                Proc(9000, "HIDRA.exe", @"C:\Program Files\BLACK HOLE\HIDRA.exe", 150, window: true),
                 Proc(411, "cs2.exe", @"D:\Steam\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe", 150, window: true),
             }.Concat(extra).ToArray(),
             Game = new GameIdentity("Counter-Strike 2", "Steam", @"D:\Steam\steamapps\common\Counter-Strike Global Offensive\game\bin\win64\cs2.exe", null),
@@ -125,7 +125,7 @@ static class FixTweakChecks
             Processes = new[]
             {
                 Proc(150, "explorer.exe", @"C:\Windows\explorer.exe", 0, window: true),
-                Proc(9000, "ResetExplode.exe", @"C:\Program Files\BLACK HOLE\ResetExplode.exe", 150, window: true),
+                Proc(9000, "HIDRA.exe", @"C:\Program Files\BLACK HOLE\HIDRA.exe", 150, window: true),
                 Proc(700, "steam.exe", @"C:\Program Files (x86)\Steam\steam.exe"),
             },
             Game = new GameIdentity("VALORANT", "Riot Games", @"C:\Riot Games\VALORANT\live\VALORANT.exe", @"C:\Riot Games\VALORANT\live"),
@@ -579,11 +579,11 @@ static class FixTweakChecks
             "Fix I3: a protected service that refuses is reported and does not stop the rest of Religar");
     }
 
-    /// <summary>Pasta do código (onde está o ResetExplode.csproj), para conferir o que não dá para exercitar sem o Windows.</summary>
+    /// <summary>Pasta do código (onde está o HIDRA.csproj), para conferir o que não dá para exercitar sem o Windows.</summary>
     private static string SourceRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "ResetExplode.csproj"))) directory = directory.Parent;
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "HIDRA.csproj"))) directory = directory.Parent;
         return directory?.FullName ?? throw new InvalidOperationException("Pasta do código não encontrada.");
     }
 

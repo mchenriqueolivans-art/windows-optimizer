@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Operações de arquivo usadas para copiar o restaurador; os testes usam a versão local em pasta temporária.</summary>
 public interface IRestorerFileSystem

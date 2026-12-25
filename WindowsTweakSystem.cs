@@ -8,7 +8,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 // Só no aplicativo: estes tipos leem e alteram o Windows de verdade e nunca são executados pelos testes nem pelo
 // modo de teste (que usa TweakSimulation). Cada programa é chamado pelo caminho absoluto da pasta do sistema.

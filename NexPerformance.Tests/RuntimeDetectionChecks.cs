@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 
 /// <summary>
 /// Visual C++ 2005–2013 no passo 1.3 (dono, 5 Dez 2026): a detecção lê Programas e Recursos pelo nome que o instalador

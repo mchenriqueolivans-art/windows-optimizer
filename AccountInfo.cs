@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>One line of the payment history, as the payment provider reports it.</summary>
 public sealed record AccountPayment(DateTimeOffset Date, string Description, string Amount, string Status);

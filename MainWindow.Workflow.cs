@@ -3,7 +3,7 @@ using System.IO;
 using System.Text.Json;
 using System.Windows;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 public partial class MainWindow
 {

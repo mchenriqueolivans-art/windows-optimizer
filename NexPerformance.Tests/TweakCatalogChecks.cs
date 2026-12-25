@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 using static RestoreTestData;
 
 /// <summary>Conteúdo dos botões 1 e 2: alvos, condições, isolamento de falhas, diário, restauração e guardas.</summary>

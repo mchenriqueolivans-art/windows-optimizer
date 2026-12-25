@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Papel de uma cor na tela: decide como ela vira no tema escuro.</summary>
 public enum ColorRole { Background, Foreground, Border, Glow }

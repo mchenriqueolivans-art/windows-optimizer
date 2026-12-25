@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>O que o Hermes acha de um programa que abre com o Windows.</summary>
 public enum StartupAdvice

@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Modo de teste dos botões 1 e 2: as mesmas etapas e os mesmos itens, contra um Windows em memória e sem diário.

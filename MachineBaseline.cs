@@ -3,7 +3,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Valor original de um alvo. <see cref="Original"/> nulo significa que a leitura falhou e será refeita.</summary>
 public sealed record BaselineEntry(string ActionId, string Title, ChangeTarget Target, ChangeValue? Original, string? ReadFailure = null);

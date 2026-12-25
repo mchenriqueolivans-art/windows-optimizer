@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// "Restaurar removidos" (auditoria I5/M6): os dados vêm de <c>settings.json</c>, que qualquer programa da conta

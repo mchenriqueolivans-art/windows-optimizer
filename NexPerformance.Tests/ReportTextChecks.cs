@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 
 /// <summary>Relatório do PC em TXT: estrutura, omissão de identificadores, "Indisponível", otimização aplicada e saída estável.</summary>
 public static class ReportTextChecks

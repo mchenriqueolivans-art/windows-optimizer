@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -65,7 +65,7 @@ static class Fix2Checks
     public static string SourcePath(string fileName)
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-            if (File.Exists(Path.Combine(directory.FullName, fileName)) && File.Exists(Path.Combine(directory.FullName, "ResetExplode.csproj")))
+            if (File.Exists(Path.Combine(directory.FullName, fileName)) && File.Exists(Path.Combine(directory.FullName, "HIDRA.csproj")))
                 return Path.Combine(directory.FullName, fileName);
         throw new FileNotFoundException(fileName);
     }
@@ -76,7 +76,7 @@ static class Fix2Checks
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         {
             var path = Path.Combine(directory.FullName, fileName);
-            if (File.Exists(path) && File.Exists(Path.Combine(directory.FullName, "ResetExplode.csproj"))) return File.ReadAllText(path);
+            if (File.Exists(path) && File.Exists(Path.Combine(directory.FullName, "HIDRA.csproj"))) return File.ReadAllText(path);
         }
         throw new FileNotFoundException(fileName);
     }

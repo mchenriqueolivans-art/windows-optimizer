@@ -3,7 +3,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Versão nova conferida: assinatura da publicação ok, mais nova que a instalada, tamanho e hash no formato.</summary>
 public sealed record AppUpdateOffer(string Version, long Size, string Sha256, string Notes);

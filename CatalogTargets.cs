@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Todos os alvos exatos do catálogo de ajustes (docs/superpowers/specs/2026-11-23-catalogo-de-ajustes.md),

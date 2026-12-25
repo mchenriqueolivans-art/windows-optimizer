@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 public partial class App : Application
 {

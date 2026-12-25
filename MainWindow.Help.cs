@@ -2,7 +2,7 @@ using System.IO;
 using System.Text;
 using System.Windows;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Configurações › Ajuda: copiar o relatório de erro, suporte e termos (pedido do dono, 11 Dez 2026).</summary>
 public partial class MainWindow

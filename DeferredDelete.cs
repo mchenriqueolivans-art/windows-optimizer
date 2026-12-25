@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 public sealed record ProcessLaunch(string FileName, string Arguments, string WorkingDirectory);
 

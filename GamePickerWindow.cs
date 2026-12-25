@@ -3,7 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Uma linha da prévia ou do resultado: ícone (chave Ico.*), texto, detalhe menor e se é um aviso.</summary>
 public sealed record GameLaunchRow(string Icon, string Text, string? Detail = null, bool Warn = false);

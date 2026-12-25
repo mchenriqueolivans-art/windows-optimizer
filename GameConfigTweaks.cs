@@ -3,7 +3,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Cópia do arquivo original de configuração de um jogo, guardada antes da Etapa 2 mexer nele (o Desfazer volta).</summary>
 public sealed record GameConfigBackup(string Game, string FilePath, string BackupPath, DateTime AppliedUtc);

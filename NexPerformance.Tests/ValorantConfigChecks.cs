@@ -1,6 +1,6 @@
 using System.IO;
 using System.Text.Json;
-using ResetExplode;
+using HIDRA;
 
 /// <summary>VALORANT no Diagnóstico (Fase 1, 5 Dez 2026): só leitura da conta usada por último, trava de FPS e VSync.</summary>
 static class ValorantConfigChecks

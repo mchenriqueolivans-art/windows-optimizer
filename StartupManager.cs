@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Programa que abre junto com o Windows (chave Run do registro, atalho na pasta Inicializar ou tarefa agendada no logon).</summary>
 public sealed class StartupEntry
@@ -41,7 +41,7 @@ public sealed class StartupBackup
     public bool Machine { get; set; }
     public string Name { get; set; } = "";
     public string? Command { get; set; }   // registro
-    public string? Backup { get; set; }    // pasta: cópia do atalho em %AppData%\ResetExplode\Startup
+    public string? Backup { get; set; }    // pasta: cópia do atalho em %AppData%\HIDRA\Startup
     public string? Original { get; set; }  // pasta: caminho original
 }
 

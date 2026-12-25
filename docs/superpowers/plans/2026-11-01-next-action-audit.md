@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Do not edit `NEXT-Optimizer` or `ResetExplode`.
+- Do not edit `NEXT-Optimizer` or `HIDRA`.
 - Do not mutate Windows settings while reviewing or testing.
 - Never classify an action as migrated unless its exact source ID exists in NEXT or its RESET origin is explicit.
 - Actions without demonstrated benefit and reversible implementation remain unimplemented and get an explicit disposition.
@@ -56,7 +56,7 @@
   Expected: all checks pass, including exact source-action coverage and the unchanged six-action default batch.
   Run: `git diff --check`
   Expected: no whitespace errors.
-  Run: `dotnet build ResetExplode.csproj -p:ApplicationManifest=app.test.manifest -p:OutputPath=bin/FinalReview/`
+  Run: `dotnet build HIDRA.csproj -p:ApplicationManifest=app.test.manifest -p:OutputPath=bin/FinalReview/`
   Expected: successful WPF build, zero errors, and the pre-existing warning count only.
 
 - [x] **Step 6: Preserve the existing uncommitted branch state**

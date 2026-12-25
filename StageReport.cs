@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Uma linha do relatório de etapa (ícone do tema, texto, detalhe opcional, aviso).</summary>
 public sealed record StageReportRow(string Icon, string Text, string? Detail = null, bool Warn = false);

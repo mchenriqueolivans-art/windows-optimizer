@@ -3,7 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Dashboard do Hermes: saúde geral (a nota de AGORA, sem projeção), CPU e RAM ao vivo, disco C:, sistema, hardware,

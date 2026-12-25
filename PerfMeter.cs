@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Mede o PC de verdade e devolve um <see cref="PerfSnapshot"/> — só I/O (lê o sistema ao vivo). A matemática

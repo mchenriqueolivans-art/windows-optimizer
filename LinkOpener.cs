@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Abre um link no navegador padrão sem ShellExecute no processo elevado (mesma regra do <see cref="ReportOpener"/>,

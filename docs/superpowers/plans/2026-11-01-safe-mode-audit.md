@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Não editar `NEXT-Optimizer` nem `ResetExplode`.
+- Não editar `NEXT-Optimizer` nem `HIDRA`.
 - Não alterar configurações do Windows durante revisão ou testes.
 - O modo teste deve continuar sem persistir estado de otimização real.
 

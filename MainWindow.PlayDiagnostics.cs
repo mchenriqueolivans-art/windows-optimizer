@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Security.Principal;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 public partial class MainWindow
 {

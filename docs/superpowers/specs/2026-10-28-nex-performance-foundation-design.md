@@ -2,7 +2,7 @@
 
 ## Intencao
 
-Criar um novo aplicativo Windows que use o RESET EXPLODE como referencia principal de interface e telemetria, mas organize as funcoes escolhidas do NEX Optimizer em um produto menor, honesto e seguro para jogadores.
+Criar um novo aplicativo Windows que use o HIDRA como referencia principal de interface e telemetria, mas organize as funcoes escolhidas do NEX Optimizer em um produto menor, honesto e seguro para jogadores.
 
 ## Objetivos do primeiro marco
 
@@ -22,7 +22,7 @@ Criar um novo aplicativo Windows que use o RESET EXPLODE como referencia princip
 
 ## Abordagens consideradas
 
-1. Continuar diretamente no RESET EXPLODE. E mais rapido, mas carrega muitas abas e funcoes que o novo produto nao precisa.
+1. Continuar diretamente no HIDRA. E mais rapido, mas carrega muitas abas e funcoes que o novo produto nao precisa.
 2. Continuar diretamente no NEX Optimizer. Preserva o fluxo existente, mas perde a base desktop e a leitura de hardware mais madura do RESET.
 3. Criar um aplicativo WPF independente e migrar somente componentes aprovados. Exige uma fundacao inicial, mas oferece isolamento, clareza e controle de risco.
 

@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Com que frequência a Manutenção Programada roda.</summary>
 public enum MaintenanceFrequency { Daily, Weekly, Monthly, TenDays }

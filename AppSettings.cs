@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Jogo adicionado à mão (qualquer .exe).</summary>
 public sealed class CustomGame

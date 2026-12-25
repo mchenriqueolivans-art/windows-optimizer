@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// O que o Diagnóstico leu do Fortnite. Nulo em cada campo = não estava no arquivo.

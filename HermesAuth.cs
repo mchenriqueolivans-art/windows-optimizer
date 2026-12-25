@@ -9,7 +9,7 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Parte do login que fala com o Windows e com o site (só no app; a lógica pura está em <see cref="HermesLogin"/>).

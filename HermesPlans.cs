@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 public enum PaymentMethodChoice { Pix, Card }
 

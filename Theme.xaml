@@ -1,6 +1,6 @@
 ﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                    xmlns:local="clr-namespace:ResetExplode">
+                    xmlns:local="clr-namespace:HIDRA">
 
     <!--
         Hermes Optimizer · sistema visual (branco, azul e raios).

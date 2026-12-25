@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 
 /// <summary>In-memory stand-in for Windows state. Nothing here touches the real machine.</summary>
 sealed class FakeSystemState : ISystemStateAccessor

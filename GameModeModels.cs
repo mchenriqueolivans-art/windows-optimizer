@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 // Modo de Jogo — tipos e contratos. Nada neste arquivo toca o Windows: o planejador e o executor trabalham
 // só com estes dados e interfaces, e os testes os exercitam com implementações falsas.

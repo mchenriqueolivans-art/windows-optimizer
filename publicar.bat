@@ -1,5 +1,5 @@
 @echo off
-rem Gera o BLACK HOLE pronto para levar a outro PC (substitui o antigo publicar do RESET EXPLODE).
+rem Gera o BLACK HOLE pronto para levar a outro PC (substitui o antigo publicar do HIDRA).
 rem Todo o trabalho esta em publish.ps1: BlackHole.exe + DLLs nativas em ..\BlackHole-dist e um .zip.
 rem Na outra maquina: extrair a pasta inteira e rodar "BlackHole.exe --install".
 cd /d "%~dp0"

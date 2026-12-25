@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Uso da GPU como o Gerenciador de Tarefas mostra: contador "GPU Engine\Utilization Percentage" (PDH, sem admin),

@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 // Só no aplicativo: ACL real, DPAPI real e Agendador de Tarefas real. Nunca executados pelos testes.
 

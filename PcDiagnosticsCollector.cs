@@ -3,7 +3,7 @@ using System.Management;
 using System.Net.NetworkInformation;
 using System.Runtime.InteropServices;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Lado I/O do diagnóstico: lê a máquina e entrega os achados pela parte pura (<see cref="PcDiagnostics"/>). Só leitura,

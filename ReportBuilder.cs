@@ -2,7 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 public sealed record ReportNode(string Name, string? Value, List<ReportNode>? Children);
 public sealed record ReportDisk(string Name, string Details, string Verdict, string Reasons, List<KeyValuePair<string, string>> Metrics);

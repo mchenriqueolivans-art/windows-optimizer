@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 
 /// <summary>Política dos testes de comportamento: aceita qualquer alvo (os alvos de teste ficam em chaves fictícias).</summary>
 sealed class TestPolicy : IRestoreTargetPolicy

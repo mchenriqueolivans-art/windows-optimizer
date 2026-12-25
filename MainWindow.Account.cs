@@ -5,7 +5,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Painel CONFIGURAR CONTA. Ainda não existe servidor de conta: <see cref="DisconnectedAccount"/> informa

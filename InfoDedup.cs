@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Meu PC (pedido do dono, 11 Dez 2026): o topo (Sistema, Hardware detalhado) tem prioridade; a lista de baixo não repete

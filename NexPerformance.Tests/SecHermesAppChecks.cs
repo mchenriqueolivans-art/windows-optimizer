@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
@@ -30,7 +30,7 @@ static class SecHermesAppChecks
 
     private static string[] AppSources()
     {
-        var root = Path.GetDirectoryName(Fix2Checks.SourcePath("ResetExplode.csproj"))!;
+        var root = Path.GetDirectoryName(Fix2Checks.SourcePath("HIDRA.csproj"))!;
         return Directory.GetFiles(root, "*.cs", SearchOption.TopDirectoryOnly);
     }
 
@@ -374,7 +374,7 @@ static class SecHermesAppChecks
             "Sec 18: the offline login (LoginWindow and the 6-hour check) reads and saves the sealed clock in the protected folder, in its own file");
 
         // Texto novo traduzido nos 5 idiomas, como o resto do app.
-        var langDir = Path.Combine(Path.GetDirectoryName(Fix2Checks.SourcePath("ResetExplode.csproj"))!, "Lang");
+        var langDir = Path.Combine(Path.GetDirectoryName(Fix2Checks.SourcePath("HIDRA.csproj"))!, "Lang");
         var refused = "A resposta do site não confere com este PC. Confira se a data e a hora do Windows estão certas e tente de novo.";
         var invalid = HermesGate.RequireSignedReceipt(HermesReply.Parse("{\"ok\":true,\"token\":\"t\",\"recibo\":{}}"), null, publicKey, machine, issued);
         foreach (var code in new[] { "en", "es", "hi", "ja", "ko" })

@@ -3,7 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text.RegularExpressions;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// O que o restaurador (que roda como administrador) aceita gravar. Mesmo com o diário autenticado, só passam

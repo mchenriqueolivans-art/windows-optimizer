@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Persistent evidence of the two-stage workflow; UI clicks never grant access.</summary>
 public sealed record OptimizationLifecycle

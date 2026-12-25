@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Estimativa por tarefa. O limite reserva o próximo passo e os 100% para a confirmação.</summary>
 internal sealed class OptimizationProgress

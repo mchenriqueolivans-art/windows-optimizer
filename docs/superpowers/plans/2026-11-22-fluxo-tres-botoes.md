@@ -12,15 +12,15 @@
 
 ## Global Constraints
 
-- Trabalhar somente dentro de `C:\Users\Henrique\Pictures\teste\NEX-Performance`. `ResetExplode` e `NEXT-Optimizer` são só leitura.
+- Trabalhar somente dentro de `C:\Users\Henrique\Pictures\teste\NEX-Performance`. `HIDRA` e `NEXT-Optimizer` são só leitura.
 - Preservar as alterações existentes; nunca `git reset --hard` nem comandos destrutivos.
 - Manter o visual do Reset: reutilizar estilos `PrimaryButton`, `OutlineButton`, `H1`, `Sub`, `Label` e os recursos `Bg`, `Line`, `Muted`, `Faint`.
 - Interface em português; mínimo 1366x768.
-- Namespace `ResetExplode`.
+- Namespace `HIDRA`.
 - Em modo de teste (`OptimizationTestSession`), nada altera o Windows e nenhum reinício é pedido.
 - Nunca reiniciar sem clique do usuário.
 - Validade de 7 dias contada de `CompletedAtUtc` (inalterada).
-- Antes de declarar uma tarefa concluída: `dotnet build ResetExplode.csproj` e `dotnet run --project NexPerformance.Tests` sem erro.
+- Antes de declarar uma tarefa concluída: `dotnet build HIDRA.csproj` e `dotnet run --project NexPerformance.Tests` sem erro.
 
 ## Review Focus
 
@@ -52,7 +52,7 @@ Sem o OK, pular este passo e não fazer nenhum commit neste plano.
 
 - [ ] **Step 3: Compilar e rodar os testes**
 
-Run: `dotnet build ResetExplode.csproj` e `dotnet run --project NexPerformance.Tests`
+Run: `dotnet build HIDRA.csproj` e `dotnet run --project NexPerformance.Tests`
 Expected: build sem erro; testes terminam com código de saída 0 e só linhas `PASS`.
 
 ---
@@ -235,7 +235,7 @@ Rótulos: `BtnWorkflowFinish.Content = "2 · OTIMIZAR"`. Subtítulo da linha 199
 
 - [ ] **Step 5: Verificar**
 
-Run: `dotnet build ResetExplode.csproj` e `dotnet run --project NexPerformance.Tests`
+Run: `dotnet build HIDRA.csproj` e `dotnet run --project NexPerformance.Tests`
 Expected: sem erro. Depois abrir o app com `--test-mode`, percorrer preparar → concluir e conferir que só um botão de ação aparece por vez. Capturar a tela em `docs/` como evidência.
 
 - [ ] **Step 6: Commit**
@@ -313,7 +313,7 @@ Expected: código 0.
 
 - [ ] **Step 8: Verificar**
 
-Run: `dotnet build ResetExplode.csproj` e `dotnet run --project NexPerformance.Tests`
+Run: `dotnet build HIDRA.csproj` e `dotnet run --project NexPerformance.Tests`
 Expected: sem erro. Não testar `REINICIAR AGORA` de verdade sem avisar o dono; conferir `ADIAR` e `DEPOIS` abrindo a janela por um atalho temporário de depuração, removido antes do commit.
 
 - [ ] **Step 9: Commit**

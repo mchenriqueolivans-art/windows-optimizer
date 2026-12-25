@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 // Tudo o que o instalador e o desinstalador fazem no Windows passa por estas interfaces.
 // As implementações reais estão em SetupWindows.cs (só no app); os testes usam falsos em memória.

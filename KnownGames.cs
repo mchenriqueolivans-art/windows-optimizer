@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Executável de jogo conhecido, para reconhecer um jogo aberto que nenhuma loja informou.</summary>
 /// <param name="Exe">Nome do executável, sem ".exe".</param>
@@ -58,6 +58,7 @@ public static class KnownGames
         G("DyingLightGame_x64_rwdi", "Dying Light 2"),
         G("eFootball", "eFootball"),
         G("eldenring", "ELDEN RING"),
+        G("El Rush", "El Rush", "elrush"),
         G("EscapeFromTarkov", "Escape from Tarkov", "outros"),
         G("eurotrucks", "Euro Truck Simulator"),
         G("eurotrucks2", "Euro Truck Simulator 2"),

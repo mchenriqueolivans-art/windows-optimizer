@@ -91,7 +91,7 @@
   Em `WorkflowPrepare_Click`, confirmar antes da mutação, animar e persistir o ciclo somente pelo callback transacional. Em `RefreshWorkflow` e `WorkflowFinish_Click`, validar snapshot e boot. Preservar os ramos atuais de simulação sem alterações do Windows.
 - [x] **Step 4: Rodar suíte completa e build WPF isolado**
   Run: `dotnet run --project NexPerformance.Tests/NexPerformance.Tests.csproj`
-  Run: `dotnet build ResetExplode.csproj -p:OutputPath=bin\PreparePhaseReview\ -p:AppendTargetFrameworkToOutputPath=false -p:AppendRuntimeIdentifierToOutputPath=false`
+  Run: `dotnet build HIDRA.csproj -p:OutputPath=bin\PreparePhaseReview\ -p:AppendTargetFrameworkToOutputPath=false -p:AppendRuntimeIdentifierToOutputPath=false`
   Expected: todos os testes e build sem erros.
 
 ### Task 4: Atualizar documentação e revisar estado final

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// RESOLVER do achado "BitLocker ligado" (pedido do dono, 11 Dez 2026): só com o consentimento do jogador roda

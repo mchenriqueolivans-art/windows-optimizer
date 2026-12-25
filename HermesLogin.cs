@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Login do Hermes pelo Discord + licença presa a 1 PC (dono, 3 Dez 2026). Partes puras (testáveis):

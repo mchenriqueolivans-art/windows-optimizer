@@ -2,7 +2,7 @@ using System.Management;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Lado I/O da página Anti-Cheat: só leitura, sem administrador e sem PowerShell. Cada leitura tem o próprio try;

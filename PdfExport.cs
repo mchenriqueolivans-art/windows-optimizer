@@ -3,7 +3,7 @@ using System.IO;
 using System.Text;
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Gera o PDF do relatório imprimindo o HTML com o Edge (vem em todo Windows 10/11) em modo oculto, com um perfil

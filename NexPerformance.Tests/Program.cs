@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 using System.Diagnostics;
 using System.Text.Json;
 
@@ -752,7 +752,7 @@ try
 {
     Environment.SetEnvironmentVariable("TEMP", cleanSource);
     Environment.SetEnvironmentVariable("TMP", cleanSource);
-    var cleanEngineType = typeof(OptimizationTransaction).Assembly.GetType("ResetExplode.NexCleanQuarantineEngine");
+    var cleanEngineType = typeof(OptimizationTransaction).Assembly.GetType("HIDRA.NexCleanQuarantineEngine");
     Check(cleanEngineType is not null, "NEXT clean engine is available for bounded reversible cleanup");
     // Pastas isoladas do teste: o motor varre SÓ este sandbox (não o LocalAppData\Temp real, que tem o teto de 500
     // arquivos e deixaria o teste dependente do que houver na máquina). Temp fica dentro de Profile, como no Windows.

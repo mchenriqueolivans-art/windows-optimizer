@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Menu: "Otimizações" e "Modo Gamer" usam a mesma página (o núcleo animado é o mesmo); muda só o que aparece embaixo.

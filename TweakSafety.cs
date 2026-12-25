@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Regras de segurança que valem para todo o catálogo de ajustes (regras 3 e 4 do catálogo):
@@ -26,7 +26,7 @@ public static class TweakSafety
         "updater.exe", "unins000.exe", "crashreporter.exe", "bootstrapper.exe", "steam.exe", "epicgameslauncher.exe",
         "explorer.exe", "svchost.exe", "dwm.exe", "csrss.exe", "lsass.exe", "winlogon.exe", "services.exe", "smss.exe",
         "audiodg.exe", "conhost.exe", "rundll32.exe", "dllhost.exe", "powershell.exe", "cmd.exe", "msmpeng.exe",
-        "obs64.exe", "discord.exe", "chrome.exe", "msedge.exe", "firefox.exe", "resetexplode.exe",
+        "obs64.exe", "discord.exe", "chrome.exe", "msedge.exe", "firefox.exe", "hidra.exe", "hidra.core.exe",
     };
 
     private static readonly string[] ForbiddenRegistryFragments =

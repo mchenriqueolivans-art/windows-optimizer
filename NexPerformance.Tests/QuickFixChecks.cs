@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 
 /// <summary>
 /// Otimização inteligente (3 Dez 2026): correções de um clique do Diagnóstico e ajustes que olham o hardware

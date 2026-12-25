@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 using System.Windows.Controls;
 using System.Windows.Interop;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Ícone na área de notificação do Windows (a "setinha" dos apps em segundo plano). Enquanto o HIDRA Optimizer roda,

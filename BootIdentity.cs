@@ -2,7 +2,7 @@ using System.Globalization;
 using System.IO;
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Chave volátil que guarda a identidade da inicialização (some no reinício). Os testes usam uma em memória.</summary>
 public interface IBootKeyStore

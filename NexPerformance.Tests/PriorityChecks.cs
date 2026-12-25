@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 using P = System.Diagnostics.ProcessPriorityClass;
 
 internal static class PriorityChecks
@@ -49,5 +49,33 @@ internal static class PriorityChecks
             "No repeated boost after initial application");
         check(full.Observe([game with { Pid = 210, ExePath = package[1] }],(_,_) => GamePriorityOutcome.Denied)
             && full.Summary.Contains("Não foi possível"), "Partial denial is not hidden by another success");
+
+        foreach (var (from, to) in new (P, P?)[] { (P.RealTime, P.High), (P.High, P.AboveNormal), (P.AboveNormal, P.Normal),
+            (P.Normal, P.BelowNormal), (P.BelowNormal, P.Idle), (P.Idle, null) })
+        {
+            check(GamePriority.BackgroundTarget(from, false) == to, $"Open app drops exactly one level: {from}");
+            check(GamePriority.BackgroundTarget(from, true) == (from == P.Idle ? (P?)null : P.Idle), $"Spotify goes to the minimum: {from}");
+        }
+        ProcessSnapshot App(int pid, string name, string path) => new(pid, name, path, 12, true, 2, 0)
+            { Owner = ProcessOwner.CurrentUser, StartTimeUtc = start };
+        var discord = App(301, "Discord.exe", @"C:\Users\a\AppData\Local\Discord\app-1\Discord.exe");
+        var spotify = App(302, "Spotify.exe", @"C:\Users\a\AppData\Roaming\Spotify\Spotify.exe");
+        var lowered = new List<(int, bool)>();
+        var background = new BackgroundPrioritySession(package, null, 2);
+        var open = new[] { game, discord, spotify,
+            App(303, "obs64.exe", @"C:\Program Files\obs-studio\bin\64bit\obs64.exe"),
+            App(304, "steam.exe", @"C:\Program Files (x86)\Steam\steam.exe"),
+            App(305, "explorer.exe", @"C:\Windows\explorer.exe"),
+            App(306, "EasyAntiCheat.exe", @"C:\Program Files (x86)\EasyAntiCheat\EasyAntiCheat.exe"),
+            App(307, "Desconhecido.exe", @"C:\Apps\Desconhecido.exe"),
+            discord with { Pid = 308, Owner = ProcessOwner.OtherUser }, discord with { Pid = 309, SessionId = 3 } };
+        background.Observe(open, (p, music) => lowered.Add((p.Pid, music)));
+        check(lowered.SequenceEqual(new[] { (301, false), (302, true) }),
+            "Only common open apps are lowered: never the game, OBS, launcher, Windows, anti-cheat or unknown programs");
+        background.Observe(open, (p, music) => lowered.Add((p.Pid, music)));
+        check(lowered.Count == 2, "Each open app is lowered only once");
+        var chrome = App(310, "chrome.exe", @"C:\Program Files\Google\Chrome\Application\chrome.exe");
+        check(background.Eligible(chrome) && !new BackgroundPrioritySession([chrome.ExePath!], null, 2).Eligible(chrome),
+            "The browser is not lowered when the game runs in it");
     }
 }

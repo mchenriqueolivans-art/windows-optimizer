@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using LibreHardwareMonitor.Hardware;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Encapsula o LibreHardwareMonitorLib e mantém a lista de sensores atualizada.</summary>
 public sealed class SensorMonitor : IDisposable

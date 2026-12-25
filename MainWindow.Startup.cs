@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Aba RESET FERRAMENTAS · Inicialização: programas que abrem junto com o Windows.

@@ -4,7 +4,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>What the black hole is doing.</summary>
 public enum AccretionMode

@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 public enum RestartChoice { RestartNow, Postpone, Later }
 

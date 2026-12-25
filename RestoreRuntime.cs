@@ -3,7 +3,7 @@ using System.Security.Principal;
 using System.Text.Json;
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Composição real do diário e da restauração (só no aplicativo; nunca chamada pelos testes).

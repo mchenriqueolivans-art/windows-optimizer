@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Painel Otimizações no estilo NEX (pedido do dono, 3 Dez 2026): cartão "DNS do jogador" e os dois cartões de etapa.

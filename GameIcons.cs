@@ -5,7 +5,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Ícone do executável de um jogo em 48 px (a lista de ícones grande do Windows), com 32 px de reserva.

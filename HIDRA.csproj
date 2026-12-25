@@ -14,7 +14,7 @@
     <AssemblyTitle>HIDRA Optimizer</AssemblyTitle>
     <Company>BLACK HOLE</Company>
     <Copyright>© 2026 BLACK HOLE. Todos os direitos reservados.</Copyright>
-    <Version>1.1.23</Version>
+    <Version>1.1.24</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);NexPerformance.Core\**;NexPerformance.Tests\**</DefaultItemExcludes>
     <!-- Sempre otimizado, também em Debug -->
     <Optimize>true</Optimize>
@@ -64,7 +64,7 @@
   <!-- Traduções da interface (Loc.cs): português → idioma, embutidas no exe. -->
   <ItemGroup>
     <None Remove="Lang\*.json" />
-    <EmbeddedResource Include="Lang\*.json" WithCulture="false" LogicalName="ResetExplode.Lang.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Lang\*.json" WithCulture="false" LogicalName="HIDRA.Lang.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

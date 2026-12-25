@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Estado de um anti-cheat instalado, lido dos serviços/drivers do Windows.</summary>
 public enum AntiCheatPresence { NotInstalled, Installed, Running, NeedsRestart }

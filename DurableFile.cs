@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Grava um arquivo inteiro de forma atômica e durável: temporário, flush em disco e troca.</summary>
 public static class DurableFile

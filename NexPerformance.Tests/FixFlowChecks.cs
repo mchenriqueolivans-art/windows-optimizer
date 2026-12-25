@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 
 /// <summary>Fluxo dos três botões: ciclo ligado ao diário, conclusão só limpa, recuperação das configurações e afins.</summary>
 public static class FixFlowChecks

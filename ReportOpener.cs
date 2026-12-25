@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Abre um arquivo gerado pelo app sem ShellExecute no processo elevado (auditoria I6): <c>explorer.exe</c> por caminho

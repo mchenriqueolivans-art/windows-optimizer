@@ -8,7 +8,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Painel flutuante do BitLocker (pedido do dono, 11 Dez 2026): depois do RESOLVER, mostra quanto falta para o disco

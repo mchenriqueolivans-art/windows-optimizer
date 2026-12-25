@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 using System.Xml.Linq;
 using static RestoreTestData;
 
@@ -7,7 +7,7 @@ static class RestoreTaskTests
 {
     public static void Run(Action<bool, string> check, string root)
     {
-        var restorer = @"C:\ProgramData\BlackHole\Restauracao\restaurador\ResetExplode.exe";
+        var restorer = @"C:\ProgramData\BlackHole\Restauracao\restaurador\HIDRA.exe";
         var definition = RestoreTaskPlanner.Define(restorer, UserSid);
         var xml = XDocument.Parse(definition.ToXml());
         XNamespace ns = "http://schemas.microsoft.com/windows/2004/02/mit/task";
@@ -37,7 +37,7 @@ static class RestoreTaskTests
         check(RestoreTaskPlanner.AfterChange(0, null, definition) == RestoreTaskAction.None &&
               RestoreTaskPlanner.AfterChange(1, null, definition) == RestoreTaskAction.Register &&
               RestoreTaskPlanner.AfterChange(3, definition.Fingerprint, definition) == RestoreTaskAction.None &&
-              RestoreTaskPlanner.AfterChange(3, RestoreTaskPlanner.Define(@"D:\Outro\ResetExplode.exe", UserSid).Fingerprint, definition) == RestoreTaskAction.Register,
+              RestoreTaskPlanner.AfterChange(3, RestoreTaskPlanner.Define(@"D:\Outro\HIDRA.exe", UserSid).Fingerprint, definition) == RestoreTaskAction.Register,
             "The task is created after the first restorable change and re-registered only when its definition changes");
         var entry = Applied("x", Reg("Valor"), Dword(0), Dword(1));
         RestoreResult Result(RestoreOutcome outcome, string? archive) => new(T0, "teste", new[] { new RestoreItem(entry, outcome, "") }, false, null, archive);
@@ -52,25 +52,25 @@ static class RestoreTaskTests
         var app = Path.Combine(sandbox, "Pictures", "teste", "app");
         var protectedRoot = Path.Combine(sandbox, "ProgramData", "BlackHole", "Restauracao");
         Directory.CreateDirectory(Path.Combine(app, "runtimes"));
-        File.WriteAllText(Path.Combine(app, "ResetExplode.exe"), "exe");
-        File.WriteAllText(Path.Combine(app, "ResetExplode.dll"), "dll");
+        File.WriteAllText(Path.Combine(app, "HIDRA.exe"), "exe");
+        File.WriteAllText(Path.Combine(app, "HIDRA.dll"), "dll");
         File.WriteAllText(Path.Combine(app, "runtimes", "nativo.dll"), "nativo");
         var files = new LocalRestorerFileSystem();
-        var first = RestorerDeployment.Deploy(files, app, "ResetExplode.exe", protectedRoot, T0);
-        var second = RestorerDeployment.Deploy(files, app, "ResetExplode.exe", protectedRoot, T0);
+        var first = RestorerDeployment.Deploy(files, app, "HIDRA.exe", protectedRoot, T0);
+        var second = RestorerDeployment.Deploy(files, app, "HIDRA.exe", protectedRoot, T0);
         check(first.CopiedFiles == 3 && second.CopiedFiles == 0 && second.UnchangedFiles == 3 &&
-              first.RestorerExecutable == Path.Combine(protectedRoot, "restaurador", "ResetExplode.exe") &&
+              first.RestorerExecutable == Path.Combine(protectedRoot, "restaurador", "HIDRA.exe") &&
               File.ReadAllText(Path.Combine(protectedRoot, "restaurador", "runtimes", "nativo.dll")) == "nativo" &&
               RestorerDeployment.IsRunningFromRestorer(Path.Combine(protectedRoot, "restaurador"), protectedRoot) &&
               !RestorerDeployment.IsRunningFromRestorer(app, protectedRoot),
             "The restorer is copied outside the app folder, and unchanged files are not copied again");
-        File.WriteAllText(Path.Combine(app, "ResetExplode.dll"), "dll nova");
-        check(RestorerDeployment.Deploy(files, app, "ResetExplode.exe", protectedRoot, T0).CopiedFiles == 1 &&
-              File.ReadAllText(Path.Combine(protectedRoot, "restaurador", "ResetExplode.dll")) == "dll nova",
+        File.WriteAllText(Path.Combine(app, "HIDRA.dll"), "dll nova");
+        check(RestorerDeployment.Deploy(files, app, "HIDRA.exe", protectedRoot, T0).CopiedFiles == 1 &&
+              File.ReadAllText(Path.Combine(protectedRoot, "restaurador", "HIDRA.dll")) == "dll nova",
             "An updated app refreshes the restorer copy");
 
         var refusedInside = false;
-        try { RestorerDeployment.Deploy(files, app, "ResetExplode.exe", Path.Combine(app, "restauracao"), T0); }
+        try { RestorerDeployment.Deploy(files, app, "HIDRA.exe", Path.Combine(app, "restauracao"), T0); }
         catch (InvalidOperationException) { refusedInside = true; }
         check(refusedInside, "The restorer may never live inside the app folder");
 
@@ -80,7 +80,7 @@ static class RestoreTaskTests
               File.Exists(first.RestorerExecutable),
             "Deleting the app folder leaves the restorer copy and is detected as removed");
         File.WriteAllText(Path.Combine(protectedRoot, RestorerDeployment.MarkerFileName),
-            System.Text.Json.JsonSerializer.Serialize(new InstallationMarker(@"Q:\NaoExiste\ResetExplode.exe", T0)));
+            System.Text.Json.JsonSerializer.Serialize(new InstallationMarker(@"Q:\NaoExiste\HIDRA.exe", T0)));
         var missingDrive = !Directory.Exists(@"Q:\") ? RestorerDeployment.DetectAppPresence(files, protectedRoot) : AppPresence.Unknown;
         File.Delete(Path.Combine(protectedRoot, RestorerDeployment.MarkerFileName));
         check(missingDrive == AppPresence.Unknown && RestorerDeployment.DetectAppPresence(files, protectedRoot) == AppPresence.Unknown,

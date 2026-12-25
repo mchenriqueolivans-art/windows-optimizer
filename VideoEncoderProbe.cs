@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Confere se o Windows tem compressão de vídeo H.264 feita pela PLACA (NVIDIA NVENC, AMD VCE/VCN, Intel Quick Sync).

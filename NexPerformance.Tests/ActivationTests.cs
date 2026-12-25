@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 
 /// <summary>Trava de ativação: o decisor puro (LicenseGate) e o marcador de "pagamento fake" preso ao PC (TestActivation).</summary>
 static class ActivationTests

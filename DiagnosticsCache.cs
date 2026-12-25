@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Pedido do dono (3 Dez 2026): "o otimizador tem que deixar o PC leve". O diagnóstico completo (WMI, log de eventos,

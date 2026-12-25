@@ -4,7 +4,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>DNS de um adaptador: <see cref="ServerAddresses"/> é o DNS FIXO; vazio = automático (DHCP).</summary>
 public sealed record NexDnsAdapterState(string InterfaceAlias, IReadOnlyList<string> ServerAddresses);

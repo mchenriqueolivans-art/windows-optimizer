@@ -1,6 +1,6 @@
 ﻿using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Onde o Modo de Jogo guarda e devolve as preferências temporárias de um jogo (GPU, tela cheia) no registro do usuário.

@@ -3,7 +3,7 @@ using System.IO;
 using System.Text.Json;
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Jogo instalado (de qualquer loja) ou adicionado à mão.</summary>
 public sealed class LibGame
@@ -47,10 +47,13 @@ public static class GameLibrary
         try { all.AddRange(Roblox()); } catch { }
         try { all.AddRange(Minecraft()); } catch { }
         try { all.AddRange(Itch()); } catch { }
+        try { if (ElRush(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)) is { } rush) all.Add(rush); } catch { }
         all = Deduplicate(all);
         foreach (var c in custom)
         {
             if (!File.Exists(c.Exe)) continue;
+            // O launcher do El Rush adicionado à mão não é o jogo: com o jogo achado, só ele aparece.
+            if (IsElRushLauncher(c.Exe) && all.Any(g => g.Store == ElRushStore)) continue;
             all.Add(new LibGame
             {
                 Store = "Manual", Id = c.Exe, Name = string.IsNullOrWhiteSpace(c.Name) ? Path.GetFileNameWithoutExtension(c.Exe) : c.Name,
@@ -566,6 +569,18 @@ public static class GameLibrary
             }
         }
     }
+
+    public const string ElRushStore = "El Rush";
+
+    /// <summary>El Rush: o launcher próprio instala o jogo em %LocalAppData%\Programs\El Rush, fora de qualquer loja.</summary>
+    public static LibGame? ElRush(string localAppData)
+    {
+        string dir = Path.Combine(localAppData, "Programs", "El Rush"), exe = Path.Combine(dir, "El Rush.exe");
+        return File.Exists(exe) ? new LibGame { Store = ElRushStore, Id = "elrush", Name = "El Rush", InstallDir = dir, ExePath = exe } : null;
+    }
+
+    public static bool IsElRushLauncher(string? exe) =>
+        string.Equals(Path.GetFileName(exe), "El Rush Launcher.exe", StringComparison.OrdinalIgnoreCase);
 
     private static IEnumerable<LibGame> Itch()
     {

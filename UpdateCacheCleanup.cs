@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Controle mínimo de serviços do Windows para a limpeza do cache do Windows Update (simulado nos testes).</summary>
 public interface IServiceControl

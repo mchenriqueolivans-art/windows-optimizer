@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
-using ResetExplode;
+using HIDRA;
 
 /// <summary>Atualização automática (3 Dez 2026): oferta assinada, extração do pacote, sobras e linha de comando.</summary>
 static class AppUpdateChecks
@@ -144,8 +144,8 @@ static class AppUpdateChecks
         }
         finally { try { Directory.Delete(root, true); } catch (IOException) { } }
 
-        var stale = AppUpdate.StaleInstallFiles(new[] { "HIDRA.exe", "hidra.core.exe", "ResetExplode.exe", "antigo.dll" }.Concat(InstallPayload.Companions));
-        check(stale.SequenceEqual(new[] { "ResetExplode.exe", "antigo.dll" }),
+        var stale = AppUpdate.StaleInstallFiles(new[] { "HIDRA.exe", "hidra.core.exe", "AntigoApp.exe", "antigo.dll" }.Concat(InstallPayload.Companions));
+        check(stale.SequenceEqual(new[] { "AntigoApp.exe", "antigo.dll" }),
             "Update: after installing over, only files that are not in the new package count as leftovers (case-insensitive)");
     }
 

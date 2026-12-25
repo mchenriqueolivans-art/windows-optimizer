@@ -1,5 +1,5 @@
 using System.Text.Json;
-using ResetExplode;
+using HIDRA;
 
 /// <summary>Telemetria opcional (dono, 14 Dez 2026): desligada por padrão, privacidade, limites e só o que é novo.</summary>
 static class TelemetryChecks

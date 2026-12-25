@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Pedido do dono (14 Dez 2026): para AMD, levar direto à página do MODELO, onde fica o instalador completo

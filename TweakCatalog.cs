@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <param name="InstallerType">Tipo de instalador que o winget deve usar, quando o pacote tem mais de um.</param>
 public sealed record RuntimePackage(string Id, string Title, string PackageId, string? InstallerType = null);

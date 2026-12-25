@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Lê do Windows o modelo do PC, as telas (EDID + modo em uso) e os teclados/mouses. Só leitura, sem administrador.

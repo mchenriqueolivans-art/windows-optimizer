@@ -3,7 +3,7 @@ using System.IO;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Saída de um programa do Windows: código de saída e texto da saída padrão.</summary>
 public sealed record ProcessResult(int ExitCode, string Output);

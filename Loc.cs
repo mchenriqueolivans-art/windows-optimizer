@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Um idioma da interface: código guardado nas configurações, nome no próprio idioma e cultura de datas/números.</summary>
 public sealed record UiLanguage(string Code, string NativeName, string Culture);

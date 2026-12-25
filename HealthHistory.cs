@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Histórico da nota de Saúde geral, só com notas MEDIDAS neste PC (nunca inventadas). Guarda um ponto quando a nota

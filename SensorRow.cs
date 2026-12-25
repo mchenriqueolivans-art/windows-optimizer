@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using LibreHardwareMonitor.Hardware;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Leitura de um sensor (visão geral, saúde dos discos, energia e relatório exportado).</summary>
 public class SensorRow : INotifyPropertyChanged

@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 
 /// <summary>Relatório das etapas e Modo de Jogo com algo aberto (3 Dez 2026). Só conta o que os itens devolveram.</summary>
 static class StageReportChecks

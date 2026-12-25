@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 public sealed record GamePreferenceRegistryValue(bool Exists, string? Value, int Kind)
 {

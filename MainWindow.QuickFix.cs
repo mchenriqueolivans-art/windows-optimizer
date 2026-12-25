@@ -1,6 +1,6 @@
 using System.Windows;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Botão CORRIGIR do Diagnóstico (<see cref="QuickFixes"/>): diz o que muda, pede confirmação, aplica, confere de

@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Threading;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Segura o timer do sistema numa resolução fina (0,5 ms) enquanto o app roda — ganho real de responsividade

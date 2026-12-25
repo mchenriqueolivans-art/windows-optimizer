@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Ícone de traço no estilo do Hermes (desenho 24×24, como os ícones lucide do app original). A cor vem do texto em

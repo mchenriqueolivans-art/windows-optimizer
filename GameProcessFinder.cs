@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Reconhece o processo de um jogo pelo caminho: o executável exato ou qualquer executável dentro da pasta do jogo.

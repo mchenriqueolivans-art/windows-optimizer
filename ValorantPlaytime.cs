@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Quanto a pessoa jogou de VALORANT. Nulo no perfil = não deu para ler (trata como "não joga").</summary>
 public sealed record ValorantPlay(double HoursLast7Days, int DaysLast7Days, int SessionsLast7Days, DateTime? LastPlayed)

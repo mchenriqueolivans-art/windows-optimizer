@@ -3,7 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// O app se ajusta ao monitor e ao tamanho da janela (maximizada ou não): abre proporcional à área de trabalho e

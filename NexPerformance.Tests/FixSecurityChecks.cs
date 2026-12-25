@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 using System.Text;
 using static RestoreTestData;
 
@@ -321,7 +321,7 @@ static class FixSecurityChecks
     private static string RepoFile(string name)
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-            if (File.Exists(Path.Combine(directory.FullName, name)) && File.Exists(Path.Combine(directory.FullName, "ResetExplode.csproj")))
+            if (File.Exists(Path.Combine(directory.FullName, name)) && File.Exists(Path.Combine(directory.FullName, "HIDRA.csproj")))
                 return Path.Combine(directory.FullName, name);
         throw new FileNotFoundException(name);
     }
@@ -334,7 +334,7 @@ static class FixSecurityChecks
         check(script.Contains("[switch]$AllowPlaceholderKey", StringComparison.Ordinal) && guard >= 0 && guard < publish &&
               script.Contains("PLACEHOLDER", StringComparison.Ordinal),
             "M4: publish.ps1 refuses to publish with the placeholder public key unless -AllowPlaceholderKey is passed (checked before dotnet publish)");
-        var csproj = File.ReadAllText(RepoFile("ResetExplode.csproj"));
+        var csproj = File.ReadAllText(RepoFile("HIDRA.csproj"));
         check(csproj.Contains("<StartupHookSupport>false</StartupHookSupport>", StringComparison.Ordinal),
             "I1: startup hooks (DOTNET_STARTUP_HOOKS) are disabled in the elevated app");
     }
@@ -565,16 +565,16 @@ static class FixSecurityChecks
         var app = Path.Combine(sandbox, "app");
         var protectedRoot = Path.Combine(sandbox, "ProgramData", "BlackHole", "Restauracao");
         Directory.CreateDirectory(app);
-        File.WriteAllText(Path.Combine(app, "ResetExplode.exe"), "exe verdadeiro");
-        File.WriteAllText(Path.Combine(app, "ResetExplode.dll"), "dll");
+        File.WriteAllText(Path.Combine(app, "HIDRA.exe"), "exe verdadeiro");
+        File.WriteAllText(Path.Combine(app, "HIDRA.dll"), "dll");
         var files = new LocalRestorerFileSystem();
-        var deployed = RestorerDeployment.Deploy(files, app, "ResetExplode.exe", protectedRoot, T0);
+        var deployed = RestorerDeployment.Deploy(files, app, "HIDRA.exe", protectedRoot, T0);
         var copy = deployed.RestorerExecutable;
         var stamp = File.GetLastWriteTimeUtc(copy);
         File.WriteAllText(copy, "exe impostor!!", Encoding.ASCII);
         File.SetLastWriteTimeUtc(copy, stamp);
-        var again = RestorerDeployment.Deploy(files, app, "ResetExplode.exe", protectedRoot, T0);
-        check(new FileInfo(copy).Length == new FileInfo(Path.Combine(app, "ResetExplode.exe")).Length &&
+        var again = RestorerDeployment.Deploy(files, app, "HIDRA.exe", protectedRoot, T0);
+        check(new FileInfo(copy).Length == new FileInfo(Path.Combine(app, "HIDRA.exe")).Length &&
               again.CopiedFiles == 1 && File.ReadAllText(copy) == "exe verdadeiro",
             "C1: a deployed restorer with the same size and date but other content is replaced (SHA-256, not size/date)");
 

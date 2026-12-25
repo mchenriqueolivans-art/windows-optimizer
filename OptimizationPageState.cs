@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Where the three-button flow stands: one action is offered at a time.</summary>
 public enum OptimizationStage

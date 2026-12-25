@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Executa um <see cref="GameModePlan"/>. Ordem fixa:

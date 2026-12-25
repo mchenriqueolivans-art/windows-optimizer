@@ -12,8 +12,8 @@ Data: 23 Nov 2026. Spec: `docs/superpowers/specs/2026-11-22-otimizador-modo-de-j
 - Testes só com pastas temporárias e fakes. Nunca rodar o app, `schtasks`, `powercfg`, `sc`, escrita no Registro, `%ProgramData%` ou `HKLM` a partir de testes.
 - Diário no nível do motor (pedido da coordenação): não editar `MainWindow.xaml`, `Theme.xaml`, `MainWindow.Dns.cs`, `MainWindow.Clean.cs`, `MainWindow.OptimizationPage.cs`, `MainWindow.Dash.cs`, `MainWindow.Disks.cs`, `OptimizationPageState.cs`. Em `MainWindow.Workflow.cs` e `MainWindow.xaml.cs`, só as linhas que passam o diário às chamadas.
 - Não criar arquivos `GameMode*.cs` nem `ProcessClassifier*.cs`.
-- Sem aviso de vencimento dentro do app. Textos em português. Namespace `ResetExplode`.
-- Cada etapa: teste falhando primeiro, depois código, `dotnet build ResetExplode.csproj -nologo -v q` e `dotnet run --project NexPerformance.Tests`, commit.
+- Sem aviso de vencimento dentro do app. Textos em português. Namespace `HIDRA`.
+- Cada etapa: teste falhando primeiro, depois código, `dotnet build HIDRA.csproj -nologo -v q` e `dotnet run --project NexPerformance.Tests`, commit.
 
 ## Onde ficam os dados (produção)
 

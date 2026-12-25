@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 
 /// <summary>Teste honesto de desempenho: percentis, índice, comparação com piso de ruído e veredito sem forjar ganho.</summary>
 static class BenchmarkChecks

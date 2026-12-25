@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Como o app está liberado no boot: travado (precisa ativar), ativo (recibo pago), em tolerância, ou liberado no modo teste.</summary>
 public enum ActivationStatus { Locked, Active, Grace, TestActive }

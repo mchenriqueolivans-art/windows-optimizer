@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// A tarefa de logon que roda o restaurador (cópia do app FORA da pasta do app, na pasta protegida) com

@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 internal static class DeviceOptionChange
 {

@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Configurações > Ativar Telemetria (dono, 14 Dez 2026). Desligada por padrão. Ligada: ao abrir, de hora em hora

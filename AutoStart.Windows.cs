@@ -3,7 +3,7 @@ using System.Security.Principal;
 using System.Text;
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Lado Windows da abertura automática: tarefa no Agendador (schtasks) e limpeza da chave Run antiga.</summary>
 public static partial class AutoStart

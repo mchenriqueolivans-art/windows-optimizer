@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 using System.Diagnostics;
 using System.Security.Cryptography;
 
@@ -29,7 +29,7 @@ static class LauncherChecks
             "R5: the core opened directly (asInvoker, no admin) hands over to the launcher next to it");
         check(LauncherContract.Decide(@"C:\ProgramData\BlackHole\Restauracao\restaurador\HIDRA.Core.exe", elevated: true, isSystem: true,
                   launchedByLauncher: false, none, false) == LaunchDecision.Continue &&
-              LauncherContract.Decide(@"C:\dev\ResetExplode.exe", elevated: true, isSystem: false, launchedByLauncher: false, none, false) == LaunchDecision.Continue,
+              LauncherContract.Decide(@"C:\dev\HIDRA.exe", elevated: true, isSystem: false, launchedByLauncher: false, none, false) == LaunchDecision.Continue,
             "R5: the SYSTEM logon task runs the core directly (its environment is SYSTEM's, not the person's HKCU); the dev build is unchanged");
         check(new[] { "CORECLR_ENABLE_PROFILING", "coreclr_profiler_path_64", "DOTNET_STARTUP_HOOKS", "dotnet_gcServer", "COMPlus_EnableDiagnostics",
                       "COREHOST_TRACEFILE" }.All(LauncherContract.IsDangerous) &&
@@ -125,7 +125,7 @@ static class LauncherChecks
         var sandbox = Fix2Checks.Sandbox("r5");
         try
         {
-            var script = Path.Combine(Path.GetDirectoryName(Fix2Checks.SourcePath("ResetExplode.csproj"))!, "Launcher", "build-launcher.ps1");
+            var script = Path.Combine(Path.GetDirectoryName(Fix2Checks.SourcePath("HIDRA.csproj"))!, "Launcher", "build-launcher.ps1");
             var build = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, @"WindowsPowerShell\v1.0\powershell.exe"))
             {
                 ArgumentList = { "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script, "-OutputDirectory", sandbox, "-Test",

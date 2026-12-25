@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Como uma medida mudou do "antes" para o "depois".</summary>
 public enum MetricTrend

@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Modo de Jogo sem aba própria (pedido do dono, 3 Dez 2026): o cartão "Modo de Jogo" do menu abre uma janela no meio
@@ -58,7 +58,7 @@ public partial class MainWindow
         try
         {
             var choices = await ReadGameChoicesAsync();
-            var picked = GamePickerWindow.Launch(this, choices, GameModeGameKey, AddCustomGame, game => PreviewForAsync(game, choices));
+            var picked = GamePickerWindow.Launch(this, choices, GameModeGameKey, AddCustomGame, PreviewForAsync);
             if (picked is not null)
             {
                 try { GameModeGameKey = picked.Key; }
@@ -75,45 +75,36 @@ public partial class MainWindow
         else if (outcome.Status is { } status && !outcome.Told) GlassDialog.Tell(this, "Modo de Jogo", status);
     }
 
-    /// <summary>O que vai acontecer com o jogo, lido agora (só leitura): o que precisa fechar antes, o plano e os temporários.</summary>
-    private async Task<GameLaunchPreview> PreviewForAsync(GamePickerItem game, IReadOnlyList<GamePickerItem> choices)
+    /// <summary>
+    /// Resumo antes de iniciar (dono, 25 Dez 2026: só três linhas). O detalhe medido fica no resultado; o aviso de que
+    /// programas podem fechar continua na nota, logo acima do botão.
+    /// </summary>
+    private Task<GameLaunchPreview> PreviewForAsync(GamePickerItem game)
     {
-        var mustClose = await MustCloseBeforeGameModeAsync();
-        if (IdentityFor(game) is not { } identity)
-            return new(new[] { new GameLaunchRow("Ico.Alert", "Não encontrei o navegador padrão. Defina um navegador padrão no Windows.", Warn: true) }, "");
-        var library = LibraryOf(choices);
-        var plan = await Task.Run(() => GameModePlanner.Plan(CollectGameModeInput(identity, library)));
-        var temp = await Task.Run(PreviewTemporary);
-        var startup = await Task.Run(() => PreviewStartup(simulation: false));
-        var wouldClose = GameModeText.WouldClose(plan);
-        var rows = new List<GameLaunchRow>
+        if (IdentityFor(game) is null)
+            return Task.FromResult(new GameLaunchPreview(new[] { new GameLaunchRow("Ico.Alert", "Não encontrei o navegador padrão. Defina um navegador padrão no Windows.", Warn: true) }, ""));
+        var rows = new GameLaunchRow[]
         {
-            new("Ico.Layers", GameModePanelText.ClosePreview(wouldClose.Count), wouldClose.Count > 0 ? GameModePanelText.Names(wouldClose) : null),
-            startup,
-            new("Ico.Trash", temp),
-            new("Ico.Ram", "Libera a memória em espera."),
-            new("Ico.Globe", "Limpa o cache de DNS."),
-            new("Ico.Cpu", GamePriority.Preview(PreserveGamePriority())),
-            mustClose.Count == 0
-                ? new("Ico.Monitor", "No fim reinicia o driver de vídeo (a tela pisca 1 ou 2 segundos).")
-                : new("Ico.Monitor", GameModePanelText.VideoKeptPreview(mustClose)),
+            new("Ico.Trash", "Liberar espaço"),
+            new("Ico.Cpu", "Prioridade para o seu jogo"),
+            new("Ico.Globe", "Limpar cache DNS"),
         };
-        return new(rows, IsOptimizationTestMode
+        return Task.FromResult(new GameLaunchPreview(rows, IsOptimizationTestMode
             ? "Modo teste: nada é fechado, apagado nem reiniciado."
-            : "Salve seu trabalho antes de iniciar. O HIDRA pode fechar aplicativos à força e descartar alterações não salvas.");
+            : "Salve seu trabalho antes de iniciar. O HIDRA pode fechar aplicativos à força e descartar alterações não salvas."));
     }
 
     /// <summary>O que de fato aconteceu: contagem do executor e o texto de cada etapa (cada uma mede o próprio resultado).</summary>
     private static GameModeReport ResultReport(GameModeResult result, GameModePlan plan)
     {
-        var closedNames = result.Items.Where(i => i.Outcome == ResetExplode.GameModeOutcome.Closed)
+        var closedNames = result.Items.Where(i => i.Outcome == HIDRA.GameModeOutcome.Closed)
             .Select(i => i.Target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? i.Target[..^4] : i.Target)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var rows = new List<GameLaunchRow>
         {
             new("Ico.Layers", GameModePanelText.ClosedResult(closedNames.Count), closedNames.Count > 0 ? GameModePanelText.Names(closedNames) : null),
         };
-        if (GameModePanelText.StillOpenResult(result.Count(ResetExplode.GameModeOutcome.AskedStillOpen)) is { } open) rows.Add(new("Ico.Alert", open, Warn: true));
+        if (GameModePanelText.StillOpenResult(result.Count(HIDRA.GameModeOutcome.AskedStillOpen)) is { } open) rows.Add(new("Ico.Alert", open, Warn: true));
         if (GameModePanelText.EstimatedMemory(result.EstimatedFreedBytes) is { } memory) rows.Add(new("Ico.Ram", memory));
         foreach (var step in result.AfterSteps.Where(s => s.State is GameModeStepState.Done or GameModeStepState.Failed && s.Detail.Length > 0))
         {

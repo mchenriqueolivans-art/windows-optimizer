@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Quanto o app inteiro cresce ou encolhe para caber na janela. O desenho foi feito para 1440×900; a escala segue o

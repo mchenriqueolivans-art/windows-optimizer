@@ -1,7 +1,7 @@
 using System.IO;
 using System.Runtime.InteropServices;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Reiniciar o driver de vídeo (pedido do dono, 3 Dez 2026, como no P3ninha): última etapa AUTOMÁTICA do Modo de Jogo.

@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Volatile preview state. It never belongs in AppSettings and therefore cannot be mistaken

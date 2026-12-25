@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// PC só com vídeo integrado (dono, 14 Dez 2026): Ryzen com Radeon integrado (ex.: 5600GT) ou Intel UHD/Iris, sem placa

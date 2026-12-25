@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Monta um objeto JSON como dicionário em vez de tipo anônimo (new { ... }).

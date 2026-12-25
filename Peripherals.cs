@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>O que o EDID da tela diz (o número de série fica de fora de propósito).</summary>
 /// <param name="Texts">Textos livres do fabricante (no notebook, costuma trazer o código do painel, ex.: NV156FHM-NX4).</param>

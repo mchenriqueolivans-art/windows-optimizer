@@ -1,6 +1,6 @@
 using System.Runtime.InteropServices;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 // WASAPI compartilhado. Solicita RAW só para o fluxo de teste, sem alterar volume, driver ou efeitos globais.
 internal static class StereoOutput

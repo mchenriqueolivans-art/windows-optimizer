@@ -4,12 +4,12 @@ Este arquivo orienta qualquer agente ou desenvolvedor que continuar o projeto.
 
 ## Missao do produto
 
-Construir um aplicativo Windows confiavel para diagnostico, otimizacao reversivel e preparacao para jogos. O codigo e o visual do RESET EXPLODE sao a fundacao principal; o fluxo de otimizacao, Anti-Cheat e demais modulos do NEX Optimizer entram como funcoes adicionais dentro dessa base.
+Construir um aplicativo Windows confiavel para diagnostico, otimizacao reversivel e preparacao para jogos. O codigo e o visual do HIDRA sao a fundacao principal; o fluxo de otimizacao, Anti-Cheat e demais modulos do NEX Optimizer entram como funcoes adicionais dentro dessa base.
 
 ## Como trabalhar neste PC
 
 - Trabalhar somente dentro de `C:\Users\Henrique\Pictures\teste\NEX-Performance`, salvo pedido explicito do usuario.
-- Tratar `ResetExplode` e `NEXT-Optimizer` como fontes de referencia; nao alterar esses projetos originais durante a construcao deste aplicativo.
+- Tratar `HIDRA` e `NEXT-Optimizer` como fontes de referencia; nao alterar esses projetos originais durante a construcao deste aplicativo.
 - Preservar a estrutura visual, os componentes, os graficos e a telemetria do RESET. Nao redesenhar o produto do zero sem pedido explicito.
 - Adicionar ou remover funcoes de forma cirurgica sobre a base do RESET, mantendo o aplicativo executavel a cada marco.
 - Antes de editar, verificar o diretorio atual, a raiz Git e o estado do repositorio.

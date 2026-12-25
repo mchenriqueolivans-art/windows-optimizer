@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 internal sealed record ReviewedSetting(string Title, ChangeTarget Target, ChangeValue Before, ChangeValue Desired, bool Drift, string JournalKey);
 

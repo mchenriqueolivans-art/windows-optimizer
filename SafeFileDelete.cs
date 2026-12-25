@@ -3,7 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Apaga um arquivo de uma pasta que o usuário comum controla (ex.: %TEMP%) sem nunca alcançar outro lugar, mesmo com

@@ -7,7 +7,7 @@ using System.Text;
 using System.Windows;
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 // Implementações reais do instalador. Tocam o Windows: só o app as usa, nunca os testes
 // (este arquivo não está ligado em NexPerformance.Tests.csproj).

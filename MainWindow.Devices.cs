@@ -5,7 +5,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Página Teste de Dispositivo (pedido do dono, 16 Dez 2026): Teste de Som, Teste de Voz, Teste de Teclado e Teste de Rede

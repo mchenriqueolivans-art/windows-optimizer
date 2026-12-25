@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Códigos das regras, para a interface e os testes explicarem cada decisão.</summary>
 public sealed class GameMinuteWatch

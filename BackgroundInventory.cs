@@ -5,7 +5,7 @@ using System.Management;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 internal static class BackgroundInventory
 {

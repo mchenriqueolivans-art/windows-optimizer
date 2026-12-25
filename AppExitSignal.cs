@@ -1,7 +1,7 @@
 using System.IO;
 using System.Threading;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Pedido de saída de verdade entre processos da mesma sessão (instalador e atualização → app aberto).

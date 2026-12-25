@@ -1,5 +1,5 @@
 using System.Linq;
-using ResetExplode;
+using HIDRA;
 
 /// <summary>Testes do motor de diagnóstico (PcDiagnostics): detecções puras de RAM e inicialização.</summary>
 static class DiagnosticsChecks

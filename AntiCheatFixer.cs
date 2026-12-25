@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// O lado que mexe no Windows do "Corrigir tudo" (<see cref="AntiCheatFixPlan"/>). Só chama programas do System32 pelo

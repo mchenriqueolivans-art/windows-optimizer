@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Nomes curtos de CPU e GPU para exibição.</summary>
 public static class HardwareNames

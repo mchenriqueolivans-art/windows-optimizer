@@ -5,7 +5,7 @@ using Microsoft.Diagnostics.Tracing.Session;
 using Microsoft.Diagnostics.Tracing.Parsers;
 using Microsoft.Diagnostics.Tracing.Parsers.Kernel;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 // Sessão ETW exclusiva desta medição. Sem arquivos ETL, argumentos, caminhos ou envio.
 internal static class PlayDiagnostics

@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 
 /// <summary>
 /// Inicialização no Modo de Jogo (dono, 5 Dez 2026): o classificador só desliga o que conhece, o anti-cheat nunca cai em

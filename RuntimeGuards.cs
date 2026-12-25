@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Travas de execução (auditoria M1). No modo de teste nada é gravado no Windows, nem para "desfazer". Fora dele, um

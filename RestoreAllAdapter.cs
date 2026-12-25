@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// O desinstalador (<see cref="UninstallFlow"/>) sobre a camada real de restauração (<see cref="RestoreRuntime"/>):

@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 // Modo de Jogo — TODAS as listas ficam neste arquivo, como dados, para serem fáceis de revisar e ampliar.
 //
@@ -387,6 +387,12 @@ public static class GameModeCatalog
             Processes = new("hyp", "hoyoplay*", @"launcher@\hoyoplay\", @"launcher@\genshin impact\", @"launcher@\star rail\", @"launcher@\zenlesszonezero"),
             Stores = new[] { "HoYoPlay" },
             GamePathHints = new[] { @"\hoyoplay\", @"\genshin impact", @"\star rail", @"\zenlesszonezero" },
+        },
+        new("elrush", "El Rush")
+        {
+            Processes = new("el rush launcher"),
+            Stores = new[] { "El Rush" },
+            GamePathHints = new[] { @"\el rush\" },
         },
         new("roblox", "Roblox")
         {

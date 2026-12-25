@@ -2,7 +2,7 @@ using System.Windows.Controls;
 using System.Runtime.InteropServices;
 using System.Windows.Interop;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Faixa do Dashboard trazida do NEXT: monitor (Hz e resolução da tela onde a janela está), GPU (nome e VRAM),

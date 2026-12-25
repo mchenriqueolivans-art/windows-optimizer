@@ -2,7 +2,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-using ResetExplode;
+using HIDRA;
 
 /// <summary>Testes dos idiomas: o tradutor (dicionário + modelos), as datas curtas e os dicionários de verdade (Lang/*.json).</summary>
 static class LocChecks

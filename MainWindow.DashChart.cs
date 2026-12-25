@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Dashboard HIDRA (11 Dez 2026): histórico em memória das leituras reais (CPU, RAM, GPU, disco) desta sessão,

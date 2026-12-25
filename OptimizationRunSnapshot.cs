@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text.Json;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 public enum OptimizationSnapshotRunStatus
 {

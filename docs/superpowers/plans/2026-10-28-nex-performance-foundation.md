@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Nao alterar `ResetExplode` nem `NEXT-Optimizer`.
+- Nao alterar `HIDRA` nem `NEXT-Optimizer`.
 - Nao exibir metricas inventadas ou demonstrativas como reais.
 - Manter compatibilidade com Windows e tela minima de 1366x768.
 - Funcoes incompletas devem ser rotuladas como em construcao.

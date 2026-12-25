@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Decisões puras do ajuste de timer (sem Win32, para teste). Segurar o timer do sistema em 0,5 ms derruba o

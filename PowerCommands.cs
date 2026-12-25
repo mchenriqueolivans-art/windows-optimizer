@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Argumentos fixos do <c>powercfg</c> (caminho absoluto pelo <see cref="SystemTools"/>). Puro: só monta as listas, para

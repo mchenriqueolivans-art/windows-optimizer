@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Aba Desempenho: o teste honesto antes/depois. A pessoa mede o PC, otimiza (pode reiniciar — o "antes" fica guardado

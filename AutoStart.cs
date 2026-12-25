@@ -2,7 +2,7 @@ using System.IO;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Abrir com o Windows, escondido na bandeja (para a Manutenção Programada rodar no horário). O Hermes exige

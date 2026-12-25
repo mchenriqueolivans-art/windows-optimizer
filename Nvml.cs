@@ -7,7 +7,7 @@ using System.Text;
 // pasta atual nem no PATH (que a conta grava em HKCU\Environment). Os *_cor3.dll do WPF não são deste assembly.
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>P/Invoke mínimo da NVML (nvml.dll, instalada junto com o driver NVIDIA).</summary>
 internal static class Nvml

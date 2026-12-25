@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>The only place that restarts Windows. Called solely after the user clicks "Reiniciar agora".</summary>
 public static class SystemRestart

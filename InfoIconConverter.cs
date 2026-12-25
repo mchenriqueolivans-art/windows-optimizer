@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Meu PC (pedido do dono, 11 Dez 2026): cada linha das listas ganha um ícone, escolhido pelo nome do campo.

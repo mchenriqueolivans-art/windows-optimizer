@@ -1,6 +1,6 @@
 using System.Net.NetworkInformation;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Leituras da faixa do Dashboard: ping real e a palavra que o descreve.

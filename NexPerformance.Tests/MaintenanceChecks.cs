@@ -1,5 +1,5 @@
 using System.Linq;
-using ResetExplode;
+using HIDRA;
 
 /// <summary>Testes da Manutenção Programada: horários, atraso (PC desligado), textos e histórico.</summary>
 static class MaintenanceChecks

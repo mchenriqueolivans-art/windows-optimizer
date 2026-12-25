@@ -4,7 +4,7 @@ using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Uma linha da lista de etapas ao lado do buraco negro.</summary>
 public sealed class StageLogRow : INotifyPropertyChanged

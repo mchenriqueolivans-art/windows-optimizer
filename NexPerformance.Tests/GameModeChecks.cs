@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 
 /// <summary>Modo de Jogo: planejador, executor, detectores (regras puras), jogo aberto e leitura das lojas. Só implementações falsas.</summary>
 public static class GameModeChecks
@@ -62,7 +62,7 @@ public static class GameModeChecks
         // O próprio app e quem o abriu
         P(9100, "WindowsTerminal.exe", @"C:\Program Files\WindowsApps\Microsoft.WindowsTerminal_1.21\WindowsTerminal.exe", 150, window: true)
             with { StartTimeUtc = new DateTime(2026, 11, 23, 9, 0, 0, DateTimeKind.Utc) },
-        P(SelfPid, "ResetExplode.exe", @"C:\Program Files\BLACK HOLE\ResetExplode.exe", 9100, window: true),
+        P(SelfPid, "HIDRA.exe", @"C:\Program Files\BLACK HOLE\HIDRA.exe", 9100, window: true),
         P(9001, "conhost.exe", @"C:\Windows\System32\conhost.exe", SelfPid),
         // Outras sessões, dono desconhecido, caminho ilegível
         P(300, "chrome.exe", Chrome, 0, window: true, session: 2, owner: ProcessOwner.OtherUser),
@@ -639,6 +639,19 @@ public static class GameModeChecks
         check(GameLibrary.ParseRiotClientInstalls("{ broken").Count == 0, "Broken RiotClientInstalls.json gives nothing");
 
         var bnet = GameLibrary.StoreUninstallRule.BattleNet;
+        var rushRoot = Path.Combine(Path.GetTempPath(), "hidra-elrush-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            check(GameLibrary.ElRush(rushRoot) is null, "El Rush is not listed when the game is not installed");
+            var rushDir = Path.Combine(rushRoot, "Programs", "El Rush");
+            Directory.CreateDirectory(rushDir);
+            File.WriteAllText(Path.Combine(rushDir, "El Rush.exe"), "");
+            var rush = GameLibrary.ElRush(rushRoot);
+            check(rush?.ExePath == Path.Combine(rushDir, "El Rush.exe") && GameLibrary.IsElRushLauncher(@"C:\x\El Rush Launcher.exe") && !GameLibrary.IsElRushLauncher(rush.ExePath),
+                "El Rush is found by itself and points to the game, not to its launcher");
+            check(GameModeCatalog.FamiliesFor(rush!.ToIdentity()).Any(f => f.Id == "elrush"), "The El Rush launcher stays open with El Rush");
+        }
+        finally { if (Directory.Exists(rushRoot)) Directory.Delete(rushRoot, true); }
         check(GameLibrary.IsStoreGameEntry(bnet, "Blizzard Entertainment", "Overwatch", @"C:\Program Files (x86)\Overwatch"), "Battle.net games are recognised from uninstall entries");
         check(!GameLibrary.IsStoreGameEntry(bnet, "Blizzard Entertainment", "Battle.net", @"C:\Program Files (x86)\Battle.net")
               && !GameLibrary.IsStoreGameEntry(bnet, "Blizzard Entertainment", "Overwatch", null)

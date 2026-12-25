@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Decisões puras do ícone de bandeja (sem janela nem Win32), para teste. O app passa a rodar em segundo plano:

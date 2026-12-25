@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Gravidade de um achado do diagnóstico, na ordem em que a tela os mostra (pior primeiro).</summary>
 public enum DiagnosticSeverity { Good = 0, Warning = 1, Critical = 2 }

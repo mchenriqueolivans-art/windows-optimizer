@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.RegularExpressions;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Atalho que abre no Windows a tela certa para resolver um achado. Command = o que roda (mostrado na tela).</summary>
 public sealed record DiagnosticShortcut(string ButtonText, string File, string Arguments, string Where)

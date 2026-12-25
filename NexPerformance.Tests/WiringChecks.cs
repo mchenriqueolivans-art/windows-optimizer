@@ -1,4 +1,4 @@
-﻿using ResetExplode;
+﻿using HIDRA;
 using static RestoreTestData;
 
 /// <summary>
@@ -252,10 +252,10 @@ static class WiringChecks
 
         var dev = Path.Combine(root, "dev");
         Directory.CreateDirectory(Path.Combine(dev, "runtimes"));
-        File.WriteAllText(Path.Combine(dev, "ResetExplode.exe"), "exe");
-        File.WriteAllText(Path.Combine(dev, "ResetExplode.dll"), "dll");
+        File.WriteAllText(Path.Combine(dev, "HIDRA.exe"), "exe");
+        File.WriteAllText(Path.Combine(dev, "HIDRA.dll"), "dll");
         File.WriteAllText(Path.Combine(dev, "runtimes", "nativo.dll"), "nativo");
-        check(RestorerDeployment.FilesToCopy(files, dev, "ResetExplode.exe").Count == 3,
+        check(RestorerDeployment.FilesToCopy(files, dev, "HIDRA.exe").Count == 3,
             "A multi-file build still copies its whole folder");
     }
 

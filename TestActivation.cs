@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Marcador local do "pagamento fake" (modo teste), guardado SELADO na pasta protegida (ativacao-teste.bhse) e preso a

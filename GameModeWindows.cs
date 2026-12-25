@@ -6,7 +6,7 @@ using System.Runtime.InteropServices;
 using System.Security.Principal;
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 // Modo de Jogo — implementações reais das interfaces de GameModeModels.cs.
 //

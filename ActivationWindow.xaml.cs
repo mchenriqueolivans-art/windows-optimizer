@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Tela de ativação mostrada no boot quando o app está travado (sem recibo pago nem liberação de teste). "Pagar e

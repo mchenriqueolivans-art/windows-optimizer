@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 // Valores acumulados de _Total no mesmo relógio de 100 ns. Não representam duração por chamada.
 internal readonly record struct DriverCounters(ulong Time, ulong Dpc, ulong Isr, ulong Queued)

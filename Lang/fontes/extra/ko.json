@@ -383,7 +383,7 @@
  "Configurações do VALORANT travadas": "VALORANT 설정 잠김",
  "O arquivo de configurações da conta está como somente leitura: o jogo não consegue salvar nele o que você muda no menu. Tem jogador que trava de propósito para nada mudar; se foi o seu caso, pode deixar.": "계정의 설정 파일이 읽기 전용입니다. 메뉴에서 바꾼 내용을 게임이 저장할 수 없습니다. 아무것도 바뀌지 않도록 일부러 잠그는 플레이어도 있습니다. 직접 그렇게 했다면 그대로 두어도 됩니다.",
  "1) Abra a pasta %LOCALAPPDATA%\\VALORANT\\Saved\\Config e entre na pasta da sua conta › WindowsClient. 2) Clique com o botão direito em GameUserSettings.ini › Propriedades. 3) Desmarque \"Somente leitura\" e clique em OK.": "1) %LOCALAPPDATA%\\VALORANT\\Saved\\Config 폴더를 열고 내 계정 폴더 › WindowsClient로 들어갑니다. 2) GameUserSettings.ini를 마우스 오른쪽 버튼으로 클릭 › 속성. 3) \"읽기 전용\" 체크를 해제하고 확인을 클릭합니다.",
-  "Erros de Segurança": "보안 오류",
+ "Erros de Segurança": "보안 오류",
  "Salve seu trabalho antes de iniciar. O HIDRA pode fechar aplicativos à força e descartar alterações não salvas.": "시작하기 전에 작업을 저장하세요. HIDRA가 앱을 강제로 종료하면 저장하지 않은 변경 내용이 사라질 수 있습니다.",
  "Prioridade preservada neste PC. Tempo real passa para Alta.": "이 PC에서는 현재 우선순위를 유지합니다. 실시간은 높음으로 변경됩니다.",
  "Prioridade normal ou inferior passa para Acima do normal. Tempo real passa para Alta.": "보통 이하의 우선순위는 보통 초과로, 실시간은 높음으로 변경됩니다.",
@@ -391,5 +391,8 @@
  "Prioridade do jogo ajustada para Acima do normal.": "게임 우선순위를 보통 초과로 설정했습니다.",
  "Prioridade reduzida de Tempo real para Alta.": "우선순위를 실시간에서 높음으로 낮췄습니다.",
  "Não foi possível ajustar a prioridade de todos os processos do jogo.": "일부 게임 프로세스의 우선순위를 조정할 수 없었습니다.",
- "Sem aumento de prioridade neste PC.": "이 PC에서는 우선순위를 높이지 않습니다."
+ "Sem aumento de prioridade neste PC.": "이 PC에서는 우선순위를 높이지 않습니다.",
+ "Liberar espaço": "공간 확보",
+ "Prioridade para o seu jogo": "내 게임 우선",
+ "Limpar cache DNS": "DNS 캐시 지우기"
 }

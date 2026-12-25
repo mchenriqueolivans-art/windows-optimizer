@@ -1,6 +1,6 @@
 using System.Runtime.ExceptionServices;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Envolve uma alteração real do Windows: lê o valor anterior, grava no diário ANTES de alterar, aplica,

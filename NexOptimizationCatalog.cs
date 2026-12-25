@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 public enum NexActionRisk { Low, Medium, High }
 public enum NexMigrationDisposition

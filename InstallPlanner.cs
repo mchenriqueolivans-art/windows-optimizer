@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Onde o Hermes Optimizer fica no PC. Por máquina: Arquivos de Programas, menu Iniciar e área de trabalho públicos.</summary>
 public sealed record SetupLayout(string InstallDirectory, string StartMenuDirectory, string DesktopDirectory)

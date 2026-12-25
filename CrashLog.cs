@@ -1,7 +1,7 @@
 using System.IO;
 using System.Text;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Registro de erros inesperados em <c>%LocalAppData%\BlackHole\erros</c>, um arquivo por erro.</summary>
 public static class CrashLog

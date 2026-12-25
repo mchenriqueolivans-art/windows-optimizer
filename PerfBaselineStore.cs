@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Guarda o "antes" do teste de desempenho de forma durável — na mesma pasta do diário (fora do app e do perfil),

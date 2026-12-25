@@ -1,7 +1,7 @@
 ﻿using System.IO;
 using System.Text.RegularExpressions;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 // Regras puras que ligam os motores (diário, restauração, desinstalação, Modo de Jogo) à interface.
 // Nada aqui toca o Windows: os testes (WiringChecks) exercitam tudo com dados em memória.
@@ -465,10 +465,6 @@ public static class GameModePanelText
 
     /// <summary>O próximo passo que falta, ou nulo.</summary>
     public static string? NextStep(IReadOnlyList<GameModeUnlockStep> steps) => steps.FirstOrDefault(step => !step.Done)?.Label;
-
-    /// <summary>Prévia: quantos programas o plano fecharia agora.</summary>
-    public static string ClosePreview(int count) =>
-        count == 0 ? "Nenhum programa precisa fechar." : count == 1 ? "Fecha 1 programa." : $"Fecha {count} programas.";
 
     // ----- Inicialização dentro do Modo de Jogo (dono, 5 Dez 2026) -----
 

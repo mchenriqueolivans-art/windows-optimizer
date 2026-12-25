@@ -9,7 +9,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Markup;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Tradutor na tela: pega cada texto quando ele entra numa janela do app e troca pela tradução (Loc.cs tem o dicionário).</summary>
 public static partial class Loc

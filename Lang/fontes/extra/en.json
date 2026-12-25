@@ -382,7 +382,7 @@
  "Configurações do VALORANT travadas": "VALORANT settings locked",
  "O arquivo de configurações da conta está como somente leitura: o jogo não consegue salvar nele o que você muda no menu. Tem jogador que trava de propósito para nada mudar; se foi o seu caso, pode deixar.": "The account's settings file is read-only: the game can't save the changes you make in the menu to it. Some players lock it on purpose so nothing changes; if that was you, you can keep it.",
  "1) Abra a pasta %LOCALAPPDATA%\\VALORANT\\Saved\\Config e entre na pasta da sua conta › WindowsClient. 2) Clique com o botão direito em GameUserSettings.ini › Propriedades. 3) Desmarque \"Somente leitura\" e clique em OK.": "1) Open the folder %LOCALAPPDATA%\\VALORANT\\Saved\\Config and go into your account's folder › WindowsClient. 2) Right-click GameUserSettings.ini › Properties. 3) Uncheck \"Read-only\" and click OK.",
-  "Erros de Segurança": "Security Errors",
+ "Erros de Segurança": "Security Errors",
  "Salve seu trabalho antes de iniciar. O HIDRA pode fechar aplicativos à força e descartar alterações não salvas.": "Save your work before starting. HIDRA may force apps to close and discard unsaved changes.",
  "Prioridade preservada neste PC. Tempo real passa para Alta.": "This PC keeps the current priority. Real time changes to High.",
  "Prioridade normal ou inferior passa para Acima do normal. Tempo real passa para Alta.": "Normal or lower changes to Above normal. Real time changes to High.",
@@ -390,5 +390,8 @@
  "Prioridade do jogo ajustada para Acima do normal.": "Game priority set to Above normal.",
  "Prioridade reduzida de Tempo real para Alta.": "Priority lowered from Real time to High.",
  "Não foi possível ajustar a prioridade de todos os processos do jogo.": "Couldn’t adjust the priority of all game processes.",
- "Sem aumento de prioridade neste PC.": "Priority won’t be raised on this PC."
+ "Sem aumento de prioridade neste PC.": "Priority won’t be raised on this PC.",
+ "Liberar espaço": "Free up space",
+ "Prioridade para o seu jogo": "Priority for your game",
+ "Limpar cache DNS": "Clear DNS cache"
 }

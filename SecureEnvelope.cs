@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Segredo de 32 bytes da máquina. No aplicativo ele fica protegido pelo DPAPI (escopo da máquina, com entropia

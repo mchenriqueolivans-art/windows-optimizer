@@ -2,7 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Resumo do PC que vai na telemetria (sem nome do PC, sem número de série).</summary>
 public sealed record TelemetrySummary(string Windows, string Build, string Cpu, IReadOnlyList<string> Gpus, int RamGb, string Language);

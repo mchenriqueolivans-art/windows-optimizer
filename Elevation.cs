@@ -2,7 +2,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// O HIDRA Optimizer publicado só abre como administrador (o lançador BlackHole.exe pede; pedido do dono, 4 Dez

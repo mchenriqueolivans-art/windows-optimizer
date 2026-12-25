@@ -3,7 +3,7 @@ using System.IO;
 using System.Text.RegularExpressions;
 using Microsoft.Win32;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 // Só no aplicativo: estes leitores e gravadores tocam o Windows de verdade e nunca são executados pelos testes.
 

@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Gráfico "Desempenho do Sistema" do Dashboard (HIDRA, 11 Dez 2026): duas curvas (CPU e RAM, 0–100%) com área

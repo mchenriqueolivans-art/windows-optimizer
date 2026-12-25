@@ -1,4 +1,4 @@
-﻿using ResetExplode;
+﻿using HIDRA;
 
 /// <summary>Instalador e desinstalador com falsos em memória. Nada aqui toca o PC de verdade.</summary>
 static class SetupChecks
@@ -371,7 +371,7 @@ static class SetupChecks
         var layout = Layout();
         check(SetupCommands.ShouldOfferInstall(Downloads + @"\BlackHole (1).exe", layout) &&
               !SetupCommands.ShouldOfferInstall(InstalledExe, layout) &&
-              !SetupCommands.ShouldOfferInstall(@"C:\dev\bin\Debug\ResetExplode.exe", layout) &&
+              !SetupCommands.ShouldOfferInstall(@"C:\dev\bin\Debug\HIDRA.exe", layout) &&
               !SetupCommands.ShouldOfferInstall(null, layout),
             "CLI: only the published HIDRA.exe outside Program Files offers to install itself");
     }

@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Única porta por onde o diário e o motor de restauração leem e escrevem o estado do Windows.

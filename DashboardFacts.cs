@@ -1,7 +1,7 @@
 using System.Management;
 using System.Runtime.InteropServices;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Dados do Dashboard do Hermes, lidos do Windows na hora (WMI e registro, só leitura). O que não pôde ser lido fica

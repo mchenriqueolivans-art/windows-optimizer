@@ -1,4 +1,4 @@
-using ResetExplode;
+using HIDRA;
 
 /// <summary>Bandeja: o app roda em segundo plano — fechar recolhe para a área de notificação; só "Sair" encerra.</summary>
 static class TrayChecks

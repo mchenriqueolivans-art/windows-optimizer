@@ -2,7 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Recibo da assinatura emitido pelo servidor de licenças: conta, emissão, vencimento (UTC) e assinatura ECDSA P-256

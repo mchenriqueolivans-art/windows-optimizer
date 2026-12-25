@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Regras puras da leitura do Registro: o que é "não existe" confirmado e o que é falha de leitura.</summary>
 public static class RegistryReadRules

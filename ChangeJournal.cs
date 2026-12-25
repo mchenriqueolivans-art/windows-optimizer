@@ -5,7 +5,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// O que foi alterado. <see cref="RegistryValue"/>, <see cref="PolicyValue"/>, <see cref="IfeoPerfOptions"/> e

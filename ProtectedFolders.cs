@@ -1,6 +1,6 @@
 using System.IO;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Operações de baixo nível sobre as pastas protegidas. Nenhuma delas segue um redirecionamento (junção, link

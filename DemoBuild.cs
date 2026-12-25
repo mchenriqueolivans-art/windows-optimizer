@@ -1,4 +1,4 @@
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Versão de teste para mostrar a amigos (3 Dez 2026): um .exe só, gerado com <c>-p:HermesDemo=true</c>.

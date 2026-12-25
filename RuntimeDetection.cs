@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Visual C++ 2005–2013 no passo 1.3 (dono, 5 Dez 2026: "coloque" — muitos jogos ainda pedem esses DLLs). O Windows não

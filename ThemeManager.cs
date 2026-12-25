@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// Paleta do app: HIDRA (preto, vidro escuro e verde esmeralda). Themes/Hermes.xaml guarda o desenho original (branco e azul) e cada

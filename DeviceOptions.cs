@@ -2,7 +2,7 @@ using Microsoft.Win32;
 using System.Management;
 using System.Net.NetworkInformation;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 // Todas as opções têm valores binários explícitos. Um driver sem a chave não recebe um padrão inventado.
 internal sealed class DeviceOptions : ISystemStateAccessor

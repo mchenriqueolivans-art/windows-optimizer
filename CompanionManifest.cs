@@ -1,10 +1,10 @@
 using System.Reflection;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>
 /// SHA-256 das DLLs nativas que acompanham o exe de arquivo único (<see cref="InstallPayload.Companions"/>),
-/// embutido no próprio exe na publicação (alvo BlackHoleCompanionHashes do ResetExplode.csproj, que lê os arquivos
+/// embutido no próprio exe na publicação (alvo BlackHoleCompanionHashes do HIDRA.csproj, que lê os arquivos
 /// do runtime pack). Antes de copiar a pasta do app (que pode ser Downloads) para o restaurador, cada DLL é conferida:
 /// uma DLL trocada nunca chega à pasta que a tarefa de logon roda como administrador.
 /// </summary>

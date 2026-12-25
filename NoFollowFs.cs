@@ -4,7 +4,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 
-namespace ResetExplode;
+namespace HIDRA;
 
 /// <summary>Item de uma pasta lida pelo handle (o nome é só o último componente).</summary>
 public sealed record NoFollowEntry(string Name, bool IsDirectory, bool IsReparsePoint, long Length, DateTime LastWriteTimeUtc);
