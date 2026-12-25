@@ -29,7 +29,7 @@ static class StageReportChecks
         check(report.Rows.Single(r => r.Warn).Detail!.Contains("Serviço protegido") && report.Rows.Any(r => r.Text == "Levou 2 min 5 s."),
             "Stage report: failures are flagged with their names; the real elapsed time is shown");
         check(report.Title == "Etapa 1 concluída" && report.Note.Contains("etapa 2") &&
-              report.Rows.Any(r => r.Text.Contains("desfazer em Restauração")),
+              report.Rows.Any(r => r.Text.Contains("desfazer no Perfil")),
             "Stage report: step 1 says the next step is restarting for step 2 and that everything can be undone");
 
         var finish = StageReport.Build(prepare: false, new[] { O("a", ItemOutcomeKind.Applied) }, TimeSpan.FromSeconds(40), simulated: false);
@@ -37,7 +37,7 @@ static class StageReportChecks
               finish.Note.Contains("Modo de Jogo") && finish.Rows.Any(r => r.Text == "Levou 40 s.") && !finish.Rows.Any(r => r.Warn),
             "Stage report: step 2 without failures says the Game Mode unlocks after the restart (singular wording)");
         var pending = StageReport.Build(prepare: false, new[] { O("a", ItemOutcomeKind.Failed, "x") }, TimeSpan.FromSeconds(5), simulated: false);
-        check(pending.Title == "Etapa 2 com pendências" && pending.Note.Contains("botão 2"),
+        check(pending.Title == "Etapa 2 com pendências" && pending.Note.Contains("Tentar de novo"),
             "Stage report: step 2 with failures is not called 'concluída' and says to retry");
         var simulated = StageReport.Build(prepare: true, new[] { O("a", ItemOutcomeKind.Applied) }, TimeSpan.FromSeconds(3), simulated: true);
         check(simulated.Title.StartsWith("Simulação") && simulated.Rows.Any(r => r.Text == "Simulação: nada foi alterado no Windows."),

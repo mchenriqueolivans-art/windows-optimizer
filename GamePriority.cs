@@ -3,88 +3,99 @@ using System.IO;
 
 namespace ResetExplode;
 
-public enum GamePriorityOutcome { Raised, KeptHigher, Denied }
+public enum GamePriorityOutcome { Raised, Lowered, Kept, Denied }
 
-public sealed record GamePriorityChange(string Process, GamePriorityOutcome Outcome);
-
-/// <summary>
-/// Prioridade do jogo no Modo de Jogo (pedido do dono, 3 Dez 2026): Normal (ou abaixo) sobe para Acima do normal;
-/// Acima do normal, Alta (ex.: a da etapa 2) ou Tempo real ficam como estão. Só o processo em execução: nada é gravado
-/// no Windows e tudo volta ao normal quando o jogo fecha.
-/// </summary>
+/// <summary>A mesma regra de hardware vale para a configuração por executável e para a partida.</summary>
 public static class GamePriority
 {
-    /// <summary>Nova prioridade, ou nulo quando já está em Acima do normal ou mais alta. Puro.</summary>
-    public static ProcessPriorityClass? RaiseTo(ProcessPriorityClass current) =>
-        current is ProcessPriorityClass.Normal or ProcessPriorityClass.BelowNormal or ProcessPriorityClass.Idle
-            ? ProcessPriorityClass.AboveNormal : null;
+    private const long GiB = 1024L * 1024 * 1024;
 
-    /// <summary>Nomes de processo (sem .exe) do pacote do jogo. Puro.</summary>
-    public static IReadOnlyList<string> ProcessNames(IEnumerable<string> executables) =>
-        executables.Select(path => Path.GetFileNameWithoutExtension(path ?? "")).Where(name => name.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    // CPU lógica disponível e RAM total utilizável. Não classificar o PC pela carga momentânea.
+    // Quando a leitura falha (zero), também não elevar.
+    public static bool Preserve(long ramBytes, int logicalProcessors) =>
+        ramBytes <= 4 * GiB || logicalProcessors <= 2 || (ramBytes <= 8 * GiB && logicalProcessors <= 4);
 
-    /// <summary>Uma linha para o relatório. Puro.</summary>
-    public static string Describe(IReadOnlyList<GamePriorityChange> changes)
+    public static ProcessPriorityClass? Target(ProcessPriorityClass current, bool preserve) => current switch
     {
-        if (changes.Count == 0) return "Quando o jogo abrir, a prioridade sobe para Acima do normal (se estiver Normal).";
-        if (changes.Any(change => change.Outcome == GamePriorityOutcome.Raised))
-            return "Prioridade do jogo: Normal → Acima do normal.";
-        if (changes.All(change => change.Outcome == GamePriorityOutcome.KeptHigher))
-            return "Prioridade do jogo já estava alta: mantida.";
-        return "O anti-cheat não deixou mudar a prioridade com o jogo aberto. A prioridade alta da etapa 2 vale quando o jogo abre.";
+        ProcessPriorityClass.RealTime => ProcessPriorityClass.High,
+        ProcessPriorityClass.Normal or ProcessPriorityClass.BelowNormal or ProcessPriorityClass.Idle when !preserve
+            => ProcessPriorityClass.AboveNormal,
+        _ => null,
+    };
+
+    public static string Preview(bool preserve) => preserve
+        ? "Prioridade preservada neste PC. Tempo real passa para Alta."
+        : "Prioridade normal ou inferior passa para Acima do normal. Tempo real passa para Alta.";
+
+    public static string Describe(IReadOnlyCollection<GamePriorityOutcome> changes, bool preserve)
+    {
+        if (changes.Count == 0) return Preview(preserve);
+        var lines = new List<string>();
+        if (changes.Contains(GamePriorityOutcome.Lowered)) lines.Add("Prioridade reduzida de Tempo real para Alta.");
+        if (changes.Contains(GamePriorityOutcome.Raised)) lines.Add("Prioridade do jogo ajustada para Acima do normal.");
+        if (changes.Contains(GamePriorityOutcome.Denied)) lines.Add("Não foi possível ajustar a prioridade de todos os processos do jogo.");
+        if (lines.Count == 0) lines.Add("Prioridade do jogo mantida.");
+        return string.Join(" ", lines.Select(Loc.T));
+    }
+}
+
+/// <summary>Reaproveita a lista de processos do monitor de um minuto, inclusive após abrir o launcher.</summary>
+internal sealed class GamePrioritySession
+{
+    private readonly HashSet<string> _paths;
+    private readonly bool _preserve;
+    private readonly int _session;
+    private readonly Dictionary<(int Pid, DateTime Start), GamePriorityOutcome> _results = new();
+
+    public GamePrioritySession(IEnumerable<string> executables, bool preserve, int session)
+    {
+        _paths = executables.Where(Path.IsPathFullyQualified).Select(GameModeCatalog.CleanPath)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _preserve = preserve;
+        _session = session;
     }
 
-    /// <summary>Aplica nos processos abertos agora que ainda não foram vistos. Nunca lança.</summary>
-    public static List<GamePriorityChange> ApplyToRunning(IReadOnlyList<string> processNames, HashSet<int> seen)
+    public string Summary => GamePriority.Describe(_results.Values, _preserve);
+
+    public bool Observe(IEnumerable<ProcessSnapshot> processes,
+        Func<ProcessSnapshot, bool, GamePriorityOutcome>? apply = null)
     {
-        var changes = new List<GamePriorityChange>();
-        foreach (var name in processNames)
+        bool changed = false;
+        foreach (var p in processes)
         {
-            Process[] processes;
-            try { processes = Process.GetProcessesByName(name); }
-            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { continue; }
-            foreach (var process in processes)
-                using (process)
-                {
-                    if (!seen.Add(process.Id)) continue;
-                    try
-                    {
-                        if (RaiseTo(process.PriorityClass) is { } raised)
-                        {
-                            process.PriorityClass = raised;
-                            changes.Add(new(name, GamePriorityOutcome.Raised));
-                        }
-                        else changes.Add(new(name, GamePriorityOutcome.KeptHigher));
-                    }
-                    catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or NotSupportedException)
-                    {
-                        changes.Add(new(name, GamePriorityOutcome.Denied)); // processo protegido (anti-cheat) ou já fechou
-                    }
-                }
+            if (_session < 0 || p.SessionId != _session || p.Owner != ProcessOwner.CurrentUser ||
+                p.StartTimeUtc is not { } start || string.IsNullOrEmpty(p.ExePath) ||
+                !_paths.Contains(GameModeCatalog.CleanPath(p.ExePath))) continue;
+            var key = (p.Pid, start);
+            bool seen = _results.TryGetValue(key, out var previous);
+            if (seen && previous is GamePriorityOutcome.Lowered or GamePriorityOutcome.Denied) continue;
+            // Depois da primeira leitura, só corrigir se o jogo passar para Tempo real por conta própria.
+            var result = (apply ?? Apply)(p, _preserve || seen);
+            if (seen && result == GamePriorityOutcome.Kept) continue;
+            _results[key] = result;
+            changed = true;
         }
-        return changes;
+        return changed;
     }
 
-    /// <summary>
-    /// Espera o jogo abrir (até <paramref name="window"/>) e aplica em cada processo do pacote. Termina quando o
-    /// executável principal foi visto, ou no fim da janela. Roda fora da interface; <paramref name="report"/> recebe o resultado.
-    /// </summary>
-    public static async Task WatchAsync(IReadOnlyList<string> processNames, string? mainName, TimeSpan window,
-        HashSet<int> seen, List<GamePriorityChange> all, Action<IReadOnlyList<GamePriorityChange>> report, CancellationToken cancel)
+    private static GamePriorityOutcome Apply(ProcessSnapshot expected, bool preserve)
     {
-        var until = DateTime.UtcNow + window;
-        while (DateTime.UtcNow < until && !cancel.IsCancellationRequested)
+        try
         {
-            var changes = ApplyToRunning(processNames, seen);
-            if (changes.Count > 0)
-            {
-                all.AddRange(changes);
-                report(all.ToArray());
-            }
-            if (mainName is not null && all.Any(change => change.Process.Equals(mainName, StringComparison.OrdinalIgnoreCase))) return;
-            try { await Task.Delay(TimeSpan.FromSeconds(3), cancel); }
-            catch (OperationCanceledException) { return; }
+            using var process = Process.GetProcessById(expected.Pid);
+            if (process.StartTime.ToUniversalTime() != expected.StartTimeUtc || process.SessionId != expected.SessionId)
+                return GamePriorityOutcome.Denied;
+            if (GamePriority.Target(process.PriorityClass, preserve) is not { } target)
+                return GamePriorityOutcome.Kept;
+            process.PriorityClass = target;
+            process.Refresh();
+            if (process.PriorityClass != target) return GamePriorityOutcome.Denied;
+            return target == ProcessPriorityClass.High ? GamePriorityOutcome.Lowered : GamePriorityOutcome.Raised;
+        }
+        catch (Exception ex) when (ex is ArgumentException or System.ComponentModel.Win32Exception
+            or InvalidOperationException or NotSupportedException or UnauthorizedAccessException)
+        {
+            return GamePriorityOutcome.Denied;
         }
     }
 }

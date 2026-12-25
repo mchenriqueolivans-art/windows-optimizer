@@ -9,11 +9,12 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <DefineConstants Condition="'$(HermesDemo)' == 'true'">$(DefineConstants);DEMO_BUILD</DefineConstants>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
-    <AssemblyName>ResetExplode</AssemblyName>
-    <Product>Hermes Optimizer</Product>
-    <AssemblyTitle>Hermes Optimizer</AssemblyTitle>
-    <Company>Hermes Optimizer</Company>
-    <Version>1.0.8</Version>
+    <AssemblyName>HIDRA</AssemblyName>
+    <Product>HIDRA Optimizer</Product>
+    <AssemblyTitle>HIDRA Optimizer</AssemblyTitle>
+    <Company>BLACK HOLE</Company>
+    <Copyright>© 2026 BLACK HOLE. Todos os direitos reservados.</Copyright>
+    <Version>1.1.23</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);NexPerformance.Core\**;NexPerformance.Tests\**</DefaultItemExcludes>
     <!-- Sempre otimizado, também em Debug -->
     <Optimize>true</Optimize>
@@ -28,6 +29,11 @@
     Auditoria M7: na publicação de arquivo único, o SHA-256 de cada DLL nativa que fica ao lado do exe (*_cor3.dll,
     vindas do runtime pack) é embutido no exe como AssemblyMetadata. O restaurador só copia DLLs que conferem.
   -->
+  <ItemGroup>
+    <!-- Otimizador leve (11 Dez 2026): o coletor de lixo devolve memória com mais vontade -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
+
   <Target Name="BlackHoleCompanionHashes" BeforeTargets="GetAssemblyAttributes" DependsOnTargets="ResolveRuntimePackAssets"
           Condition="'$(PublishSingleFile)' == 'true' and '$(RuntimeIdentifier)' != ''">
     <ItemGroup>
@@ -46,15 +52,12 @@
   </Target>
 
   <ItemGroup>
-    <Resource Include="Assets\logo.png" />
     <Resource Include="Assets\app.ico" />
-    <Resource Include="Assets\logo-badge.png" />
-    <Resource Include="Assets\logo-dark.png" />
     <Resource Include="Assets\hermes-logo.png" />
     <Resource Include="Assets\hermes-watermark.png" />
-    <Resource Include="Assets\optimize-bg.png" />
-    <Resource Include="Assets\hermes-logo-singularity.png" />
-    <Resource Include="Assets\hermes-watermark-singularity.png" />
+    <Resource Include="Assets\hidra-logo-horizontal.png" />
+    <Resource Include="Assets\hidra-simbolo-transparente.png" />
+    <Resource Include="Assets\hidra-dragao-dashboard.png" />
     <Resource Include="Assets\optimize-bg-singularity.png" />
   </ItemGroup>
 
@@ -65,8 +68,46 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="3.2.8" />
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
     <PackageReference Include="System.Management" Version="10.0.2" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="THIRD-PARTY-NOTICES.txt" LogicalName="THIRD-PARTY-NOTICES.txt" />
+  </ItemGroup>
+  <!-- Publicação: embaralha o HIDRA.Core com o Obfuscar (pedido do dono, 11 Dez 2026). Mantém nomes públicos e
+       propriedades (XAML, bindings e JSON usam), renomeia o resto e esconde os textos. Só roda quando o compilador
+       gerou um assembly novo: o .stamp fica mais novo que o dll, então nunca embaralha duas vezes. Ferramenta: .config/dotnet-tools.json. -->
+  <Target Name="HidraObfuscate" AfterTargets="CoreCompile" Inputs="@(IntermediateAssembly)" Outputs="$(MSBuildProjectDirectory)\$(IntermediateOutputPath)obfuscado.stamp"
+          Condition="'$(HidraObfuscate)' == 'true' and '$(DesignTimeBuild)' != 'true' and !$(MSBuildProjectName.EndsWith('_wpftmp'))">
+    <PropertyGroup>
+      <_ObfIn>%(IntermediateAssembly.RootDir)%(IntermediateAssembly.Directory)</_ObfIn>
+      <_ObfOut>$(_ObfIn)obfuscado</_ObfOut>
+      <_ObfFile>%(IntermediateAssembly.Filename)%(IntermediateAssembly.Extension)</_ObfFile>
+      <_ObfConfig>$(_ObfIn)obfuscar.xml</_ObfConfig>
+    </PropertyGroup>
+    <ItemGroup>
+      <_ObfRefDir Include="@(ReferencePath->'%(RootDir)%(Directory)')" />
+    </ItemGroup>
+    <RemoveDuplicates Inputs="@(_ObfRefDir)"><Output TaskParameter="Filtered" ItemName="_ObfDir" /></RemoveDuplicates>
+    <ItemGroup>
+      <_ObfLine Include="&lt;Obfuscator&gt;" />
+      <_ObfLine Include="@(_ObfDir->'&lt;AssemblySearchPath path=&quot;%(Identity)&quot; /&gt;')" />
+      <_ObfLine Include="&lt;Var name='InPath' value='$(_ObfIn)' /&gt;&lt;Var name='OutPath' value='$(_ObfOut)' /&gt;" />
+      <_ObfLine Include="&lt;Var name='KeepPublicApi' value='true' /&gt;&lt;Var name='HidePrivateApi' value='true' /&gt;" />
+      <_ObfLine Include="&lt;Var name='RenameProperties' value='false' /&gt;&lt;Var name='RenameEvents' value='false' /&gt;" />
+      <_ObfLine Include="&lt;Var name='HideStrings' value='true' /&gt;&lt;Var name='OptimizeMethods' value='true' /&gt;&lt;Var name='SuppressIldasm' value='true' /&gt;" />
+      <!-- Nao mexer nos tipos anonimos (new { ... }): o System.Text.Json serializa eles pelos nomes dos
+           parametros do construtor; se o Obfuscar apaga esses nomes, o login/ativacao quebra (erro inesperado). -->
+      <_ObfLine Include="&lt;Module file='$(_ObfIn)$(_ObfFile)'&gt;" />
+      <_ObfLine Include="&lt;SkipType name=&quot;%2Af__AnonymousType%2A&quot; /&gt;" />
+      <_ObfLine Include="&lt;/Module&gt;&lt;/Obfuscator&gt;" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_ObfConfig)" Lines="@(_ObfLine)" Overwrite="true" />
+    <Exec Command="dotnet tool restore &amp;&amp; dotnet tool run obfuscar.console &quot;$(_ObfConfig)&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" StandardOutputImportance="low" />
+    <Copy SourceFiles="$(_ObfOut)\$(_ObfFile)" DestinationFiles="@(IntermediateAssembly)" />
+    <Touch Files="$(MSBuildProjectDirectory)\$(IntermediateOutputPath)obfuscado.stamp" AlwaysCreate="true" />
+    <Message Importance="high" Text="HIDRA: $(_ObfFile) embaralhado." />
+  </Target>
 </Project>

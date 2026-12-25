@@ -21,8 +21,8 @@ public sealed record RestoreTaskDefinition(string Name, string Command, string A
         var document = new XDocument(
             E("Task", new XAttribute("version", "1.2"),
                 E("RegistrationInfo",
-                    E("Author", "Hermes Optimizer"),
-                    E("Description", "Desfaz as configurações do Windows alteradas pelo Hermes Optimizer quando o aplicativo é removido ou a assinatura vence. Roda no logon, decide e sai."),
+                    E("Author", "HIDRA Optimizer"),
+                    E("Description", "Desfaz as configurações do Windows alteradas pelo HIDRA Optimizer quando o aplicativo é removido ou a assinatura vence. Roda no logon, decide e sai."),
                     E("URI", Name)),
                 E("Triggers",
                     E("LogonTrigger",

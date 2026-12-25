@@ -1,7 +1,7 @@
 /*
- * Hermes Optimizer - lancador nativo (auditoria R5).
+ * HIDRA Optimizer - lancador nativo (auditoria R5).
  *
- * O app .NET (BlackHole.Core.exe, manifesto asInvoker) roda como administrador quando aberto por este lancador
+ * O app .NET (HIDRA.Core.exe, manifesto asInvoker) roda como administrador quando aberto por este lancador
  * (manifesto requireAdministrator). Qualquer programa da conta grava variaveis em HKCU\Environment, e o runtime .NET
  * as le ANTES do Main: CORECLR_ENABLE_PROFILING + CORECLR_PROFILER_PATH carregariam uma DLL no processo elevado,
  * DOTNET_STARTUP_HOOKS e COMPlus_* mudam o runtime, COREHOST_TRACEFILE faz o host gravar um arquivo onde o atacante
@@ -47,7 +47,7 @@ static int g_heldCount = 0;
 static void Fail(const wchar_t *message)
 {
 #ifndef LAUNCHER_NO_UI
-    MessageBoxW(NULL, message, L"Hermes Optimizer", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
+    MessageBoxW(NULL, message, L"HIDRA Optimizer", MB_OK | MB_ICONERROR | MB_SETFOREGROUND);
 #else
     (void)message;
 #endif
@@ -181,14 +181,14 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR commandLine, i
 
     static wchar_t self[PATH_CHARS];
     DWORD length = GetModuleFileNameW(NULL, self, PATH_CHARS);
-    if (length == 0 || length >= PATH_CHARS) { Fail(L"O Hermes Optimizer n\u00e3o achou a pr\u00f3pria pasta."); return EXIT_LAUNCHER_FAILED; }
+    if (length == 0 || length >= PATH_CHARS) { Fail(L"O HIDRA Optimizer n\u00e3o achou a pr\u00f3pria pasta."); return EXIT_LAUNCHER_FAILED; }
     /* Trava o proprio exe enquanto roda (a instalacao copia este arquivo). Sem a trava, segue. */
     HANDLE selfLock = CreateFileW(self, GENERIC_READ, FILE_SHARE_READ, NULL, OPEN_EXISTING, 0, NULL);
 
     static wchar_t directory[PATH_CHARS];
     wcscpy_s(directory, PATH_CHARS, self);
     wchar_t *slash = wcsrchr(directory, L'\\');
-    if (slash == NULL) { Fail(L"Caminho do Hermes Optimizer inv\u00e1lido."); return EXIT_LAUNCHER_FAILED; }
+    if (slash == NULL) { Fail(L"Caminho do HIDRA Optimizer inv\u00e1lido."); return EXIT_LAUNCHER_FAILED; }
     *slash = L'\0';
 
     for (int i = 0; i < LAUNCHER_VERIFIED_COUNT; i++)
@@ -199,8 +199,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR commandLine, i
             ReleaseHeld();
             if (selfLock != INVALID_HANDLE_VALUE) CloseHandle(selfLock);
             Fail(problem == EXIT_LAUNCHER_MISSING
-                     ? L"Falta um arquivo do Hermes Optimizer nesta pasta. Extraia a pasta inteira de novo."
-                     : L"Um arquivo do Hermes Optimizer nesta pasta foi trocado ou n\u00e3o confere com a vers\u00e3o publicada. Nada foi aberto.");
+                     ? L"Falta um arquivo do HIDRA Optimizer nesta pasta. Extraia a pasta inteira de novo."
+                     : L"Um arquivo do HIDRA Optimizer nesta pasta foi trocado ou n\u00e3o confere com a vers\u00e3o publicada. Nada foi aberto.");
             return problem;
         }
     }
@@ -208,7 +208,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR commandLine, i
     if (!ScrubEnvironment() || !SetEnvironmentVariableW(L"BLACKHOLE_LAUNCHER", L"1"))
     {
         ReleaseHeld();
-        Fail(L"N\u00e3o foi poss\u00edvel preparar o ambiente do Hermes Optimizer.");
+        Fail(L"N\u00e3o foi poss\u00edvel preparar o ambiente do HIDRA Optimizer.");
         return EXIT_LAUNCHER_FAILED;
     }
 
@@ -242,7 +242,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE previous, PWSTR commandLine, i
     {
         ReleaseHeld();
         if (selfLock != INVALID_HANDLE_VALUE) CloseHandle(selfLock);
-        Fail(L"O Hermes Optimizer n\u00e3o abriu.");
+        Fail(L"O HIDRA Optimizer n\u00e3o abriu.");
         return startError == ERROR_FILE_NOT_FOUND ? EXIT_LAUNCHER_MISSING : EXIT_LAUNCHER_FAILED;
     }
     CloseHandle(process.hThread);

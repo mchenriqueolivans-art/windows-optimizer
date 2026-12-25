@@ -185,9 +185,9 @@ public sealed class WindowsProcessCloser : IProcessCloser
             if (p.HasExited) return ProcessLiveState.Gone;
             bool same = SameIdentity(p, planned);
             bool window = Win32.VisibleTopLevelWindows().ContainsKey(planned.Pid);
-            bool responding = true;
-            try { responding = p.Responding; } catch { }
-            return new ProcessLiveState(true, same, window, responding);
+            // O plano autoriza fechar após o prazo independentemente da resposta. Consultar
+            // Process.Responding poderia acrescentar vários segundos por janela travada.
+            return new ProcessLiveState(true, same, window);
         }
         catch (ArgumentException) { return ProcessLiveState.Gone; }
         catch (InvalidOperationException) { return ProcessLiveState.Gone; }
@@ -202,8 +202,12 @@ public sealed class WindowsProcessCloser : IProcessCloser
         try
         {
             if (!Win32.VisibleTopLevelWindows().TryGetValue(planned.Pid, out var windows) || windows.Count == 0) return false;
+            using var p = Process.GetProcessById(planned.Pid);
+            if (!SameIdentity(p, planned)) return false;
             bool any = false;
-            foreach (var hwnd in windows) any |= Win32.PostMessageW(hwnd, Win32.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
+            foreach (var hwnd in windows)
+                if (Win32.GetWindowThreadProcessId(hwnd, out int owner) != 0 && owner == planned.Pid)
+                    any |= Win32.PostMessageW(hwnd, Win32.WM_CLOSE, IntPtr.Zero, IntPtr.Zero);
             return any;
         }
         catch { return false; }
@@ -228,7 +232,8 @@ public sealed class WindowsProcessCloser : IProcessCloser
         try
         {
             using var p = Process.GetProcessById(planned.Pid);
-            if (!SameIdentity(p, planned)) return false; // nunca encerra um PID reaproveitado
+            if (planned.StartTimeUtc == null || planned.Owner != ProcessOwner.CurrentUser ||
+                !SameIdentity(p, planned)) return false; // nunca encerra um PID reaproveitado
             p.Kill(entireProcessTree: false);
             return true;
         }
@@ -239,7 +244,7 @@ public sealed class WindowsProcessCloser : IProcessCloser
     {
         try
         {
-            if (planned.StartTimeUtc is { } start && Math.Abs((p.StartTime.ToUniversalTime() - start).TotalSeconds) > 2) return false;
+            if (p.SessionId != planned.SessionId || planned.StartTimeUtc is { } start && p.StartTime.ToUniversalTime() != start) return false;
             IntPtr h = Win32.OpenProcess(Win32.PROCESS_QUERY_LIMITED_INFORMATION, false, p.Id);
             if (h == IntPtr.Zero) return false;
             try { return GameModeCatalog.SamePath(Win32.ImagePath(h), planned.ExePath); }

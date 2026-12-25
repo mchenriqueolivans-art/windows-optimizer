@@ -80,8 +80,8 @@ public sealed class NexCleanQuarantineEngine
     public const string StateBlocked = "local-ocupado";
 
     private sealed record CleanRoot(string Id, string Path);
-    private sealed record ManifestEntry(string CandidateId, string LocationId, string Name, string OriginalPath, string QuarantinePath, long Bytes, string Status, string? Error = null);
-    private sealed record Manifest(int SchemaVersion, string Id, DateTimeOffset CreatedAtUtc, IReadOnlyList<ManifestEntry> Entries);
+    public sealed record ManifestEntry(string CandidateId, string LocationId, string Name, string OriginalPath, string QuarantinePath, long Bytes, string Status, string? Error = null);
+    public sealed record Manifest(int SchemaVersion, string Id, DateTimeOffset CreatedAtUtc, IReadOnlyList<ManifestEntry> Entries);
 
     public NexCleanQuarantineEngine(string quarantineDirectory) : this(quarantineDirectory, recorder: null) { }
 

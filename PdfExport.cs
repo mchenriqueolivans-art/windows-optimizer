@@ -43,12 +43,25 @@ public static class PdfExport
             .Any(r => full.StartsWith(r.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>
+    /// Pasta de trabalho do PDF. Como administrador: dentro da pasta protegida (<c>%ProgramData%\BlackHole\Relatorio</c>,
+    /// só Administradores e SYSTEM; a subpasta herda essa ACL), para a conta não trocar o HTML, o perfil do navegador
+    /// nem o PDF por um link (auditoria 16). Sem administrador (build de teste), a pasta temporária da própria conta basta.
+    /// </summary>
+    private static string NewWorkFolder()
+    {
+        var root = Elevation.IsElevated ? ProtectedFolders.EnsureReportFolder() : Path.GetTempPath();
+        return Path.Combine(root, "HermesRelatorio-" + Guid.NewGuid().ToString("N")[..10]);
+    }
+
     /// <summary>Salva o HTML como PDF em <paramref name="pdfPath"/>. Falso = sem navegador ou falhou (o chamador salva em HTML).</summary>
     public static async Task<bool> SaveAsync(string html, string pdfPath)
     {
         var browser = BrowserPath();
         if (browser is null) return false;
-        var work = Path.Combine(Path.GetTempPath(), "HermesRelatorio-" + Guid.NewGuid().ToString("N")[..10]);
+        string work;
+        try { work = NewWorkFolder(); }
+        catch (Exception) { return false; } // pasta protegida indisponível: o chamador salva em HTML
         try
         {
             Directory.CreateDirectory(work);
@@ -76,8 +89,15 @@ public static class PdfExport
                 try { proc.Kill(entireProcessTree: true); } catch (Exception) { }
                 return false;
             }
-            if (!File.Exists(outPdf) || new FileInfo(outPdf).Length < 1000) return false;
-            File.Copy(outPdf, pdfPath, overwrite: true);
+            // Lê o PDF pelo handle da pasta de trabalho: recusa link, junção e arquivo com outros nomes (link físico).
+            byte[] pdf;
+            using (var folder = NoFollowDirectory.OpenTrusted(work))
+            {
+                if (!folder.Exists("relatorio.pdf")) return false;
+                pdf = folder.ReadAllBytes("relatorio.pdf", 512L * 1024 * 1024);
+            }
+            if (pdf.Length < 1000) return false;
+            await File.WriteAllBytesAsync(pdfPath, pdf);
             return true;
         }
         catch (Exception) { return false; }
@@ -94,4 +114,12 @@ public static class PdfExport
             });
         }
     }
+}
+
+public static partial class ProtectedFolders
+{
+    public const string ReportFolderName = "Relatorio";
+
+    /// <summary><c>%ProgramData%\BlackHole\Relatorio</c>: rascunho do PDF do relatório (HTML, perfil do navegador, PDF).</summary>
+    public static string EnsureReportFolder() => EnsureUnderAppRoot(ReportFolderName);
 }

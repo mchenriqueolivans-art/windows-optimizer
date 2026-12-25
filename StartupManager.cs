@@ -25,7 +25,11 @@ public sealed class StartupEntry
     public string State => FileMissing ? "ARQUIVO NÃO EXISTE" : Enabled ? "ATIVADO" : "DESATIVADO";
 
     /// <summary>Precisa / Pode desligar / Você decide (<see cref="StartupAdvisor"/>).</summary>
-    public StartupVerdict Verdict => StartupAdvisor.Classify(Name, ExePath, FileMissing);
+    public StartupVerdict Verdict => StartupAdvisor.Classify(Name, ExePath, FileMissing, NotAProgram);
+
+    /// <summary>Valor do Run que nem parece um comando (ex.: "139" ou um código): não abre nada.</summary>
+    public bool NotAProgram => Kind is "Run" or "Run32" && string.IsNullOrWhiteSpace(ExePath) &&
+                               !string.IsNullOrWhiteSpace(Command) && Command.IndexOfAny(new[] { '\\', '/', '.', ' ' }) < 0;
     public string AdviceTag => Verdict.Tag;
     public string AdviceReason => Verdict.Reason;
 }
@@ -48,12 +52,27 @@ public sealed class StartupBackup
 public static class StartupManager
 {
     private const string RunPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    /// <summary>Arquivo sumiu de verdade. Apps da Microsoft Store ficam em WindowsApps, pasta que a conta não pode ler:
+    /// File.Exists dá falso mesmo com o app instalado (o Claude aparecia como "arquivo não existe").</summary>
+    private static bool Missing(string exe) =>
+        !File.Exists(exe) && exe.IndexOf(@"\WindowsApps\", StringComparison.OrdinalIgnoreCase) < 0;
+
     private const string ApprovedPath = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\";
     public static string BackupFolder => Path.Combine(AppSettings.Folder, "Startup");
 
     /// <summary>Os itens ligados que o Hermes desligaria no Modo de Jogo (só "Pode desligar"; "Você decide" nunca entra).</summary>
     public static IReadOnlyList<StartupEntry> Suggested(IEnumerable<StartupEntry> entries) =>
         entries.Where(e => e.Enabled && e.Verdict.Advice == StartupAdvice.Suggest).ToList();
+
+    public static StartupEntry? IntelPanel()
+    {
+        var entries = new List<StartupEntry>();
+        ReadRun(entries, RegistryHive.CurrentUser, RegistryView.Default, "Run", false, "Usuário");
+        ReadRun(entries, RegistryHive.LocalMachine, RegistryView.Registry64, "Run", true, "Todos");
+        ReadRun(entries, RegistryHive.LocalMachine, RegistryView.Registry32, "Run32", true, "Todos");
+        var matches = entries.Where(e => !e.FileMissing && StartupAdvisor.IsIntelPanel(e.ExePath)).ToArray();
+        return matches.Length == 1 ? matches[0] : null;
+    }
 
     public static List<StartupEntry> List()
     {
@@ -82,7 +101,7 @@ public static class StartupManager
                 {
                     Name = name, Command = cmd, Source = source, Machine = machine, Kind = kind, ExePath = exe,
                     Enabled = IsApproved(machine, kind, name),
-                    Detail = Describe(exe), FileMissing = exe != null && !File.Exists(exe),
+                    Detail = Describe(exe), FileMissing = exe != null && Missing(exe),
                 });
             }
         }
@@ -105,7 +124,7 @@ public static class StartupManager
                     Name = Path.GetFileNameWithoutExtension(fn), Command = target ?? file, Source = source, Machine = machine,
                     Kind = "Folder", FilePath = file, ExePath = exe,
                     Enabled = IsApproved(machine, "StartupFolder", fn),
-                    Detail = Describe(exe), FileMissing = target != null && exe != null && !File.Exists(exe),
+                    Detail = Describe(exe), FileMissing = target != null && exe != null && Missing(exe),
                 });
             }
         }
@@ -168,7 +187,7 @@ public static class StartupManager
                     {
                         Name = task.Name, Command = command, Source = "Tarefa agendada · " + path, Machine = true, Kind = "Task",
                         TaskPath = path, ExePath = exe, Enabled = (bool)task.Enabled,
-                        Detail = Describe(exe), FileMissing = exe != null && !File.Exists(exe),
+                        Detail = Describe(exe), FileMissing = exe != null && Missing(exe),
                     });
                 }
                 catch { }
@@ -316,7 +335,7 @@ public static class StartupManager
         var target = RunTarget(b.Machine, b.Kind, b.Name);
         var userSid = System.Security.Principal.WindowsIdentity.GetCurrent().User?.Value;
         var command = StartupRestoreRules.JournalCommand(RestoreRuntime.JournalEntries(), target, userSid, b.Command)
-            ?? throw new InvalidOperationException("Este item não consta no diário como removido pelo Hermes Optimizer; nada foi gravado.");
+            ?? throw new InvalidOperationException("Este item não consta no diário como removido pelo HIDRA Optimizer; nada foi gravado.");
         Journaled("Inicialização · " + b.Name, new[] { target }, restoring: true, () =>
         {
             using var key = RegistryKey.OpenBaseKey(b.Machine ? RegistryHive.LocalMachine : RegistryHive.CurrentUser, view).CreateSubKey(RunPath);

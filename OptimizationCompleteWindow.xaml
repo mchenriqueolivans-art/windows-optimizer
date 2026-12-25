@@ -1,0 +1,101 @@
+<Window x:Class="ResetExplode.OptimizationCompleteWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:local="clr-namespace:ResetExplode"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Otimização concluída" WindowStyle="None" AllowsTransparency="True"
+        Background="Transparent" Foreground="White" ShowInTaskbar="False" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" SizeToContent="WidthAndHeight" UseLayoutRounding="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI" PreviewKeyDown="KeyPressed">
+    <Border Width="540" CornerRadius="30" BorderThickness="1" BorderBrush="#476EE1BE" Padding="30,24,30,22">
+        <Border.Background>
+            <RadialGradientBrush Center="0.5,0.26" GradientOrigin="0.5,0.26" RadiusX="0.72" RadiusY="0.73">
+                <GradientStop Color="#0D3A31" Offset="0"/>
+                <GradientStop Color="#0C1A1C" Offset="0.52"/>
+                <GradientStop Color="#0C1215" Offset="1"/>
+            </RadialGradientBrush>
+        </Border.Background>
+        <StackPanel>
+            <TextBlock x:Name="Brand" Text="H I D R A" HorizontalAlignment="Center" FontWeight="Bold" FontSize="12" Foreground="#80ECCD"/>
+            <Grid Width="476" Height="178" Margin="0,4,0,0" IsHitTestVisible="False">
+                <Ellipse Width="410" Height="178" x:Name="Aura">
+                    <Ellipse.Fill>
+                        <RadialGradientBrush>
+                            <GradientStop Color="#9A00EDAC"/>
+                            <GradientStop Color="#3800D893" Offset=".53"/>
+                            <GradientStop Color="#0000B382" Offset="1"/>
+                        </RadialGradientBrush>
+                    </Ellipse.Fill>
+                </Ellipse>
+                <Path Data="{x:Static local:MainWindow.OptimizerWave}" Stretch="Fill" StrokeThickness=".7"
+                      Height="104" RenderTransformOrigin=".5,.5">
+                    <Path.RenderTransform><ScaleTransform x:Name="WaveScale"/></Path.RenderTransform>
+                    <Path.Stroke>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                            <GradientStop Color="#0000DDA5"/>
+                            <GradientStop Offset=".21" Color="#7F15D6A2"/>
+                            <GradientStop Offset=".48" Color="#BBB5FFDC"/>
+                            <GradientStop Offset=".8" Color="#732FD5CE"/>
+                            <GradientStop Offset="1" Color="#0000DDA5"/>
+                        </LinearGradientBrush>
+                    </Path.Stroke>
+                </Path>
+                <Canvas x:Name="Sparks" Width="476" Height="178"/>
+                <Ellipse x:Name="Ripple" Width="128" Height="128" Stroke="#86FFDE" StrokeThickness="1.4"
+                         Opacity="0" RenderTransformOrigin=".5,.5">
+                    <Ellipse.RenderTransform><ScaleTransform x:Name="RippleScale"/></Ellipse.RenderTransform>
+                </Ellipse>
+                <Grid Width="158" Height="158" RenderTransformOrigin=".5,.5">
+                    <Grid.RenderTransform><RotateTransform x:Name="Orbit"/></Grid.RenderTransform>
+                    <Ellipse Margin="3" Stroke="#5AA5FFE1" StrokeDashArray=".8,5.6" StrokeThickness="1.5"/>
+                    <Ellipse Width="5" Height="5" VerticalAlignment="Top" Fill="#AEFFEB"/>
+                    <Ellipse Width="5" Height="5" VerticalAlignment="Bottom" Fill="#62FCD1"/>
+                </Grid>
+                <Ellipse Width="132" Height="132" Fill="#EC09221F" Stroke="#335DEDC7" StrokeThickness="3"/>
+                <Ellipse x:Name="Ring" Width="132" Height="132" Stroke="#54F1BD" StrokeThickness="3" StrokeDashArray="135,139" StrokeDashCap="Round" RenderTransformOrigin=".5,.5">
+                    <Ellipse.RenderTransform><RotateTransform Angle="-90"/></Ellipse.RenderTransform>
+                </Ellipse>
+                <Grid Width="106" Height="106" RenderTransformOrigin=".5,.5">
+                    <Grid.RenderTransform><ScaleTransform x:Name="Pop"/></Grid.RenderTransform>
+                    <Ellipse Stroke="#B8FFEA" StrokeThickness="1">
+                        <Ellipse.Fill>
+                            <LinearGradientBrush StartPoint=".2,0" EndPoint=".8,1">
+                                <GradientStop Color="#A7FFDB" Offset="0"/><GradientStop Color="#22E6AC" Offset=".62"/><GradientStop Color="#08AD8F" Offset="1"/>
+                            </LinearGradientBrush>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                    <Path x:Name="Check" Data="M 29,53 L 46,70 L 79,36" Stroke="#053C30" StrokeThickness="8" StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round" StrokeLineJoin="Round" StrokeDashArray="12,12"/>
+                    <Ellipse>
+                        <Ellipse.Fill>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,.36" SpreadMethod="Pad">
+                                <LinearGradientBrush.RelativeTransform><TranslateTransform x:Name="Gleam" X="-1"/></LinearGradientBrush.RelativeTransform>
+                                <GradientStop Color="#00FFFFFF" Offset=".30"/>
+                                <GradientStop Color="#8CFFFFFF" Offset=".49"/>
+                                <GradientStop Color="#00FFFFFF" Offset=".67"/>
+                            </LinearGradientBrush>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                </Grid>
+            </Grid>
+            <TextBlock x:Name="SuccessTitle" Text="Otimização concluída" FontFamily="Segoe UI Variable Display, Segoe UI" FontWeight="SemiBold"
+                       FontSize="27" HorizontalAlignment="Center" Margin="0,6,0,14">
+                <TextBlock.RenderTransform><TranslateTransform x:Name="TitleRise"/></TextBlock.RenderTransform>
+            </TextBlock>
+            <TextBlock x:Name="Countdown" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" Foreground="#EEFFFA"/>
+            <TextBlock Text="O reinício é necessário para ativar os ajustes." FontSize="13" Foreground="#ABC0BD" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+            <TextBlock x:Name="Notice" TextAlignment="Center" TextWrapping="Wrap" Foreground="#FFCF87" FontSize="13" Margin="0,12,0,0" Visibility="Collapsed"/>
+            <Button Content="Adiar 10 minutos" x:Name="Postpone" Click="Postpone_Click" HorizontalAlignment="Center" Margin="0,24,0,0" Cursor="Hand" Foreground="#EBFFF8" FontSize="13" FontWeight="SemiBold">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonFace" Background="#132B2B" BorderBrush="#38625A" CornerRadius="12" BorderThickness="1" Padding="24,10">
+                            <ContentPresenter/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ButtonFace" Property="Background" Value="#235044"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </StackPanel>
+    </Border>
+</Window>

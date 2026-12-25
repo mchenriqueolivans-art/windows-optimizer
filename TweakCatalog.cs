@@ -59,7 +59,6 @@ public static class TweakCatalog
     private const string GameDvr = Hkcu + @"Software\Microsoft\Windows\CurrentVersion\GameDVR";
     private const string GraphicsDrivers = Hklm + @"SYSTEM\CurrentControlSet\Control\GraphicsDrivers";
     private const string SystemProfile = Hklm + @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile";
-    private const string TcpipParameters = Hklm + @"SYSTEM\CurrentControlSet\Services\Tcpip\Parameters";
     private const string DirectXPreferences = Hkcu + @"Software\Microsoft\DirectX\UserGpuPreferences";
     private const string SessionManagerKernel = Hklm + @"SYSTEM\CurrentControlSet\Control\Session Manager\kernel";
 
@@ -92,7 +91,7 @@ public static class TweakCatalog
             Step("1.6", 5, TimeSpan.FromSeconds(10), Privacy()),
             Step("1.7", 6, TimeSpan.FromSeconds(3), Notifications()),
             Step("1.8", 7, TimeSpan.FromSeconds(6), Power(profile)),
-            Step("1.9", 8, TimeSpan.FromSeconds(5), Pagefile(profile)),
+            Step("1.9", 8, TimeSpan.FromSeconds(22), Pagefile(profile)),
             Step("1.10", 9, TimeSpan.FromSeconds(12), Dns(profile, settings)),
             Step("1.11", 10, TimeSpan.FromSeconds(6), WindowsUpdate()),
             Step("1.12", 11, TimeSpan.FromMinutes(8), Integrity()),
@@ -134,7 +133,7 @@ public static class TweakCatalog
                 ? "A Proteção do Sistema está desligada; segue sem ponto de restauração." : null,
             Action = (context, item) =>
             {
-                var created = context.System.CreateRestorePoint("Hermes Optimizer");
+                var created = context.System.CreateRestorePoint("HIDRA Optimizer");
                 return new[]
                 {
                     created.Result switch
@@ -210,7 +209,7 @@ public static class TweakCatalog
         }
         foreach (var lost in presentBefore.Where(other => !context.System.IsRuntimeInstalled(other.Id)))
             outcomes.Add(new ItemOutcome("1.3", lost.Id, lost.Title, ItemOutcomeKind.Failed,
-                string.Format("Sumiu depois que o winget instalou {0}; para reinstalar, desfaça em Restauração e rode a etapa 1 de novo.", package.Title)));
+                string.Format("Sumiu depois que o winget instalou {0}; para reinstalar, desfaça no Perfil e rode a etapa 1 de novo.", package.Title)));
         return outcomes;
     }
 
@@ -313,6 +312,12 @@ public static class TweakCatalog
         const string system = Hklm + @"SOFTWARE\Policies\Microsoft\Windows\System";
         yield return TweakItem.Set("historico", "Histórico de atividades", "1.6.historico",
             Policy(system, "EnableActivityFeed", 0), Policy(system, "PublishUserActivities", 0), Policy(system, "UploadUserActivities", 0));
+        // Pedido do dono (11 Dez 2026): Integridade de Memória (HVCI) desligada, igual a reg add ...HypervisorEnforcedCodeIntegrity
+        // /v Enabled /d 0. Vale depois de reiniciar; o Desfazer volta o valor original. Se o VALORANT pedir ("VAN: Restriction"),
+        // a aba Anti-Cheat ensina a religar.
+        // Regra do dono (15 Dez 2026): quem joga VALORANT fica com a HVCI ligada (o Vanguard exige; ver ValorantPlaytime).
+        yield return WithPrecondition(TweakItem.Set("integridade-memoria", "Integridade de Memória (HVCI) desligada", "1.6.integridade-memoria",
+            Dword(Hklm + @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 0)), ValorantKeepsHvci);
         foreach (var task in CatalogTargets.ScheduledTasks)
         {
             var target = ScheduledTaskAccessor.TargetFor(task);
@@ -326,6 +331,33 @@ public static class TweakCatalog
                     : TweakDesired.Skip("A tarefa não existe neste Windows."),
             };
         }
+        yield return WithPrecondition(TweakItem.Set("limites-diagnostico", "Limitar diagnósticos opcionais", "1.6.telemetria",
+            Policy(CatalogTargets.DiagnosticsKey, "LimitDiagnosticLogCollection", 1),
+            Policy(CatalogTargets.DiagnosticsKey, "LimitDumpCollection", 1)),
+            p => p.WindowsBuild >= 22000 ? null : "Requer Windows 11.");
+        yield return Service("1.6", "IntelTelemetryAgent", ServiceStartTypeAccessor.Disabled, true,
+            precondition: p => p.IntelAgentVerified ? null : "Agente de telemetria Intel não confirmado.");
+        yield return Service("1.6", "AUEPLauncher", ServiceStartTypeAccessor.Disabled, true,
+            precondition: p => p.AmdSurveyVerified ? null : "Programa de experiência AMD não identificado.");
+        var edge = Policy(CatalogTargets.EdgePolicy, "StartupBoostEnabled", 0);
+        yield return new TweakItem
+        {
+            Id = "edge-boost", Title = "Pré-inicialização do Edge", ActionId = "1.6.edge", Targets = [edge.Target],
+            Precondition = p => p.EdgeInstalled ? null : "Edge não encontrado.",
+            Desired = c => c.Accessor.Read(edge.Target) is { Exists: true, Data: not "0" }
+                ? TweakDesired.Skip("Política existente do Edge preservada.") : TweakDesired.Set(edge)
+        };
+        yield return Service("1.6", "CoworkVMService", ServiceStartTypeAccessor.Demand, true,
+            precondition: p => p.CoworkVerified ? null : "Serviço do Claude Cowork não confirmado.");
+        var apple = Dword(Hkcu + CatalogTargets.StoreState + CatalogTargets.AppleTask, "State", 1);
+        yield return new TweakItem
+        {
+            Id = "apple-devices", Title = "Inicialização do Apple Devices", ActionId = "1.6.apple",
+            Targets = new[] { apple.Target },
+            Precondition = p => p.AppleTaskVerified ? null : "Tarefa do Apple Devices não confirmada.",
+            Desired = context => context.Accessor.Read(apple.Target) is { Exists: true, Data: "2" }
+                ? TweakDesired.Set(apple) : TweakDesired.Skip("Inicialização inativa ou gerenciada pelo Windows.")
+        };
         yield return Service("1.6", "DiagTrack", ServiceStartTypeAccessor.Demand, keepDisabled: true);
         yield return Service("1.6", "dmwappushservice", ServiceStartTypeAccessor.Demand, keepDisabled: true);
     }
@@ -360,6 +392,9 @@ public static class TweakCatalog
         // servidor LAN, Parsec, Remote Play) seria bloqueado em silêncio, sem o pedido de "Permitir" (auditoria I5).
     }
 
+    /// <summary>Só vídeo integrado: o item fica de fora (versão leve).</summary>
+    private static string? IntegratedSkip(MachineProfile profile) => profile.IntegratedGraphicsOnly ? IntegratedGraphics.SkipReason : null;
+
     private static TweakItem WithPrecondition(TweakItem item, Func<MachineProfile, string?> precondition) => new()
     {
         Id = item.Id, Title = item.Title, ActionId = item.ActionId, Targets = item.Targets, Desired = item.Desired, Action = item.Action,
@@ -367,8 +402,11 @@ public static class TweakCatalog
     };
 
     /// <summary>GUID do plano que o app ativa neste PC: Desempenho máximo em desktop, Alto desempenho em notebook.</summary>
+    /// <summary>Desktop com placa dedicada: Desempenho máximo. Notebook ou só vídeo integrado: Alto desempenho (mais leve no calor).</summary>
+    private static bool UsesUltimate(MachineProfile profile) => profile.IsDesktop && !profile.IntegratedGraphicsOnly;
+
     private static string TargetPowerScheme(MachineProfile profile) =>
-        profile.IsDesktop ? CatalogTargets.UltimatePerformanceScheme : CatalogTargets.HighPerformanceScheme;
+        UsesUltimate(profile) ? CatalogTargets.UltimatePerformanceScheme : CatalogTargets.HighPerformanceScheme;
 
     private static IReadOnlyList<string> PowerSchemes(MachineProfile profile) =>
         new[] { profile.ActivePowerScheme, TargetPowerScheme(profile) }
@@ -408,8 +446,8 @@ public static class TweakCatalog
         };
         var plan = WindowsTweaks.ActivePowerSchemeTarget;
         var targetGuid = TargetPowerScheme(profile);
-        var targetExists = profile.IsDesktop ? profile.UltimatePerformanceSchemeExists : profile.HighPerformanceSchemeExists;
-        var title = profile.IsDesktop ? "Plano Desempenho máximo" : "Plano Alto desempenho";
+        var targetExists = UsesUltimate(profile) ? profile.UltimatePerformanceSchemeExists : profile.HighPerformanceSchemeExists;
+        var title = UsesUltimate(profile) ? "Plano Desempenho máximo" : "Plano Alto desempenho";
         var targetValue = ChangeValue.Of(targetGuid, ChangeDataKinds.PowerScheme);
         yield return new TweakItem
         {
@@ -433,6 +471,12 @@ public static class TweakCatalog
 
     private static IEnumerable<TweakItem> Pagefile(MachineProfile profile)
     {
+        yield return new TweakItem
+        {
+            Id = "ntfs-trim", Title = "TRIM do NTFS", ActionId = "1.9.trim", Targets = new[] { TrimAccessor.Target },
+            Precondition = p => p.HasSsd ? null : "SSD não confirmado.",
+            Desired = _ => TweakDesired.Set(new AppliedValue(TrimAccessor.Target, TrimAccessor.Enabled))
+        };
         var target = PagefileAccessor.Target;
         yield return new TweakItem
         {
@@ -529,8 +573,34 @@ public static class TweakCatalog
         Step("2.10", 9, TimeSpan.FromSeconds(6), Conference(), finish: true),
     };
 
+    /// <summary>Joga VALORANT: a Integridade de Memória fica ligada (o Vanguard barra a conta sem ela: "VAN: Restriction").</summary>
+    private static string? ValorantKeepsHvci(MachineProfile p) => p.Valorant is { KeepsMemoryIntegrity: true } v
+        ? "Você joga VALORANT (" + v.Describe() + "). A Integridade de Memória fica ligada: o VALORANT exige (VAN: Restriction)."
+        : null;
+
     private static IEnumerable<TweakItem> Games()
     {
+        var steam = Dword(Hkcu + @"Software\Valve\Steam", "GPUAccelWebViewsV3", 0);
+        yield return new TweakItem
+        {
+            Id = "steam-web", Title = "Steam · desativar aceleração web na próxima abertura", ActionId = "2.1.steam",
+            Targets = new[] { steam.Target }, Precondition = p => p.SteamInstalled ? null : "Steam não encontrada.",
+            Desired = _ => TweakDesired.Set(steam)
+        };
+        // Botão 2 (dono, 15 Dez 2026): quem joga VALORANT e ficou com a HVCI desligada (otimização antiga) ganha ela de volta.
+        // Vale depois de reiniciar; o Desfazer devolve o valor de antes.
+        var hvciOn = Dword(Hklm + @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled", 1);
+        yield return new TweakItem
+        {
+            Id = "valorant-hvci", Title = "Integridade de Memória ligada para o VALORANT", ActionId = "2.1.valorant-hvci", Targets = new[] { hvciOn.Target },
+            Precondition = profile => profile.Valorant is { KeepsMemoryIntegrity: true } ? null : "Sem VALORANT nos últimos 7 dias; nada a mudar.",
+            Desired = context =>
+            {
+                var current = context.Accessor.Read(hvciOn.Target);
+                // Só religa quem está desligado por valor 0. Sem o valor (padrão do Windows) não é tocado.
+                return current.Exists && current.Data == "0" ? TweakDesired.Set(hvciOn) : TweakDesired.Skip("A Integridade de Memória não está desligada.");
+            },
+        };
         yield return TweakItem.Set("modo-de-jogo", "Modo de Jogo", "2.1.modo-de-jogo",
             Dword(GameBar, "AutoGameModeEnabled", 1), Dword(GameBar, "AllowAutoGameMode", 1));
         yield return TweakItem.Set("game-dvr", "Game DVR desligado", "2.1.game-dvr",
@@ -603,7 +673,8 @@ public static class TweakCatalog
             Dword(SystemProfile, "SystemResponsiveness", 10),
             Dword(SystemProfile, "NetworkThrottlingIndex", unchecked((int)0xFFFFFFFF)));
         // MMCSS para de "dormir" entre os ciclos: melhora a thread de áudio e a resposta de input.
-        yield return TweakItem.Set("mmcss-nolazy", "MMCSS sem soneca", "2.2.nolazy", Dword(SystemProfile, "NoLazyMode", 1));
+        yield return WithPrecondition(TweakItem.Set("mmcss-nolazy", "MMCSS sem soneca", "2.2.nolazy", Dword(SystemProfile, "NoLazyMode", 1)),
+            IntegratedSkip);
         yield return TweakItem.Set("separacao", "Separação de prioridade", "2.2.separacao",
             Dword(Hklm + @"SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation", 38));
     }
@@ -635,6 +706,8 @@ public static class TweakCatalog
             {
                 Id = "prioridade-" + exe.ToLowerInvariant(), Title = "Prioridade alta · " + exe, ActionId = "2.3.prioridade",
                 Targets = new[] { CatalogTargets.IfeoCpuPriority(exe) },
+                Precondition = p => IntegratedSkip(p) ?? (GamePriority.Preserve(p.RamBytes, p.LogicalProcessors)
+                    ? "Sem aumento de prioridade neste PC." : null),
                 Desired = _ => TweakDesired.Set(new AppliedValue(CatalogTargets.IfeoCpuPriority(exe), ChangeValue.Of("3", ChangeDataKinds.DWord))),
             };
         foreach (var exe in excluded)
@@ -773,15 +846,16 @@ public static class TweakCatalog
         yield return new TweakItem
         {
             Id = "disabledynamictick", Title = "Tick dinâmico desligado", ActionId = "2.8.boot", Targets = new[] { dynamicTick },
-            // Também no notebook (pacote de desempenho, pedido do dono 23 Nov 2026); só o BitLocker ainda barra.
-            Precondition = BitLocker,
+            // Também no notebook (pacote de desempenho, pedido do dono 23 Nov 2026); BitLocker barra, e vídeo integrado
+            // fica de fora (14 Dez: CPU alta e engasgo do mouse num 5600GT).
+            Precondition = p => BitLocker(p) ?? IntegratedSkip(p),
             Desired = _ => TweakDesired.Set(new AppliedValue(dynamicTick, ChangeValue.Of("Yes"))),
         };
         // Faz o pedido de resolução fina de timer (o app segura 0,5 ms) valer para o SISTEMA TODO, não só enquanto o
         // app está em foco — do Windows 10 2004 em diante, sem esta chave o pedido de um processo em segundo plano é
         // ignorado. Chave do kernel (DWORD), reversível pela leitura inicial; vale após reinício (o 2º do fluxo).
-        yield return TweakItem.Set("timer-global", "Resolução de timer global", "2.8.timer-global",
-            Dword(SessionManagerKernel, "GlobalTimerResolutionRequests", 1));
+        yield return WithPrecondition(TweakItem.Set("timer-global", "Resolução de timer global", "2.8.timer-global",
+            Dword(SessionManagerKernel, "GlobalTimerResolutionRequests", 1)), IntegratedSkip);
     }
 
     private static IEnumerable<TweakItem> EventLogStep()
@@ -866,9 +940,13 @@ public static class TweakCatalog
             {
                 var checkedCount = 0;
                 var diverged = new List<string>();
-                foreach (var outcome in context.Outcomes.Where(outcome => outcome.Kind == ItemOutcomeKind.Applied).ToArray())
-                foreach (var value in outcome.AppliedValues)
+                var targets = context.PreviousValues.Select(value => (Title: "Preparação", Value: value))
+                    .Concat(context.Outcomes.Where(o => o.Kind == ItemOutcomeKind.Applied)
+                        .SelectMany(o => o.AppliedValues.Select(value => (o.Title, Value: value))))
+                    .GroupBy(pair => pair.Value.Target.Key).Select(group => group.Last());
+                foreach (var outcome in targets)
                 {
+                    var value = outcome.Value;
                     checkedCount++;
                     try
                     {

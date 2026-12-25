@@ -3,7 +3,7 @@
                     xmlns:local="clr-namespace:ResetExplode">
     <!--
         Paleta do tema Hermes (branco e azul). Gerada a partir do Theme.xaml e da MainWindow.
-        O tema Singularity (ThemeManager) tem as mesmas chaves: troca tudo na hora, sem reabrir janela.
+        O ThemeManager converte estas chaves para o HIDRA escuro.
         C.papel.AARRGGBB / B.papel.AARRGGBB = cor fixa de um lugar só (papel: bg fundo, fg texto, bd borda, glow sombra).
     -->
     <Color x:Key="CViolet">#2563EB</Color>
@@ -80,8 +80,8 @@
         <GradientStop Color="#D42A2A" Offset="1"/>
     </LinearGradientBrush>
     <LinearGradientBrush x:Key="NavActive" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#2F7BFF" Offset="0"/>
-        <GradientStop Color="#1D5EEA" Offset="1"/>
+        <GradientStop Color="#133B2F" Offset="0"/>
+        <GradientStop Color="#0A1F19" Offset="1"/>
     </LinearGradientBrush>
     <RadialGradientBrush x:Key="VioletGlow">
         <GradientStop Color="#552563EB" Offset="0"/>
@@ -105,8 +105,11 @@
     <DropShadowEffect x:Key="SoftShadow" BlurRadius="26" ShadowDepth="6" Direction="270" Opacity="0.10" Color="#1E3A8A" RenderingBias="Performance"/>
     <DropShadowEffect x:Key="BlueShadow" BlurRadius="22" ShadowDepth="8" Direction="270" Opacity="0.35" Color="#2563EB" RenderingBias="Performance"/>
     <BitmapImage x:Key="HermesLogo" UriSource="pack://application:,,,/Assets/hermes-logo.png" DecodePixelWidth="420"/>
-    <BitmapImage x:Key="HermesWatermark" UriSource="pack://application:,,,/Assets/hermes-watermark.png"/>
-    <BitmapImage x:Key="OptimizeArt" UriSource="pack://application:,,,/Assets/optimize-bg.png"/>
+    <BitmapImage x:Key="HermesWatermark" UriSource="pack://application:,,,/Assets/hermes-watermark.png" DecodePixelWidth="450"/>
+    <BitmapImage x:Key="HidraLogo" UriSource="pack://application:,,,/Assets/hidra-logo-horizontal.png" DecodePixelWidth="520"/>
+    <BitmapImage x:Key="HidraSymbol" UriSource="pack://application:,,,/Assets/hidra-simbolo-transparente.png" DecodePixelWidth="256"/>
+    <!-- Arte do topo do Dashboard (dragão enviado pelo dono, 11 Dez 2026) -->
+    <BitmapImage x:Key="DashArt" UriSource="pack://application:,,,/Assets/hidra-dragao-dashboard.png" DecodePixelWidth="800"/>
     <DrawingImage x:Key="LogoMark">
         <DrawingImage.Drawing>
             <DrawingGroup>
@@ -159,6 +162,9 @@
         <GradientStop Color="#9EFFFFFF" Offset="1"/>
     </LinearGradientBrush>
     <SolidColorBrush x:Key="SideKnob" Color="#FFFFFF"/>
+    <!-- Séries do gráfico "Desempenho do Sistema" (CPU e RAM) -->
+    <SolidColorBrush x:Key="ChartCpu" Color="#2563EB"/>
+    <SolidColorBrush x:Key="ChartRam" Color="#06B6D4"/>
 
     <!-- Cores fixas -->
     <SolidColorBrush x:Key="B.bd.26FFFFFF" Color="#26FFFFFF"/>

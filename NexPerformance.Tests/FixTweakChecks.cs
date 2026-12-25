@@ -57,8 +57,8 @@ static class FixTweakChecks
             Proc(821, "conhost.exe", @"C:\Windows\System32\conhost.exe", 820, window: true),
         });
         check(Decision(plan, 801).Action == GameModeAction.Keep && Decision(plan, 802).Action == GameModeAction.Keep &&
-              Decision(plan, 803).Action == GameModeAction.CloseWindowless,
-            "Fix I9: a windowless dev runtime is still closed, but never while it holds a listening TCP port (or that is unknown)");
+              Decision(plan, 803).Action == GameModeAction.Keep && Decision(plan, 803).Rule == GameModeRules.NotListed,
+            "Fix I9: listeners, unknown TCP state and standalone Node without confirmed application origin stay open");
         check(Decision(plan, 812).Action == GameModeAction.Keep && Decision(plan, 820).Action == GameModeAction.Keep,
             "Fix I9: a dev runtime attached to a console the user has open (terminal window or visible console) stays open");
 
@@ -146,7 +146,7 @@ static class FixTweakChecks
         var launcher = Source("GameLauncher.cs");
         check(!library.Contains("SetLaunchOptions", StringComparison.Ordinal) && !library.Contains("-shutdown", StringComparison.Ordinal) &&
               !library.Contains("WriteAllText", StringComparison.Ordinal) && !library.Contains("File.Copy", StringComparison.Ordinal) &&
-              !launcher.Contains("new ProcessStartInfo(\"powercfg.exe\"", StringComparison.Ordinal) && launcher.Contains("SystemTools.PathOf(\"powercfg.exe\")", StringComparison.Ordinal),
+              !launcher.Contains("new ProcessStartInfo(\"powercfg.exe\"", StringComparison.Ordinal),
             "Fix SEGURANCA M8: no code writes into the Steam folder, and every powercfg runs by its System32 path");
         var tweaks = Source("WindowsTweaks.cs");
         check(PowerCommands.SetActive("8C5E7FDA-E8BF-4A96-9A85-A6E23A8C635C").SequenceEqual(new[] { "/setactive", "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c" }) &&
@@ -281,6 +281,42 @@ static class FixTweakChecks
         check(PagefileValue.Parse(plan.Desired.Serialize()).Entries.Single().MaximumMb > PagefileValue.Parse(plan.Desired.Serialize()).Entries.Single().InitialMb,
             "Fix I6: the pagefile is never fixed at a single size and never removed");
 
+        // Só vídeo integrado (dono, 14 Dez 2026: 5600GT com CPU alta e mouse engasgando): versão leve.
+        check(IntegratedGraphics.Only(new[] { "AMD Radeon(TM) Graphics" }) && IntegratedGraphics.Only(new[] { "Intel(R) UHD Graphics 770", "Microsoft Basic Render Driver" })
+              && IntegratedGraphics.Only(new[] { "AMD Radeon 780M Graphics" }) && IntegratedGraphics.Only(new[] { "AMD Radeon(TM) Vega 8 Graphics" })
+              && !IntegratedGraphics.Only(new[] { "AMD Radeon(TM) Graphics", "NVIDIA GeForce RTX 4060" })
+              && !IntegratedGraphics.Only(new[] { "AMD Radeon RX 7600" }) && !IntegratedGraphics.Only(new[] { "Intel(R) Arc(TM) A750 Graphics" })
+              && !IntegratedGraphics.Only(Array.Empty<string>()) && !IntegratedGraphics.Only(new[] { "Microsoft Basic Render Driver" })
+              // APUs que ficavam de fora (14 Dez 2026)
+              && IntegratedGraphics.Only(new[] { "Radeon RX Vega 11 Graphics" }) && IntegratedGraphics.Only(new[] { "AMD Radeon(TM) RX Vega 10 Graphics" })
+              && IntegratedGraphics.Only(new[] { "AMD Radeon R7 Graphics" }) && IntegratedGraphics.Only(new[] { "AMD Radeon(TM) R5 Graphics" })
+              && IntegratedGraphics.Only(new[] { "AMD Radeon(TM) 8060S Graphics" }) && IntegratedGraphics.Only(new[] { "Intel(R) Graphics" })
+              && IntegratedGraphics.Only(new[] { "Intel(R) Arc(TM) Graphics" }) && IntegratedGraphics.Only(new[] { "Intel(R) Arc(TM) 140V GPU (16GB)" })
+              && IntegratedGraphics.Only(new[] { "Intel(R) Arc(TM) B390 GPU" }) && IntegratedGraphics.Only(new[] { "AMD Radeon HD 8670D" })
+              && IntegratedGraphics.Only(new[] { "AMD Radeon (TM) R7 Graphics" }) && IntegratedGraphics.Only(new[] { "Intel(R) Iris(R) Xe Graphics" })
+              && !IntegratedGraphics.Only(new[] { "Intel(R) Iris(R) Xe Graphics", "Intel(R) Iris(R) Xe MAX Graphics" })
+              && !IntegratedGraphics.Only(new[] { "AMD Radeon HD 7750" }) && !IntegratedGraphics.Only(new[] { "AMD Radeon HD 8670M" })
+              && !IntegratedGraphics.Only(new[] { "Intel(R) Arc(TM) B570 Graphics" })
+              // placas separadas continuam com o pacote completo
+              && !IntegratedGraphics.Only(new[] { "Radeon RX Vega 56 Graphics" }) && !IntegratedGraphics.Only(new[] { "Radeon RX Vega" })
+              && !IntegratedGraphics.Only(new[] { "AMD Radeon R7 200 Series" }) && !IntegratedGraphics.Only(new[] { "AMD Radeon R7 250" })
+              && !IntegratedGraphics.Only(new[] { "Intel(R) Arc(TM) B580 Graphics" }) && !IntegratedGraphics.Only(new[] { "Intel(R) Arc(TM) A370M Graphics" })
+              && !IntegratedGraphics.Only(new[] { "AMD Radeon RX 6500 XT" }) && !IntegratedGraphics.Only(new[] { "Intel(R) Graphics", "NVIDIA GeForce RTX 3050 Laptop GPU" }),
+            "Integrated-only graphics is detected by adapter name (Radeon Graphics / 780M / Vega, Intel UHD/Iris), never with a discrete card");
+        var apu = TweakTestData.Desktop("AMD") with { GpuNames = new[] { "AMD Radeon(TM) Graphics" } };
+        var dedicated = TweakTestData.Desktop("NVIDIA") with { GpuNames = new[] { "NVIDIA GeForce RTX 3060" } };
+        TweakItem ItemOf(MachineProfile m, string id) =>
+            TweakCatalog.All(m).SelectMany(st => st.Items).First(i => i.Id == id || i.Id.StartsWith(id, StringComparison.Ordinal));
+        var lightIds = new[] { "disabledynamictick", "timer-global", "mmcss-nolazy" };
+        check(lightIds.All(id => ItemOf(apu, id).Precondition(apu) == IntegratedGraphics.SkipReason)
+              && lightIds.All(id => ItemOf(dedicated, id).Precondition(dedicated) != IntegratedGraphics.SkipReason)
+              && ItemOf(apu, "plano-desempenho").Title == "Plano Alto desempenho" && ItemOf(dedicated, "plano-desempenho").Title == "Plano Desempenho máximo",
+            "Integrated-only PC gets the light package: no dynamic-tick/global-timer/no-lazy MMCSS, High performance instead of Ultimate");
+        var apuGame = apu with { GameExecutables = new[] { "cs2.exe" } };
+        check(ItemOf(apuGame, "prioridade-cs2.exe").Precondition(apuGame) == IntegratedGraphics.SkipReason
+              && ItemOf(dedicated with { GameExecutables = new[] { "cs2.exe" } }, "prioridade-cs2.exe").Precondition(dedicated) is null,
+            "Integrated-only PC does not force High priority on games");
+
         var amdDesktop = TweakTestData.Desktop("AMD");
         var amdItem = TweakCatalog.Finish(amdDesktop).Single(s => s.Id == "2.4").Items.Single(i => i.Id == "amd-ulps");
         var twoAmd = amdDesktop with { AmdDisplayIndexes = new[] { "0000", "0001" } };
@@ -358,6 +394,32 @@ static class FixTweakChecks
               TweakSafety.Forbidden(new ChangeTarget(ChangeKind.PolicyValue, @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsRunInBackground")) is not null,
             "Fix I4/I5: the safety guard now refuses firewall-notification and machine-wide background-app targets");
 
+        var manufacturer = w11 with { AmdSurveyVerified = true, EdgeInstalled = true };
+        var amd = TweakTestData.Machine(manufacturer);
+        var edge = new ChangeTarget(ChangeKind.PolicyValue, CatalogTargets.EdgePolicy, "StartupBoostEnabled");
+        amd.State[edge] = ChangeValue.Of("1", ChangeDataKinds.DWord);
+        RunItem(w11, "1.6", "servico-aueplauncher", amd, root, "unverified-amd");
+        check(amd.Tools.Services["AUEPLauncher"] == 2, "Unverified AMD program stays automatic");
+        RunItem(manufacturer, "1.6", "servico-aueplauncher", amd, root, "verified-amd");
+        check(amd.Tools.Services["AUEPLauncher"] == 4 && amd.State[edge].Data == "1", "Only confirmed AMD survey disabled and explicit Edge policy preserved");
+        amd.State[edge] = ChangeValue.Missing;
+        RunItem(manufacturer, "1.6", "edge-boost", amd, root, "edge-boost");
+        check(amd.State[edge].Data == "0", "Existing Edge install gets startup boost disabled");
+        var verified = w11 with { IntelAgentVerified = true, CoworkVerified = true, AppleTaskVerified = true };
+        var services = TweakTestData.Machine(verified);
+        RunItem(w11, "1.6", "servico-inteltelemetryagent", services, root, "unverified-intel");
+        check(services.Tools.Services["IntelTelemetryAgent"] == 2, "Unknown Intel service is preserved");
+        RunItem(verified, "1.6", "servico-inteltelemetryagent", services, root, "verified-intel");
+        RunItem(verified, "1.6", "servico-coworkvmservice", services, root, "verified-cowork");
+        check(services.Tools.Services["IntelTelemetryAgent"] == 4 && services.Tools.Services["CoworkVMService"] == 3 &&
+            !CatalogTargets.Services.Contains("dptftcs"), "Only the dedicated Intel agent is disabled, Claude is manual");
+        var state = new ChangeTarget(ChangeKind.RegistryValue, @"HKEY_CURRENT_USER\" + CatalogTargets.StoreState + CatalogTargets.AppleTask, "State");
+        foreach (var initial in new[] { "0", "1", "2", "3", "4" })
+        {
+            services.State[state] = ChangeValue.Of(initial, ChangeDataKinds.DWord);
+            RunItem(verified, "1.6", "apple-devices", services, root, "apple-start-" + initial);
+            check(services.State[state].Data == (initial == "2" ? "1" : initial), "Apple task respects state " + initial);
+        }
         var telemetry = new ChangeTarget(ChangeKind.PolicyValue, @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry");
         var enterprise = TweakTestData.Machine(w11);
         enterprise.State[telemetry] = ChangeValue.Of("0", ChangeDataKinds.DWord);

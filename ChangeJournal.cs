@@ -40,6 +40,8 @@ public enum ChangeKind
     PowerScheme,
     /// <summary>Image File Execution Options\&lt;exe&gt;\PerfOptions (prioridade de CPU de um jogo).</summary>
     IfeoPerfOptions,
+    NtfsTrim,
+    DeviceOption,
 }
 
 public enum ChangeStatus
@@ -162,7 +164,7 @@ public sealed class ChangeJournal
     /// <summary>Finalidade gravada no selo: um arquivo selado para outra coisa não é aceito como diário.</summary>
     public const string SealPurpose = "diario-de-alteracoes";
 
-    private sealed record Document(int SchemaVersion, long Sequence, string Checksum, ChangeEntry[] Entries);
+    public sealed record Document(int SchemaVersion, long Sequence, string Checksum, ChangeEntry[] Entries);
 
     private readonly SecureEnvelope? _envelope;
 

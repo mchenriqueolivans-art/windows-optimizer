@@ -73,6 +73,8 @@ public static class TweakSafety
     }
 
     /// <summary>Nulo quando o alvo (e o valor, se dado) é permitido; senão, o motivo.</summary>
+    public const string HvciScenario = @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity";
+
     public static string? Forbidden(ChangeTarget target, ChangeValue? desired = null)
     {
         switch (target.Kind)
@@ -83,7 +85,11 @@ public static class TweakSafety
                 // Session Manager\kernel continua barrado (lá moram mitigação de CPU e afins).
                 var allowedKernelTimer = string.Equals(target.Name, "GlobalTimerResolutionRequests", StringComparison.OrdinalIgnoreCase) &&
                     target.Location.EndsWith(@"\Control\Session Manager\kernel", StringComparison.OrdinalIgnoreCase);
-                if (!allowedKernelTimer &&
+                // Exceção do dono (11 Dez 2026): só o "Enabled" da Integridade de Memória (HVCI), item 1.6, para desligar e o
+                // Desfazer religar. O resto de DeviceGuard/VBS continua barrado.
+                var allowedHvciSwitch = string.Equals(target.Name, "Enabled", StringComparison.OrdinalIgnoreCase) &&
+                    string.Equals(target.Location, HvciScenario, StringComparison.OrdinalIgnoreCase);
+                if (!allowedKernelTimer && !allowedHvciSwitch &&
                     !AllowedNotificationLocations.Contains(target.Location, StringComparer.OrdinalIgnoreCase) &&
                     ForbiddenRegistryFragments.Any(fragment => target.Location.Contains(fragment, StringComparison.OrdinalIgnoreCase)))
                     return "Chave de segurança do Windows: " + target.Location;
@@ -103,6 +109,8 @@ public static class TweakSafety
                 if (desired is { Exists: true } && desired.Data is not ("1" or "2" or "3" or "5" or "6")) return "Prioridade fora do intervalo.";
                 return null;
             }
+            case ChangeKind.DeviceOption:
+                return CatalogTargets.ValidOption(target) ? null : "Opção desconhecida.";
             case ChangeKind.ServiceStartType:
                 if (ForbiddenServices.Contains(target.Location, StringComparer.OrdinalIgnoreCase)) return "Serviço de segurança ou de anti-cheat: " + target.Location;
                 if (!CatalogTargets.Services.Contains(target.Location, StringComparer.OrdinalIgnoreCase)) return "Serviço fora do catálogo: " + target.Location;
@@ -110,6 +118,8 @@ public static class TweakSafety
             case ChangeKind.BootSetting:
                 return target.Location == CatalogTargets.BootEntry && CatalogTargets.BootValues.Contains(target.Name ?? "", StringComparer.OrdinalIgnoreCase)
                     ? null : "Valor do BCD fora do catálogo: " + target.Name;
+            case ChangeKind.NtfsTrim:
+                return target == TrimAccessor.Target && (desired is null || TrimAccessor.Valid(desired)) ? null : "TRIM inválido.";
             case ChangeKind.PagefileSetting:
                 if (desired is null) return null;
                 if (!desired.Exists || !PagefileValue.TryParse(desired.Data, out var pagefile)) return "Arquivo de paginação fora do formato.";

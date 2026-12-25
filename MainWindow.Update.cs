@@ -20,29 +20,20 @@ public partial class MainWindow
     /// <summary>Chamado a cada renovação que deu certo. Oferta nova (versão diferente) → avisa uma vez.</summary>
     private void TakeUpdateOffer(HermesUpdateJson? json)
     {
-        var offer = AppUpdate.Accept(json, HermesAuth.AppVersion, SubscriptionKeys.ProductionPublicKey);
+        // Só a chave de publicação (privada fora do servidor) vale para atualização; a dos recibos, não (auditoria 11/12).
+        var offer = AppUpdate.Accept(json, HermesAuth.AppVersion, SubscriptionKeys.UpdatePublicKey);
         var isNew = offer is not null && offer.Version != _updateOffer?.Version;
         if (_updateRunning) return; // baixando: a oferta em uso não troca no meio
         _updateOffer = offer;
+        UpdateNowInfo.Text = offer is null ? string.Format("Você está na versão mais recente ({0})", HermesAuth.AppVersion) : string.Format("Versão {0} pronta", offer.Version);
+        BtnUpdateNow.IsEnabled = offer is not null;
         RefreshOptimizationPageState();
         if (isNew)
-            Toast("Atualização disponível", string.Format("Versão {0} pronta. Clique em ATUALIZAR AGORA.", offer!.Version), "");
+            Toast("Atualização disponível", string.Format("Versão {0} pronta. Clique em PREPARAR (Etapa 1) para atualizar.", offer!.Version), "");
     }
 
-    /// <summary>Texto do botão azul quando há versão nova; nulo = o botão segue sendo o da otimização.</summary>
-    private (string Title, string Sub)? UpdateButtonText(StageAction running)
-    {
-        if (_updateRunning) return ("ATUALIZANDO", _updateStatus);
-        if (_updateOffer is not { } offer || running != StageAction.None) return null;
-        return ("ATUALIZAR AGORA", string.Format("Versão {0} disponível · o app fecha e abre sozinho", offer.Version));
-    }
-
-    private void PaintUpdateIcon(bool update)
-    {
-        DashGoIcon.Data = (System.Windows.Media.Geometry)FindResource(update ? "Ico.Refresh" : "Ico.Zap");
-        DashGoIcon.Filled = !update;
-        AutomationProperties.SetName(DashGoButton, Loc.T(DashGoText.Text));
-    }
+    /// <summary>Botão ATUALIZAR na seção Desfazer e restaurar (mesmo fluxo do botão da Otimização).</summary>
+    private async void BtnUpdateNow_Click(object sender, RoutedEventArgs e) => await StartUpdateAsync();
 
     /// <summary>Clique no botão azul com versão nova.</summary>
     private async Task StartUpdateAsync()
@@ -62,10 +53,10 @@ public partial class MainWindow
 
         var megabytes = Math.Max(1, (int)Math.Round(offer.Size / 1048576.0));
         var text = Loc.T(string.Format(
-            "Versão {0} ({1} MB). O Hermes baixa a versão nova, fecha, instala por cima e abre sozinho. " +
+            "Versão {0} ({1} MB). O HIDRA baixa a versão nova, fecha, instala por cima e abre sozinho. " +
             "Configurações, login e o histórico do Desfazer continuam; os arquivos da versão antiga são apagados.", offer.Version, megabytes));
         if (offer.Notes.Length > 0) text += "\n\n" + Loc.T("Novidades:") + "\n" + offer.Notes;
-        if (!GlassDialog.Ask(this, "Atualizar o Hermes?", text, "ATUALIZAR", "AGORA NÃO")) return;
+        if (!GlassDialog.Ask(this, "Atualizar o HIDRA?", text, "ATUALIZAR", "AGORA NÃO")) return;
 
         _updateRunning = true;
         SetUpdateStatus(0);
@@ -107,7 +98,7 @@ public partial class MainWindow
         }
         _updateRunning = false;
         RefreshOptimizationPageState();
-        GlassDialog.Tell(this, "Não deu para atualizar", Loc.T("O Hermes instalado não foi alterado.") + "\n\n" + error);
+        GlassDialog.Tell(this, "Não deu para atualizar", Loc.T("O HIDRA instalado não foi alterado.") + "\n\n" + error);
     }
 
     private void SetUpdateStatus(double fraction)
@@ -123,7 +114,7 @@ public partial class MainWindow
     private void FinishUpdateCleanup()
     {
         if (!Environment.GetCommandLineArgs().Any(arg => string.Equals(arg, AppUpdate.UpdatedFlag, StringComparison.OrdinalIgnoreCase))) return;
-        Toast("Hermes atualizado", string.Format("Versão {0} instalada. Os arquivos da versão antiga foram apagados.", HermesAuth.AppVersion), "");
+        Toast("HIDRA atualizado", string.Format("Versão {0} instalada. Os arquivos da versão antiga foram apagados.", HermesAuth.AppVersion), "");
         _ = Task.Run(async () =>
         {
             // O instalador que abriu este app ainda pode estar saindo da pasta do pacote: tenta algumas vezes.
@@ -132,22 +123,25 @@ public partial class MainWindow
                 await Task.Delay(TimeSpan.FromSeconds(5));
                 try
                 {
-                    if (ClearFolder(ProtectedFolders.EnsureUpdateFolder()) && ClearFolder(CrashLog.DefaultFolder, onlyFiles: true)) return;
+                    // Pacote: pasta protegida (só ADM). Erros: pasta do usuário, apagados pelo handle sem seguir junção (R2).
+                    if (ClearFolder(ProtectedFolders.EnsureUpdateFolder()) && AppUpdate.ClearCrashLogs(CrashLog.DefaultFolder)) return;
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             }
         });
     }
 
-    /// <summary>Esvazia a pasta (não segue atalhos de pasta). Devolve se ficou vazia.</summary>
-    private static bool ClearFolder(string folder, bool onlyFiles = false)
+    /// <summary>
+    /// Esvazia a pasta protegida da atualização (não segue atalhos de pasta). Devolve se ficou vazia. Só para pastas que
+    /// só administrador grava: pasta do usuário passa por <see cref="AppUpdate.ClearCrashLogs"/> (pelo handle).
+    /// </summary>
+    private static bool ClearFolder(string folder)
     {
         if (!Directory.Exists(folder)) return true;
         var clean = true;
         foreach (var file in Directory.EnumerateFiles(folder))
             try { File.Delete(file); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { clean = false; }
-        if (onlyFiles) return clean;
         foreach (var directory in Directory.EnumerateDirectories(folder))
             try
             {

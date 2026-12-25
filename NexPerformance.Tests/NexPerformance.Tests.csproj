@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0-windows</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup>
   <ItemGroup>
+    <Compile Include="../AudioTest.cs" Link="AudioTest.cs" />
+    <Compile Include="../StereoOutput.cs" Link="StereoOutput.cs" />
     <Compile Include="../AppWiring.cs" Link="AppWiring.cs" />
     <Compile Include="../HardwareNames.cs" Link="HardwareNames.cs" />
     <Compile Include="../HealthHistory.cs" Link="HealthHistory.cs" />
@@ -8,6 +10,10 @@
     <Compile Include="../DashNetwork.cs" Link="DashNetwork.cs" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="../DeviceOptionChange.cs" Link="DeviceOptionChange.cs" />
+    <Compile Include="../PlaySample.cs" Link="PlaySample.cs" />
+    <Compile Include="../OptimizationReview.cs" Link="OptimizationReview.cs" />
+    <Compile Include="../OptimizationProgress.cs" Link="OptimizationProgress.cs" />
     <Compile Include="../OptimizationLifecycle.cs" Link="OptimizationLifecycle.cs" />
     <Compile Include="../OptimizationPageState.cs" Link="OptimizationPageState.cs" />
     <Compile Include="../OptimizationTestSession.cs" Link="OptimizationTestSession.cs" />
@@ -23,12 +29,14 @@
     <Compile Include="../AppSettings.cs" Link="AppSettings.cs" />
     <Compile Include="../AccountInfo.cs" Link="AccountInfo.cs" />
     <Compile Include="../Loc.cs" Link="Loc.cs" />
-    <Compile Include="../PartsAdvisor.cs" Link="PartsAdvisor.cs" />
     <Compile Include="../Peripherals.cs" Link="Peripherals.cs" />
     <Compile Include="../GameModeCatalog.cs" Link="GameModeCatalog.cs" />
     <Compile Include="../GameModeModels.cs" Link="GameModeModels.cs" />
     <Compile Include="../GpuDriverReset.cs" Link="GpuDriverReset.cs" />
     <Compile Include="../DiagnosticShortcuts.cs" Link="DiagnosticShortcuts.cs" />
+    <Compile Include="../AmdDriverPage.cs" Link="AmdDriverPage.cs" />
+    <Compile Include="../IntegratedGraphics.cs" Link="IntegratedGraphics.cs" />
+    <Compile Include="../LauncherPass.cs" Link="LauncherPass.cs" />
     <Compile Include="../AntiCheat.cs" Link="AntiCheat.cs" />
     <Compile Include="../Maintenance.cs" Link="Maintenance.cs" />
     <Compile Include="../AutoStart.cs" Link="AutoStart.cs" />    <Compile Include="../Elevation.cs" Link="Elevation.cs" />    <Compile Include="../DemoBuild.cs" Link="DemoBuild.cs" />
@@ -41,6 +49,7 @@
     <Compile Include="../GamePriority.cs" Link="GamePriority.cs" />
     <Compile Include="../Vdf.cs" Link="Vdf.cs" />
     <Compile Include="../ReportBuilder.cs" Link="ReportBuilder.cs" />
+    <Compile Include="../JsonCampos.cs" Link="JsonCampos.cs" />
     <Compile Include="../InfoNode.cs" Link="InfoNode.cs" />
     <Compile Include="../DurableFile.cs" Link="DurableFile.cs" />
     <Compile Include="../ChangeJournal.cs" Link="ChangeJournal.cs" />
@@ -68,6 +77,7 @@
     <Compile Include="../TweakAccessors.cs" Link="TweakAccessors.cs" />
     <Compile Include="../StartupAdvisor.cs" Link="StartupAdvisor.cs" />
     <Compile Include="../TweakSteps.cs" Link="TweakSteps.cs" />
+    <Compile Include="../ValorantPlaytime.cs" Link="ValorantPlaytime.cs" />
     <Compile Include="../RuntimeDetection.cs" Link="RuntimeDetection.cs" />
     <Compile Include="../TweakCatalog.cs" Link="TweakCatalog.cs" />
     <Compile Include="../TweakSimulation.cs" Link="TweakSimulation.cs" />
@@ -89,6 +99,9 @@
     <Compile Include="../UpdateCacheCleanup.cs" Link="UpdateCacheCleanup.cs" />
     <Compile Include="../PcDiagnostics.cs" Link="PcDiagnostics.cs" />
     <Compile Include="../ValorantConfig.cs" Link="ValorantConfig.cs" />
+    <Compile Include="../FortniteConfig.cs" Link="FortniteConfig.cs" />
+    <Compile Include="../GameConfigTweaks.cs" Link="GameConfigTweaks.cs" />
+    <Compile Include="../Telemetry.cs" Link="Telemetry.cs" />
     <Compile Include="../DiagnosticsCache.cs" Link="DiagnosticsCache.cs" />
     <Compile Include="../LicenseGate.cs" Link="LicenseGate.cs" />
     <Compile Include="../TestActivation.cs" Link="TestActivation.cs" />
@@ -100,5 +113,6 @@
     <Compile Include="../TimerTuningPlan.cs" Link="TimerTuningPlan.cs" />
     <Compile Include="../HermesLogin.cs" Link="HermesLogin.cs" />
     <Compile Include="../ThemeColors.cs" Link="ThemeColors.cs" />
+    <Compile Include="../Nvml.cs" Link="Nvml.cs" />
   </ItemGroup>
 </Project>

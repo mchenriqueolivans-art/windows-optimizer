@@ -395,6 +395,23 @@ public static class MachineProfileProbe
             .Distinct(StringComparer.OrdinalIgnoreCase).ToArray()) ?? Array.Empty<string>();
         return new MachineProfile
         {
+            EdgeInstalled = Try(() => new[] { Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.ProgramFiles,
+                Environment.SpecialFolder.LocalApplicationData }.Any(root => File.Exists(Path.Combine(
+                Environment.GetFolderPath(root), @"Microsoft\Edge\Application\msedge.exe")))),
+            AmdSurveyVerified = Try(() => BackgroundInventory.VerifiedService("AUEPLauncher")),
+            IntelAgentVerified = Try(() => BackgroundInventory.VerifiedService("IntelTelemetryAgent")),
+            CoworkVerified = Try(() => BackgroundInventory.AutomaticServiceCandidates(new[] { "CoworkVMService" })
+                .Any(BackgroundInventory.VerifiedService)),
+            AppleTaskVerified = Try(BackgroundInventory.AppleRegistered),
+            SteamInstalled = Try(() => SteamInfo.SteamPath() is { Length: > 0 } folder &&
+                File.Exists(Path.Combine(folder, "steam.exe"))),
+            HasSsd = Try(() =>
+            {
+                using var query = new ManagementObjectSearcher(@"root\Microsoft\Windows\Storage",
+                    "SELECT DeviceId FROM MSFT_PhysicalDisk WHERE MediaType = 4");
+                using var disks = query.Get();
+                return disks.Count > 0;
+            }),
             HasBattery = HasBattery(),
             CpuName = Try(() =>
             {
@@ -402,11 +419,13 @@ public static class MachineProfileProbe
                 return (cpu?.GetValue("ProcessorNameString") as string)?.Trim();
             }),
             GpuVendors = GpuVendors(),
+            GpuNames = (Try(() => Dxgi.Enumerate()) ?? new List<Dxgi.Adapter>()).Select(a => a.Description).ToArray(),
             WindowsBuild = WindowsBuild(),
             SystemProtectionOn = SystemProtection(),
             HagsSupported = HardwareScheduling.Supported(),
             BitLockerOn = BitLocker(systemDrive),
             RamBytes = Optimizer.MemoryStatus().Total,
+            LogicalProcessors = Environment.ProcessorCount,
             SystemDrive = systemDrive,
             SystemDriveTotalBytes = total,
             SystemDriveFreeBytes = free,
@@ -437,6 +456,7 @@ public static class MachineProfileProbe
                 (magic.Trim() != "0" || pattern.Trim() != "0")),
             GameExecutables = gamePaths.Select(path => Path.GetFileName(path)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
             GamePaths = gamePaths,
+            Valorant = ValorantPlaytime.Read(),
         };
     }
 

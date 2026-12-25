@@ -61,13 +61,13 @@ static class ValorantConfigChecks
 
         var info = findings.Single(f => f.Id == "valorant-graphics-info");
         check(info.Severity == DiagnosticSeverity.Good && !info.Scored &&
-              info.Detail == "Grupos de gráfico: 1 em baixo, 9 em médio, 0 em alto ou mais.\nConta usada por último (2 neste PC). O Hermes só lê; nada muda no jogo." &&
+              info.Detail == "Grupos de gráfico: 1 em baixo, 9 em médio, 0 em alto ou mais.\nConta usada por último (2 neste PC). O HIDRA só lê; nada muda no jogo." &&
               !info.Detail.Contains("mínimo") && PcDiagnostics.IsInfoOnly(info) && !findings.Any(f => f.Id == "valorant-readonly"),
             "VALORANT: graphics are only reported (levels, which account, 2 lines), never called 'above the minimum'");
         var lockedAll = PcDiagnostics.AnalyzeValorant(reading with { ReadOnly = true, Accounts = 1 }, Screen144).ToList();
         check(lockedAll.Single(f => f.Id == "valorant-readonly") is { Severity: DiagnosticSeverity.Warning, Fix: DiagnosticFix.Guide, Scored: false } ro &&
               ro.Detail.Contains("pode deixar") && ro.HowTo!.Contains(@"%LOCALAPPDATA%\VALORANT\Saved\Config") &&
-              lockedAll.Single(f => f.Id == "valorant-graphics-info").Detail == "Grupos de gráfico: 1 em baixo, 9 em médio, 0 em alto ou mais.\nO Hermes só lê este arquivo; nada muda no jogo.",
+              lockedAll.Single(f => f.Id == "valorant-graphics-info").Detail == "Grupos de gráfico: 1 em baixo, 9 em médio, 0 em alto ou mais.\nO HIDRA só lê este arquivo; nada muda no jogo.",
             "VALORANT: a read-only settings file is its own warning (full text, 'you can keep it'); a single account is not mentioned");
         check(!PcDiagnostics.IsInfoOnly(new("monitor-ok", "Monitor", "", DiagnosticSeverity.Good, DiagnosticFix.None)) &&
               !PcDiagnostics.IsInfoOnly(new("x-info", "X", "", DiagnosticSeverity.Warning, DiagnosticFix.Guide)),

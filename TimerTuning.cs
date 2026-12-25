@@ -23,11 +23,18 @@ public static class TimerTuning
     /// <summary>Intervalo de renovação do pedido de timer fino (ms).</summary>
     private const int ReassertMs = 500;
 
+    /// <summary>Este PC só tem vídeo integrado (lido uma vez pelo DXGI). Falha ao ler = dedicado (comportamento de antes).</summary>
+    /// <summary>Só vídeo integrado (APU/Intel), lido uma vez pelo DXGI.</summary>
+    public static bool IntegratedGraphicsOnly => IntegratedOnly.Value;
+
+    private static readonly Lazy<bool> IntegratedOnly = new(() =>
+    {
+        try { return IntegratedGraphics.Only(Dxgi.Enumerate().Select(a => a.Description)); }
+        catch { return false; }
+    });
+
     /// <summary>Verdadeiro enquanto o app quer o timer fino (ligado pela otimização).</summary>
     public static bool IsOn => _want;
-
-    /// <summary>Verdadeiro enquanto os 0,5 ms estão valendo de fato (ligado e não na bateria).</summary>
-    public static bool IsHolding => TimerTuningPlan.ShouldHold(_want, _onBattery);
 
     /// <summary>Notebook tirado da tomada: solta o timer até voltar (<see cref="TimerTuningPlan.ShouldHold"/>).</summary>
     public static void SetOnBattery(bool onBattery) => _onBattery = onBattery;
@@ -35,6 +42,8 @@ public static class TimerTuning
     /// <summary>Liga (segura 0,5 ms numa thread dedicada) ou desliga (solta). Idempotente; falha de API não quebra nada.</summary>
     public static void Apply(bool on)
     {
+        // Só vídeo integrado (14 Dez 2026): não segura 0,5 ms — pesava a CPU e engasgava o mouse num 5600GT.
+        if (on && IntegratedOnly.Value) on = false;
         lock (Gate)
         {
             _want = on;

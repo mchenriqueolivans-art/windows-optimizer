@@ -3,6 +3,34 @@ using System.Globalization;
 namespace ResetExplode;
 
 /// <summary>Códigos das regras, para a interface e os testes explicarem cada decisão.</summary>
+public sealed class GameMinuteWatch
+{
+    public static readonly TimeSpan Duration = TimeSpan.FromMinutes(1);
+    private (int, DateTime?)? _game;
+    private int _stable;
+    private int _samples;
+    public bool Sampling => _game != null && _stable < 3 && _samples < 30;
+
+    public void Track(ProcessSnapshot? game, Func<double?> sample)
+    {
+        if (game is null) { _game = null; return; }
+        if (_game == (game.Pid, game.StartTimeUtc)) return;
+        _game = (game.Pid, game.StartTimeUtc);
+        _stable = _samples = 0;
+        sample();
+    }
+
+    public void Sample(double? load)
+    {
+        if (!Sampling) return;
+        _samples++;
+        _stable = load is >= 0 and < 40 ? _stable + 1 : 0;
+    }
+
+    public TimeSpan NextDelay(TimeSpan elapsed) => TimeSpan.FromMilliseconds(
+        Math.Clamp((Duration - elapsed).TotalMilliseconds, 0, Sampling ? 1000 : 5000));
+}
+
 public static class GameModeRules
 {
     public const string Unreadable = "ilegivel";
@@ -83,6 +111,42 @@ public static class GameModePlanner
         var decisions = processes.Select(ctx.Decide).ToList();
         var vms = ctx.VmPlan();
         return new GameModePlan(decisions, vms, ctx.LowMemory, Summarize(input.Game!, decisions, vms, ctx.LowMemory));
+    }
+
+    public static GameModePlan Reopened(GameModePlan original, GameModeResult closed, GameModePlan current, ISet<(int, DateTime?)> visible)
+    {
+        var done = closed.Items.Where(i => i.Outcome == GameModeOutcome.Closed).Select(i => i.Pid).ToHashSet();
+        var paths = original.Decisions.Where(d => done.Contains(d.Process.Pid) && d.Process.StartTimeUtc != null &&
+            !string.IsNullOrEmpty(d.Process.ExePath)).Select(d => d.Process.ExePath!).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var eligible = current.ToCloseWindowless.Where(d => d.AllowForce && d.Process.StartTimeUtc != null &&
+            !visible.Contains((d.Process.Pid, d.Process.StartTimeUtc)) && d.Process.ListensOnTcp == false && !d.Process.HasVisibleWindow && paths.Contains(d.Process.ExePath!) &&
+            d.Rule.StartsWith(GameModeRules.ClosablePrefix, StringComparison.Ordinal) &&
+            !original.Decisions.Any(old => old.Process.Pid == d.Process.Pid && old.Process.StartTimeUtc == d.Process.StartTimeUtc) &&
+            !current.Decisions.Any(other => other.Process.HasVisibleWindow &&
+                GameModeCatalog.SamePath(other.Process.ExePath, d.Process.ExePath))).ToArray();
+        // Um auxiliar sobrevivente não terá mais a árvore completa. Exigir a identidade capturada
+        // antes do fechamento e um segundo plano que não identifique nenhum uso protegido.
+        var survivors = new List<ProcessDecision>();
+        foreach (var d in original.ToCloseWindowless.Where(x => x.Rule == GameModeRules.ClosablePrefix + "auxiliar" && x.AllowForce))
+        {
+            var old = d.Process;
+            if (old.StartTimeUtc == null || done.Contains(old.Pid) || visible.Contains((old.Pid, old.StartTimeUtc)) ||
+                GameModeCatalog.Normalize(old.Name) != "node") continue;
+            var parent = original.Decisions.FirstOrDefault(x => x.Process.Pid == old.ParentPid);
+            if (parent?.Rule == GameModeRules.ClosablePrefix + "auxiliar")
+                parent = original.Decisions.FirstOrDefault(x => x.Process.Pid == parent.Process.ParentPid);
+            if (parent == null || !done.Contains(parent.Process.Pid) ||
+                parent.Rule != GameModeRules.ClosablePrefix + "assistente") continue;
+            var now = current.Decisions.FirstOrDefault(x => x.Process.Pid == old.Pid);
+            if (now == null || now.Rule != GameModeRules.NotListed || now.Process.StartTimeUtc != old.StartTimeUtc ||
+                now.Process.SessionId != old.SessionId || now.Process.Owner != ProcessOwner.CurrentUser ||
+                now.Process.HasVisibleWindow || now.Process.ListensOnTcp != false ||
+                !GameModeCatalog.SamePath(now.Process.ExePath, old.ExePath) ||
+                current.Decisions.Any(x => x.Process.ParentPid == old.Pid || x.Process.Pid == old.ParentPid ||
+                    GameModeCatalog.SamePath(x.Process.ExePath, parent.Process.ExePath))) continue;
+            survivors.Add(d with { Process = now.Process });
+        }
+        return new GameModePlan(eligible.Concat(survivors).ToArray(), Array.Empty<VmPlanItem>(), current.LowMemory, "Aplicativos reabertos");
     }
 
     private static string Summarize(GameIdentity game, List<ProcessDecision> decisions, IReadOnlyList<VmPlanItem> vms, bool lowMemory)
@@ -242,12 +306,44 @@ public static class GameModePlanner
 
         private static ProcessDecision Keep(ProcessSnapshot p, string rule, string reason) => new(p, GameModeAction.Keep, rule, reason);
 
+        private static bool Assistant(ProcessSnapshot p)
+        {
+            var name = GameModeCatalog.Normalize(p.Name);
+            if (name is not ("chatgpt" or "claude") || GameModeCatalog.FileNameOf(p.ExePath) != name) return false;
+            var package = name == "chatgpt" ? "OpenAI.ChatGPT-Desktop_" : "Claude_";
+            var store = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WindowsApps", package);
+            var local = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), name);
+            return p.ExePath?.StartsWith(store, StringComparison.OrdinalIgnoreCase) == true ||
+                   GameModeCatalog.IsUnder(p.ExePath, local);
+        }
+
+        // Um cmd genérico, um Node global ou um servidor não comprovam vínculo com o assistente.
+        private bool QuietHelper(ProcessSnapshot p, ProcessSnapshot app)
+        {
+            bool Quiet(ProcessSnapshot x) => x.StartTimeUtc != null && !x.HasVisibleWindow &&
+                x.Owner == ProcessOwner.CurrentUser && x.SessionId == _in.CurrentSessionId &&
+                x.ListensOnTcp == false && !_game.Contains(x.Pid) && !_gameTree.Contains(x.Pid) &&
+                !_self.Contains(x.Pid) && !_keptTree.Contains(x.Pid);
+            bool Node(ProcessSnapshot x) => Quiet(x) && GameModeCatalog.Normalize(x.Name) == "node" &&
+                GameModeCatalog.FileNameOf(x.ExePath) == "node" && !_children.ContainsKey(x.Pid) &&
+                GameModeCatalog.IsUnder(x.ExePath, System.IO.Path.GetDirectoryName(app.ExePath));
+            bool Shell(ProcessSnapshot x) => Quiet(x) && GameModeCatalog.Normalize(x.Name) == "cmd" &&
+                GameModeCatalog.SamePath(x.ExePath, System.IO.Path.Combine(_in.WindowsDirectory, "System32", "cmd.exe")) &&
+                _children.TryGetValue(x.Pid, out var ids) && ids.Count > 0 && ids.All(id => Node(_byPid[id]));
+            if (!Assistant(app) || !Quiet(app) || InOpenConsole(p)) return false;
+            var parent = ParentOf(p);
+            return parent == app && (Shell(p) || Node(p)) ||
+                   parent != null && ParentOf(parent) == app && Shell(parent) && Node(p);
+        }
+
         public ProcessDecision Decide(ProcessSnapshot p)
         {
             string name = GameModeCatalog.Normalize(p.Name);
             string? path = string.IsNullOrWhiteSpace(p.ExePath) ? null : GameModeCatalog.CleanPath(p.ExePath);
 
             if (p.Pid <= 4 || name.Length == 0) return Keep(p, GameModeRules.Unreadable, "Processo do sistema ou sem nome legível.");
+            if (_in.ServiceHosts.ContainsKey(p.Pid))
+                return Keep(p, GameModeRules.System, "Processo que executa serviços ativos.");
             if (_self.Contains(p.Pid)) return Keep(p, GameModeRules.App, "É o próprio aplicativo, quem o abriu ou algo aberto por ele.");
 
             // Máquina virtual: nunca é fechada direto, nem quando o caminho é ilegível (vmmem não tem caminho).
@@ -264,6 +360,11 @@ public static class GameModePlanner
                 ? "Não foi possível confirmar de quem é o processo." : "Pertence ao sistema ou a outro usuário.");
             if (path == null) return Keep(p, GameModeRules.NoPath, "Não foi possível ler o caminho do executável.");
 
+            if (name is "node" or "cmd" && ParentOf(p) is { } direct &&
+                (QuietHelper(p, direct) || ParentOf(direct) is { } root && QuietHelper(p, root)))
+                return new ProcessDecision(p, GameModeAction.CloseWindowless, GameModeRules.ClosablePrefix + "auxiliar",
+                    "Auxiliar em segundo plano do assistente identificado.") { AllowForce = true };
+
             bool underWindows = GameModeCatalog.IsUnder(path, _in.WindowsDirectory);
             if (GameModeCatalog.WindowsCore.Matches(name, path) || GameModeCatalog.WindowsCore.Matches(GameModeCatalog.FileNameOf(path), path))
             {
@@ -277,6 +378,8 @@ public static class GameModePlanner
             if (underWindows) return Keep(p, GameModeRules.Windows, "Componente instalado na pasta do Windows.");
 
             string fileName = GameModeCatalog.FileNameOf(path);
+            if (name.Contains("host", StringComparison.OrdinalIgnoreCase) || fileName.Contains("host", StringComparison.OrdinalIgnoreCase))
+                return Keep(p, GameModeRules.System, "Host preservado para evitar interromper componentes em uso.");
             var guard = GameModeCatalog.ProtectedGroupOf(name, path) ?? GameModeCatalog.ProtectedGroupOf(fileName, path);
             if (guard != null) return Keep(p, GameModeRules.ProtectedPrefix + guard.Id, $"Protegido: {guard.Label}.");
 
@@ -357,12 +460,29 @@ public static class GameModePlanner
                 return Keep(p, GameModeRules.NotListed, $"Processo sem janela na pasta de outro jogo ({other.Name}); só é encerrado com pouca memória livre.");
             }
 
+            if (name is "chatgpt" or "claude")
+            {
+                bool recognized = Assistant(p);
+                if (recognized && !p.HasVisibleWindow && p.StartTimeUtc != null && p.ListensOnTcp == false &&
+                    !InOpenConsole(p) && !Descendants(new[] { p.Pid }).Any(id => id != p.Pid &&
+                        (_byPid[id].HasVisibleWindow || _byPid[id].ListensOnTcp != false ||
+                         (!GameModeCatalog.SamePath(_byPid[id].ExePath, path) && !QuietHelper(_byPid[id], p)))))
+                    return new ProcessDecision(p, GameModeAction.CloseWindowless, GameModeRules.ClosablePrefix + "assistente",
+                        "Assistente em segundo plano identificado na pasta do aplicativo.") { AllowForce = true };
+                if (!p.HasVisibleWindow) return Keep(p, GameModeRules.NotListed, "Origem ou atividade do assistente não confirmada.");
+            }
+
             var group = GameModeCatalog.ClosableGroupOf(name, path, LowMemory);
             if (group != null)
             {
                 string rule = GameModeRules.ClosablePrefix + group.Id;
-                bool force = group.Id is "atualizador" or "comunicador" or "navegador";
-                if (p.HasVisibleWindow) return new ProcessDecision(p, GameModeAction.AskToClose, rule, $"{group.Label}: recebe o pedido normal de fechar.") { AllowForce = force };
+                if (p.HasVisibleWindow)
+                {
+                    bool force = group.Id != "vm-frontend" && (group.Id != "dev" || p.ListensOnTcp == false && !InOpenConsole(p));
+                    return new ProcessDecision(p, GameModeAction.AskToClose, rule, force
+                        ? $"{group.Label}: pode ser encerrado após o pedido de fechar."
+                        : $"{group.Label}: recebe só o pedido normal de fechar.") { AllowForce = force };
+                }
                 if (group.Id == "vm-frontend") return Keep(p, GameModeRules.NotListed, $"{group.Label} sem janela: fica aberta.");
                 if (group.Id == "dev")
                 {
@@ -373,12 +493,15 @@ public static class GameModePlanner
                             ? "Tem uma porta de rede em escuta (servidor local); fica aberto."
                             : "Não foi possível saber se é um servidor local; fica aberto.");
                     if (InOpenConsole(p)) return Keep(p, GameModeRules.DevConsole, "Roda num terminal aberto; fica aberto.");
+                    if (name is "node" or "nodejs")
+                        return Keep(p, GameModeRules.NotListed, "Tarefa do Node sem origem de aplicativo confirmada.");
                 }
                 return new ProcessDecision(p, GameModeAction.CloseWindowless, rule, $"{group.Label} sem janela.") { AllowForce = true };
             }
 
             if (p.HasVisibleWindow)
-                return new ProcessDecision(p, GameModeAction.AskToClose, GameModeRules.Window, "Programa com janela aberta: recebe o pedido normal de fechar e nunca é forçado.");
+                return new ProcessDecision(p, GameModeAction.AskToClose, GameModeRules.Window,
+                    "Programa com janela aberta. Se não fechar no prazo, será encerrado mesmo com trabalho não salvo.") { AllowForce = true };
 
             return Keep(p, GameModeRules.NotListed, "Sem janela e fora das listas conhecidas: fica aberto.");
         }

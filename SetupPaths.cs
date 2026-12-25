@@ -9,22 +9,26 @@ namespace ResetExplode;
 /// </summary>
 public static class SetupPaths
 {
-    public const string ProductName = "Hermes Optimizer";
-    public const string Publisher = "Hermes Optimizer";
+    public const string ProductName = "HIDRA Optimizer";
+    public const string Publisher = "BLACK HOLE";
     /// <summary>O lançador nativo (auditoria R5): limpa o ambiente e abre o núcleo. Atalhos e "Adicionar ou remover programas" apontam para ele.</summary>
-    public const string ExecutableName = "BlackHole.exe";
+    public const string ExecutableName = "HIDRA.exe";
     /// <summary>O app .NET publicado (asInvoker), aberto pelo lançador; o restaurador da tarefa de logon é uma cópia dele.</summary>
-    public const string CoreExecutableName = "BlackHole.Core.exe";
-    public const string InstallFolderName = "BLACK HOLE";
+    public const string CoreExecutableName = "HIDRA.Core.exe";
+    public const string InstallFolderName = "HIDRA";
+    /// <summary>Pasta das versões até 1.1.0 (Arquivos de Programas\BLACK HOLE): a instalação nova apaga e assume o lugar dela.</summary>
+    public const string LegacyInstallFolderName = "BLACK HOLE";
     public const string UninstallKeyName = "BlackHole";
-    public const string ShortcutFileName = "Hermes Optimizer.lnk";
+    public const string ShortcutFileName = "HIDRA Optimizer.lnk";
     /// <summary>Atalho das versões antigas (antes do nome Hermes): instalar por cima e desinstalar apagam se existir.</summary>
     public const string LegacyShortcutFileName = "BLACK HOLE.lnk";
-    // A pasta (Arquivos de Programas\BLACK HOLE), os exe e a chave de desinstalação mantêm o nome antigo de propósito:
-    // assim a atualização cai por cima da instalação existente e as regras de segurança (R4/R5) seguem iguais.
+    /// <summary>Atalho da fase Hermes (até 11 Dez 2026): também apagado ao instalar por cima e ao desinstalar.</summary>
+    public const string HermesShortcutFileName = "Hermes Optimizer.lnk";
+    // 11 Dez 2026 (dono): o nome BlackHole não aparece mais para o usuário. A chave de desinstalação mantém o nome
+    // interno, para a atualização cair por cima da entrada existente em "Adicionar ou remover programas".
 
     /// <summary>Pastas de primeiro nível (abaixo de Arquivos de Programas ou ProgramData) que o desinstalador pode apagar.</summary>
-    public static readonly IReadOnlyList<string> OwnedFolderNames = new[] { InstallFolderName, "BlackHole" };
+    public static readonly IReadOnlyList<string> OwnedFolderNames = new[] { InstallFolderName, LegacyInstallFolderName, "BlackHole" };
 
     private static readonly char[] ForbiddenInPath = { '"', '<', '>', '|', '*', '?' };
     // Caracteres que o cmd.exe interpreta mesmo entre aspas (% e !) ou que não queremos numa linha de comando elevada.

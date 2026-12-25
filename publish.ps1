@@ -1,19 +1,19 @@
 <#
 .SYNOPSIS
-  Gera o Hermes Optimizer pronto para distribuir: BlackHole.exe (lancador nativo, R5) + BlackHole.Core.exe (win-x64, autocontido,
+  Gera o HIDRA Optimizer pronto para distribuir: HIDRA.exe (lancador nativo, R5) + HIDRA.Core.exe (win-x64, autocontido,
   arquivo unico) + DLLs nativas. Precisa do Visual Studio 2022 com C++ (MSVC) para o lancador.
 
 .DESCRIPTION
-  Usa o perfil Properties\PublishProfiles\BlackHole.pubxml. O build normal continua gerando ResetExplode.exe;
-  so a publicacao troca o nome para BlackHole.Core.exe (manifesto asInvoker) e a marca para "Hermes Optimizer".
-  Nao roda o app nem o instalador. Na outra maquina: extrair a pasta e rodar "BlackHole.exe --install".
+  Usa o perfil Properties\PublishProfiles\BlackHole.pubxml. O build normal continua gerando HIDRA.exe;
+  so a publicacao troca o nome para HIDRA.Core.exe (manifesto asInvoker) e a marca para "HIDRA Optimizer".
+  Nao roda o app nem o instalador. Na outra maquina: extrair a pasta e rodar "HIDRA.exe --install".
 
 .PARAMETER Output
-  Pasta de saida. Padrao: ..\BlackHole-dist. Se ja existir, precisa estar vazia ou ter sido criada por este script
+  Pasta de saida. Padrao: ..\HIDRA-dist. Se ja existir, precisa estar vazia ou ter sido criada por este script
   (arquivo .blackhole-dist): o script nunca esvazia uma pasta qualquer.
 
 .PARAMETER Zip
-  Tambem gera BlackHole-<versao>-win-x64.zip ao lado da pasta de saida.
+  Tambem gera HIDRA-<versao>-win-x64.zip ao lado da pasta de saida.
 
 .PARAMETER Atualizacao
   Tambem gera ..Hermes-atualizacao-<versao> com os pedacos de 9,5 MB e o HermesApp.json da atualizacao automatica.
@@ -22,20 +22,30 @@
 .PARAMETER Notas
   Novidades (ate 600 caracteres) que o app mostra antes de atualizar. Ex.: -Notas "Modo de Jogo mais rapido."
 
+.PARAMETER ChaveAtualizacao
+  So com -Atualizacao: caminho da chave PRIVADA de publicacao (PKCS#8 PEM, P-256) que assina o pacote AQUI, fora do
+  servidor (auditoria 11/12). Padrao: variavel HERMES_UPDATE_KEY_PATH ou a copia em Backups do dono. A chave tem de
+  corresponder a SubscriptionKeys.UpdatePublicKey do app. Sem ela o -Atualizacao falha: nunca sai indice sem assinatura.
+  Precisa do Node.js (node no PATH). O conteudo da chave nunca e lido nem mostrado por este script (so o node a abre).
+
 .EXAMPLE
   powershell -NoProfile -ExecutionPolicy Bypass -File .\publish.ps1
   powershell -NoProfile -ExecutionPolicy Bypass -File .\publish.ps1 -Output D:\saida\BlackHole -Zip
 #>
 [CmdletBinding()]
 param(
-    [string]$Output = (Join-Path (Split-Path $PSScriptRoot -Parent) 'BlackHole-dist'),
+    [string]$Output = (Join-Path (Split-Path $PSScriptRoot -Parent) 'HIDRA-dist'),
     [switch]$Zip,
     # Tambem gera o pacote da atualizacao automatica (pedacos + HermesApp.json) para o site.
     [switch]$Atualizacao,
     # Novidades mostradas no app antes de atualizar (ate 600 caracteres).
     [string]$Notas = '',
+    # Chave privada de publicacao (PKCS#8 PEM) que assina a atualizacao localmente. Ver .PARAMETER ChaveAtualizacao.
+    [string]$ChaveAtualizacao = '',
     # So para teste interno: publica mesmo com a chave publica PROVISORIA do recibo (a assinatura nunca e conferida).
-    [switch]$AllowPlaceholderKey
+    [switch]$AllowPlaceholderKey,
+    # Tambem gera o HIDRA-Setup-<versao>.exe (instalador de clique unico) com o Inno Setup.
+    [switch]$Installer
 )
 
 Set-StrictMode -Version Latest
@@ -53,6 +63,61 @@ if ($placeholder -and -not $AllowPlaceholderKey) {
     throw 'A chave publica do recibo ainda e a PROVISORIA (PLACEHOLDER). Troque SubscriptionKeys.ProductionPublicKey pela chave do servidor de licencas, ou passe -AllowPlaceholderKey para uma publicacao de teste.'
 }
 if ($placeholder) { Write-Warning 'Publicando com a chave PROVISORIA (-AllowPlaceholderKey): a assinatura nao e conferida nesta versao.' }
+
+# Auditoria 11/12: a atualizacao e assinada AQUI, com a chave de publicacao (a privada nunca vai para o servidor). O app so
+# aceita "assinaturaPublicacao" conferida com SubscriptionKeys.UpdatePublicKey. Conferido ANTES de compilar: sem chave
+# valida (e igual a do app) o -Atualizacao para aqui e nenhum indice sem assinatura e gerado.
+$updateSignerJs = @'
+const crypto = require('crypto');
+const fs = require('fs');
+const [keyPath, expectedPublic, textBase64] = process.argv.slice(-3);
+let key;
+try { key = crypto.createPrivateKey(fs.readFileSync(keyPath)); }
+catch (e) { console.error('Chave de publicacao ilegivel (esperado PKCS#8 PEM P-256).'); process.exit(2); }
+const details = key.asymmetricKeyDetails || {};
+if (key.asymmetricKeyType !== 'ec' || details.namedCurve !== 'prime256v1') { console.error('A chave de publicacao nao e P-256.'); process.exit(3); }
+const publicKey = crypto.createPublicKey(key);
+if (publicKey.export({ type: 'spki', format: 'der' }).toString('base64') !== expectedPublic) {
+  console.error('A chave de publicacao nao corresponde a SubscriptionKeys.UpdatePublicKey do app.'); process.exit(4);
+}
+const data = Buffer.from(textBase64, 'base64');
+const signature = crypto.sign('sha256', data, { key, dsaEncoding: 'ieee-p1363' });
+if (signature.length !== 64 || !crypto.verify('sha256', data, { key: publicKey, dsaEncoding: 'ieee-p1363' }, signature)) {
+  console.error('A assinatura gerada nao confere.'); process.exit(5);
+}
+process.stdout.write(signature.toString('base64'));
+'@
+$updateKeyPath = $null
+$updatePublicKey = $null
+$node = $null
+function Get-UpdateSignature([string]$text) {
+    # So o node abre a chave; aqui passa so o caminho. A saida e so a assinatura (Base64 de 64 bytes, formato IEEE P1363).
+    $textBase64 = [Convert]::ToBase64String((New-Object System.Text.UTF8Encoding($false)).GetBytes($text))
+    $out = $updateSignerJs | & $node - $updateKeyPath $updatePublicKey $textBase64
+    if ($LASTEXITCODE -ne 0) { throw "A assinatura da atualizacao falhou (node saiu com $LASTEXITCODE). Nada foi gerado." }
+    $sig = ([string](@($out) -join '')).Trim()
+    $raw = $null
+    try { $raw = [Convert]::FromBase64String($sig) } catch { $raw = $null }
+    if ($null -eq $raw -or $raw.Length -ne 64) { throw 'A assinatura da atualizacao saiu fora do formato (64 bytes em Base64).' }
+    return $sig
+}
+if ($Atualizacao) {
+    $updKeyLine = [regex]::Match($receiptSource, 'UpdatePublicKey\s*=\s*"(?<value>[A-Za-z0-9+/=]+)"\s*;')
+    if (-not $updKeyLine.Success) { throw 'SubscriptionKeys.UpdatePublicKey nao encontrada em SubscriptionReceipt.cs.' }
+    $updatePublicKey = $updKeyLine.Groups['value'].Value
+    $updateKeyPath = $ChaveAtualizacao
+    if (-not $updateKeyPath) { $updateKeyPath = $env:HERMES_UPDATE_KEY_PATH }
+    if (-not $updateKeyPath) { $updateKeyPath = 'C:\Users\Henrique\Videos\Black-Hole-Cup\Backups\HERMES_UPDATE_KEY-GUARDAR-FORA-DO-SERVIDOR.pem' }
+    if (-not (Test-Path -LiteralPath $updateKeyPath -PathType Leaf)) {
+        throw "Chave de publicacao da atualizacao nao encontrada em '$updateKeyPath'. Sem ela nao sai atualizacao (o app recusaria). Passe -ChaveAtualizacao <arquivo.pem>."
+    }
+    $updateKeyPath = (Resolve-Path -LiteralPath $updateKeyPath).ProviderPath
+    $nodeCommand = Get-Command node -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $nodeCommand) { throw 'Node.js (node) nao encontrado no PATH: e ele que assina a atualizacao. Nada foi publicado.' }
+    $node = $nodeCommand.Source
+    # Ensaio: a chave abre, e P-256 e e a mesma do app (senao para agora, antes de compilar).
+    [void](Get-UpdateSignature 'BLACKHOLE-ATUALIZACAO-v1-ensaio')
+}
 $project = Join-Path $root 'ResetExplode.csproj'
 $marker = '.blackhole-dist'
 $Output = [System.IO.Path]::GetFullPath($Output)
@@ -90,29 +155,29 @@ Set-Content -LiteralPath (Join-Path $Output $marker) -Value 'Pasta gerada por pu
 function Assert-Brand([string]$path, [string]$what) {
     if (-not (Test-Path -LiteralPath $path)) { throw "$what nao foi gerado." }
     $brand = (Get-Item -LiteralPath $path).VersionInfo
-    if ($brand.ProductName -ne 'Hermes Optimizer' -or $brand.CompanyName -ne 'Hermes Optimizer' -or $brand.FileDescription -ne 'Hermes Optimizer') {
+    if ($brand.ProductName -ne 'HIDRA Optimizer' -or $brand.CompanyName -ne 'BLACK HOLE' -or $brand.FileDescription -ne 'HIDRA Optimizer') {
         throw "Marca errada em ${what}: Produto '$($brand.ProductName)', Empresa '$($brand.CompanyName)', Titulo '$($brand.FileDescription)'."
     }
     return $brand
 }
-# Auditoria R5: o app .NET sai como BlackHole.Core.exe (asInvoker). O BlackHole.exe e o lancador nativo, compilado
+# Auditoria R5: o app .NET sai como HIDRA.Core.exe (asInvoker). O HIDRA.exe e o lancador nativo, compilado
 # AGORA com o SHA-256 do nucleo e das DLLs ja publicados: ele confere esses arquivos a cada
 # abertura, limpa CORECLR_*, COREHOST_*, DOTNET_* e COMPlus_* do ambiente e abre o nucleo.
-$core = Join-Path $Output 'BlackHole.Core.exe'
-$info = Assert-Brand $core 'BlackHole.Core.exe'
+$core = Join-Path $Output 'HIDRA.Core.exe'
+$info = Assert-Brand $core 'HIDRA.Core.exe'
 $version = $info.ProductVersion
-if (Test-Path -LiteralPath (Join-Path $Output 'BlackHole.exe')) { throw 'A publicacao do .NET gerou um BlackHole.exe; o nome do lancador ficaria ocupado.' }
+if (Test-Path -LiteralPath (Join-Path $Output 'HIDRA.exe')) { throw 'A publicacao do .NET gerou um HIDRA.exe; o nome do lancador ficaria ocupado.' }
 $launcherBuild = Join-Path ([IO.Path]::GetTempPath()) ('bh-launcher-' + [Guid]::NewGuid().ToString('N'))
 try {
-    & (Join-Path $root 'Launcher\build-launcher.ps1') -OutputDirectory $Output -Verify (@('BlackHole.Core.exe') + $companions) -Version $version -BuildDirectory $launcherBuild
+    & (Join-Path $root 'Launcher\build-launcher.ps1') -OutputDirectory $Output -Verify (@('HIDRA.Core.exe') + $companions) -Version $version -BuildDirectory $launcherBuild
 }
 finally {
     if (Test-Path -LiteralPath $launcherBuild) { Remove-Item -LiteralPath $launcherBuild -Recurse -Force }
 }
-$exe = Join-Path $Output 'BlackHole.exe'
-[void](Assert-Brand $exe 'BlackHole.exe (lancador)')
+$exe = Join-Path $Output 'HIDRA.exe'
+[void](Assert-Brand $exe 'HIDRA.exe (lancador)')
 $produced = @(Get-ChildItem -LiteralPath $Output -File | Where-Object { $_.Name -ne $marker } | ForEach-Object { $_.Name })
-$expected = @('BlackHole.exe', 'BlackHole.Core.exe') + $companions
+$expected = @('HIDRA.exe', 'HIDRA.Core.exe') + $companions
 $missing = @($expected | Where-Object { $produced -notcontains $_ })
 $extra = @($produced | Where-Object { $expected -notcontains $_ })
 if ($missing.Count -gt 0) { throw "Faltam arquivos que o instalador exige: $($missing -join ', ')" }
@@ -134,12 +199,12 @@ if ($extra.Count -gt 0) {
 #   versao para a outra; sem ela, cada versao nova (hash novo) comeca do zero. Desde 2024 o EV nao da mais
 #   reputacao imediata: OV e EV comecam iguais, o EV so ajuda na verificacao da empresa.
 #
-# Onde: aqui, depois da conferencia e antes do hash e do zip. Assinar BlackHole.exe e BlackHole.Core.exe (o lancador
+# Onde: aqui, depois da conferencia e antes do hash e do zip. Assinar HIDRA.exe e HIDRA.Core.exe (o lancador
 #   confere o hash do nucleo: assinar o nucleo ANTES de compilar o lancador, ou recompilar depois); as DLLs *_cor3 e
 #   vcruntime ja vem assinadas pela Microsoft (Mono.Posix nao: assinar tambem se possivel).
 #
 # $signtool = 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.22621.0\x64\signtool.exe'   # caminho completo
-# & $signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /n "Hermes Optimizer" $exe
+# & $signtool sign /fd SHA256 /td SHA256 /tr http://timestamp.digicert.com /n "HIDRA Optimizer" $exe
 # if ($LASTEXITCODE -ne 0) { throw 'Assinatura falhou.' }
 # & $signtool verify /pa /v $exe
 # if ($LASTEXITCODE -ne 0) { throw 'Assinatura nao confere.' }
@@ -154,12 +219,12 @@ $hashes = foreach ($file in $files) {
 Set-Content -LiteralPath (Join-Path $Output 'SHA256SUMS.txt') -Value $hashes -Encoding ASCII
 
 Write-Host ''
-Write-Host "Hermes Optimizer $version publicado em $Output"
+Write-Host "HIDRA Optimizer $version publicado em $Output"
 foreach ($file in $files) { Write-Host ('  {0,-30} {1,8:N1} MB' -f $file.Name, ($file.Length / 1MB)) }
 Write-Host ('  Total: {0:N1} MB em {1} arquivos (+ SHA256SUMS.txt)' -f ($total / 1MB), $files.Count)
 
 if ($Zip) {
-    $zipPath = Join-Path (Split-Path $Output -Parent) ("BlackHole-$version-win-x64.zip")
+    $zipPath = Join-Path (Split-Path $Output -Parent) ("HIDRA-$version-win-x64.zip")
     if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
     Compress-Archive -Path ($files.FullName + (Join-Path $Output 'SHA256SUMS.txt')) -DestinationPath $zipPath -CompressionLevel Optimal
     Write-Host ('  Zip: {0} ({1:N1} MB)' -f $zipPath, ((Get-Item -LiteralPath $zipPath).Length / 1MB))
@@ -189,7 +254,15 @@ if ($Atualizacao) {
     Set-Content -LiteralPath (Join-Path $updDir $updMarker) -Value 'Pasta gerada por publish.ps1 -Atualizacao' -Encoding UTF8
     $packageName = 'Hermes-Optimizer-atualizacao.zip'
     $updZip = Join-Path $updDir $packageName
-    Compress-Archive -Path $files.FullName -DestinationPath $updZip -CompressionLevel Optimal
+    # Ponte para quem tem ate a 1.1.0: o atualizador antigo exige BlackHole.exe e BlackHole.Core.exe no pacote e abre
+    # o BlackHole.exe. Vai uma copia do lancador novo (abre o HIDRA.Core.exe e instala em Arquivos de Programas\HIDRA)
+    # e um BlackHole.Core.exe vazio que nunca roda. O app novo ignora os dois (so extrai os nomes novos).
+    $bridge = Join-Path $updDir 'ponte'
+    New-Item -ItemType Directory -Path $bridge -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $Output 'HIDRA.exe') -Destination (Join-Path $bridge 'BlackHole.exe')
+    Set-Content -LiteralPath (Join-Path $bridge 'BlackHole.Core.exe') -Value 'ponte 1.1.0 -> HIDRA' -Encoding ASCII
+    Compress-Archive -Path (@($files.FullName) + (Join-Path $bridge 'BlackHole.exe') + (Join-Path $bridge 'BlackHole.Core.exe')) -DestinationPath $updZip -CompressionLevel Optimal
+    Remove-Item -LiteralPath $bridge -Recurse -Force
     $updSize = (Get-Item -LiteralPath $updZip).Length
     if ($updSize -gt 400MB) { throw 'Pacote maior que 400 MB: o app recusaria a oferta.' }
     $updSha = (Get-FileHash -LiteralPath $updZip -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -221,15 +294,24 @@ if ($Atualizacao) {
     $notesText = ''
     if ($Notas) { $notesText = $Notas.Trim() }
     if ($notesText.Length -gt 600) { $notesText = $notesText.Substring(0, 600) }
-    $index = [ordered]@{ version = $plain; size = $updSize; sha256 = $updSha; notes = $notesText; parts = @($parts) }
+    # Mesmo texto que o app confere (AppUpdate.SignedText): versao, tamanho e sha256 em minusculas, separados por \n.
+    $signedText = [string]::Join("`n", @('BLACKHOLE-ATUALIZACAO-v1', $plain, $updSize.ToString([System.Globalization.CultureInfo]::InvariantCulture), $updSha))
+    $updSignature = Get-UpdateSignature $signedText
+    $index = [ordered]@{ version = $plain; size = $updSize; sha256 = $updSha; notes = $notesText; parts = @($parts); assinaturaPublicacao = $updSignature }
     $json = $index | ConvertTo-Json -Compress
     [System.IO.File]::WriteAllText((Join-Path $updDir 'HermesApp.json'), $json, (New-Object System.Text.UTF8Encoding($false)))
 
     Write-Host ''
     Write-Host "Atualizacao $plain pronta em $updDir"
     Write-Host ('  {0} pedaco(s), {1:N1} MB, SHA-256 {2}' -f $parts.Count, ($updSize / 1MB), $updSha)
+    Write-Host '  Assinada aqui com a chave de publicacao (campo assinaturaPublicacao do HermesApp.json).'
     Write-Host '  Subir para data/hermes-app/ do site: os pedacos primeiro e o HermesApp.json POR ULTIMO.'
 }
 
+if ($Installer) {
+    Write-Host ''
+    & (Join-Path $root 'installer\build-installer.ps1') -DistDir $Output -Version $version
+}
+
 Write-Host ''
-Write-Host 'Para instalar em outro PC: extrair a pasta inteira e rodar  BlackHole.exe --install  (pede administrador).'
+Write-Host 'Para instalar em outro PC: extrair a pasta inteira e rodar  HIDRA.exe --install  (pede administrador).'

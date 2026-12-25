@@ -1,4 +1,4 @@
-﻿using System.Net;
+using System.Net;
 using System.Text;
 using System.Text.Json;
 
@@ -13,13 +13,6 @@ public sealed record ReportOptimizationEntry(string Title, string? Before, strin
 
 /// <summary>Um achado do Diagnóstico. Severity: <see cref="ReportBuilder.Critical"/>, Warning, Ok, Unread ou Info.</summary>
 public sealed record ReportFinding(string Title, string Detail, string Severity, string? HowTo);
-
-/// <summary>Uma peça ou acessório recomendado (como aparece no fim do Diagnóstico).</summary>
-public sealed record ReportPick(string Name, string Label, string Fit, string? Note, string? Gain);
-
-/// <summary>"Peças recomendadas" do Diagnóstico: o veredito do gargalo e as listas.</summary>
-public sealed record ReportParts(string Verdict, string Headline, string Detail, string? Footnote, string Cpu, string Gpu,
-    List<ReportPick> CpuPicks, List<ReportPick> GpuPicks, List<ReportPick> Extras, string? CpuEmpty = null, string? GpuEmpty = null);
 
 /// <summary>O número da etiqueta do PC (Service Tag na Dell), em destaque no topo: com ele o site do fabricante mostra as peças exatas.</summary>
 public sealed record ReportSerial(string Label, string Value, string Where, string Use);
@@ -43,8 +36,6 @@ public sealed class ReportData
     public string? HealthBand { get; init; }
     /// <summary>Achados do Diagnóstico (problemas e o que foi conferido).</summary>
     public List<ReportFinding> Findings { get; init; } = new();
-    /// <summary>Peças recomendadas e acessórios. Nulo = não lido.</summary>
-    public ReportParts? Parts { get; init; }
     /// <summary>Modelo do PC, telas e teclado/mouse (<see cref="Peripherals.ToNodes"/>).</summary>
     public List<ReportNode> Peripherals { get; init; } = new();
     /// <summary>Número da etiqueta do PC. É o único número de série que o relatório mostra (pedido do dono, 3 Dez 2026).</summary>
@@ -75,27 +66,21 @@ public static class ReportBuilder
     /// <summary>JSON sem nome do PC nem identificadores (MAC, IP, GUID, ids PCI), como o TXT (auditoria M5).</summary>
     public static string Json(ReportData data) => JsonForSanitized(Sanitize(data));
 
-    private static string JsonForSanitized(ReportData d) => JsonSerializer.Serialize(new
-    {
-        gerado_em = d.Date.ToString("s"),
-        versao_do_programa = d.AppVersion,
-        numero_da_etiqueta = d.Serial is null ? null : new { nome = d.Serial.Label, numero = d.Serial.Value, onde_fica = d.Serial.Where, para_que_serve = d.Serial.Use },
-        nota_do_pc = d.HealthScore,
-        faixa_da_nota = d.HealthBand,
-        diagnostico = d.Findings.Select(f => new { gravidade = f.Severity, titulo = f.Title, detalhe = f.Detail, como_resolver = f.HowTo }),
-        modelo_telas_teclado_mouse = d.Peripherals,
-        sistema = d.System,
-        placas_de_video = d.Gpus,
-        discos = d.Disks.Select(x => new
-        {
-            x.Name, x.Details, saude = x.Verdict, x.Reasons,
-            metricas = x.Metrics.ToDictionary(m => m.Key, m => m.Value)
-        }),
-        energia = d.Power.Select(x => new { x.Name, x.Details, estado = x.Verdict, x.Reasons, metricas = x.Metrics.ToDictionary(m => m.Key, m => m.Value) }),
-        rede = d.Network.Select(x => new { x.Name, x.Details, estado = x.Verdict, x.Reasons, metricas = x.Metrics.ToDictionary(m => m.Key, m => m.Value) }),
-        pecas_recomendadas = d.Parts,
-        otimizacao_aplicada = d.Optimizations.Select(o => new { ajuste = o.Title, antes = o.Before, depois = o.After, quando = o.When?.ToString("s") }),
-    }, new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+    private static string JsonForSanitized(ReportData d) => JsonSerializer.Serialize(JsonCampos.De(
+        ("gerado_em", d.Date.ToString("s")),
+        ("versao_do_programa", d.AppVersion),
+        ("numero_da_etiqueta", d.Serial is null ? null : JsonCampos.De(("nome", d.Serial.Label), ("numero", d.Serial.Value), ("onde_fica", d.Serial.Where), ("para_que_serve", d.Serial.Use))),
+        ("nota_do_pc", d.HealthScore),
+        ("faixa_da_nota", d.HealthBand),
+        ("diagnostico", d.Findings.Select(f => JsonCampos.De(("gravidade", f.Severity), ("titulo", f.Title), ("detalhe", f.Detail), ("como_resolver", f.HowTo)))),
+        ("modelo_telas_teclado_mouse", d.Peripherals),
+        ("sistema", d.System),
+        ("placas_de_video", d.Gpus),
+        ("discos", d.Disks.Select(x => JsonCampos.De(("Name", x.Name), ("Details", x.Details), ("saude", x.Verdict), ("Reasons", x.Reasons), ("metricas", x.Metrics.ToDictionary(m => m.Key, m => m.Value))))),
+        ("energia", d.Power.Select(x => JsonCampos.De(("Name", x.Name), ("Details", x.Details), ("estado", x.Verdict), ("Reasons", x.Reasons), ("metricas", x.Metrics.ToDictionary(m => m.Key, m => m.Value))))),
+        ("rede", d.Network.Select(x => JsonCampos.De(("Name", x.Name), ("Details", x.Details), ("estado", x.Verdict), ("Reasons", x.Reasons), ("metricas", x.Metrics.ToDictionary(m => m.Key, m => m.Value))))),
+        ("otimizacao_aplicada", d.Optimizations.Select(o => JsonCampos.De(("ajuste", o.Title), ("antes", o.Before), ("depois", o.After), ("quando", o.When?.ToString("s")))))
+    ), new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 
     // Só os caracteres especiais do HTML (o WebUtility também trocava "ç"/"ã" por códigos numéricos).
     private static string E(string? s) => (s ?? "").Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;").Replace("'", "&#39;");
@@ -127,7 +112,6 @@ public static class ReportBuilder
         HealthBand = d.HealthBand,
         Findings = (d.Findings ?? new()).Where(f => f != null && !string.IsNullOrWhiteSpace(f.Title))
             .Select(f => f with { Detail = IsIdentifier(null, f.Detail) ? "" : f.Detail ?? "" }).ToList(),
-        Parts = d.Parts,
         Peripherals = CleanNodes(d.Peripherals),
         // Passa de propósito: o número da etiqueta é o que acha a peça certa no site do fabricante.
         Serial = d.Serial,
@@ -176,12 +160,12 @@ public static class ReportBuilder
         var sb = new StringBuilder(96 * 1024);
         string lang = Loc.Info(Loc.Current).Culture;
         sb.Append($"<!doctype html><html lang=\"{lang}\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">");
-        sb.Append($"<title>Hermes Optimizer · {E(T("Relatório do PC"))}</title><style>{Css}</style></head><body><div class=\"wrap\">");
+        sb.Append($"<title>HIDRA Optimizer · {E(T("Relatório do PC"))}</title><style>{Css}</style></head><body><div class=\"wrap\">");
 
         // Cabeçalho
         sb.Append("<header class=\"top\">");
         if (!string.IsNullOrEmpty(d.LogoBase64)) sb.Append($"<img class=\"logo\" alt=\"\" src=\"data:image/png;base64,{d.LogoBase64}\">");
-        sb.Append($"<div class=\"brand\"><div class=\"eyebrow\">Hermes Optimizer</div><h1>{E(T("Relatório do PC"))}</h1>");
+        sb.Append($"<div class=\"brand\"><div class=\"eyebrow\">HIDRA Optimizer</div><h1>{E(T("Relatório do PC"))}</h1>");
         sb.Append($"<p class=\"sub\">{E(T("Gerado em"))} {E(ShortDate(d.Date))}, {d.Date:HH:mm}");
         if (d.AppVersion.Length > 0) sb.Append($" · v{E(d.AppVersion)}");
         sb.Append("</p></div></header>");
@@ -251,7 +235,6 @@ public static class ReportBuilder
         Section(sb, "Bateria e energia", d.Power);
         Section(sb, "Teste de rede", d.Network);
 
-        if (d.Parts is { } parts) PartsHtml(sb, parts);
 
         sb.Append($"<section><h2>{E(T("Otimização aplicada"))}</h2><div class=\"card\">");
         if (d.Optimizations.Count == 0) sb.Append($"<p class=\"muted\">{E(T(NothingApplied))}</p>");
@@ -264,7 +247,7 @@ public static class ReportBuilder
         }
         sb.Append("</div></section>");
 
-        sb.Append($"<footer>{E(T("Gerado pelo Hermes Optimizer. Dados lidos do Windows e do driver da placa de vídeo; podem variar conforme o hardware."))}</footer>");
+        sb.Append($"<footer>{E(T("Gerado pelo HIDRA Optimizer. Dados lidos do Windows e do driver da placa de vídeo; podem variar conforme o hardware."))}</footer>");
         sb.Append("</div></body></html>");
         return sb.ToString();
     }
@@ -291,39 +274,6 @@ public static class ReportBuilder
             sb.Append("</div>");
         }
         Flush();
-        sb.Append("</section>");
-    }
-
-    private static void PartsHtml(StringBuilder sb, ReportParts p)
-    {
-        sb.Append($"<section><h2>{E(T("Peças recomendadas"))}</h2><div class=\"card\">");
-        sb.Append($"<div class=\"row\"><b>{E(T(p.Headline))}</b><span class=\"badge info\">{E(T(p.Verdict))}</span></div>");
-        if (p.Detail.Length > 0) sb.Append($"<p>{E(T(p.Detail))}</p>");
-        sb.Append($"<table><tr><td class=\"k\">{E(T("Processador"))}</td><td>{E(p.Cpu)}</td></tr><tr><td class=\"k\">{E(T("Placa de vídeo"))}</td><td>{E(p.Gpu)}</td></tr></table>");
-        if (!string.IsNullOrWhiteSpace(p.Footnote)) sb.Append($"<p class=\"muted small\">{E(T(p.Footnote))}</p>");
-        sb.Append("</div>");
-        void Picks(string title, List<ReportPick> picks, string? empty)
-        {
-            if (picks.Count == 0 && string.IsNullOrWhiteSpace(empty)) return;
-            sb.Append($"<h3 class=\"h3\">{E(T(title))}</h3><div class=\"card\">");
-            if (picks.Count == 0) sb.Append($"<p class=\"muted\">{E(T(empty))}</p>");
-            else
-            {
-                sb.Append("<table>");
-                foreach (var x in picks)
-                {
-                    sb.Append($"<tr><td class=\"k\"><b>{E(T(x.Name))}</b><br><span class=\"badge info sm\">{E(T(x.Label))}</span></td><td>{E(T(x.Fit))}");
-                    if (!string.IsNullOrWhiteSpace(x.Note)) sb.Append($"<br><span class=\"muted\">{E(T(x.Note))}</span>");
-                    if (!string.IsNullOrWhiteSpace(x.Gain)) sb.Append($"<br><b class=\"gain\">{E(T(x.Gain))}</b>");
-                    sb.Append("</td></tr>");
-                }
-                sb.Append("</table>");
-            }
-            sb.Append("</div>");
-        }
-        Picks("Processadores sugeridos", p.CpuPicks, p.CpuEmpty);
-        Picks("Placas de vídeo sugeridas", p.GpuPicks, p.GpuEmpty);
-        Picks("Acessórios e upgrades recomendados", p.Extras, null);
         sb.Append("</section>");
     }
 
@@ -428,8 +378,8 @@ public static class ReportBuilder
         void Line(string s = "") => sb.Append(s).Append("\r\n");
         void Header(string title) { Line(); Line("== " + T(title) + " =="); }
 
-        Line("Hermes Optimizer · " + T("RELATÓRIO DO PC"));
-        Line($"{T("Gerado em")} {ShortDate(d.Date)}, {d.Date:HH:mm}" + (string.IsNullOrWhiteSpace(d.AppVersion) ? "" : $" · Hermes Optimizer v{d.AppVersion.Trim()}"));
+        Line("HIDRA Optimizer · " + T("RELATÓRIO DO PC"));
+        Line($"{T("Gerado em")} {ShortDate(d.Date)}, {d.Date:HH:mm}" + (string.IsNullOrWhiteSpace(d.AppVersion) ? "" : $" · HIDRA Optimizer v{d.AppVersion.Trim()}"));
         if (d.Serial is { } serial)
         {
             Line();
@@ -529,30 +479,6 @@ public static class ReportBuilder
             if (n == 0) Line(T(Unavailable));
         }
 
-        if (d.Parts is { } parts)
-        {
-            Header("PEÇAS RECOMENDADAS");
-            Line($"{T(parts.Verdict)}: {T(parts.Headline)}");
-            if (!string.IsNullOrWhiteSpace(parts.Detail)) Line(T(parts.Detail));
-            Line($"{T("Processador")}: {OrUnavailable(parts.Cpu)} · {T("Placa de vídeo")}: {OrUnavailable(parts.Gpu)}");
-            void Picks(string title, List<ReportPick> picks, string? empty)
-            {
-                if (picks.Count == 0 && string.IsNullOrWhiteSpace(empty)) return;
-                Line(T(title) + ":");
-                if (picks.Count == 0) Line("  " + T(empty));
-                foreach (var x in picks)
-                {
-                    Line($"- {T(x.Name)} ({T(x.Label)})" + (string.IsNullOrWhiteSpace(x.Gain) ? "" : $" · {T(x.Gain)}"));
-                    Line("  " + T(x.Fit));
-                    if (!string.IsNullOrWhiteSpace(x.Note)) Line("  " + T(x.Note));
-                }
-            }
-            Picks("Processadores sugeridos", parts.CpuPicks, parts.CpuEmpty);
-            Picks("Placas de vídeo sugeridas", parts.GpuPicks, parts.GpuEmpty);
-            Picks("Acessórios e upgrades recomendados", parts.Extras, null);
-            if (!string.IsNullOrWhiteSpace(parts.Footnote)) Line(T(parts.Footnote));
-        }
-
         Header("OTIMIZAÇÃO APLICADA");
         var opts = (d.Optimizations ?? new List<ReportOptimizationEntry>()).Where(o => o != null && !string.IsNullOrWhiteSpace(o.Title)).ToList();
         if (opts.Count == 0) Line(T(NothingApplied));
@@ -564,7 +490,7 @@ public static class ReportBuilder
         }
 
         Line();
-        Line(T("Gerado pelo Hermes Optimizer com dados lidos do Windows e do driver da placa de vídeo."));
+        Line(T("Gerado pelo HIDRA Optimizer com dados lidos do Windows e do driver da placa de vídeo."));
         return sb.ToString();
     }
 

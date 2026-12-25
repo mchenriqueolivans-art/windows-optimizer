@@ -15,7 +15,7 @@ public sealed record GameLaunchPreview(IReadOnlyList<GameLaunchRow> Rows, string
 /// Janela do Modo de Jogo no meio da tela (pedido do dono, 3 Dez 2026: sem aba própria). À esquerda a biblioteca em
 /// grade (busca, o jogo aberto agora em primeiro, "Adicionar outro jogo"); à direita o jogo escolhido, o que vai
 /// acontecer (lido agora) e INICIAR. Só lê; quem executa é a janela principal depois do INICIAR.
-/// Fechar de qualquer outro jeito = nada acontece. As cores vêm do tema (Hermes ou Singularity).
+/// Fechar de qualquer outro jeito = nada acontece. As cores vêm do tema (HIDRA).
 /// </summary>
 public static class GamePickerWindow
 {
@@ -112,7 +112,7 @@ public static class GamePickerWindow
         };
         var heroStore = new TextBlock { Foreground = Res<Brush>("Faint"), FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center };
         var rows = new StackPanel();
-        var note = new TextBlock { Foreground = Res<Brush>("Faint"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
+        var note = new TextBlock { Foreground = Res<Brush>("Warn"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) };
 
         var start = new Button { Style = Res<Style>("PrimaryButton"), Padding = new Thickness(20, 12, 20, 12), HorizontalAlignment = HorizontalAlignment.Stretch, IsEnabled = false };
         System.Windows.Automation.AutomationProperties.SetName(start, "Iniciar Modo de Jogo");
@@ -140,12 +140,12 @@ public static class GamePickerWindow
         sideBody.Children.Add(heroStore);
         sideBody.Children.Add(new TextBlock { Text = "O QUE VAI ACONTECER", Style = Res<Style>("Label"), Margin = new Thickness(0, 18, 0, 10) });
         sideBody.Children.Add(rows);
-        sideBody.Children.Add(note);
         var sideGrid = new Grid();
         sideGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         sideGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         sideGrid.Children.Add(new ScrollViewer { Content = sideBody, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
         var buttons = new StackPanel { Margin = new Thickness(0, 14, 0, 0) };
+        buttons.Children.Add(note);
         buttons.Children.Add(start);
         buttons.Children.Add(cancel);
         Grid.SetRow(buttons, 1);
@@ -194,7 +194,8 @@ public static class GamePickerWindow
         {
             rows.Children.Clear();
             foreach (var row in list) rows.Children.Add(Row(row, Res<Brush>("Fg"), Res<Brush>("Faint"), Res<Brush>("Violet")));
-            note.Text = text;
+            note.Text = Loc.T(text);
+            System.Windows.Automation.AutomationProperties.SetHelpText(start, note.Text);
             note.Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
 
@@ -202,7 +203,6 @@ public static class GamePickerWindow
         {
             var tile = Tile(game);
             tile.Click += (_, _) => Select(game);
-            tile.MouseDoubleClick += (_, _) => { if (start.IsEnabled && ReferenceEquals(selected, game)) { chosen = game; window.Close(); } };
             tiles.Add((tile, game));
             if (index < 0) grid.Children.Add(tile); else grid.Children.Insert(index, tile);
             return tile;
@@ -286,7 +286,7 @@ public static class GamePickerWindow
             Margin = new Thickness(-22), CornerRadius = new CornerRadius(48), Opacity = 0.4, IsHitTestVisible = false,
             Background = Res<Brush>("VioletGlow"),
         });
-        // Fundo firme atrás do vidro: a cor de fundo do tema (no Singularity é escuro; antes era branco fixo).
+        // Fundo firme atrás do vidro: a cor de fundo do tema.
         root.Children.Add(new Border { CornerRadius = new CornerRadius(22), Background = ThemeManager.Brush("#FFFFFF", ColorRole.Background) });
         root.Children.Add(new Border
         {
@@ -294,7 +294,7 @@ public static class GamePickerWindow
             Background = Res<Brush>("GlassRaised"), BorderBrush = Res<Brush>("GlassRaisedEdge"), Child = layout,
         });
         window.Content = root;
-        window.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) window.DragMove(); };
+        window.Loaded += (_, _) => PlaceOverOwner(window); // sem arrastar: fica no centro do app
         window.Loaded += (_, _) =>
         {
             Entrance.Play(root, 10, 200);
@@ -346,6 +346,15 @@ public static class GamePickerWindow
         }
     }
 
+    /// <summary>Centraliza a janela sobre o app (o dono da janela), sem deixar arrastar para fora dele.</summary>
+    internal static void PlaceOverOwner(Window popup)
+    {
+        var owner = popup.Owner;
+        if (owner is null) return;
+        popup.Left = owner.Left + (owner.ActualWidth - popup.ActualWidth) / 2;
+        popup.Top = owner.Top + (owner.ActualHeight - popup.ActualHeight) / 2;
+    }
+
     /// <summary>Resultado depois de rodar (medido) ou da simulação: as linhas e OK. Nada é executado aqui.</summary>
     public static void ShowReport(Window? owner, string title, IReadOnlyList<GameLaunchRow> rows, string note, string icon = "Ico.Gamepad")
     {
@@ -375,14 +384,24 @@ public static class GamePickerWindow
             Text = title, FontFamily = Res<FontFamily>("Display"), FontSize = 22, FontWeight = FontWeights.SemiBold,
             Foreground = Res<Brush>("Fg"), Margin = new Thickness(0, 14, 0, 16), TextWrapping = TextWrapping.Wrap,
         });
-        foreach (var row in rows) body.Children.Add(Row(row, Res<Brush>("Fg"), Res<Brush>("Faint"), Res<Brush>("Violet")));
+        // Dono (14 Dez 2026): o OK tem que estar sempre à vista. A lista da Etapa 2 é longa e empurrava o botão para fora
+        // da tela; agora as linhas rolam dentro de uma área com altura limitada e o OK fica fixo embaixo, largo e grande.
+        var list = new StackPanel();
+        foreach (var row in rows) list.Children.Add(Row(row, Res<Brush>("Fg"), Res<Brush>("Faint"), Res<Brush>("Violet")));
         if (note.Length > 0)
-            body.Children.Add(new TextBlock { Text = note, Foreground = Res<Brush>("Faint"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+            list.Children.Add(new TextBlock { Text = note, Foreground = Res<Brush>("Faint"), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
+        body.Children.Add(new ScrollViewer
+        {
+            Content = list, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            MaxHeight = Math.Max(180, WorkAreaOf(window.Owner).Height - 330), Focusable = false,
+        });
         var ok = new Button
         {
-            Content = "OK", IsCancel = true, IsDefault = true, Style = Res<Style>("PrimaryButton"), HorizontalAlignment = HorizontalAlignment.Right,
-            Padding = new Thickness(28, 10, 28, 10), Margin = new Thickness(0, 18, 0, 0),
+            Content = new TextBlock { Text = "OK", FontSize = 16, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center },
+            IsCancel = true, IsDefault = true, Style = Res<Style>("PrimaryButton"), HorizontalAlignment = HorizontalAlignment.Stretch,
+            Padding = new Thickness(28, 14, 28, 14), Margin = new Thickness(0, 20, 0, 0), MinHeight = 50,
         };
+        System.Windows.Automation.AutomationProperties.SetName(ok, "OK");
         ok.Click += (_, _) => window.Close();
         body.Children.Add(ok);
 
@@ -398,10 +417,53 @@ public static class GamePickerWindow
             Background = Res<Brush>("GlassRaised"), BorderBrush = Res<Brush>("GlassRaisedEdge"), Child = body,
         });
         window.Content = root;
-        window.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) window.DragMove(); };
+        window.Loaded += (_, _) => { PlaceOverOwner(window); KeepOnScreen(window); }; // centro do app, sem sair da tela (o OK sempre à vista)
         window.Loaded += (_, _) => { Entrance.Play(root, 10, 200); ok.Focus(); };
         window.ShowDialog();
     }
+
+    /// <summary>Empurra a janela para dentro da área de trabalho do monitor do app (app arrastado para baixo ou monitor menor).</summary>
+    private static void KeepOnScreen(Window popup)
+    {
+        var area = WorkAreaOf(popup.Owner ?? popup);
+        popup.Top = Math.Max(area.Top, Math.Min(popup.Top, area.Bottom - popup.ActualHeight));
+        popup.Left = Math.Max(area.Left, Math.Min(popup.Left, area.Right - popup.ActualWidth));
+    }
+
+    /// <summary>Área de trabalho (sem a barra de tarefas), em unidades do WPF, do monitor onde a janela está.</summary>
+    internal static Rect WorkAreaOf(Window? window)
+    {
+        try
+        {
+            if (window is not null)
+            {
+                var hwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+                var monitor = hwnd == IntPtr.Zero ? IntPtr.Zero : MonitorFromWindow(hwnd, 2 /* MONITOR_DEFAULTTONEAREST */);
+                var info = new MonitorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<MonitorInfo>() };
+                if (monitor != IntPtr.Zero && GetMonitorInfo(monitor, ref info) && PresentationSource.FromVisual(window)?.CompositionTarget is { } target)
+                {
+                    var m = target.TransformFromDevice;
+                    var topLeft = m.Transform(new Point(info.WorkLeft, info.WorkTop));
+                    var bottomRight = m.Transform(new Point(info.WorkRight, info.WorkBottom));
+                    return new Rect(topLeft, bottomRight);
+                }
+            }
+        }
+        catch (Exception) { }
+        return SystemParameters.WorkArea;
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        public int Size;
+        public int MonLeft, MonTop, MonRight, MonBottom;
+        public int WorkLeft, WorkTop, WorkRight, WorkBottom;
+        public uint Flags;
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
 
     /// <summary>Uma linha: ícone num círculo, o texto e, se houver, o detalhe menor embaixo.</summary>
     private static FrameworkElement Row(GameLaunchRow row, Brush fg, Brush faint, Brush violet)

@@ -34,6 +34,8 @@ public static class StageReport
         {
             new("Ico.CheckCircle", Count(applied, "Nenhum ajuste precisou ser aplicado.", "1 ajuste aplicado neste PC.", "{0} ajustes aplicados neste PC.")),
         };
+        var retries = outcomes.Sum(o => o.Retries);
+        if (retries > 0) rows.Add(new("Ico.Refresh", $"{retries} nova(s) tentativa(s) após falha temporária."));
         if (installed > 0)
             rows.Add(new("Ico.Box", simulated
                 ? Count(installed, "", "1 componente seria instalado.", "{0} componentes seriam instalados.")
@@ -59,7 +61,7 @@ public static class StageReport
         rows.Add(new("Ico.Clock", Duration(elapsed)));
         rows.Add(new("Ico.History", simulated
             ? "Simulação: nada foi alterado no Windows."
-            : "Tudo foi salvo antes: dá para desfazer em Restauração."));
+            : "Tudo foi salvo antes: dá para desfazer no Perfil."));
 
         var title = prepare
             ? simulated ? "Simulação · Etapa 1 concluída" : "Etapa 1 concluída"
@@ -67,7 +69,7 @@ public static class StageReport
         var note = prepare
             ? "Próximo passo: reiniciar o PC para liberar a etapa 2."
             : failed > 0
-                ? "Tente de novo no botão 2; se os mesmos itens falharem, dá para concluir assim mesmo."
+                ? "Use Tentar de novo para revisar os itens pendentes."
                 : "Próximo passo: reiniciar o PC. Depois do reinício o Modo de Jogo fica liberado.";
         return new StageReportView(title, rows, note);
     }

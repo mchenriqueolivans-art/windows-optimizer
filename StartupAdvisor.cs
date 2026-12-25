@@ -32,6 +32,11 @@ public sealed record StartupVerdict(StartupAdvice Advice, string Reason)
 /// </summary>
 public static class StartupAdvisor
 {
+    public static bool IsIntelPanel(string? exe) => !string.IsNullOrWhiteSpace(exe) &&
+        new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }
+            .Select(Environment.GetFolderPath).Any(root => root.Length > 0 && string.Equals(exe,
+                Path.Combine(root, "Intel", "Intel Graphics Software", "IntelGraphicsSoftware.exe"), StringComparison.OrdinalIgnoreCase));
+
     private sealed record Rule(StartupAdvice Advice, string Reason, string[] Keys);
 
     // Chave com 5+ letras vale como pedaço do nome ou do arquivo; chave curta só vale igual ao nome do arquivo ou do item
@@ -57,8 +62,17 @@ public static class StartupAdvisor
         {
             "synaptics", "etdctrl", "elan", "precision touchpad", "lghub", "logitech g hub", "razer", "synapse", "icue",
             "corsair", "steelseries", "wooting", "ngenuity", "bluetooth", "ctfmon",
+            // App de mouse/teclado não abrindo = DPI e sensibilidade de fábrica (dono, 14 Dez 2026).
+            "attack shark", "attackshark", "atk hub", "atk ", "vxe", "vxe hub", "vxe ", "vgn", "vgn hub", "vgn ", "redragon", "fantech", "ajazz", "pulsar", "lamzu",
+            "glorious", "hyperx", "roccat", "zowie", "darmoshark", "mchose", "machenike", "rapoo", "finalmouse", "xtrfy",
+            "motospeed", "havit", "onikuma", "dareu", "royal kludge", "akko", "epomaker", "cooler master", "masterplus",
         }),
-        new(StartupAdvice.Keep, "É o Hermes", new[] { "hermes", "nex-performance", "nexperformance", "abrircomwindows" }),
+        new(StartupAdvice.Keep, "É o HIDRA", new[] { "hidra optimizer", "hermes", "nex-performance", "nexperformance", "abrircomwindows" }),
+
+        // Atualizadores (11 Dez 2026): vêm antes de "Navegador" para o do Chrome não cair em "abra quando for usar".
+        new(StartupAdvice.Decide, "Atualizador do Google Chrome: deixe ligado se você usa o Chrome", new[] { "googleupdater", "googleupdate" }),
+        new(StartupAdvice.Decide, "Atualizador do Microsoft Edge: só serve se você usa o Edge", new[] { "microsoftedgeupdate", "edgeupdate" }),
+        new(StartupAdvice.Suggest, "Coleta de dados de uso da Intel: não melhora o PC", new[] { "queencreek", "esrv_svc", "esrv.exe" }),
 
         new(StartupAdvice.Suggest, "Assistente de IA: abra quando for usar", new[] { "claude", "chatgpt", "codex", "copilot" }),
         new(StartupAdvice.Suggest, "Navegador: abra quando for usar", new[]
@@ -98,8 +112,10 @@ public static class StartupAdvisor
     /// Classifica pelo nome do item e pelo arquivo que ele abre. Arquivo que não existe mais vira "Pode desligar"
     /// (o Windows tenta abrir e falha a cada inicialização).
     /// </summary>
-    public static StartupVerdict Classify(string? name, string? exePath, bool fileMissing = false)
+    public static StartupVerdict Classify(string? name, string? exePath, bool fileMissing = false, bool notAProgram = false)
     {
+        if (IsIntelPanel(exePath)) return new StartupVerdict(StartupAdvice.Decide, "Painel opcional da Intel. Ajuste em Diagnóstico.");
+        if (notAProgram) return new StartupVerdict(StartupAdvice.Suggest, "Não é um programa: o Windows tenta abrir e falha");
         var item = (name ?? "").Trim().ToLowerInvariant();
         var file = string.IsNullOrWhiteSpace(exePath) ? "" : Path.GetFileNameWithoutExtension(exePath.Trim()).ToLowerInvariant();
         var folder = string.IsNullOrWhiteSpace(exePath) ? "" : (Path.GetDirectoryName(exePath.Trim()) ?? "").ToLowerInvariant();
@@ -115,7 +131,7 @@ public static class StartupAdvisor
         }
         return fileMissing
             ? new StartupVerdict(StartupAdvice.Suggest, "O programa não existe mais")
-            : new StartupVerdict(StartupAdvice.Decide, "Programa que o Hermes não conhece");
+            : new StartupVerdict(StartupAdvice.Decide, "Programa que o HIDRA não conhece");
     }
 
     /// <summary>
@@ -157,4 +173,22 @@ public static class StartupTaskRules
         !path.StartsWith(@"\BlackHole\", StringComparison.OrdinalIgnoreCase) &&
         !path.Contains("..", StringComparison.Ordinal) && !path.Contains('"') && !path.Contains('/') &&
         !path.Any(char.IsControl);
+}
+
+public static class FirmwareMatch
+{
+    // Só comparar o formato Dell conhecido. Números de pacote de outros fabricantes não são versões de BIOS.
+    public static int? CompareDell(string? maker, string? current, string title)
+    {
+        if (maker?.Trim() != "Dell Inc." || !Version.TryParse(current, out var installed) || installed.Revision != -1 ||
+            installed.Build < 0 || !title.StartsWith("Dell", StringComparison.OrdinalIgnoreCase)) return null;
+        var match = System.Text.RegularExpressions.Regex.Match(title, @"\(0\.(\d+\.\d+\.\d+)\)\s*$");
+        return match.Success && Version.TryParse(match.Groups[1].Value, out var offered) ? offered.CompareTo(installed) : null;
+    }
+
+    public static IEnumerable<string> SystemIds(string[] compatible, string[] hardware) =>
+        compatible.Contains(@"UEFI\CC_00010001", StringComparer.OrdinalIgnoreCase)
+            ? hardware.Where(id => id.StartsWith(@"UEFI\RES_{", StringComparison.OrdinalIgnoreCase) &&
+                Guid.TryParseExact(id.Split('&')[0].Substring(9), "B", out _))
+            : Array.Empty<string>();
 }

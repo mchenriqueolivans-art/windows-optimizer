@@ -1,0 +1,8 @@
+HIDRA Optimizer - avisos de terceiros
+
+Este produto usa a biblioteca de terceiros abaixo, sob a licença indicada.
+
+=== LibreHardwareMonitorLib (Mozilla Public License 2.0) ===
+
+LibreHardwareMonitor - https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+Usada sem modificações. Código-fonte e licença completa: https://mozilla.org/MPL/2.0/

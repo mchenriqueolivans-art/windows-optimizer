@@ -38,7 +38,11 @@ public partial class MainWindow
         }
     }
 
-    private void ShowGameModeReport(GameModeReport report) => GamePickerWindow.ShowReport(this, report.Title, report.Rows, report.Note);
+    private void ShowGameModeReport(GameModeReport report)
+    {
+        ShowAppForPopup();
+        GamePickerWindow.ShowReport(this, report.Title, report.Rows, report.Note);
+    }
 
     /// <summary>
     /// Do clique ao fim, segura a trava de operações (nada mais começa enquanto a janela está aberta ou o Modo de Jogo roda).
@@ -89,14 +93,14 @@ public partial class MainWindow
             new("Ico.Trash", temp),
             new("Ico.Ram", "Libera a memória em espera."),
             new("Ico.Globe", "Limpa o cache de DNS."),
-            new("Ico.Cpu", "Prioridade do jogo: Normal sobe para Acima do normal; Alta fica como está."),
+            new("Ico.Cpu", GamePriority.Preview(PreserveGamePriority())),
             mustClose.Count == 0
                 ? new("Ico.Monitor", "No fim reinicia o driver de vídeo (a tela pisca 1 ou 2 segundos).")
                 : new("Ico.Monitor", GameModePanelText.VideoKeptPreview(mustClose)),
         };
         return new(rows, IsOptimizationTestMode
             ? "Modo teste: nada é fechado, apagado nem reiniciado."
-            : wouldClose.Count > 0 ? "Salve o que estiver aberto antes de iniciar." : "");
+            : "Salve seu trabalho antes de iniciar. O HIDRA pode fechar aplicativos à força e descartar alterações não salvas.");
     }
 
     /// <summary>O que de fato aconteceu: contagem do executor e o texto de cada etapa (cada uma mede o próprio resultado).</summary>

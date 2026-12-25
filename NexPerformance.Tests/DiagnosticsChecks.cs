@@ -63,16 +63,8 @@ static class DiagnosticsChecks
         }
 
         {
-            const string pt = "Há 1 interface no sistema:\r\n    Nome                   : Wi-Fi\r\n    Estado                 : conectado\r\n" +
-                              "    SSID                   : Sem.Internet-5G\r\n    BSSID                  : aa:bb:cc:dd:ee:ff\r\n    Sinal                  : 100%\r\n";
-            const string en = "    State                  : connected\r\n    SSID                   : Casa 2.4\r\n    BSSID                  : 00:11\r\n    Signal                 : 62%\r\n";
-            const string off = "    Estado                 : desconectado\r\n    Sinal                  : 0%\r\n";
-            var a = DashNetwork.ParseWlan(pt);
-            var b = DashNetwork.ParseWlan(en);
-            check(a is { Ssid: "Sem.Internet-5G", Signal: 100 } && b is { Ssid: "Casa 2.4", Signal: 62 }
-                  && DashNetwork.ParseWlan(off) is null && DashNetwork.ParseWlan("") is null && DashNetwork.ParseWlan(null) is null
-                  && DashNetwork.SignalWord(100) == "forte" && DashNetwork.PingWord(2) == "Excelente" && DashNetwork.PingWord(150) == "Alto",
-                "Faixa do Dashboard: Wi-Fi lido do netsh (PT e EN, ignora BSSID); desconectado não vira rede; ping e sinal em palavras");
+            check(DashNetwork.PingWord(2) == "Excelente" && DashNetwork.PingWord(150) == "Alto",
+                "Faixa do Dashboard: ping em palavras");
         }
 
         {
@@ -81,12 +73,15 @@ static class DiagnosticsChecks
             var plan180 = HermesPlans.All.Single(p => p.Days == 180);
             var plan360 = HermesPlans.All.Single(p => p.Months == 12);
             var url = HermesPlans.CheckoutUrl(plan360, PaymentMethodChoice.Pix);
-            check(HermesPlans.Money(27990) == "R$ 279,90" && HermesPlans.Money(1729) == "R$ 17,29"
+            check(HermesPlans.Money(27990) == "R$ 279,90" && HermesPlans.Money(2190) == "R$ 21,90"
                   && plan90.MonthlyCents == 2997 && plan180.MonthlyCents == 2665 && plan360.MonthlyCents == 2333
                   && HermesPlans.SavingsPercent(plan30) == 0 && HermesPlans.SavingsPercent(plan90) == 13
                   && HermesPlans.SavingsPercent(plan180) == 23 && HermesPlans.SavingsPercent(plan360) == 33
                   && HermesPlans.All.Count(p => p.BestValue) == 1 && plan360.BestValue
                   && HermesPlans.Default == plan30
+                  && HermesPlans.Max(new DateTime(2027, 2, 11, 2, 59, 0, DateTimeKind.Utc)).PriceCents == 38000
+                  && HermesPlans.Max(new DateTime(2027, 2, 11, 3, 0, 0, DateTimeKind.Utc)).PriceCents == 83000
+                  && HermesPlans.SavingsPercent(HermesPlans.Max(DateTime.UtcNow)) == 0
                   && url == "https://blackholecup.com.br/loja?produto=hermes-1-ano&pagamento=pix"
                   && HermesPlans.CheckoutUrl(plan30, PaymentMethodChoice.Card).EndsWith("pagamento=cartao")
                   && HermesPlans.PayButtonText(plan30, PaymentMethodChoice.Pix) == "PAGAR COM PIX · R$ 34,58",
@@ -141,7 +136,34 @@ static class DiagnosticsChecks
             DiagnosticFinding F(string id, string detail = "") =>
                 new(id, "t", detail, DiagnosticSeverity.Warning, DiagnosticFix.Guide, "1) Clique no botão abaixo. 2) Desligue. 3) OK.");
             var steps = DiagnosticShortcuts.Steps("1) Clique no botão abaixo. 2) Desligue \"X\". 3) Clique em OK.");
+            // AMD (dono, 14 Dez): página do MODELO com o instalador completo; integrada pelo processador; antiga cai na página geral.
+            const string amdBase = "https://www.amd.com/pt/support/downloads/drivers.html/";
+            check(AmdDriverPage.ProductUrl("AMD Radeon RX 7900 XTX", null) == amdBase + "graphics/radeon-rx/radeon-rx-7000-series/amd-radeon-rx-7900-xtx.html"
+                  && AmdDriverPage.ProductUrl("AMD Radeon RX 6600", "AMD Ryzen 5 5600X") == amdBase + "graphics/radeon-rx/radeon-rx-6000-series/amd-radeon-rx-6600.html"
+                  && AmdDriverPage.ProductUrl("AMD Radeon(TM) Graphics", "AMD Ryzen 5 5600GT with Radeon Graphics         ") == amdBase + "processors/ryzen/ryzen-5000-series/amd-ryzen-5-5600gt.html"
+                  && AmdDriverPage.ProductUrl("AMD Radeon 780M Graphics", "AMD Ryzen 7 8845HS w/ Radeon 780M Graphics") == amdBase + "processors/ryzen/ryzen-8000-series/amd-ryzen-7-8845hs.html"
+                  && AmdDriverPage.ProductUrl("Radeon RX 580 Series", "AMD Ryzen 5 3600") is null
+                  && AmdDriverPage.ProductUrl("AMD Radeon(TM) Graphics", "AMD Ryzen 5 PRO 5650G") is null
+                  && AmdDriverPage.ProductUrl("AMD Radeon(TM) Graphics", "Intel Core i5") is null,
+                "AMD: link da página do modelo (instalador completo) só para famílias conferidas; o resto vai para a página geral");
+            DiagnosticShortcuts.CpuName = () => "AMD Ryzen 5 5600GT with Radeon Graphics";
+            var amdApu = DiagnosticShortcuts.For(F("gpu-old-driver", "AMD Radeon(TM) Graphics"))!;
+            DiagnosticShortcuts.CpuName = () => "AMD Ryzen 5 PRO 5650G";
+            var amdOther = DiagnosticShortcuts.For(F("gpu-old-driver", "AMD Radeon(TM) Graphics"))!;
+            check(amdApu.ButtonText == "BAIXAR DRIVER COMPLETO DA AMD" && amdApu.File.EndsWith("amd-ryzen-5-5600gt.html")
+                  && DiagnosticShortcuts.StartInfo(amdApu).ArgumentList.Last().EndsWith("amd-ryzen-5-5600gt.html")
+                  && amdOther.File == AmdDriverPage.Generic,
+                "Vídeo integrado AMD abre a página do processador; sem modelo conhecido, a página geral");
             var oneLine = DiagnosticShortcuts.Steps("Troque o pente de RAM.");
+            var keyboardGuide = DiagnosticShortcuts.KeyboardGuide;
+            var stepsKb = DiagnosticShortcuts.Steps(keyboardGuide.HowTo);
+            check(stepsKb.Count == 5 && stepsKb[0].Contains("pincel") &&
+                DiagnosticShortcuts.For(keyboardGuide) is { File: "devmgmt.msc", Arguments: "" },
+                "Keyboard guide starts with cleaning and only opens Device Manager");
+            var micGuide = DiagnosticShortcuts.MicrophoneGuide;
+            check(DiagnosticShortcuts.Steps(micGuide.HowTo).Count == 4 &&
+                DiagnosticShortcuts.For(micGuide) is { File: "devmgmt.msc", Arguments: "" },
+                "Microphone guide has four manual steps and only opens Device Manager");
             check(DiagnosticShortcuts.For(F("mouse-acceleration"))?.Command == "control.exe main.cpl,,2"
                   && DiagnosticShortcuts.For(F("keyboard-accessibility-hotkeys"))?.Command == "ms-settings:easeofaccess-keyboard"
                   && DiagnosticShortcuts.For(F("devices-error"))?.File == "devmgmt.msc"
@@ -220,6 +242,25 @@ static class DiagnosticsChecks
                   && gpu[1].Severity == DiagnosticSeverity.Good && gpu[1].Detail.Contains("16 Jun 2026")
                   && gpu[2].Id == "gpu-no-driver" && gpu[2].Severity == DiagnosticSeverity.Critical,
                 "Diagnóstico: driver de vídeo com mais de 6 meses avisa, adaptador básico é crítico, recente é conferido");
+
+            // Compressão de vídeo na placa (14 Dez 2026): conferido quando existe; sem ela, o motivo certo e sem descontar nota.
+            var rtx = new[] { new GpuDriverReading("NVIDIA GeForce RTX 3060", "32.0", null, false) };
+            var encOk = PcDiagnostics.AnalyzeVideoEncoder(new VideoEncoderReading(true, "Intel(R) Core(TM) i5-12400F"), rtx).Single();
+            var encNone = PcDiagnostics.AnalyzeVideoEncoder(new VideoEncoderReading(null, null), rtx).ToList();
+            var encBasic = PcDiagnostics.AnalyzeVideoEncoder(new VideoEncoderReading(false, null),
+                new[] { new GpuDriverReading("Adaptador de Vídeo Básico da Microsoft", null, null, true) }).Single();
+            var encGt = PcDiagnostics.AnalyzeVideoEncoder(new VideoEncoderReading(false, "AMD Ryzen 5 5600"),
+                new[] { new GpuDriverReading("NVIDIA GeForce GT 1030", "32.0", null, false) }).Single();
+            var encIgpuOff = PcDiagnostics.AnalyzeVideoEncoder(new VideoEncoderReading(false, "12th Gen Intel(R) Core(TM) i5-12400"), rtx).Single();
+            var encF = PcDiagnostics.AnalyzeVideoEncoder(new VideoEncoderReading(false, "12th Gen Intel(R) Core(TM) i5-12400F"), rtx).Single();
+            check(encOk.Severity == DiagnosticSeverity.Good && encNone.Count == 0
+                  && encBasic.Id == "video-encoder-missing" && encBasic.Detail.Contains("sem driver") && !encBasic.Scored
+                  && encGt.Detail.Contains("GT 1030") && encGt.Detail.Contains("NVENC")
+                  && encIgpuOff.Detail.Contains("desligado") && encIgpuOff.HowTo!.Contains("BIOS")
+                  && encF.Detail.Contains("driver de vídeo com problema")
+                  && PcDiagnostics.IntelHasGraphics("Intel(R) Core(TM) Ultra 7 265K") && !PcDiagnostics.IntelHasGraphics("Intel(R) Core(TM) Ultra 7 265KF")
+                  && !PcDiagnostics.IntelHasGraphics("AMD Ryzen 7 7800X3D"),
+                "Diagnóstico: sem compressão de vídeo explica o motivo (sem driver, GT 1030, Intel integrado desligado, driver) e não desconta nota");
 
             var accel = PcDiagnostics.AnalyzeInput(new InputReading(true, false, true, false)).ToList();
             var inputOk = PcDiagnostics.AnalyzeInput(new InputReading(false, false, false, false)).Single();

@@ -24,8 +24,6 @@ public sealed class CompositeStateAccessor : ISystemStateAccessor
         return this;
     }
 
-    public bool Supports(ChangeKind kind) => _byKind.ContainsKey(kind);
-
     public ChangeValue Read(ChangeTarget target) => Resolve(target).Read(target);
 
     public void Write(ChangeTarget target, ChangeValue value) => Resolve(target).Write(target, value);

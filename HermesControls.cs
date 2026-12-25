@@ -127,18 +127,26 @@ public sealed class Sparkline : FrameworkElement
         new FrameworkPropertyMetadata(Color.FromRgb(0x25, 0x63, 0xEB), FrameworkPropertyMetadataOptions.AffectsRender));
 
     public IReadOnlyList<int>? Values { get => (IReadOnlyList<int>?)GetValue(ValuesProperty); set => SetValue(ValuesProperty, value); }
+
+    /// <summary>Desenho fixo e decorativo (não usa as leituras): a linha não se mexe; só os números do painel andam.</summary>
+    public bool Decorative { get; set; }
+    private static readonly int[] DecorativeCurve = { 30, 38, 33, 52, 44, 60, 48, 66, 58, 72 };
     public Color Stroke { get => (Color)GetValue(StrokeProperty); set => SetValue(StrokeProperty, value); }
 
     protected override void OnRender(DrawingContext dc)
     {
-        var values = Values;
+        var values = Decorative ? DecorativeCurve : Values;
         double w = ActualWidth, h = ActualHeight;
         if (values is null || values.Count < 2 || w <= 0 || h <= 4) return;
 
         double lo = Math.Max(0, values.Min() - 5), hi = Math.Min(100, values.Max() + 5);
         if (hi - lo < 10) { double mid = (hi + lo) / 2; lo = Math.Max(0, mid - 5); hi = Math.Min(100, lo + 10); lo = hi - 10; }
         double top = 2, bottom = h - 1;
-        Point At(int i) => new(w * i / (values.Count - 1), bottom - (values[i] - lo) / (hi - lo) * (bottom - top));
+        // Série parada (CPU em 100%, disco fixo): linha no meio, sem preenchimento sólido, que parecia travado.
+        bool flat = values.Max() - values.Min() < 1.0;
+        Point At(int i) => flat
+            ? new(w * i / (values.Count - 1), h / 2)
+            : new(w * i / (values.Count - 1), bottom - (values[i] - lo) / (hi - lo) * (bottom - top));
 
         var line = new StreamGeometry();
         using (var ctx = line.Open())
@@ -159,10 +167,13 @@ public sealed class Sparkline : FrameworkElement
         var fill = new LinearGradientBrush(Color.FromArgb(0x55, Stroke.R, Stroke.G, Stroke.B),
             Color.FromArgb(0x00, Stroke.R, Stroke.G, Stroke.B), 90);
         fill.Freeze();
-        dc.DrawGeometry(fill, null, area);
+        if (!flat) dc.DrawGeometry(fill, null, area);
         var pen = new Pen(new SolidColorBrush(Stroke), 1.8) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
         pen.Freeze();
         dc.DrawGeometry(null, pen, line);
+        // Ponto na leitura atual: mostra que o gráfico está andando.
+        var dot = new SolidColorBrush(Stroke); dot.Freeze();
+        if (!Decorative) dc.DrawEllipse(dot, null, At(values.Count - 1), 2.6, 2.6);
     }
 }
 

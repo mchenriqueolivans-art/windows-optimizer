@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 
@@ -120,7 +120,8 @@ public partial class MainWindow
         using (var self = Process.GetCurrentProcess()) session = self.SessionId;
         return GameModeInputCollector.Collect(game, new WindowsProcessSource(), new WindowsDefaultBrowser(),
             new WindowsVoiceCallDetector(), new WindowsStreamingDetector(), Environment.ProcessId, session, total, free,
-            Environment.GetFolderPath(Environment.SpecialFolder.Windows), library);
+            Environment.GetFolderPath(Environment.SpecialFolder.Windows), library) with
+        { ServiceHosts = BackgroundInventory.ServiceHosts() };
     }
 
     /// <summary>Linha de estado (e dica) que fica depois do Modo de Jogo. Told = a pessoa já viu um aviso sobre isso.</summary>
@@ -181,6 +182,16 @@ public partial class MainWindow
             ReportStageText("Fechando programas");
             var executor = new GameModeExecutor(new WindowsProcessCloser(), new WindowsVmController(), afterSteps: GameModeAfterSteps(resetVideo));
             result = await Task.Run(() => executor.Execute(plan));
+            ReportStageText("Aguarde a estabilização do PC");
+            var cpu = new CpuLoadSampler();
+            cpu.Sample();
+            int stable = 0;
+            for (int i = 0; i < 30 && stable < 3; i++)
+            {
+                await Task.Delay(1000);
+                if (cpu.Sample() is not double load) break;
+                stable = load < 40 ? stable + 1 : 0;
+            }
         }
         catch (Exception ex) { failure = ex.Message; }
         finally
@@ -190,9 +201,18 @@ public partial class MainWindow
         }
         if (result is not null)
         {
+            var problems = result.AfterSteps.Where(s => s.State == GameModeStepState.Failed).Select(s => s.Id + " — " + s.Detail)
+                .Concat(result.Items.Where(i => i.Outcome == ResetExplode.GameModeOutcome.Failed).Select(i => i.Action + " — " + i.Detail)).ToArray();
+            if (problems.Length > 0) LogWorkflowError("Modo de Jogo", new InvalidOperationException(string.Join(Environment.NewLine, problems)));
             _gameResult = ResultReport(result, plan);
             if (!resetVideo) AddReportRow(new GameLaunchRow("Ico.Monitor", GameModePanelText.VideoKept(mustClose)));
-            StartGamePriority(game, identity);
+            // Dono, 14 Dez 2026: no Fortnite, o relatório também mostra o que segura o FPS no menu do jogo (só leitura).
+            if (game.Name.Contains("Fortnite", StringComparison.OrdinalIgnoreCase))
+                foreach (var tip in FortniteTips()) AddReportRow(tip);
+            var priority = StartGamePriority(game, identity, plan);
+            AddReportRow(new GameLaunchRow("Ico.Monitor", "O HIDRA vai monitorar por 1 minuto em segundo plano e encerrar."));
+            // Dono, 14 Dez 2026: com o Modo de Jogo ligado, o HIDRA e o launcher fecham para a gameplay ficar mais fluida.
+            _ = Dispatcher.InvokeAsync(() => CloseForGameplayAsync(identity, library, plan, result, priority), System.Windows.Threading.DispatcherPriority.Background);
         }
         return result is null ? new("Modo de Jogo interrompido: " + failure)
             : new(GameModeText.ResultLine(result) + (_lastTempClean is { } cleaned ? " " + cleaned : ""), result.Summary);
@@ -201,31 +221,107 @@ public partial class MainWindow
     /// <summary>Linha medida da última limpeza de temporários do Modo de Jogo (arquivos, tamanho e o que ficou).</summary>
     private string? _lastTempClean;
 
-    private CancellationTokenSource? _priorityWatch;
+    private static bool PreserveGamePriority() =>
+        GamePriority.Preserve(Optimizer.MemoryStatus().Total, Environment.ProcessorCount);
 
-    /// <summary>
-    /// Prioridade do jogo escolhido: aplica já se estiver aberto e, se não, espera ele abrir (até 15 min, com o app na
-    /// bandeja). Normal sobe para Acima do normal; Alta (etapa 2) fica. A linha do relatório mostra o que de fato aconteceu.
-    /// </summary>
-    private void StartGamePriority(GamePickerItem game, GameIdentity identity)
+    private GamePrioritySession StartGamePriority(GamePickerItem game, GameIdentity identity, GameModePlan plan)
     {
-        _priorityWatch?.Cancel();
         var package = GameLibrary.PackageExecutables(new LibGame { Name = game.Name, InstallDir = identity.InstallDir ?? "", ExePath = identity.ExePath });
-        var names = GamePriority.ProcessNames(package);
-        if (names.Count == 0) return;
-        var mainName = identity.ExePath is { Length: > 0 } exe ? Path.GetFileNameWithoutExtension(exe) : null;
-        var seen = new HashSet<int>();
-        var all = GamePriority.ApplyToRunning(names, seen);
-        SetPriorityRow(GamePriority.Describe(all));
-        if (mainName is not null && all.Any(change => change.Process.Equals(mainName, StringComparison.OrdinalIgnoreCase))) return;
-        var watch = _priorityWatch = new CancellationTokenSource();
-        _ = Task.Run(() => GamePriority.WatchAsync(names, mainName, TimeSpan.FromMinutes(15), seen, all, changes =>
-            Dispatcher.BeginInvoke(() =>
+        using var self = Process.GetCurrentProcess();
+        var priority = new GamePrioritySession(package, PreserveGamePriority(), self.SessionId);
+        priority.Observe(plan.Decisions.Select(d => d.Process));
+        SetPriorityRow(priority.Summary);
+        return priority;
+    }
+
+    /// <summary>Avisos do Fortnite para o relatório do Modo de Jogo (título + passo a passo). Só lê o arquivo do jogo.</summary>
+    private static IEnumerable<GameLaunchRow> FortniteTips()
+    {
+        try
+        {
+            return PcDiagnostics.AnalyzeFortnite(FortniteConfig.Read(), PcDiagnosticsCollector.CurrentMonitor(), TimerTuning.IntegratedGraphicsOnly)
+                .Where(f => f.Severity == DiagnosticSeverity.Warning)
+                .Select(f => new GameLaunchRow("Ico.Monitor", Loc.T(f.Title), f.HowTo is { } how ? Loc.T(how) : null, Warn: true))
+                .ToList();
+        }
+        catch { return Array.Empty<GameLaunchRow>(); }
+    }
+
+    // A janela e a bandeja somem antes da observação. Nenhuma tarefa residente é instalada.
+    private async Task CloseForGameplayAsync(GameIdentity game, IReadOnlyList<GameIdentity> library,
+        GameModePlan plan, GameModeResult result, GamePrioritySession priority)
+    {
+        await Task.Delay(3500);
+        _exiting = true;
+        _timer.Stop();
+        foreach (Window owned in OwnedWindows.Cast<Window>().ToArray()) owned.Close();
+        Hide();
+        _tray?.Dispose();
+        _tray = null;
+        var clock = Stopwatch.StartNew();
+        _ = Task.Run(LauncherPass.CloseLauncher);
+        try
+        {
+            await Task.Run(async () =>
             {
-                var line = GamePriority.Describe(changes);
-                SetPriorityRow(line);
-                SetWorkflowStatus(game.Name + ": " + line);
-            }), watch.Token));
+                var source = new WindowsProcessSource();
+                var cpu = new CpuLoadSampler();
+                var watch = new GameMinuteWatch();
+                var observed = new HashSet<(int, DateTime?)>();
+                var paths = plan.Decisions.Where(d => result.Items.Any(i => i.Pid == d.Process.Pid &&
+                    i.Outcome == ResetExplode.GameModeOutcome.Closed)).Select(d => d.Process.ExePath)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var helpers = plan.ToCloseWindowless.Where(d => d.Rule == GameModeRules.ClosablePrefix + "auxiliar")
+                    .Select(d => (d.Process.Pid, d.Process.StartTimeUtc)).ToHashSet();
+                void TrackReturn(ProcessSnapshot p)
+                {
+                    if (helpers.Contains((p.Pid, p.StartTimeUtc)) && (p.ListensOnTcp != false || p.HasVisibleWindow))
+                        observed.Add((p.Pid, p.StartTimeUtc));
+                    if (p.Owner != ProcessOwner.CurrentUser || p.StartTimeUtc == null || string.IsNullOrEmpty(p.ExePath)
+                        || !paths.Contains(p.ExePath)) return;
+                    if (p.HasVisibleWindow) observed.Add((p.Pid, p.StartTimeUtc));
+                }
+                while (clock.Elapsed < GameMinuteWatch.Duration)
+                {
+                    var snapshot = source.Snapshot();
+                    if (priority.Observe(snapshot))
+                    {
+                        var summary = priority.Summary;
+                        _ = Dispatcher.InvokeAsync(() => SetPriorityRow(summary));
+                    }
+                    foreach (var p in snapshot) TrackReturn(p);
+                    var running = snapshot.FirstOrDefault(p => p.Owner == ProcessOwner.CurrentUser &&
+                        p.StartTimeUtc != null && (GameModeCatalog.SamePath(p.ExePath, game.ExePath) ||
+                        GameModeCatalog.IsUnder(p.ExePath, game.InstallDir)));
+                    watch.Track(running, cpu.Sample);
+                    // Só a leitura de CPU é feita a cada segundo. Não enumerar todos os processos nessa frequência.
+                    for (int i = 0; i < 5 && clock.Elapsed < GameMinuteWatch.Duration; i++)
+                    {
+                        var wait = watch.NextDelay(clock.Elapsed);
+                        if (wait <= TimeSpan.Zero) break;
+                        await Task.Delay(wait);
+                        if (!watch.Sampling) break;
+                        watch.Sample(cpu.Sample());
+                    }
+                }
+                if (paths.Count == 0) return;
+                var current = GameModePlanner.Plan(CollectGameModeInput(game, library));
+                foreach (var decision in current.Decisions) TrackReturn(decision.Process);
+                var retry = GameModePlanner.Reopened(plan, result, current, observed);
+                if (retry.HasNoActions) return;
+                using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                var pass = new GameModeExecutor(new WindowsProcessCloser(), new WindowsVmController()).Execute(retry, limit.Token);
+                if (pass.Items.Any(i => i.Outcome == ResetExplode.GameModeOutcome.Failed))
+                    throw new InvalidOperationException("Falha ao fechar aplicativos que voltaram em segundo plano.");
+            }).WaitAsync(TimeSpan.FromSeconds(70));
+        }
+        catch (Exception ex) { LogWorkflowError("Monitoramento do Modo de Jogo", ex); }
+        finally
+        {
+            _ = Task.Run(async () => { await Task.Delay(10000); Environment.Exit(0); });
+            Close();
+            Application.Current.Shutdown();
+        }
     }
 
     private void AddReportRow(GameLaunchRow row)
@@ -342,7 +438,7 @@ public partial class MainWindow
         {
             Dispatcher.InvokeAsync(() => ReportStageText("Liberando memória"));
             var memory = Optimizer.CleanMemory();
-            return new GameModeAfterStepOutcome(true,
+            return new GameModeAfterStepOutcome(memory.StandbyPurged,
                 memory.StandbyPurged ? "Memória em espera liberada."
                                      : $"Memória em espera não liberada: {memory.StandbyError}",
                 memory.FreedBytes);
@@ -357,6 +453,8 @@ public partial class MainWindow
         new GameModeAfterStep(GameModeSteps.GpuReset, "Reiniciar o driver de vídeo", () =>
         {
             Dispatcher.InvokeAsync(() => ReportStageText("Reiniciando o vídeo"));
+            var blockers = MustCloseBeforeGameModeAsync().GetAwaiter().GetResult();
+            if (blockers.Count > 0) return new GameModeAfterStepOutcome(false, GameModePanelText.VideoKept(blockers));
             bool sent = GpuDriverReset.Send();
             if (sent) Thread.Sleep(2500); // espera a tela voltar antes de dizer que acabou
             return new GameModeAfterStepOutcome(sent, sent

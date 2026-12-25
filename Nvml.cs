@@ -1,5 +1,11 @@
-﻿using System.Runtime.InteropServices;
+﻿using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text;
+
+// Segurança (DLL): o app roda como administrador. Todo P/Invoke deste assembly procura a DLL só no System32, nunca na
+// pasta atual nem no PATH (que a conta grava em HKCU\Environment). Os *_cor3.dll do WPF não são deste assembly.
+[assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 
 namespace ResetExplode;
 
@@ -7,6 +13,32 @@ namespace ResetExplode;
 internal static class Nvml
 {
     private const string Dll = "nvml.dll";
+
+    /// <summary>
+    /// A NVML só é carregada por caminho completo, em pastas que só administrador grava: System32 (drivers DCH) ou
+    /// Arquivos de Programas\NVIDIA Corporation\NVSMI (drivers antigos). Sem ela nesses lugares, desiste: nada é
+    /// procurado no PATH (num PC com AMD ou Intel o nome cairia numa pasta da conta).
+    /// </summary>
+    static Nvml() => NativeLibrary.SetDllImportResolver(typeof(Nvml).Assembly, Resolve);
+
+    /// <summary>Os únicos caminhos aceitos para a nvml.dll (pastas conhecidas do Windows, nunca variável de ambiente).</summary>
+    internal static IReadOnlyList<string> TrustedLibraryPaths()
+    {
+        var list = new List<string> { Path.Combine(Environment.SystemDirectory, Dll) };
+        var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        if (Path.IsPathFullyQualified(programFiles))
+            list.Add(Path.Combine(programFiles, "NVIDIA Corporation", "NVSMI", Dll));
+        return list;
+    }
+
+    private static IntPtr Resolve(string name, Assembly assembly, DllImportSearchPath? searchPath)
+    {
+        if (!string.Equals(name, Dll, StringComparison.OrdinalIgnoreCase)) return IntPtr.Zero; // as outras: System32 (atributo acima)
+        foreach (var path in TrustedLibraryPaths())
+            if (File.Exists(path) && NativeLibrary.TryLoad(path, out var handle)) return handle;
+        // IntPtr.Zero faria o .NET procurar sozinho: lançar encerra aqui (Call/Raw tratam como "sem NVIDIA").
+        throw new DllNotFoundException("nvml.dll não está no System32 nem na pasta NVSMI; não é procurada em outro lugar.");
+    }
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
     public struct PciInfo
@@ -50,9 +82,6 @@ internal static class Nvml
     [DllImport(Dll)] private static extern int nvmlDeviceGetEncoderUtilization(IntPtr device, out uint util, out uint periodUs);
     [DllImport(Dll)] private static extern int nvmlDeviceGetDecoderUtilization(IntPtr device, out uint util, out uint periodUs);
     [DllImport(Dll)] private static extern int nvmlDeviceGetUtilizationRates(IntPtr device, out Utilization util);
-    [DllImport(Dll)] private static extern int nvmlDeviceSetPowerManagementLimit(IntPtr device, uint mw);
-    [DllImport(Dll)] private static extern int nvmlDeviceSetGpuLockedClocks(IntPtr device, uint minMhz, uint maxMhz);
-    [DllImport(Dll)] private static extern int nvmlDeviceResetGpuLockedClocks(IntPtr device);
 
     private static bool? _ok;
 
@@ -72,29 +101,6 @@ internal static class Nvml
         try { return f() == 0; }
         catch (DllNotFoundException) { return false; }
         catch (EntryPointNotFoundException) { return false; }
-    }
-
-    // ---- Escrita (RESET OC): exige administrador e só vale até reiniciar o PC ----
-
-    /// <summary>Traduz o código de retorno da NVML; null = sucesso.</summary>
-    public static string? Explain(int code) => code switch
-    {
-        0 => null,
-        3 => "o driver não permite este ajuste nesta placa",
-        4 => "sem permissão (abra o Hermes Optimizer como administrador)",
-        2 => "valor fora da faixa aceita",
-        _ => $"erro NVML {code}"
-    };
-
-    public static int SetPowerLimitMw(IntPtr h, uint mw) => Raw(() => nvmlDeviceSetPowerManagementLimit(h, mw));
-    public static int LockGpuClocks(IntPtr h, uint min, uint max) => Raw(() => nvmlDeviceSetGpuLockedClocks(h, min, max));
-    public static int ResetGpuClocks(IntPtr h) => Raw(() => nvmlDeviceResetGpuLockedClocks(h));
-
-    private static int Raw(Func<int> f)
-    {
-        try { return f(); }
-        catch (DllNotFoundException) { return 999; }
-        catch (EntryPointNotFoundException) { return 3; }
     }
 
     public static List<(IntPtr Handle, PciInfo Pci)> Devices()

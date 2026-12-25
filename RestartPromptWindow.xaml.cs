@@ -2,28 +2,46 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Threading;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Effects;
+using System.Windows.Shapes;
 
 namespace ResetExplode;
 
 /// <summary>
-/// "Reinício necessário": uma contagem regressiva que reinicia o PC sozinho ao chegar a zero.
-/// "Reiniciar agora" reinicia na hora; "Adiar 10 minutos" (ou fechar com X/Esc/Alt+F4) adia dez minutos e o aviso
-/// volta com uma nova contagem — então o reinício sempre acontece, só pode ser adiado.
+/// Somente o botão Reiniciar agora autoriza a reinicialização.
 /// </summary>
 public partial class RestartPromptWindow : Window
 {
     private const int MaxListedApps = 8;
 
-    private readonly DispatcherTimer _countdown;
-    private int _secondsLeft = (int)RestartPrompt.AutoRestartDelay.TotalSeconds;
+
 
     public RestartChoice Choice { get; private set; } = RestartPrompt.ClosedWithoutChoice;
 
-    public RestartPromptWindow(string message)
+    public RestartPromptWindow(string message, int celebrateStage = 0)
     {
         InitializeComponent();
         PromptText.Text = message;
-        var apps = OpenWindowNames();
+        if (celebrateStage is 1 or 2)
+        {
+            if (celebrateStage == 2)
+            {
+                HeroTitle.Text = "Seu PC foi otimizado!";
+                HeroText.Text = "Reinicie para concluir os ajustes do Windows.";
+                HeroNote.Text = "Ao abrir o HIDRA novamente, confira os ajustes e escolha seu jogo.";
+            }
+            // Etapa 1: o dragão comemora no topo (flutua, respira e brilha); o cabeçalho pequeno sai.
+            Hero.Visibility = Visibility.Visible;
+            PromptHeader.Visibility = Visibility.Collapsed;
+            // Dragão só na etapa 2 (dono, 11 Dez 2026); na etapa 1 ficam só os textos.
+            if (celebrateStage == 2) Loaded += (_, _) => AnimateDragon();
+            else Loaded += (_, _) => AnimateSymbol();
+        }
+        // Lista de programas abertos removida (dono, 11 Dez 2026: "info inútil").
+        var apps = new List<string>();
         if (apps.Count == 0)
         {
             PromptAppsBox.Visibility = Visibility.Collapsed;
@@ -33,58 +51,130 @@ public partial class RestartPromptWindow : Window
             var listed = string.Join(", ", apps.Take(MaxListedApps));
             PromptApps.Text = apps.Count > MaxListedApps ? $"{listed} e mais {apps.Count - MaxListedApps}" : listed;
         }
-        MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) DragMove(); };
+        Loaded += (_, _) => GamePickerWindow.PlaceOverOwner(this); // sem arrastar: fica no centro do app
         Loaded += (_, _) => Entrance.Play(Body, 10, 200);
 
-        // Contagem regressiva: a cada segundo atualiza o texto; ao chegar a zero, reinicia sozinho.
-        UpdateCountdownText();
-        _countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _countdown.Tick += (_, _) =>
-        {
-            _secondsLeft--;
-            if (_secondsLeft <= 0)
-            {
-                _countdown.Stop();
-                Choice = RestartChoice.RestartNow;
-                Close();
-                return;
-            }
-            UpdateCountdownText();
-        };
-        _countdown.Start();
-        Closed += (_, _) => _countdown.Stop();
+        CountdownText.Text = "Salve seu trabalho antes de reiniciar.";
     }
 
-    private void UpdateCountdownText() =>
-        CountdownText.Text = $"O PC reinicia sozinho em {RestartPrompt.FormatCountdown(_secondsLeft)}. Clique em Adiar para ganhar mais tempo.";
-
-    /// <summary>Names of the other programs that currently have a visible main window.</summary>
-    private static List<string> OpenWindowNames()
+    private static System.Windows.Media.Imaging.BitmapImage Decoded(string asset, int width)
     {
-        var own = Environment.ProcessId;
-        var names = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var process in Process.GetProcesses())
-        {
-            using (process)
-            {
-                try
-                {
-                    if (process.Id == own || process.MainWindowHandle == IntPtr.Zero) continue;
-                    if (string.IsNullOrWhiteSpace(process.MainWindowTitle)) continue;
-                    if (process.ProcessName is "explorer" or "TextInputHost" or "ApplicationFrameHost" or "SystemSettings") continue;
-                    names.Add(process.ProcessName);
-                }
-                catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or NotSupportedException)
-                {
-                    // Processo encerrou ou não permite leitura: fica fora da lista.
-                }
-            }
-        }
-        return names.ToList();
+        var image = new System.Windows.Media.Imaging.BitmapImage();
+        image.BeginInit();
+        image.UriSource = new Uri("pack://application:,,,/Assets/" + asset);
+        image.DecodePixelWidth = width;
+        image.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+        image.EndInit();
+        image.Freeze();
+        return image;
     }
 
-    private void RestartNow_Click(object sender, RoutedEventArgs e) { _countdown.Stop(); Choice = RestartChoice.RestartNow; Close(); }
-    private void Postpone_Click(object sender, RoutedEventArgs e) { _countdown.Stop(); Choice = RestartChoice.Postpone; Close(); }
+    /// <summary>Etapa 1: o símbolo do dragão pequeno, entrando com um quique, flutuando e brilhando (a primeira versão).</summary>
+    private void AnimateSymbol()
+    {
+        HeroStage.Width = 220; HeroStage.Height = 180;
+        DragonRoot.Width = DragonRoot.Height = 140;
+        HeroDragon.Source = Decoded("hidra-simbolo-transparente.png", 280);
+        RingAEl.Visibility = RingBEl.Visibility = Shock1.Visibility = Shock2.Visibility = Embers.Visibility = Shine.Visibility = Flash.Visibility = Visibility.Collapsed;
+        DragonRoot.OpacityMask = null;
+        HeroGlow.Width = HeroGlow.Height = 160;
+        var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
+        DoubleAnimation Loop(double from, double to, double s) => new(from, to, TimeSpan.FromSeconds(s)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease };
+        var pop = new DoubleAnimation(0.6, 1, TimeSpan.FromMilliseconds(650)) { EasingFunction = new BackEase { Amplitude = 0.5, EasingMode = EasingMode.EaseOut } };
+        HeroScale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
+        HeroScale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
+        HeroFloat.BeginAnimation(TranslateTransform.YProperty, Loop(4, -6, 1.6));
+        HeroTilt.BeginAnimation(RotateTransform.AngleProperty, Loop(-3, 3, 2.2));
+        HeroGlowScale.BeginAnimation(ScaleTransform.ScaleXProperty, Loop(0.85, 1.15, 1.3));
+        HeroGlowScale.BeginAnimation(ScaleTransform.ScaleYProperty, Loop(0.85, 1.15, 1.3));
+        HeroGlow.BeginAnimation(OpacityProperty, Loop(0.35, 0.75, 1.3));
+    }
+
+    private void AnimateDragon()
+    {
+        var art = Decoded("hidra-dragao-dashboard.png", 880);
+        HeroDragon.Source = art;
+        ShineMask.ImageSource = art;
+        // Janela mais larga para o dragão grande.
+        CardBack.Width = Card.Width = 620;
+        var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
+        DoubleAnimation Loop(double from, double to, double seconds) => new(from, to, TimeSpan.FromSeconds(seconds))
+        { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease };
+        DoubleAnimation Once(double from, double to, double ms, double delayMs = 0, IEasingFunction? fn = null) =>
+            new(from, to, TimeSpan.FromMilliseconds(ms)) { BeginTime = TimeSpan.FromMilliseconds(delayMs), EasingFunction = fn };
+
+        // 1) Clarão + dragão se desenhando da esquerda para a direita, crescendo de 1,25 para 1.
+        Flash.BeginAnimation(OpacityProperty, new DoubleAnimationUsingKeyFrames
+        {
+            KeyFrames = { new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.Zero)),
+                          new LinearDoubleKeyFrame(0.9, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(120))),
+                          new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(700)), new QuadraticEase()) },
+        });
+        RevealA.BeginAnimation(GradientStop.OffsetProperty, Once(0, 1, 1100, 80, new CubicEase { EasingMode = EasingMode.EaseOut }));
+        RevealB.BeginAnimation(GradientStop.OffsetProperty, Once(0.05, 1.15, 1100, 80, new CubicEase { EasingMode = EasingMode.EaseOut }));
+        var grow = Once(1.25, 1, 1100, 0, new BackEase { Amplitude = 0.35, EasingMode = EasingMode.EaseOut });
+        HeroScale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+        HeroScale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+
+        // 2) Depois: flutua, balança, respira e o brilho pulsa.
+        HeroFloat.BeginAnimation(TranslateTransform.YProperty, Loop(5, -7, 1.8));
+        HeroTilt.BeginAnimation(RotateTransform.AngleProperty, Loop(-1.5, 1.5, 2.6));
+        HeroShadow.BeginAnimation(DropShadowEffect.OpacityProperty, Loop(0.5, 1, 1.2)); // opacidade: bem mais leve que animar o desfoque
+        HeroGlowScale.BeginAnimation(ScaleTransform.ScaleXProperty, Loop(0.9, 1.12, 1.4));
+        HeroGlowScale.BeginAnimation(ScaleTransform.ScaleYProperty, Loop(0.9, 1.12, 1.4));
+        HeroGlow.BeginAnimation(OpacityProperty, Loop(0.35, 0.8, 1.4));
+
+        // 3) Anéis de energia girando em sentidos opostos.
+        RingA.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(14)) { RepeatBehavior = RepeatBehavior.Forever });
+        RingB.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(360, 0, TimeSpan.FromSeconds(9)) { RepeatBehavior = RepeatBehavior.Forever });
+
+        // 4) Ondas de choque saindo do centro, uma atrás da outra.
+        void Shock(Ellipse ring, ScaleTransform scale, double delay)
+        {
+            var dur = TimeSpan.FromSeconds(2.4);
+            var grow = new DoubleAnimation(0.4, 2.4, dur) { BeginTime = TimeSpan.FromSeconds(delay), RepeatBehavior = RepeatBehavior.Forever, EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } };
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+            ring.BeginAnimation(OpacityProperty, new DoubleAnimation(0.9, 0, dur) { BeginTime = TimeSpan.FromSeconds(delay), RepeatBehavior = RepeatBehavior.Forever });
+        }
+        Shock(Shock1, Shock1Scale, 0.6);
+        Shock(Shock2, Shock2Scale, 1.8);
+
+        // 5) Faixa de luz passando pelo corpo a cada 3 s.
+        var sweep = TimeSpan.FromSeconds(3);
+        ShineMid.BeginAnimation(GradientStop.OffsetProperty, new DoubleAnimation(-0.2, 1.2, TimeSpan.FromSeconds(1.2)) { BeginTime = TimeSpan.FromSeconds(1.2), RepeatBehavior = RepeatBehavior.Forever, Duration = sweep });
+        ShineEnd.BeginAnimation(GradientStop.OffsetProperty, new DoubleAnimation(-0.05, 1.35, TimeSpan.FromSeconds(1.2)) { BeginTime = TimeSpan.FromSeconds(1.2), RepeatBehavior = RepeatBehavior.Forever, Duration = sweep });
+
+        // 6) Faíscas verdes subindo pela cena.
+        var rnd = new Random(7);
+        for (int i = 0; i < 34; i++)
+        {
+            double size = 4 + rnd.NextDouble() * 6;
+            var dot = new Ellipse
+            {
+                Width = size, Height = size, Opacity = 0,
+                // Brilho por gradiente (sem efeito por faísca: bem mais leve para a placa de vídeo).
+                Fill = new RadialGradientBrush(i % 3 == 0 ? Color.FromRgb(0xEC, 0xFD, 0xF5) : Color.FromRgb(0x6E, 0xE7, 0xB7), Color.FromArgb(0, 0x10, 0xB9, 0x81)),
+            };
+            Canvas.SetLeft(dot, 40 + rnd.NextDouble() * 460);
+            var move = new TranslateTransform();
+            dot.RenderTransform = move;
+            Embers.Children.Add(dot);
+            var life = TimeSpan.FromSeconds(2.2 + rnd.NextDouble() * 2.4);
+            var begin = TimeSpan.FromSeconds(rnd.NextDouble() * 3);
+            move.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(300, 20 + rnd.NextDouble() * 80, life) { BeginTime = begin, RepeatBehavior = RepeatBehavior.Forever });
+            move.BeginAnimation(TranslateTransform.XProperty, new DoubleAnimation(0, rnd.NextDouble() * 40 - 20, life) { BeginTime = begin, RepeatBehavior = RepeatBehavior.Forever });
+            dot.BeginAnimation(OpacityProperty, new DoubleAnimationUsingKeyFrames
+            {
+                BeginTime = begin, RepeatBehavior = RepeatBehavior.Forever, Duration = life,
+                KeyFrames = { new LinearDoubleKeyFrame(0, KeyTime.FromPercent(0)), new LinearDoubleKeyFrame(1, KeyTime.FromPercent(0.2)),
+                              new LinearDoubleKeyFrame(0.8, KeyTime.FromPercent(0.7)), new LinearDoubleKeyFrame(0, KeyTime.FromPercent(1)) },
+            });
+        }
+    }
+
+    private void RestartNow_Click(object sender, RoutedEventArgs e) { Choice = RestartChoice.RestartNow; Close(); }
+    private void Postpone_Click(object sender, RoutedEventArgs e) { Choice = RestartChoice.Postpone; Close(); }
 }
 
 /// <summary>
@@ -171,7 +261,7 @@ public static class GlassDialog
             Child = body,
         });
         window.Content = root;
-        window.MouseLeftButtonDown += (_, e) => { if (e.ButtonState == MouseButtonState.Pressed) window.DragMove(); };
+        window.Loaded += (_, _) => GamePickerWindow.PlaceOverOwner(window); // sem arrastar: fica no centro do app
         window.Loaded += (_, _) => Entrance.Play(root, 10, 200);
         window.ShowDialog();
         return result;

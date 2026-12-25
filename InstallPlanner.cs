@@ -11,12 +11,16 @@ public sealed record SetupLayout(string InstallDirectory, string StartMenuDirect
     public string InstalledCore => Path.Combine(InstallDirectory, SetupPaths.CoreExecutableName);
     public string StartMenuShortcut => Path.Combine(StartMenuDirectory, SetupPaths.ShortcutFileName);
     public string DesktopShortcut => Path.Combine(DesktopDirectory, SetupPaths.ShortcutFileName);
+    /// <summary>Pasta das versões até 1.1.0, ao lado da nova (Arquivos de Programas\BLACK HOLE).</summary>
+    public string LegacyInstallDirectory => Path.Combine(Path.GetDirectoryName(SetupPaths.TrimEnd(InstallDirectory))!, SetupPaths.LegacyInstallFolderName);
     public IReadOnlyList<string> Shortcuts => new[] { StartMenuShortcut, DesktopShortcut };
-    /// <summary>Atalhos com o nome antigo ("Hermes Optimizer.lnk"), apagados ao atualizar e ao desinstalar.</summary>
+    /// <summary>Atalhos com os nomes antigos ("BLACK HOLE.lnk" e "Hermes Optimizer.lnk"), apagados ao atualizar e ao desinstalar.</summary>
     public IReadOnlyList<string> LegacyShortcuts => new[]
     {
         Path.Combine(StartMenuDirectory, SetupPaths.LegacyShortcutFileName),
         Path.Combine(DesktopDirectory, SetupPaths.LegacyShortcutFileName),
+        Path.Combine(StartMenuDirectory, SetupPaths.HermesShortcutFileName),
+        Path.Combine(DesktopDirectory, SetupPaths.HermesShortcutFileName),
     };
 
     public static SetupLayout For(string programFiles, string commonStartMenuPrograms, string commonDesktop) => new(
@@ -151,14 +155,15 @@ public static class InstallExecutor
         var runningFromInstall = string.Equals(Path.GetDirectoryName(SetupPaths.TrimEnd(env.CurrentExecutable)),
             SetupPaths.TrimEnd(layout.InstallDirectory), StringComparison.OrdinalIgnoreCase);
         if (!payload.IsComplete && !runningFromInstall)
-            return Fail("Faltam arquivos do instalador. Extraia a pasta inteira do Hermes Optimizer e tente de novo.",
+            return Fail("Faltam arquivos do instalador. Extraia a pasta inteira do HIDRA Optimizer e tente de novo.",
                 "Ausentes: " + string.Join(", ", payload.Missing));
 
         bool alreadyInstalled;
         long bytes;
         try
         {
-            alreadyInstalled = env.Registry.UninstallEntryExists(SetupPaths.UninstallKeyName) || env.Files.FileExists(layout.InstalledExecutable);
+            alreadyInstalled = env.Registry.UninstallEntryExists(SetupPaths.UninstallKeyName) || env.Files.FileExists(layout.InstalledExecutable) ||
+                               env.Files.DirectoryExists(layout.LegacyInstallDirectory);
             bytes = payload.Files.Where(file => env.Files.FileExists(file.Source)).Sum(file => env.Files.FileSize(file.Source));
         }
         catch (Exception ex) { return Fail("Não foi possível ler o estado da instalação.", ex.Message); }
@@ -173,7 +178,8 @@ public static class InstallExecutor
         try
         {
             // Auditoria R15: o mesmo código do desinstalador (nada foi alterado: desiste antes de qualquer cópia).
-            if (env.Processes.CloseInstances(layout.InstallDirectory, env.CurrentProcessId) > 0)
+            if (env.Processes.CloseInstances(layout.InstallDirectory, env.CurrentProcessId) > 0 ||
+                (env.Files.DirectoryExists(layout.LegacyInstallDirectory) && env.Processes.CloseInstances(layout.LegacyInstallDirectory, env.CurrentProcessId) > 0))
                 return new SetupResult(SetupBusy.ExitCode, SetupBusy.Message, new[] { "Instância aberta não fechou." });
 
             if (!plan.RunningFromInstallFolder)
@@ -193,6 +199,9 @@ public static class InstallExecutor
             // Atualização vinda de uma versão com o nome antigo: o atalho velho sai (não apaga se não existir).
             foreach (var legacy in layout.LegacyShortcuts)
                 if (env.Files.FileExists(legacy)) env.Files.DeleteFile(legacy);
+            // Versão até 1.1.0 em Arquivos de Programas\BLACK HOLE: a pasta velha sai (falhar aqui não desfaz a instalação nova).
+            if (env.Files.DirectoryExists(layout.LegacyInstallDirectory) && SetupPaths.IsSafeRemovalTarget(layout.LegacyInstallDirectory, env.RemovableRoots))
+                try { env.Files.DeleteDirectory(layout.LegacyInstallDirectory); } catch (Exception) { }
         }
         catch (Exception ex)
         {
@@ -201,8 +210,8 @@ public static class InstallExecutor
 
         var version = plan.UninstallValues.First(value => value.Name == "DisplayVersion").Value;
         var message = plan.IsUpgrade
-            ? $"Hermes Optimizer atualizado para a versão {version}. Suas configurações foram mantidas."
-            : "Hermes Optimizer instalado. Os atalhos estão na área de trabalho e no menu Iniciar.";
+            ? $"HIDRA Optimizer atualizado para a versão {version}. Suas configurações foram mantidas."
+            : "HIDRA Optimizer instalado. Os atalhos estão na área de trabalho e no menu Iniciar.";
         return new SetupResult(SetupExitCodes.Ok, message, Array.Empty<string>());
     }
 

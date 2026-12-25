@@ -25,18 +25,23 @@ public static class HermesAuth
     private static HermesPc? _pc;
     private static readonly object Gate = new();
 
-    public static string SessionPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HermesOptimizer", "sessao.bin");
+    public static string SessionPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "HermesOptimizer", SessionFileName);
 
     public static string AppVersion =>
         typeof(HermesAuth).Assembly.GetName().Version is { } v ? $"{v.Major}.{v.Minor}.{v.Build}" : "1.0.0";
 
     // ---- sessão guardada ------------------------------------------------------------------------------
+    // A pasta é do usuário e o app roda como administrador: ler, gravar e apagar sessao.bin sempre pelo handle da pasta,
+    // sem seguir junção nem link (auditoria R2). Uma pasta trocada por redirecionamento faz a operação falhar, nunca ir longe.
+    private const string SessionFileName = "sessao.bin";
+
     public static HermesSession? Load()
     {
         try
         {
-            if (!File.Exists(SessionPath)) return null;
-            var plain = ProtectedData.Unprotect(File.ReadAllBytes(SessionPath), Entropy, DataProtectionScope.CurrentUser);
+            using var folder = SafeUserFiles.OpenFolder(Path.GetDirectoryName(SessionPath)!, create: false);
+            if (!folder.Exists(SessionFileName)) return null;
+            var plain = ProtectedData.Unprotect(folder.ReadAllBytes(SessionFileName, 1024 * 1024), Entropy, DataProtectionScope.CurrentUser);
             return HermesSession.FromJson(Encoding.UTF8.GetString(plain));
         }
         catch (Exception ex) when (ex is IOException or CryptographicException or UnauthorizedAccessException) { return null; }
@@ -44,15 +49,18 @@ public static class HermesAuth
 
     public static void Save(HermesSession session)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(SessionPath)!);
         var sealedBytes = ProtectedData.Protect(Encoding.UTF8.GetBytes(session.ToJson()), Entropy, DataProtectionScope.CurrentUser);
-        DurableFile.WriteAllBytes(SessionPath, sealedBytes);
+        SafeUserFiles.WriteAllBytes(SessionPath, sealedBytes);
         SyncProtectedReceipt(session);
     }
 
     public static void Clear()
     {
-        try { if (File.Exists(SessionPath)) File.Delete(SessionPath); }
+        try
+        {
+            using var folder = SafeUserFiles.OpenFolder(Path.GetDirectoryName(SessionPath)!, create: false);
+            if (folder.Exists(SessionFileName)) folder.DeleteEntry(SessionFileName); // um link plantado some como link
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
@@ -71,9 +79,18 @@ public static class HermesAuth
         catch (Exception) { /* pasta protegida indisponível: o login vale mesmo assim; a próxima abertura tenta de novo */ }
     }
 
-    /// <summary>Abre com a sessão guardada, sem internet (recibo assinado, desta conta e deste PC, no prazo).</summary>
-    public static SubscriptionVerdict OfflineVerdict(HermesSession? session) =>
-        HermesGate.Check(session, SubscriptionKeys.ProductionPublicKey, Pc().Machine, DateTimeOffset.UtcNow);
+    /// <summary>
+    /// Abre com a sessão guardada, sem internet (recibo assinado, desta conta e deste PC, no prazo). Item 18: o
+    /// relógio vale a maior hora já vista para o recibo, selada na pasta protegida; atrasar o Windows não estende nada.
+    /// </summary>
+    public static SubscriptionVerdict OfflineVerdict(HermesSession? session)
+    {
+        var protectedClock = App.IsElevated() && !RuntimeGuards.TestMode;
+        var decision = HermesGate.Evaluate(session, SubscriptionKeys.ProductionPublicKey, Pc().Machine, DateTimeOffset.UtcNow,
+            protectedClock ? RestoreRuntime.ReadSessionClock() : null);
+        if (protectedClock && decision.ClockState is { } state) RestoreRuntime.WriteSessionClock(state);
+        return decision.Verdict;
+    }
 
     // ---- peças do PC -------------------------------------------------------------------------------------
     public static HermesPc Pc()
@@ -149,6 +166,14 @@ public static class HermesAuth
     }
 
     // ---- site -----------------------------------------------------------------------------------------------
+    // Corpo JSON como dicionario (nao anonimo): o Obfuscar apaga os nomes dos tipos anonimos e o System.Text.Json quebra ao serializar.
+    private static Dictionary<string, object?> Corpo(params (string Nome, object? Valor)[] campos)
+    {
+        var d = new Dictionary<string, object?>();
+        foreach (var (nome, valor) in campos) d[nome] = valor;
+        return d;
+    }
+
     private static async Task<HermesReply> Post(string path, object body, string? token, CancellationToken ct)
     {
         try
@@ -175,11 +200,20 @@ public static class HermesAuth
         }
     }
 
-    public static Task<HermesReply> Activate(string code, bool swap, CancellationToken ct)
+    public static async Task<HermesReply> Activate(string code, bool swap, CancellationToken ct)
     {
         var pc = Pc();
-        return Post("/api/hermes/ativar", new { codigo = code, pc = pc.Payload(), nome_pc = pc.Label, versao = AppVersion, trocar = swap }, null, ct);
+        var reply = await Post("/api/hermes/ativar", Corpo(("codigo", code), ("pc", pc.Payload()), ("nome_pc", pc.Label), ("versao", AppVersion), ("trocar", swap)), null, ct)
+            .ConfigureAwait(false);
+        return SignedOnly(reply, keepToken: null);
     }
+
+    /// <summary>
+    /// Ponto central (login, renovação, conferência de 6 h e tarefa de logon): "ok" do site só vale com o recibo novo
+    /// assinado pela chave embutida, deste PC e no prazo; senão vira "recibo_invalido" (nunca abre o app).
+    /// </summary>
+    private static HermesReply SignedOnly(HermesReply reply, string? keepToken) =>
+        HermesGate.RequireSignedReceipt(reply, keepToken, SubscriptionKeys.ProductionPublicKey, Pc().Machine, DateTimeOffset.UtcNow);
 
     /// <summary>
     /// Confere a licença no site e guarda o recibo novo. Site disse que acabou: apaga a sessão. Sem internet:
@@ -196,8 +230,8 @@ public static class HermesAuth
     }
 
     /// <summary>Só a chamada ao site (a tarefa de logon usa com o token da pasta protegida, sem a sessão do usuário).</summary>
-    public static Task<HermesReply> RenewWithToken(string token, CancellationToken ct) =>
-        Post("/api/hermes/renovar", new { pc = Pc().Payload(), versao = AppVersion }, token, ct);
+    public static async Task<HermesReply> RenewWithToken(string token, CancellationToken ct) =>
+        SignedOnly(await Post("/api/hermes/renovar", Corpo(("pc", Pc().Payload()), ("versao", AppVersion)), token, ct).ConfigureAwait(false), token);
 
     private static readonly HttpClient DownloadHttp = new() { Timeout = Timeout.InfiniteTimeSpan };
 
@@ -213,7 +247,7 @@ public static class HermesAuth
         {
             using var request = new HttpRequestMessage(HttpMethod.Post, HermesLogin.Server() + "/api/hermes/atualizacao/baixar")
             {
-                Content = new StringContent(JsonSerializer.Serialize(new { pc = Pc().Payload(), versao = AppVersion }), Encoding.UTF8, "application/json"),
+                Content = new StringContent(JsonSerializer.Serialize(Corpo(("pc", Pc().Payload()), ("versao", AppVersion))), Encoding.UTF8, "application/json"),
             };
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", session.Token);
             request.Headers.UserAgent.ParseAdd("HermesOptimizer/" + AppVersion);
@@ -262,6 +296,29 @@ public static class HermesAuth
         }
     }
 
+    /// <summary>
+    /// Telemetria opcional (Configurações > Ativar Telemetria): manda o relatório com o login deste PC. Só confere se
+    /// o site aceitou (2xx); qualquer falha devolve false e nada muda no app (tenta de novo mais tarde).
+    /// </summary>
+    public static async Task<bool> SendTelemetryAsync(Dictionary<string, object?> report, CancellationToken ct)
+    {
+        var session = Load();
+        if (session is null || session.Token.Length == 0) return false;
+        try
+        {
+            var body = new Dictionary<string, object?>(report) { ["pc"] = Pc().Payload() };
+            using var request = new HttpRequestMessage(HttpMethod.Post, HermesLogin.Server() + "/api/hermes/telemetria")
+            {
+                Content = new StringContent(Telemetry.Serialize(body), Encoding.UTF8, "application/json"),
+            };
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", session.Token);
+            request.Headers.UserAgent.ParseAdd("HermesOptimizer/" + AppVersion);
+            using var response = await Http.SendAsync(request, ct).ConfigureAwait(false);
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or NotSupportedException) { return false; }
+    }
+
     /// <summary>Sair: apaga o login deste PC (o PC continua sendo o da conta no site).</summary>
     public static async Task Logout()
     {
@@ -270,7 +327,7 @@ public static class HermesAuth
         if (session?.Token is { Length: > 0 } token)
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            await Post("/api/hermes/sair", new { }, token, cts.Token).ConfigureAwait(false);
+            await Post("/api/hermes/sair", Corpo(), token, cts.Token).ConfigureAwait(false);
         }
     }
 
@@ -332,9 +389,9 @@ public static class HermesAuth
 
     private static async Task Respond(NetworkStream stream, bool ok)
     {
-        var title = ok ? Loc.T("Pronto!") : "Hermes Optimizer";
-        var text = ok ? Loc.T("Pode fechar esta aba e voltar para o Hermes.") : Loc.T("Este link não é do login atual. Volte para o Hermes e clique em Entrar com Discord.");
-        var html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>Hermes Optimizer</title><style>" +
+        var title = ok ? Loc.T("Pronto!") : "HIDRA Optimizer";
+        var text = ok ? Loc.T("Pode fechar esta aba e voltar para o HIDRA.") : Loc.T("Este link não é do login atual. Volte para o HIDRA e clique em Entrar com Discord.");
+        var html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>HIDRA Optimizer</title><style>" +
                    "body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(70% 60% at 50% 25%,#dbe7ff,#f3f6fb 70%);font-family:Segoe UI,system-ui,sans-serif;color:#172033}" +
                    "main{text-align:center;padding:2.2rem 2.4rem;border-radius:22px;border:1px solid #c7d8fa;background:#fff;box-shadow:0 30px 80px -34px rgba(37,99,235,.55)}" +
                    "b{display:block;font-size:1.6rem;margin-bottom:.4rem;color:#1e40af}span{color:#5b6678}</style></head><body><main><b>" +

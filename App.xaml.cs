@@ -8,7 +8,9 @@ public partial class App : Application
 {
     internal static bool StartInOptimizationTestMode { get; private set; }
 
-    /// <summary>Pede o login do Hermes: o app normal e a versão de teste (que tem login, mas não altera nada).</summary>
+    /// <summary>Login pelo site ligado (religado em 11 Dez 2026, depois de corrigir a pasta de pacote). false = desliga.</summary>
+    internal const bool LoginEnabled = true;
+
     internal static bool LoginRequired => !StartInOptimizationTestMode || DemoBuild.IsOn;
 
     // Uma única instância desta base derivada, independente do RESET original.
@@ -64,7 +66,7 @@ public partial class App : Application
         {
             var owner = Current?.MainWindow is { IsLoaded: true } main ? main : null;
             GlassDialog.Tell(owner, "Erro inesperado", logPath is null
-                ? "O Hermes Optimizer encontrou um erro e não conseguiu registrá-lo."
+                ? "O HIDRA Optimizer encontrou um erro e não conseguiu registrá-lo."
                 : "O erro foi registrado em " + logPath + ".");
         }
         catch (Exception) { /* sem tela para avisar: o registro já foi gravado */ }
@@ -82,7 +84,7 @@ public partial class App : Application
         InstallCrashHandlers(interactive: SetupCommands.Parse(e.Args).Action == SetupAction.None &&
                                           HeadlessCommands.Parse(e.Args) == HeadlessCommand.None);
         // Idioma da interface (Configurações > Aplicativo): o tradutor liga antes de qualquer janela abrir.
-        // Tema (Hermes ou Singularity) também: as janelas já abrem com a paleta certa.
+        // Tema (HIDRA) também: as janelas já abrem com a paleta certa.
         try { var saved = AppSettings.Load(); Loc.SetLanguage(saved.Language); ThemeManager.Apply(saved.Theme); }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException) { Loc.SetLanguage("pt"); }
         Loc.Hook();
@@ -117,6 +119,14 @@ public partial class App : Application
         }
 
         StartInOptimizationTestMode = DemoBuild.IsOn || OptimizationTestSession.IsRequested(e.Args);
+        // Regra do dono (11 Dez 2026): o app normal sempre abre como administrador. Sem ADM, pede o UAC e esta cópia fecha.
+        if (!StartInOptimizationTestMode && !IsElevated())
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            Elevation.TryRelaunchElevated(e.Args);
+            Shutdown(0);
+            return;
+        }
         bool first;
         // A cópia de conferência (manifesto de teste, sem administrador) usa um nome próprio:
         // assim ela abre mesmo com o app normal, elevado, já em execução.
@@ -126,7 +136,7 @@ public partial class App : Application
 
         if (!first)
         {
-            IntPtr h = FindWindow(null, "Hermes Optimizer");
+            IntPtr h = FindWindow(null, "HIDRA Optimizer");
             if (h != IntPtr.Zero)
             {
                 if (IsIconic(h)) ShowWindow(h, 9); // SW_RESTORE
@@ -136,6 +146,20 @@ public partial class App : Application
             return;
         }
         base.OnStartup(e);
+        // Regra do dono (14 Dez 2026): só abre pelo launcher BLACK HOLE (como a Riot). Sem o passe do launcher, abre o
+        // launcher na aba do HIDRA e fecha. Fora: abertura com o Windows (--tray) e a volta da atualização.
+        if (!StartInOptimizationTestMode && !LauncherPass.Exempt(e.Args) && !LauncherPass.Consume())
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            if (!LauncherPass.OpenLauncher())
+            {
+                GlassDialog.Tell(null, "Abra pelo launcher BLACK HOLE",
+                    "O HIDRA Optimizer abre só pelo launcher BLACK HOLE. Baixe o launcher em blackholecup.com.br/launcher, entre com o seu Discord e clique em ABRIR.");
+                try { LinkOpener.Open(LauncherPass.LauncherPage); } catch { }
+            }
+            Shutdown(0);
+            return;
+        }
         if (!StartInOptimizationTestMode && OfferInstall()) return;
         // Diário de alterações ligado a todos os motores antes de a janela poder alterar algo.
         RestoreRuntime.InitializeForApp(IsElevated(), StartInOptimizationTestMode);
@@ -146,7 +170,7 @@ public partial class App : Application
         // com licença ativa e ligada a ESTE PC. Sem chave real (build de teste) vale a trava antiga.
         if (LoginRequired)
         {
-            var passes = RestoreRuntime.VerificationEnabled ? PassesHermesLogin() : !IsElevated() || PassesActivationGate();
+            var passes = RestoreRuntime.VerificationEnabled ? (!LoginEnabled || PassesHermesLogin()) : !IsElevated() || PassesActivationGate();
             if (!passes) { Shutdown(); return; }
         }
         // --tray: aberto pelo logon do Windows (Manutenção Programada) — fica só na bandeja até a pessoa abrir.
@@ -170,7 +194,7 @@ public partial class App : Application
             var start = notice is null && session is { Token.Length: > 0 } ? LoginStart.Renew : LoginStart.SignIn;
             var window = new LoginWindow(start, notice);
             window.ShowDialog();
-            if (window.LoggedIn) LicenseCheckedOnline = window.CheckedOnline;
+            if (window.LoggedIn) { LicenseCheckedOnline = window.CheckedOnline; LoginUpdate = window.Update; }
             return window.LoggedIn;
         }
         finally { Current.ShutdownMode = previous; }
@@ -178,6 +202,9 @@ public partial class App : Application
 
     /// <summary>O login da abertura conferiu a licença no site (a janela principal não repete a conferência logo em seguida).</summary>
     internal static bool LicenseCheckedOnline { get; private set; }
+
+    /// <summary>Oferta de atualização recebida no login da abertura (a janela principal oferece logo ao abrir).</summary>
+    internal static HermesUpdateJson? LoginUpdate { get; private set; }
 
     /// <summary>Verdadeiro quando o app pode abrir. Travado: mostra a tela de ativação; só segue se a pessoa ativar (real ou teste).</summary>
     private static bool PassesActivationGate()
@@ -224,7 +251,7 @@ public partial class App : Application
             Shutdown();
             return false;
         }
-        try { GlassDialog.Tell(null, "Abra pelo BlackHole.exe", LauncherContract.RefusedMessage); }
+        try { GlassDialog.Tell(null, "Abra pelo HIDRA.exe", LauncherContract.RefusedMessage); }
         catch (Exception) { /* sem tela: o código de saída basta */ }
         Shutdown(13);
         return false;
@@ -248,7 +275,7 @@ public partial class App : Application
         ShutdownMode = ShutdownMode.OnExplicitShutdown; // as janelas de vidro fecham sem encerrar o app
         try
         {
-            if (!GlassDialog.Ask(null, "Instalar o Hermes Optimizer?",
+            if (!GlassDialog.Ask(null, "Instalar o HIDRA Optimizer?",
                     "Fica em Arquivos de Programas, com atalhos na área de trabalho e no menu Iniciar.", "INSTALAR", "SÓ ABRIR"))
                 return false;
             // Sem administrador, a instalação roda numa cópia elevada (UAC) e esta espera o resultado.

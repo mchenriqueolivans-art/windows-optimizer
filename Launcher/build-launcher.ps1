@@ -19,7 +19,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][string]$OutputDirectory,
-    [string[]]$Verify = @('BlackHole.Core.exe'),
+    [string[]]$Verify = @('HIDRA.Core.exe'),
     [string]$Version = '1.0.0',
     [string]$BuildDirectory,
     [switch]$Test
@@ -28,7 +28,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
-$coreName = 'BlackHole.Core.exe'
+$coreName = 'HIDRA.Core.exe'
 
 $vcvars = @(Get-ChildItem -Path 'C:\Program Files\Microsoft Visual Studio\2022\*\VC\Auxiliary\Build\vcvars64.bat' -ErrorAction SilentlyContinue |
     Select-Object -ExpandProperty FullName)
@@ -87,23 +87,23 @@ $rc = @(
     (' PRODUCTVERSION {0}' -f $numeric),
     ' FILEFLAGSMASK 0x3fL', ' FILEFLAGS 0x0L', ' FILEOS VOS_NT_WINDOWS32', ' FILETYPE VFT_APP', ' FILESUBTYPE 0x0L',
     'BEGIN', '  BLOCK "StringFileInfo"', '  BEGIN', '    BLOCK "000004b0"', '    BEGIN',
-    '      VALUE "CompanyName", "Hermes Optimizer"',
-    '      VALUE "FileDescription", "Hermes Optimizer"',
+    '      VALUE "CompanyName", "BLACK HOLE"',
+    '      VALUE "FileDescription", "HIDRA Optimizer"',
     ('      VALUE "FileVersion", "{0}"' -f ($parts[0..3] -join '.')),
     '      VALUE "InternalName", "BlackHole"',
-    '      VALUE "LegalCopyright", "Hermes Optimizer"',
-    '      VALUE "OriginalFilename", "BlackHole.exe"',
-    '      VALUE "ProductName", "Hermes Optimizer"',
+    '      VALUE "LegalCopyright", "(c) 2026 BLACK HOLE"',
+    '      VALUE "OriginalFilename", "HIDRA.exe"',
+    '      VALUE "ProductName", "HIDRA Optimizer"',
     ('      VALUE "ProductVersion", "{0}"' -f $Version),
     '    END', '  END', '  BLOCK "VarFileInfo"', '  BEGIN', '    VALUE "Translation", 0x0, 1200', '  END', 'END'
 )
 Set-Content -LiteralPath (Join-Path $BuildDirectory 'launcher.rc') -Value $rc -Encoding ASCII
 
 $defines = if ($Test) { '/DLAUNCHER_NO_UI' } else { '' }
-$exe = Join-Path $OutputDirectory 'BlackHole.exe'
+$exe = Join-Path $OutputDirectory 'HIDRA.exe'
 Invoke-Msvc @(
     'rc /nologo /fo launcher.res launcher.rc',
     ('cl {0} {1} /I"{2}" "{3}" launcher.res /Fe:"{4}" {5}' -f $common, $defines, $BuildDirectory, (Join-Path $here 'launcher.c'), $exe, $link)
 )
-if (-not (Test-Path -LiteralPath $exe)) { throw 'BlackHole.exe (lancador) nao foi gerado.' }
+if (-not (Test-Path -LiteralPath $exe)) { throw 'HIDRA.exe (lancador) nao foi gerado.' }
 Write-Host "Lancador gerado: $exe ($($Verify.Count) arquivo(s) conferido(s))"

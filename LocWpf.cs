@@ -126,7 +126,13 @@ public static partial class Loc
     }
 
     // Conferência das traduções: com HERMES_LOC_MISSES=<arquivo>, anota cada texto em português que ficou sem tradução na tela.
+    // Só no build de desenvolvimento (DEBUG): o app publicado roda como administrador e nunca grava num caminho vindo
+    // de variável de ambiente (qualquer programa da conta grava HKCU\Environment).
+#if DEBUG
     private static readonly string? MissLog = Environment.GetEnvironmentVariable("HERMES_LOC_MISSES");
+#else
+    private static readonly string? MissLog = null;
+#endif
     private static readonly HashSet<string> Misses = new(StringComparer.Ordinal);
 
     private static void RecordMiss(string text)

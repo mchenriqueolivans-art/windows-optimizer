@@ -43,8 +43,8 @@ public static partial class AutoStart
         var document = new XDocument(
             E("Task", new XAttribute("version", "1.2"),
                 E("RegistrationInfo",
-                    E("Author", "Hermes Optimizer"),
-                    E("Description", "Abre o Hermes Optimizer escondido perto do relógio quando você entra no Windows, para a Manutenção Programada rodar no horário. Desligue a manutenção no app para remover."),
+                    E("Author", "HIDRA Optimizer"),
+                    E("Description", "Abre o HIDRA Optimizer escondido perto do relógio quando você entra no Windows, para a Manutenção Programada rodar no horário. Desligue a manutenção no app para remover."),
                     E("URI", TaskName)),
                 E("Triggers",
                     E("LogonTrigger",

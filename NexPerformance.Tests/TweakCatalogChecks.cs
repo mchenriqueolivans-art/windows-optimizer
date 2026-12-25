@@ -26,7 +26,55 @@ static class TweakCatalogChecks
         ItemOutcome Item(IEnumerable<ItemOutcome> outcomes, string itemId) => outcomes.Single(outcome => outcome.ItemId == itemId);
 
         // --- as etapas são as do catálogo ---------------------------------------------------------
-        var desktop = TweakTestData.Desktop("NVIDIA");
+        var desktop = TweakTestData.Desktop("NVIDIA") with { SteamInstalled = true, HasSsd = true };
+        var review = Arrange("review", desktop);
+        var bar = new ChangeTarget(ChangeKind.RegistryValue, @"HKEY_CURRENT_USER\Software\Microsoft\GameBar", "AllowAutoGameMode");
+        var auto = bar with { Name = "AutoGameModeEnabled" };
+        var on = ChangeValue.Of("1",ChangeDataKinds.DWord);
+        var off = ChangeValue.Of("0",ChangeDataKinds.DWord);
+        review.Machine.State[auto] = on;
+        review.Machine.State[bar] = off;
+        var detected = OptimizationReview.Inspect(review.Machine.Accessor, [], UserSid);
+        check(detected.Single().Target == bar && !detected.Single().Drift, "Contradictory game mode values produce a targeted repair");
+        OptimizationReview.Apply(detected, review.Machine.Accessor,new ChangeRecorder(review.Journal,review.Machine.Accessor,()=>T0,UserSid));
+        check(review.Machine.State[bar] == on && review.Journal.Load().Entries.Single().Before == off, "Repair checks and saves original");
+        review.Machine.State[bar] = ChangeValue.Missing;
+        check(OptimizationReview.Inspect(review.Machine.Accessor,review.Journal.Load().Entries,UserSid).Single().Drift &&
+            OptimizationReview.Inspect(review.Machine.Accessor,review.Journal.Load().Entries,"S-1-5-21-11").Count == 0,
+            "Recovery follows applied values for the exact user only");
+        check(CatalogTargets.ValidOption(new(ChangeKind.DeviceOption,"compression")) &&
+            !CatalogTargets.ValidOption(new(ChangeKind.DeviceOption, "other")) &&
+            !CatalogTargets.ValidOption(new(ChangeKind.DeviceOption, Guid.NewGuid().ToString(), "arbitrary")), "Only exact hardware options accepted");
+        var mpo = Arrange("mpo-only", desktop);
+        var mpoState = mpo.Machine.Accessor;
+        var mpoRecorder = new ChangeRecorder(mpo.Journal, mpoState, () => T0, UserSid);
+        check(!TweakCatalog.All(desktop).SelectMany(step => step.PlannedChanges()).Any(c => c.Target == AdvancedVideoSetting.Mpo.Target),
+            "MPO stays outside automatic optimization");
+        AdvancedVideoSetting.Mpo.Toggle(mpoState, mpoRecorder, ChangeValue.Missing);
+        check(mpoState.Read(AdvancedVideoSetting.Mpo.Target) == AdvancedVideoSetting.Mpo.Disabled &&
+            mpo.Journal.Load().Entries.Single().Before == ChangeValue.Missing, "MPO records absent value before disabling");
+        AdvancedVideoSetting.Mpo.Toggle(mpoState, mpoRecorder, AdvancedVideoSetting.Mpo.Disabled);
+        check(mpoState.Read(AdvancedVideoSetting.Mpo.Target) == ChangeValue.Missing && mpo.Journal.Load().Entries.Count == 0,
+            "MPO default removes override and clears its journal entry");
+        mpoState.Write(AdvancedVideoSetting.Mpo.Target, AdvancedVideoSetting.Mpo.Disabled);
+        AdvancedVideoSetting.Mpo.Toggle(mpoState, mpoRecorder, AdvancedVideoSetting.Mpo.Disabled);
+        check(new RestoreEngine(mpo.Journal, mpoState, () => T0, allow).Run("teste").Succeeded &&
+            mpoState.Read(AdvancedVideoSetting.Mpo.Target) == AdvancedVideoSetting.Mpo.Disabled, "Profile undo restores pre-existing MPO override");
+        var customMpo = ChangeValue.Of("7", ChangeDataKinds.DWord);
+        mpoState.Write(AdvancedVideoSetting.Mpo.Target, customMpo);
+        bool keptMpo = false;
+        try { AdvancedVideoSetting.Mpo.Toggle(mpoState, mpoRecorder, AdvancedVideoSetting.Mpo.Disabled); }
+        catch (InvalidOperationException) { keptMpo = true; }
+        check(keptMpo && !AdvancedVideoSetting.Mpo.Known(customMpo) && mpoState.Read(AdvancedVideoSetting.Mpo.Target) == customMpo &&
+            allow.Reject(AdvancedVideoSetting.Mpo.Target, customMpo) != null, "Keep unknown or externally changed MPO settings");
+        var wpf = AdvancedVideoSetting.Wpf;
+        check(!TweakCatalog.All(desktop).SelectMany(step => step.PlannedChanges()).Any(c => c.Target == wpf.Target) &&
+            allow.Reject(wpf.Target.ForUser(UserSid), wpf.Disabled) == null, "WPF is manual only and restorable for the user");
+        wpf.Toggle(mpoState, mpoRecorder, ChangeValue.Missing);
+        check(mpoState.Read(wpf.Target) == wpf.Disabled && mpoState.Read(AdvancedVideoSetting.Mpo.Target) == customMpo,
+            "Disable WPF independently of MPO");
+        wpf.Toggle(mpoState, mpoRecorder, wpf.Disabled);
+        check(mpoState.Read(wpf.Target) == ChangeValue.Missing, "Enable WPF by returning to the default");
         var prepare = TweakCatalog.Prepare(desktop);
         var finish = TweakCatalog.Finish(desktop);
         check(prepare.Select(step => step.Id).SequenceEqual(Enumerable.Range(1, 12).Select(n => "1." + n)) &&
@@ -47,9 +95,9 @@ static class TweakCatalogChecks
               prepare.Concat(finish).Where(step => step.Id != "1.11").SelectMany(step => step.Items).All(item => item.ActionId != TweakCatalog.WindowsUpdateActionId),
             "Step 1.11 declares exactly the update service and two policies, and only they carry the Windows Update action id");
         check(Targets(prepare, "1.6").Count(target => target.Kind == ChangeKind.ScheduledTaskState) == 5 &&
-              Targets(prepare, "1.6").Where(target => target.Kind == ChangeKind.ServiceStartType).Select(target => target.Location).SequenceEqual(new[] { "DiagTrack", "dmwappushservice" }) &&
+              Targets(prepare, "1.6").Where(target => target.Kind == ChangeKind.ServiceStartType).Select(target => target.Location).SequenceEqual(new[] { "IntelTelemetryAgent", "AUEPLauncher", "CoworkVMService", "DiagTrack", "dmwappushservice" }) &&
               Targets(prepare, "1.3").Where(target => target.Kind == ChangeKind.WindowsFeature).Select(target => target.Location).SequenceEqual(new[] { "NetFx3", "LegacyComponents", "DirectPlay" }) &&
-              Targets(prepare, "1.9").Single().Kind == ChangeKind.PagefileSetting &&
+              Targets(prepare, "1.9").SequenceEqual(new[] { TrimAccessor.Target, PagefileAccessor.Target }) &&
               Targets(finish, "2.8").Where(target => target.Kind == ChangeKind.BootSetting).Select(target => target.Name)
                   .SequenceEqual(new[] { "useplatformclock", "disabledynamictick" }) &&
               Targets(finish, "2.8").Any(target => target.Kind == ChangeKind.RegistryValue && target.Name == "GlobalTimerResolutionRequests" &&
@@ -60,6 +108,41 @@ static class TweakCatalogChecks
                   .SequenceEqual(new[] { "cs2.exe", "FortniteClient-Win64-Shipping.exe", "VALORANT-Win64-Shipping.exe" }) &&
               priorityTargets.All(target => target.Kind == ChangeKind.IfeoPerfOptions && target.Name == "CpuPriorityClass"),
             "Game priority targets only found games (Riot games included), never Java or generic launcher names");
+
+        check(TweakSafety.Forbidden(new ChangeTarget(ChangeKind.RegistryValue, TweakSafety.HvciScenario, "Enabled")) is null &&
+              TweakSafety.Forbidden(new ChangeTarget(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard", "EnableVirtualizationBasedSecurity")) is not null &&
+              TweakCatalog.All(TweakTestData.Desktop("NVIDIA")).SelectMany(step => step.Items).Any(item => item.ActionId == "1.6.integridade-memoria"),
+            "Memory Integrity (HVCI) Enabled is the only DeviceGuard value the catalog may change (step 1.6, undoable); VBS stays blocked");
+
+        // --- regra do VALORANT (dono, 15 Dez 2026): quem joga fica com a HVCI ligada ---------------
+        {
+            var now = new DateTime(2026, 12, 15, 22, 0, 0);
+            var play = ValorantPlaytime.Summarize(new[]
+            {
+                new ValorantPlaytime.Session(now.AddDays(-1).AddHours(-3), now.AddDays(-1)),       // 3 h ontem
+                new ValorantPlaytime.Session(now.AddDays(-2).AddHours(-2), now.AddDays(-2)),       // 2 h anteontem
+                new ValorantPlaytime.Session(now.AddDays(-10).AddHours(-5), now.AddDays(-10)),     // fora da semana
+            }, now);
+            var none = ValorantPlaytime.Summarize(new[] { new ValorantPlaytime.Session(now.AddDays(-30), now.AddDays(-30).AddHours(2)) }, now);
+            check(play.HoursLast7Days == 5 && play.DaysLast7Days == 2 && play.SessionsLast7Days == 2 && play.KeepsMemoryIntegrity &&
+                  !none.KeepsMemoryIntegrity && none.HoursLast7Days == 0 &&
+                  !ValorantPlaytime.Summarize(new[] { new ValorantPlaytime.Session(now.AddDays(-10).AddHours(-5), now.AddDays(-10)) }, now).KeepsMemoryIntegrity &&
+                  ValorantPlaytime.ParseStart("\uFEFFLog file open, 12/13/26 17:12:31") == new DateTime(2026, 12, 13, 17, 12, 31) &&
+                  ValorantPlaytime.ParseStart("RiotClient started") is null,
+                "VALORANT playtime: hours and days of the last 7 days from the game's own logs; 7-day window decides the rule (a match 10 days ago no longer counts)");
+            var player = TweakTestData.Desktop("NVIDIA") with { Valorant = play };
+            var nonPlayer = TweakTestData.Desktop("NVIDIA") with { Valorant = none };
+            TweakItem ValItem(MachineProfile profile, string action) => TweakCatalog.All(profile).SelectMany(step => step.Items).Single(item => item.ActionId == action);
+            check(ValItem(player, "1.6.integridade-memoria").Precondition(player) is { } why && why.Contains("VALORANT") &&
+                  ValItem(nonPlayer, "1.6.integridade-memoria").Precondition(nonPlayer) is null &&
+                  ValItem(TweakTestData.Desktop("NVIDIA"), "1.6.integridade-memoria").Precondition(TweakTestData.Desktop("NVIDIA")) is null,
+                "Step 1.6 skips turning Memory Integrity off for VALORANT players; everyone else still gets it");
+            check(ValItem(player, "2.1.valorant-hvci").Precondition(player) is null &&
+                  ValItem(nonPlayer, "2.1.valorant-hvci").Precondition(nonPlayer) is not null &&
+                  ValItem(player, "2.1.valorant-hvci").Targets.Single() is var t && t.Location == TweakSafety.HvciScenario && t.Name == "Enabled" &&
+                  TweakSafety.Forbidden(t) is null,
+                "Button 2 turns Memory Integrity back on only for VALORANT players (same allowed DeviceGuard value, undoable)");
+        }
 
         // --- guarda: nada proibido no catálogo inteiro --------------------------------------------
         var rich = TweakTestData.Desktop("NVIDIA", "AMD", "Intel") with
@@ -78,7 +161,8 @@ static class TweakCatalogChecks
         var knownBad = new (ChangeTarget Target, ChangeValue? Value)[]
         {
             (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard", "EnableVirtualizationBasedSecurity"), null),
-            (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled"), null),
+            // Só o "Enabled" do HVCI é liberado (item 1.6, pedido do dono 11 Dez 2026); o resto da chave segue barrado.
+            (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Locked"), null),
             (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management", "FeatureSettingsOverride"), null),
             // A exceção do timer global é só para GlobalTimerResolutionRequests: qualquer outro valor no kernel segue barrado.
             (new(ChangeKind.RegistryValue, @"HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Session Manager\kernel", "ObCaseInsensitive"), null),
@@ -119,6 +203,15 @@ static class TweakCatalogChecks
         var full = Arrange("tweaks-full", desktop);
         var original = TweakTestData.Machine(desktop);
         var first = RunAll(full.Context, prepare.Concat(finish));
+        check(Item(first, "ntfs-trim").Kind == ItemOutcomeKind.Applied &&
+            full.Machine.Accessor.Read(TrimAccessor.Target) == TrimAccessor.Enabled &&
+            Item(first, "steam-web").Kind == ItemOutcomeKind.Applied &&
+            full.Machine.Accessor.Read(Targets(finish, "2.1").Single(t => t.Name == "GPUAccelWebViewsV3")).Data == "0",
+            "NTFS TRIM and Steam GPU web rendering are applied by the unified catalog");
+        bool rejectedTrim = false;
+        try { new TrimAccessor(_ => new ProcessResult(0, "ReFS DisableDeleteNotify = 1")).Read(TrimAccessor.Target); }
+        catch (InvalidOperationException) { rejectedTrim = true; }
+        check(rejectedTrim, "Never derive NTFS TRIM from ReFS");
         var failed = first.Where(outcome => outcome.Kind == ItemOutcomeKind.Failed).ToArray();
         check(failed.Length == 0 && prepare.Concat(finish).All(step => step.Items.All(item => first.Any(outcome => outcome.StepId == step.Id && (outcome.ItemId == item.Id || item.Id == "logs" && outcome.ItemId.StartsWith("log-"))))) &&
               first.Count(outcome => outcome.Kind == ItemOutcomeKind.Applied) > 50,
@@ -174,7 +267,7 @@ static class TweakCatalogChecks
         check(restore.Succeeded && restore.Failed.Count == 0 && restore.Rejected.Count == 0 && mismatched.Length == 0 &&
               restore.Restored.Select(item => item.Entry.Target.Kind).ToHashSet().IsSupersetOf(new[]
               {
-                  ChangeKind.BootSetting, ChangeKind.PagefileSetting, ChangeKind.WindowsFeature, ChangeKind.ScheduledTaskState,
+                  ChangeKind.NtfsTrim, ChangeKind.BootSetting, ChangeKind.PagefileSetting, ChangeKind.WindowsFeature, ChangeKind.ScheduledTaskState,
                   ChangeKind.ServiceStartType, ChangeKind.PowerSetting, ChangeKind.PowerScheme, ChangeKind.Dns, ChangeKind.IfeoPerfOptions,
                   ChangeKind.PolicyValue, ChangeKind.RegistryValue,
               }) && restore.NotRestorable.Count >= 4,
@@ -264,7 +357,7 @@ static class TweakCatalogChecks
               vcLostRows.Contains("1 componente instalado (fica no PC; o Desfazer não remove).") &&
               vcLostRows.Contains("11 já estavam no ponto certo (não foram mexidos).") &&
               vcLostReport.Rows.Any(row => row.Warn && row.Text == "1 item não aplicado." &&
-                  row.Detail == "Visual C++ 2005 x64: Sumiu depois que o winget instalou Visual C++ 2005 x86; para reinstalar, desfaça em Restauração e rode a etapa 1 de novo."),
+                  row.Detail == "Visual C++ 2005 x64: Sumiu depois que o winget instalou Visual C++ 2005 x86; para reinstalar, desfaça no Perfil e rode a etapa 1 de novo."),
             "Step 1.3 safety net: a component that vanished after another install is shown on screen with why and how to get it back, and no longer counted as already there");
         // winget preso atrás de outra instalação: o primeiro passa do tempo e vira falha; os outros nem chamam o winget.
         var vcStuck = Arrange("tweaks-runtimes-stuck", desktop);
@@ -280,7 +373,7 @@ static class TweakCatalogChecks
 
         var tightDisk = desktop with { SystemDriveTotalBytes = 100L << 30, SystemDriveFreeBytes = 10L << 30, SystemPagefileAllocatedBytes = 1L << 30 };
         var tight = Arrange("tweaks-pagefile-tight", tightDisk);
-        var tightOutcome = RunAll(tight.Context, TweakCatalog.Prepare(tightDisk).Where(step => step.Id == "1.9")).Single();
+        var tightOutcome = RunAll(tight.Context, TweakCatalog.Prepare(tightDisk).Where(step => step.Id == "1.9")).Single(x => x.ItemId == "pagefile");
         check(tightOutcome.Kind == ItemOutcomeKind.Skipped && tight.Machine.Pagefile.Writes == 0 && tight.Machine.Pagefile.Value.Automatic,
             "Pagefile step keeps automatic when the 15% free-space guard trips");
 
@@ -290,6 +383,27 @@ static class TweakCatalogChecks
         const string activity = @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\System";
         var publishPolicy = new ChangeTarget(ChangeKind.PolicyValue, activity, "UploadUserActivities");
         var feedPolicy = new ChangeTarget(ChangeKind.PolicyValue, activity, "EnableActivityFeed");
+        var unified = new OptimizationLifecycle().Prepare(T0, "boot", "snapshot") with { UnifiedRun = true };
+        check(unified.CanFinish("boot", T0) && !unified.CanFinish(null, T0) &&
+              OptimizationPageState.From(unified, T0, canFinish: true, currentBootId: "boot").CanFinish,
+            "Unified preparation continues in the same known boot");
+        var done = unified.Complete(T0, "boot", "report", true);
+        check(!done.CanActivateGameMode("boot", T0) && done.CanActivateGameMode("next", T0),
+            "Unified cycle needs one final restart");
+        var retry = Arrange("unified-retry", desktop);
+        var pauses = new List<int>();
+        retry.Machine.State.IgnoreWritesFor.Add(publishPolicy.Key);
+        var paced = new TweakContext(retry.Context.Accessor, retry.Context.Recorder, desktop, retry.System)
+        {
+            Pause = ms => { pauses.Add(ms); if (ms == 600) retry.Machine.State.IgnoreWritesFor.Clear(); }
+        };
+        var stepRetry = prepare.Single(s => s.Id == "1.6");
+        var retried = TweakRunner.RunStep(stepRetry, paced);
+        check(Item(retried, "historico") is { Retries: 1, Kind: ItemOutcomeKind.Applied } &&
+              pauses.Count(ms => ms == 600) == 1 && pauses.Contains(120), "One retry after unconfirmed write");
+        var writes = retry.Machine.State.Writes.Count;
+        TweakRunner.RunStep(stepRetry, paced);
+        check(writes == retry.Machine.State.Writes.Count, "No duplicate writes on repeated verification");
         isolation.Machine.State.FailWritesFor.Add(publishPolicy.Key);
         var privacy = RunAll(isolation.Context, TweakCatalog.Prepare(desktop).Where(step => step.Id == "1.6"));
         check(Item(privacy, "historico").Kind == ItemOutcomeKind.Failed && isolation.Machine.State[feedPolicy] is { Exists: false } &&

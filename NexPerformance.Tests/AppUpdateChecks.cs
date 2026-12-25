@@ -17,7 +17,7 @@ static class AppUpdateChecks
     {
         var signature = key.SignData(Encoding.UTF8.GetBytes(AppUpdate.SignedText(version, size, sha)), HashAlgorithmName.SHA256,
             DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
-        return new HermesUpdateJson { Version = version, Size = size, Sha256 = sha, Notes = notes, Signature = Convert.ToBase64String(signature) };
+        return new HermesUpdateJson { Version = version, Size = size, Sha256 = sha, Notes = notes, PublisherSignature = Convert.ToBase64String(signature) };
     }
 
     private static void Offer(Action<bool, string> check)
@@ -29,18 +29,18 @@ static class AppUpdateChecks
 
         var offer = AppUpdate.Accept(good, "1.0.0", publicKey);
         check(offer is { Version: "1.2.0", Size: 75_000_000 } && offer.Sha256 == sha && offer.Notes == "Novidades",
-            "Update: a newer version signed with the site key is offered");
+            "Update: a newer version signed with the publisher key is offered");
         check(AppUpdate.Accept(good, "1.2.0", publicKey) is null && AppUpdate.Accept(good, "1.10.0", publicKey) is null,
             "Update: the same or a newer installed version gets no offer (1.10 > 1.2 compares as numbers)");
         check(AppUpdate.Accept(null, "1.0.0", publicKey) is null, "Update: no offer from the site → nothing");
 
         var tampered = new[]
         {
-            new HermesUpdateJson { Version = "1.3.0", Size = good.Size, Sha256 = good.Sha256, Signature = good.Signature },
-            new HermesUpdateJson { Version = good.Version, Size = good.Size + 1, Sha256 = good.Sha256, Signature = good.Signature },
-            new HermesUpdateJson { Version = good.Version, Size = good.Size, Sha256 = new string('b', 64), Signature = good.Signature },
-            new HermesUpdateJson { Version = good.Version, Size = good.Size, Sha256 = good.Sha256, Signature = "" },
-            new HermesUpdateJson { Version = good.Version, Size = good.Size, Sha256 = good.Sha256, Signature = "não-é-base64" },
+            new HermesUpdateJson { Version = "1.3.0", Size = good.Size, Sha256 = good.Sha256, PublisherSignature = good.PublisherSignature },
+            new HermesUpdateJson { Version = good.Version, Size = good.Size + 1, Sha256 = good.Sha256, PublisherSignature = good.PublisherSignature },
+            new HermesUpdateJson { Version = good.Version, Size = good.Size, Sha256 = new string('b', 64), PublisherSignature = good.PublisherSignature },
+            new HermesUpdateJson { Version = good.Version, Size = good.Size, Sha256 = good.Sha256, PublisherSignature = "" },
+            new HermesUpdateJson { Version = good.Version, Size = good.Size, Sha256 = good.Sha256, PublisherSignature = "não-é-base64" },
         };
         check(tampered.All(json => AppUpdate.Accept(json, "1.0.0", publicKey) is null),
             "Update: a changed version, size or hash, or a missing/broken signature, is refused");
@@ -63,6 +63,42 @@ static class AppUpdateChecks
         var noisy = AppUpdate.Accept(Signed(key, "1.2.0", 1000, sha, "linha 1\nlinha\u0007 2" + new string('x', 700)), "1.0.0", publicKey);
         check(noisy is not null && !noisy.Notes.Contains('\u0007') && noisy.Notes.Contains('\n') && noisy.Notes.Length <= 600,
             "Update: notes keep line breaks, lose control characters and are capped at 600");
+        // Auditoria 11/12: só a assinatura da publicação (feita fora do servidor) vale. A "assinatura" antiga, que o
+        // site fazia sozinho com a chave dos recibos, não abre atualização nenhuma.
+        var legacyOnly = new HermesUpdateJson { Version = good.Version, Size = good.Size, Sha256 = good.Sha256, Signature = good.PublisherSignature };
+        var siteSigned = new HermesUpdateJson { Version = good.Version, Size = good.Size, Sha256 = good.Sha256, Signature = good.PublisherSignature,
+            PublisherSignature = Signed(other, good.Version, good.Size, sha).PublisherSignature };
+        check(AppUpdate.Accept(legacyOnly, "1.0.0", publicKey) is null && AppUpdate.Accept(siteSigned, "1.0.0", publicKey) is null,
+            "Update (11/12): the legacy site-made 'assinatura' is ignored; only 'assinaturaPublicacao' from the publisher key counts");
+        var parsed = System.Text.Json.JsonSerializer.Deserialize<HermesUpdateJson>(
+            "{\"versao\":\"1.2.0\",\"tamanho\":75000000,\"sha256\":\"" + sha + "\",\"assinatura\":\"x\",\"assinaturaPublicacao\":\"" + good.PublisherSignature + "\"}");
+        check(parsed is not null && AppUpdate.Accept(parsed, "1.0.0", publicKey) is { Version: "1.2.0" },
+            "Update (11/12): the offer's 'assinaturaPublicacao' JSON field is the one checked");
+
+        using (var updateKey = ECDsa.Create())
+        {
+            updateKey.ImportSubjectPublicKeyInfo(Convert.FromBase64String(SubscriptionKeys.UpdatePublicKey), out _);
+            check(updateKey.KeySize == 256 && updateKey.ExportParameters(false).Curve.Oid.Value == "1.2.840.10045.3.1.7" &&
+                  SubscriptionKeys.UpdatePublicKey != SubscriptionKeys.ProductionPublicKey && !SubscriptionKeys.IsPlaceholder(SubscriptionKeys.UpdatePublicKey),
+                "Update (11/12): the app embeds its own P-256 update key, separate from the receipt key");
+        }
+        var wiring = Fix2Checks.Source("MainWindow.Update.cs");
+        check(wiring.Contains("AppUpdate.Accept(json, HermesAuth.AppVersion, SubscriptionKeys.UpdatePublicKey)", StringComparison.Ordinal) &&
+              !wiring.Contains("ProductionPublicKey", StringComparison.Ordinal),
+            "Update (11/12): the app checks offers only with UpdatePublicKey (never with the receipt key the server holds)");
+        var script = Fix2Checks.Source("publish.ps1");
+        var rehearsal = script.IndexOf("Get-UpdateSignature 'BLACKHOLE-ATUALIZACAO-v1-ensaio'", StringComparison.Ordinal);
+        var build = script.IndexOf("& $dotnet publish", StringComparison.Ordinal);
+        var signing = script.IndexOf("$updSignature = Get-UpdateSignature $signedText", StringComparison.Ordinal);
+        var index = script.IndexOf("assinaturaPublicacao = $updSignature", StringComparison.Ordinal);
+        var write = script.IndexOf("'HermesApp.json'", StringComparison.Ordinal);
+        check(rehearsal > 0 && rehearsal < build && signing > build && signing < index && index < write &&
+              script.Contains("dsaEncoding: 'ieee-p1363'", StringComparison.Ordinal) && script.Contains("UpdatePublicKey", StringComparison.Ordinal) &&
+              script.Contains("'BLACKHOLE-ATUALIZACAO-v1', $plain", StringComparison.Ordinal) &&
+              !System.Text.RegularExpressions.Regex.IsMatch(script, @"Get-Content[^\r\n]*updateKeyPath|ReadAll\w*\(\s*\$updateKeyPath"),
+            "Update (11/12): publish.ps1 -Atualizacao signs the package locally (key checked against the app before building), " +
+            "writes 'assinaturaPublicacao' into HermesApp.json, and never reads the private key itself");
+
         check(AppUpdate.IsNewer("1.0.10", "1.0.9") && !AppUpdate.IsNewer("1.0.9", "1.0.10") && AppUpdate.IsNewer("2.0.0", "garbage") &&
               !AppUpdate.IsNewer("garbage", "1.0.0"),
             "Update: version order is numeric; an unreadable offered version is never newer");
@@ -108,7 +144,7 @@ static class AppUpdateChecks
         }
         finally { try { Directory.Delete(root, true); } catch (IOException) { } }
 
-        var stale = AppUpdate.StaleInstallFiles(new[] { "BlackHole.exe", "blackhole.core.exe", "ResetExplode.exe", "antigo.dll" }.Concat(InstallPayload.Companions));
+        var stale = AppUpdate.StaleInstallFiles(new[] { "HIDRA.exe", "hidra.core.exe", "ResetExplode.exe", "antigo.dll" }.Concat(InstallPayload.Companions));
         check(stale.SequenceEqual(new[] { "ResetExplode.exe", "antigo.dll" }),
             "Update: after installing over, only files that are not in the new package count as leftovers (case-insensitive)");
     }

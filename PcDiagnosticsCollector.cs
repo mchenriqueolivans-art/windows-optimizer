@@ -28,7 +28,17 @@ public static class PcDiagnosticsCollector
         try { startup = StartupManager.List().Count(e => e.Enabled); } catch { startup = 0; }
         return PcDiagnostics.Analyze(new DiagnosticsInput(modules, startup,
             Try(ReadStability), Try(ReadDeviceProblems), Try(ReadNetworkDriver), Try(ReadMonitor), Try(ReadSecurity),
-            Try(ReadGpuDrivers), Try(ReadInput), DateTime.Now, ReadBackgroundCapture(), ReadPowerScheme(), ValorantConfig.Read()));
+            Try(ReadGpuDrivers), Try(ReadInput), DateTime.Now, ReadBackgroundCapture(), ReadPowerScheme(), ValorantConfig.Read(), FortniteConfig.Read(), IntegratedOnlySafe(), ReadVideoEncoder()));
+    }
+
+    /// <summary>Compressão de vídeo da placa (Media Foundation) + nome do processador; nulo no que não deu para ler.</summary>
+    private static VideoEncoderReading ReadVideoEncoder()
+    {
+        int? count;
+        try { count = VideoEncoderProbe.HardwareH264Count(); } catch { count = null; }
+        string? cpu;
+        try { cpu = DiagnosticShortcuts.CpuName()?.Trim(); } catch { cpu = null; }
+        return new VideoEncoderReading(count is { } n ? n > 0 : null, cpu);
     }
 
     /// <summary>
@@ -37,9 +47,18 @@ public static class PcDiagnosticsCollector
     /// </summary>
     public static IReadOnlyList<DiagnosticFinding> GameFindings()
     {
-        try { return PcDiagnostics.AnalyzeValorant(ValorantConfig.Read(), Try(ReadMonitor)).ToList(); }
+        bool? bitLocker;
+        try { bitLocker = MachineProfileProbe.SystemDriveBitLocker(); } catch { bitLocker = null; }
+        if (PcDiagnostics.BitLockerPreview) bitLocker = true;
+        try { return PcDiagnostics.AnalyzeBitLocker(bitLocker).Concat(PcDiagnostics.AnalyzeValorant(ValorantConfig.Read(), Try(ReadMonitor)))
+            .Concat(PcDiagnostics.AnalyzeFortnite(FortniteConfig.Read(), Try(ReadMonitor), IntegratedOnlySafe())).ToList(); }
         catch { return System.Array.Empty<DiagnosticFinding>(); }
     }
+
+    /// <summary>Modo atual da tela (para comparar com a trava de FPS dos jogos); nulo se não deu para ler.</summary>
+    public static MonitorReading? CurrentMonitor() => Try(ReadMonitor);
+
+    private static bool IntegratedOnlySafe() { try { return TimerTuning.IntegratedGraphicsOnly; } catch { return false; } }
 
     // ---------------- Barra de Jogo e plano de energia ----------------
 
@@ -206,7 +225,6 @@ public static class PcDiagnosticsCollector
 
     // ---------------- Monitor principal ----------------
 
-    /// <summary>Também usada pelas Peças recomendadas (monitor de 60 Hz → sugestão de 144 Hz).</summary>
     internal static MonitorReading? ReadMonitor()
     {
         var current = new DevMode { Size = (short)Marshal.SizeOf<DevMode>() };

@@ -30,8 +30,10 @@ public partial class MainWindow
     /// </summary>
     private void StartLicenseWatch()
     {
-        if (!App.LoginRequired || !RestoreRuntime.VerificationEnabled) return;
+        if (!App.LoginRequired || !App.LoginEnabled || !RestoreRuntime.VerificationEnabled) return;
         // Conferida no login da abertura: a próxima é em 6 h. Entrou sem internet (recibo guardado): tenta logo.
+        // Oferta de atualização do login da abertura: sem isso ela só chegaria na próxima renovação (6 h depois).
+        if (App.LoginUpdate is { } loginUpdate) Dispatcher.BeginInvoke(() => TakeUpdateOffer(loginUpdate), System.Windows.Threading.DispatcherPriority.Loaded);
         _licenseTimer = new DispatcherTimer { Interval = App.LicenseCheckedOnline ? TimeSpan.FromHours(6) : TimeSpan.FromSeconds(30) };
         _licenseTimer.Tick += async (_, _) =>
         {
@@ -63,7 +65,7 @@ public partial class MainWindow
                 HermesErrors.NoLicense => Loc.T("A licença desta conta não está mais ativa.") + (reply.Message.Length > 0 ? " " + Loc.T(reply.Message) : ""),
                 HermesErrors.OtherPc => Loc.T("Esta conta foi ligada a outro PC."),
                 HermesErrors.SessionEnded => Loc.T("Sua sessão foi encerrada. Entre de novo com o Discord."),
-                _ => Loc.T("Faz dias que o Hermes não consegue conferir a licença. Conecte à internet e entre de novo."),
+                _ => Loc.T("Faz dias que o HIDRA não consegue conferir a licença. Conecte à internet e entre de novo."),
             };
             await RequireLoginAgainAsync(notice);
         }
@@ -87,7 +89,7 @@ public partial class MainWindow
         {
             // Etapa no meio: não derruba o Windows pela metade. Volta a pedir assim que ela terminar.
             Show();
-            GlassDialog.Tell(this, "Licença", "Termine a etapa em andamento; depois o Hermes vai pedir o login de novo.");
+            GlassDialog.Tell(this, "Licença", "Termine a etapa em andamento; depois o HIDRA vai pedir o login de novo.");
             _licenseTimer!.Interval = TimeSpan.FromMinutes(2);
             return;
         }
@@ -101,11 +103,11 @@ public partial class MainWindow
     {
         if (!_account.IsConnected || AnySystemOperationInProgress) return;
         if (!GlassDialog.Ask(this, "Sair da conta?",
-                "O login some deste PC e o Hermes pede o Discord de novo. A licença continua ligada a este PC.", "SAIR DA CONTA", "CANCELAR")) return;
+                "O login some deste PC e o HIDRA pede o Discord de novo. A licença continua ligada a este PC.", "SAIR DA CONTA", "CANCELAR")) return;
         await HermesAuth.Logout();
         _account = new DisconnectedAccount();
         RefreshAccount();
-        await RequireLoginAgainAsync(Loc.T("Você saiu da conta. Entre de novo para usar o Hermes."));
+        await RequireLoginAgainAsync(Loc.T("Você saiu da conta. Entre de novo para usar o HIDRA."));
     }
 
     private void RefreshAccount()
@@ -193,7 +195,7 @@ public partial class MainWindow
         }
         if (!RequireAdmin()) return;
         if (!GlassDialog.Ask(this, "Desfazer otimização",
-                "Tudo o que o Hermes Optimizer alterou no Windows volta ao original. O app continua instalado.", "DESFAZER")) return;
+                "Tudo o que o HIDRA Optimizer alterou no Windows volta ao original. O app continua instalado.", "DESFAZER")) return;
 
         ShowAccountStatus("Desfazendo…");
         RestoreResult? result;
@@ -240,6 +242,7 @@ public partial class MainWindow
         if (legacyNotes.Count > 0) line += " " + string.Join(" ", legacyNotes);
         // "Tudo o que o Hermes alterou": inclui as correções de um clique do Diagnóstico.
         if (_settings.QuickFixBackups.Count > 0) line += " " + UndoQuickFixes();
+        if (_settings.GameConfigBackups.Count > 0) line += " " + string.Join(" ", GameConfigTweaks.Restore(_settings).Select(Loc.T));
         ShowAccountStatus(line);
         if (result.Items.Count > 0) OfferRestoreReport(result.Succeeded ? "Otimização desfeita" : "Restauração incompleta", line, result);
     }
@@ -276,7 +279,7 @@ public partial class MainWindow
     {
         if (AnySystemOperationInProgress || IsOptimizationTestMode) return;
         if (!RequireAdmin()) return;
-        if (!GlassDialog.AskDanger(this, "Desinstalar o Hermes Optimizer?",
+        if (!GlassDialog.AskDanger(this, "Desinstalar o HIDRA Optimizer?",
                 "Antes de remover, tudo o que ele alterou no Windows volta ao original. Depois saem o programa, os atalhos e a tarefa de restauração.",
                 "DESINSTALAR")) return;
 
@@ -285,7 +288,7 @@ public partial class MainWindow
         catch (ArgumentException) { executable = null; }
         if (executable is null)
         {
-            GlassDialog.Tell(this, "Desinstalar", "Não foi possível encontrar o desinstalador do Hermes Optimizer.");
+            GlassDialog.Tell(this, "Desinstalar", "Não foi possível encontrar o desinstalador do HIDRA Optimizer.");
             return;
         }
         try
@@ -312,7 +315,7 @@ public partial class MainWindow
         var dialog = new Microsoft.Win32.SaveFileDialog
         {
             Title = "Salvar relatório da restauração",
-            FileName = $"Hermes Optimizer - restauração {now:yyyy'-'MM'-'dd HH'h'mm}.txt",
+            FileName = $"HIDRA Optimizer - restauração {now:yyyy'-'MM'-'dd HH'h'mm}.txt",
             Filter = "Texto (*.txt)|*.txt",
             DefaultExt = ".txt",
             InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),

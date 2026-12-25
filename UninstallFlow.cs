@@ -30,12 +30,12 @@ public static class UninstallFlow
 
         int stillOpen;
         try { stillOpen = env.Processes.CloseInstances(layout.InstallDirectory, env.CurrentProcessId); }
-        catch (Exception ex) { stillOpen = -1; problems.Add("Não foi possível conferir se o Hermes Optimizer está aberto: " + ex.Message); }
+        catch (Exception ex) { stillOpen = -1; problems.Add("Não foi possível conferir se o HIDRA Optimizer está aberto: " + ex.Message); }
         if (stillOpen != 0)
         {
             var notRun = new UninstallRestoreOutcome(false, "A restauração não foi iniciada.", -1);
             return new UninstallResult(UninstallVerdict.KeptForRetry, new SetupResult(stillOpen > 0 ? SetupBusy.ExitCode : SetupExitCodes.Failed,
-                stillOpen > 0 ? SetupBusy.Message : "Não foi possível conferir se o Hermes Optimizer está aberto; nada foi removido. Tente de novo.",
+                stillOpen > 0 ? SetupBusy.Message : "Não foi possível conferir se o HIDRA Optimizer está aberto; nada foi removido. Tente de novo.",
                 problems.Count > 0 ? problems : new[] { "Instância aberta não fechou." }), notRun);
         }
 
@@ -69,6 +69,8 @@ public static class UninstallFlow
 
             // 4. Pastas: a do programa sempre; diário e restaurador só com tudo restaurado.
             RemoveDirectory(env, layout.InstallDirectory, "Arquivos do programa", deferred, problems, lines);
+            if (env.Files.DirectoryExists(layout.LegacyInstallDirectory))
+                RemoveDirectory(env, layout.LegacyInstallDirectory, "Pasta antiga do programa", deferred, problems, lines);
             if (verdict == UninstallVerdict.Removed)
             {
                 if (!SetupPaths.IsSameOrInside(footprint.RestorerDirectory, footprint.DataRoot))
@@ -105,17 +107,17 @@ public static class UninstallFlow
         }
         else
         {
-            lines.Add("Nada foi removido: o Hermes Optimizer continua instalado para tentar de novo.");
+            lines.Add("Nada foi removido: o HIDRA Optimizer continua instalado para tentar de novo.");
         }
 
         var message = verdict switch
         {
-            UninstallVerdict.Removed => "O Hermes Optimizer foi desinstalado. Tudo o que ele alterou voltou ao original.",
+            UninstallVerdict.Removed => "O HIDRA Optimizer foi desinstalado. Tudo o que ele alterou voltou ao original.",
             UninstallVerdict.RemovedRestorePending =>
-                "O Hermes Optimizer foi desinstalado, mas algumas configurações não puderam voltar agora. " +
+                "O HIDRA Optimizer foi desinstalado, mas algumas configurações não puderam voltar agora. " +
                 "Um restaurador ficou no PC e tenta de novo no próximo login; quando terminar, ele se apaga.",
             _ => "Algumas configurações não puderam voltar e não há restaurador pronto para terminar depois. " +
-                 "Por isso o Hermes Optimizer continua instalado: tente desinstalar de novo mais tarde.",
+                 "Por isso o HIDRA Optimizer continua instalado: tente desinstalar de novo mais tarde.",
         };
 
         string? reportPath = null;
@@ -202,12 +204,12 @@ public static class UninstallFlow
     public static string ShortDateTime(DateTime when) => $"{when.Day} {Months[when.Month - 1]} {when.Year} {when:HH':'mm}";
 
     public static string ReportFileName(DateTime when) =>
-        $"Hermes Optimizer - relatório de desinstalação {when:yyyy'-'MM'-'dd HH'h'mm}.txt";
+        $"HIDRA Optimizer - relatório de desinstalação {when:yyyy'-'MM'-'dd HH'h'mm}.txt";
 
     public static string BuildReport(DateTime when, string message, UninstallRestoreOutcome outcome, IReadOnlyList<string> lines, IReadOnlyList<string> problems)
     {
         var text = new StringBuilder();
-        text.AppendLine("Hermes Optimizer — relatório de desinstalação");
+        text.AppendLine("HIDRA Optimizer — relatório de desinstalação");
         text.AppendLine("Data: " + ShortDateTime(when));
         text.AppendLine();
         text.AppendLine(message);

@@ -37,7 +37,7 @@ public static class RestoreRuntime
     private static RestoreStorage? _storage;
     private static bool _armedThisSession;
 
-    private sealed record TaskState(string Fingerprint, string Command);
+    public sealed record TaskState(string Fingerprint, string Command);
 
     /// <summary>
     /// Abertura normal do app. Elevado: prepara a pasta protegida, liga o diário a todos os motores e faz a
@@ -56,7 +56,7 @@ public static class RestoreRuntime
         }
         if (!elevated)
         {
-            ChangeRecorder.Ambient = ChangeRecorder.Blocked("Abra o Hermes Optimizer como administrador; nada foi alterado.");
+            ChangeRecorder.Ambient = ChangeRecorder.Blocked("Abra o HIDRA Optimizer como administrador; nada foi alterado.");
             return;
         }
         try
@@ -135,7 +135,7 @@ public static class RestoreRuntime
         WindowsUpdateReenableResult? reenable = null;
         string? problem = null;
         if (ChangeRecorder.Ambient is not { IsEnabled: true } recorder)
-            problem = "o diário de alterações não está disponível (abra o Hermes Optimizer como administrador).";
+            problem = "o diário de alterações não está disponível (abra o HIDRA Optimizer como administrador).";
         else
         {
             try { reenable = WindowsUpdateReenable.Run(WindowsStateAccessors.Create(new WindowsNexDnsBackend()), recorder, WindowsRegistryListing.ValueNames); }
@@ -264,7 +264,7 @@ public static class RestoreRuntime
             var storage = Storage();
             var restorable = storage.Journal().Load().Entries.Count(entry => entry.Target.Kind != ChangeKind.NonRestorable);
             var appDirectory = AppContext.BaseDirectory;
-            var executable = Path.GetFileName(Environment.ProcessPath ?? "ResetExplode.exe");
+            var executable = Path.GetFileName(Environment.ProcessPath ?? "HIDRA.exe");
             var restorer = RestorerDeployment.IsRunningFromRestorer(appDirectory, Root)
                 ? Path.Combine(storage.RestorerDirectory, executable)
                 : RestorerDeployment.Deploy(new LocalRestorerFileSystem(), appDirectory, executable, Root, DateTimeOffset.UtcNow,
@@ -351,6 +351,33 @@ public static class RestoreRuntime
         if (token.Length > 0) DurableFile.WriteAllBytes(Path.Combine(Root, LoginFileName), storage.Envelope.Seal(LoginPurpose, token));
     }
 
+    /// <summary>
+    /// Item 18: maior hora já vista para o recibo da sessão (login sem internet), selada na pasta protegida. Arquivo
+    /// próprio, separado do <see cref="ClockFileName"/> da tarefa de logon: uma sessão antiga posta de volta no perfil
+    /// grava aqui com o hash dela e nunca apaga a hora guardada para o recibo da pasta protegida.
+    /// </summary>
+    public const string SessionClockFileName = "relogio-sessao.bhse";
+    private const string SessionClockPurpose = "relogio-sessao";
+
+    /// <summary>Falha ao ler (arquivo ausente, estragado ou pasta indisponível): sem hora guardada, como antes.</summary>
+    public static SubscriptionClockState? ReadSessionClock()
+    {
+        try
+        {
+            var path = Path.Combine(Root, SessionClockFileName);
+            return File.Exists(path)
+                ? JsonSerializer.Deserialize<SubscriptionClockState>(Storage().Envelope.Open(SessionClockPurpose, File.ReadAllBytes(path)))
+                : null;
+        }
+        catch (Exception) { return null; }
+    }
+
+    public static void WriteSessionClock(SubscriptionClockState state)
+    {
+        try { DurableFile.WriteAllBytes(Path.Combine(Root, SessionClockFileName), Storage().Envelope.Seal(SessionClockPurpose, JsonSerializer.Serialize(state))); }
+        catch (Exception) { /* pasta protegida indisponível: o login vale mesmo assim; a próxima conferência tenta de novo */ }
+    }
+
     private static string? StoredLoginToken()
     {
         try
@@ -418,13 +445,6 @@ public static class RestoreRuntime
     /// <summary>Grava a liberação de teste ("pagamento fake"), presa a este PC. Só abre o app enquanto não há chave real.</summary>
     public static void ActivateTest() =>
         DurableFile.WriteAllBytes(TestActivationPath, TestActivation.Seal(Storage().Envelope, MachineId()));
-
-    /// <summary>Apaga a liberação de teste (para voltar a ver a tela de ativação).</summary>
-    public static void ClearTestActivation()
-    {
-        try { var p = TestActivationPath; if (File.Exists(p)) File.Delete(p); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-    }
 
     private static SubscriptionDecision CheckSubscription()
     {

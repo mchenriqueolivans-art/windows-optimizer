@@ -11,16 +11,33 @@ namespace ResetExplode;
 /// </summary>
 public partial class MainWindow
 {
+    private List<StartupEntry> _startupEntries = new();
+
     private void ScanStartup()
     {
         List<StartupEntry> list;
         try { list = StartupManager.List(); }
         catch (Exception ex) { StartupResult.Text = $"Não foi possível listar: {ex.Message}"; return; }
 
-        StartupList.ItemsSource = list;
+        _startupEntries = list;
         int on = list.Count(e => e.Enabled);
-        StartupSummary.Text = list.Count == 0 ? "NENHUM PROGRAMA NA INICIALIZAÇÃO"
-                            : $"{list.Count} PROGRAMAS · {on} ATIVADOS · {list.Count - on} DESATIVADOS";
+        StartupAll.Content = $"{Loc.T("Todos")}  ·  {list.Count}";
+        StartupOn.Content = $"{Loc.T("Ativados")}  ·  {on}";
+        StartupOff.Content = $"{Loc.T("Desativados")}  ·  {list.Count - on}";
+        FilterStartup();
+    }
+
+    private void StartupFilter_Checked(object sender, RoutedEventArgs e)
+    {
+        if (StartupList != null) FilterStartup();
+    }
+
+    private void FilterStartup()
+    {
+        var entries = StartupAll.IsChecked == true ? _startupEntries :
+            _startupEntries.Where(item => item.Enabled == (StartupOn.IsChecked == true)).ToList();
+        StartupList.ItemsSource = entries;
+        StartupEmpty.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void BtnStartupScan_Click(object sender, RoutedEventArgs e)
@@ -32,6 +49,7 @@ public partial class MainWindow
     private void StartupToggle_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not CheckBox { Tag: StartupEntry item } box) return;
+        if (IsOptimizationTestMode || App.StartInOptimizationTestMode) return;
         bool turnOn = box.IsChecked == true;
         if (item.Machine && !RequireAdmin()) { box.IsChecked = item.Enabled; return; }
         try

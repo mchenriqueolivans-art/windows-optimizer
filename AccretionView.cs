@@ -91,7 +91,7 @@ public sealed class AccretionView : Viewbox
         _dashRing.RenderTransform = _dashSpin;
 
         // Disco de acreção: a luz corre em volta porque o degradê do traço gira com o anel.
-        _outerRing = Add(Ring(200, 11, Frozen(new LinearGradientBrush(new GradientStopCollection
+        _outerRing = Add(Ring(200, 6, Frozen(new LinearGradientBrush(new GradientStopCollection
         {
             new(violet, 0), new(bright, 0.22),
             new(Color.FromArgb(0x55, violet.R, violet.G, violet.B), 0.55),
@@ -212,10 +212,8 @@ public sealed class AccretionView : Viewbox
         _percent.Visibility = Visibility.Collapsed;
         _bolt.Visibility = Visibility.Collapsed;
         _doneMark.Visibility = Visibility.Visible;
+        PlaceCentre(_doneMark);
     }
-
-    /// <summary>True while clocks are running (used to confirm nothing animates in the background).</summary>
-    public bool IsAnimating => _animating;
 
     private void ShowMode()
     {
@@ -247,8 +245,8 @@ public sealed class AccretionView : Viewbox
 
     private void StartFull()
     {
-        Spin(_outerSpin, _outerSpin.Angle, 3.4, clockwise: true);
-        Spin(_innerSpin, _innerSpin.Angle, 1.9, clockwise: true);
+        Spin(_outerSpin, _outerSpin.Angle, 3.8, clockwise: true);
+        Spin(_innerSpin, _innerSpin.Angle, 4.8, clockwise: false);
         Spin(_dashSpin, 0, 16, clockwise: false);
         Run(_flareScale, ScaleTransform.ScaleXProperty, new DoubleAnimation(0.86, 1.04, TimeSpan.FromSeconds(1.6))
         {
@@ -389,7 +387,7 @@ public sealed class AccretionView : Viewbox
 
     private readonly Dictionary<(DependencyObject Owner, DependencyProperty Property), Brush> _themeOriginals = new();
 
-    /// <summary>Hermes: cores originais. Singularity: núcleo escuro, anéis e luz em roxo neon.</summary>
+    /// <summary>Cores do tema escuro (HIDRA) a partir das originais.</summary>
     private void ApplyTheme()
     {
         foreach (UIElement child in _canvas.Children)
@@ -414,7 +412,7 @@ public sealed class AccretionView : Viewbox
             if (owner.GetValue(property) is not Brush current) return;
             _themeOriginals[(owner, property)] = original = current;
         }
-        owner.SetValue(property, ThemeManager.IsSingularity ? ThemeManager.Recolor(original, role) : original);
+        owner.SetValue(property, ThemeManager.IsDark ? ThemeManager.Recolor(original, role) : original);
     }
 }
 

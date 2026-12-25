@@ -19,10 +19,11 @@ public sealed class SensorMonitor : IDisposable
         {
             IsCpuEnabled = true,
             IsGpuEnabled = true,
-            IsMemoryEnabled = true,
-            IsMotherboardEnabled = true,
+            // Leve (11 Dez 2026): só o que o app lê (CPU, GPU, discos, energia).
+            IsMemoryEnabled = false,
+            IsMotherboardEnabled = false,
             IsStorageEnabled = true,
-            IsNetworkEnabled = true,
+            IsNetworkEnabled = false,
             IsControllerEnabled = true
         };
     }
@@ -76,16 +77,6 @@ public sealed class SensorMonitor : IDisposable
         }
     }
 
-    /// <summary>Carga total da CPU em %.</summary>
-    public float? CpuLoad => Rows.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu
-                                                   && r.Type == SensorType.Load
-                                                   && r.Name == "CPU Total")?.RawValue;
-
-    /// <summary>Consumo do pacote da CPU em W.</summary>
-    public float? CpuPower => Rows.FirstOrDefault(r => r.HardwareType == HardwareType.Cpu
-                                                    && r.Type == SensorType.Power
-                                                    && r.Name.Contains("Package"))?.RawValue;
-
     /// <summary>
     /// Driver PawnIO (necessário para temperatura/consumo da CPU via MSR/SMN).
     /// A biblioteca procura exatamente esta chave de desinstalação.
@@ -119,11 +110,11 @@ public sealed class SensorMonitor : IDisposable
     public static string Explain(CpuSensorProblem p) => p switch
     {
         CpuSensorProblem.NotElevated =>
-            "O Hermes Optimizer não está rodando como administrador, e o Windows só libera os sensores internos da CPU " +
+            "O HIDRA Optimizer não está rodando como administrador, e o Windows só libera os sensores internos da CPU " +
             "nesse modo. Feche e abra de novo aceitando o pedido de administrador.",
         CpuSensorProblem.PawnIOMissing =>
             "Falta o driver PawnIO, que lê a temperatura e o consumo da CPU. Ele é gratuito, assinado e usado também " +
-            "pelo LibreHardwareMonitor e pelo FanControl. Depois de instalar, feche e abra o Hermes Optimizer.",
+            "pelo LibreHardwareMonitor e pelo FanControl. Depois de instalar, feche e abra o HIDRA Optimizer.",
         CpuSensorProblem.ReadFailed =>
             "O PawnIO está instalado, mas a leitura falhou. Se acabou de instalar, reinicie o PC. Se continuar, " +
             "confira se o antivírus não bloqueou o driver ou se a CPU é muito antiga/recente para a biblioteca de sensores.",

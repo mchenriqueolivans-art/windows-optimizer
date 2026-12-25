@@ -16,15 +16,6 @@ public sealed class VdfNode
     public IEnumerable<KeyValuePair<string, VdfNode>> Children =>
         Items.Where(i => i.Value is VdfNode).Select(i => new KeyValuePair<string, VdfNode>(i.Key, (VdfNode)i.Value));
 
-    public VdfNode GetOrAddChild(string key)
-    {
-        var c = Child(key);
-        if (c != null) return c;
-        c = new VdfNode();
-        Items.Add(new(key, c));
-        return c;
-    }
-
     public void Set(string key, string value)
     {
         for (int i = 0; i < Items.Count; i++)

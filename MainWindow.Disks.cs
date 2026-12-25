@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Windows;
@@ -55,10 +55,15 @@ public partial class MainWindow
             FilterIndex = 1,
             DefaultExt = ".pdf",
             AddExtension = true,
-            FileName = $"Hermes-relatorio-{DateTime.Now:yyyyMMdd-HHmm}",
+            FileName = $"HIDRA-relatorio-{DateTime.Now:yyyyMMdd-HHmm}",
         };
-        // Para testar sem a janela de salvar: HERMES_REPORT_TO="C:\pasta\relatorio.pdf".
+        // Para testar sem a janela de salvar: HERMES_REPORT_TO="C:\pasta\relatorio.pdf". Só no build de desenvolvimento
+        // (DEBUG): o app publicado é administrador e só grava onde a pessoa escolheu na janela de salvar.
+#if DEBUG
         var testPath = Environment.GetEnvironmentVariable("HERMES_REPORT_TO");
+#else
+        string? testPath = null;
+#endif
         if (string.IsNullOrWhiteSpace(testPath) && dlg.ShowDialog(this) != true) return;
         string path = string.IsNullOrWhiteSpace(testPath) ? dlg.FileName : testPath;
         string ext = Path.GetExtension(path).ToLowerInvariant();
@@ -89,7 +94,6 @@ public partial class MainWindow
                 HealthScore = _lastFindings is null ? null : PcDiagnostics.ScoreHealth(OptimizationApplied(), _lastFindings).Now,
                 HealthBand = _lastFindings is null ? null : HealthBandText(PcDiagnostics.ScoreHealth(OptimizationApplied(), _lastFindings).Band),
                 Findings = (_lastFindings ?? Array.Empty<DiagnosticFinding>()).Select(ReportFindingOf).ToList(),
-                Parts = _lastParts is null ? null : ReportPartsOf(_lastParts),
                 Peripherals = Peripherals.ToNodes(peripherals),
                 Serial = Peripherals.SerialOf(peripherals.Pc),
             };
@@ -176,17 +180,6 @@ public partial class MainWindow
         (@"下のボタンをクリックします \(([^)]+) が開きます\)", "$1 を開きます"),
         (@"아래 버튼을 클릭하세요\(([^)]+?)(?:이|가) 열립니다\)", "$1을(를) 여세요"),
     };
-
-    private static ReportParts ReportPartsOf(PartsAdvisor.Report r)
-    {
-        static ReportPick Pick(PartsAdvisor.Suggestion s) =>
-            new(s.Name, s.Label, s.Fit, s.Note, s.GainPct is > 0 ? PartsAdvisor.GainText(s.GainPct) : null);
-        return new ReportParts(PartsPill(r.Verdict), r.Headline, r.Detail, PartsFootnoteText(r),
-            string.IsNullOrWhiteSpace(r.CpuName) ? "Indisponível" : r.CpuName, string.IsNullOrWhiteSpace(r.GpuName) ? "Indisponível" : r.GpuName,
-            r.CpuPicks.Select(Pick).ToList(), r.GpuPicks.Select(Pick).ToList(), r.Extras.Select(Pick).ToList(),
-            PartsCompared(r) && r.CpuPicks.Count == 0 && r.CpuEmpty.Length > 0 ? r.CpuEmpty : null,
-            PartsCompared(r) && r.GpuPicks.Count == 0 && r.GpuEmpty.Length > 0 ? r.GpuEmpty : null);
-    }
 
     private static string HealthBandText(PcDiagnostics.HealthBand band) => band switch
     {

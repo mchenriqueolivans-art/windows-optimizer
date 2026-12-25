@@ -196,19 +196,24 @@ public static class GameModeCatalog
                 "joytokey", "x360ce*", "vjoy*", "antimicro*", "interception*", "xboxaccessories*", "controllercompanion",
                 "wacom*", "wtablet*", "pentablet*", "huion*", "xp-pen*", "streamdeck*", "tobii*", "trackir*", "opentrack",
                 "fanatec*", "thrustmaster*", "simhub*", "moza*", "simucube*", "g27*", "mousewithoutborders", "powertoys*",
-                "autohotkey*", "x-mouse*", "xmousebuttoncontrol", "rawaccel*", "sharpkeys", "keytweak"),
+                "autohotkey*", "x-mouse*", "xmousebuttoncontrol", "rawaccel*", "sharpkeys", "keytweak",
+                // Marcas comuns no Brasil (dono, 14 Dez 2026): fechar o app do mouse faz o DPI voltar ao de fábrica.
+                "atk*", "*attack*shark*", "attackshark*", "vxe*", "vgn*", "fantech*", "ajazz*", "pulsar*", "lamzu*",
+                "darmoshark*", "mchose*", "machenike*", "rapoo*", "finalmouse*", "xtrfy*", "endgame*", "aula*", "motospeed*",
+                "havit*", "onikuma*", "t-dagger*", "coolermaster*", "dareu*", "royalkludge*", "rk*keyboard*", "akko*", "epomaker*"),
             new[]
             {
                 @"\lghub\", @"\logitech\", @"\logi\", @"\razer\", @"\steelseries\", @"\corsair\", @"\hyperx\", @"\roccat\",
                 @"\wacom\", @"\tablet\wacom\", @"\elgato\", @"\ds4windows\", @"\rewasd\", @"\nefarius", @"\tobii\",
                 @"\glorious", @"\wooting", @"\powertoys\", @"\autohotkey\",
+                @"\attack shark", @"\attackshark", @"\atk", @"\vxe", @"\vgn", @"\redragon", @"\fantech", @"\ajazz", @"\pulsar", @"\lamzu",
             }),
 
         new("video", "Placa de vídeo (driver e serviços do fabricante)",
             new ProcList(
                 "nvcontainer*", "nvdisplay.container*", "nvidia*", "nvsphelper*", "nvbackend", "nvtray", "nvxdsync", "nvvsvc",
                 "nvtelemetry*", "nvoawrappercache", "nvprofileupdater*", "nvcplui",
-                "radeonsoftware", "amdrsserv", "amdrssrcext", "atiesrxx", "atieclxx", "amdow", "amdfendrsr", "cncmd", "rsservcmd",
+                "amdrsserv", "amdrssrcext", "atiesrxx", "atieclxx", "amdow", "amdfendrsr", "cncmd", "rsservcmd",
                 "amddvr", "amdnoisesuppression", "amdlogsr", "aurora*amd*", "adrenalin*",
                 "igfx*", "intelgraphicssoftware*", "arccontrol*", "igcc*", "intelcphdcpsvc", "intelcphecisvc", "presentmon*"),
             new[] { @"\nvidia corporation\", @"\nvidia\", @"\amd\", @"\ati technologies\", @"\intel\" }),
@@ -410,6 +415,9 @@ public static class GameModeCatalog
     // =====================================================================================
     public static readonly ClosableGroup[] Closable =
     {
+        // Dono, 14 Dez 2026: o AMD Software fica tentando controlar os jogos em segundo plano. Só a janela/bandeja;
+        // as configurações gráficas continuam valendo (quem aplica é o driver).
+        new("amd-software", "AMD Software (janela e bandeja)", new ProcList("radeonsoftware")),
         new("atualizador", "Atualizador",
             new ProcList(
                 "googleupdate", "googleupdater", "googlecrashhandler", "googlecrashhandler64", "microsoftedgeupdate", "braveupdate",
@@ -578,6 +586,9 @@ public static class GameModeCatalog
 
     public static ProtectedGroup? ProtectedGroupOf(string name, string? path)
     {
+        // A janela/bandeja do AMD Software fica de fora da proteção do vídeo (dono, 14 Dez 2026): ela fica vigiando os
+        // jogos em segundo plano. Os serviços do driver (amdrsserv, atiesrxx, atieclxx...) continuam protegidos.
+        if (name == "radeonsoftware") return null;
         foreach (var g in Protected) if (g.Matches(name, path)) return g;
         return null;
     }

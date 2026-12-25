@@ -116,18 +116,23 @@ public partial class MainWindow
             title.Children.Add(new TextBlock { Text = plan.Name, FontSize = 14.5, FontWeight = FontWeights.SemiBold, Foreground = ThemeManager.Brush("#0F1B33", ColorRole.Foreground), VerticalAlignment = VerticalAlignment.Center });
             if (plan.BestValue)
                 title.Children.Add(Badge("MELHOR VALOR", blue, Brushes.White));
+            if (plan.WasCents > plan.PriceCents)
+                title.Children.Add(Badge(Loc.T("PROMOÇÃO"), ThemeManager.Brush("#FDECEC", ColorRole.Background), ThemeManager.Brush("#C81E1E", ColorRole.Foreground)));
             if (savings > 0)
                 title.Children.Add(Badge($"-{savings}%", ThemeManager.Brush("#E7F8EE", ColorRole.Background), Res("Ok")));
             name.Children.Add(title);
             name.Children.Add(new TextBlock
             {
-                Text = plan.Months > 0 ? $"{HermesPlans.Money(plan.MonthlyCents)} por mês" : $"Acesso por {plan.Name}",
+                Text = PlanSubText(plan),
                 FontSize = 11.5, Foreground = Res("Muted"), Margin = new Thickness(0, 2, 0, 0),
             });
             Grid.SetColumn(name, 1);
             row.Children.Add(name);
 
-            var price = new TextBlock { Text = HermesPlans.Money(plan.PriceCents), FontSize = 17, FontWeight = FontWeights.Bold, Foreground = ThemeManager.Brush("#0F1B33", ColorRole.Foreground), VerticalAlignment = VerticalAlignment.Center };
+            var price = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            if (plan.WasCents > plan.PriceCents)
+                price.Children.Add(new TextBlock { Text = HermesPlans.Money(plan.WasCents), FontSize = 11.5, Foreground = Res("Muted"), TextDecorations = TextDecorations.Strikethrough, HorizontalAlignment = HorizontalAlignment.Right });
+            price.Children.Add(new TextBlock { Text = HermesPlans.Money(plan.PriceCents), FontSize = 17, FontWeight = FontWeights.Bold, Foreground = ThemeManager.Brush("#0F1B33", ColorRole.Foreground), HorizontalAlignment = HorizontalAlignment.Right });
             Grid.SetColumn(price, 2);
             row.Children.Add(price);
 
@@ -156,11 +161,21 @@ public partial class MainWindow
         PayCard.Content = MethodPill("Cartão", "Ico.Shield", _payMethod == PaymentMethodChoice.Card);
 
         PlanTotal.Text = HermesPlans.Money(_selectedPlan.PriceCents);
-        PlanTotalSub.Text = _selectedPlan.Months > 0
-            ? $"Acesso por {_selectedPlan.Name} · {HermesPlans.Money(_selectedPlan.MonthlyCents)}/mês"
-            : $"Acesso por {_selectedPlan.Name}";
+        PlanTotalSub.Text = _selectedPlan.Lifetime
+            ? PlanSubText(_selectedPlan)
+            : _selectedPlan.Months > 0
+                ? $"Acesso por {_selectedPlan.Name} · {HermesPlans.Money(_selectedPlan.MonthlyCents)}/mês"
+                : $"Acesso por {_selectedPlan.Name}";
         PlanPayText.Text = HermesPlans.PayButtonText(_selectedPlan, _payMethod);
     }
+
+    /// <summary>Linha de baixo do plano. Vitalício em promoção diz até quando vale o preço (mesma data do site).</summary>
+    private static string PlanSubText(HermesPlan plan) =>
+        plan.Lifetime
+            ? (plan.WasCents > plan.PriceCents
+                ? string.Format(Loc.T("Vitalício · de {0} por {1} até {2}"), HermesPlans.Money(plan.WasCents), HermesPlans.Money(plan.PriceCents), HermesPlans.MaxPromoEndText)
+                : Loc.T("Vitalício: acesso para sempre"))
+            : plan.Months > 0 ? $"{HermesPlans.Money(plan.MonthlyCents)} por mês" : $"Acesso por {plan.Name}";
 
     private static Border Badge(string text, Brush back, Brush fore) => new()
     {

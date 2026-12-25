@@ -37,7 +37,16 @@ public static partial class AutoStart
     /// <summary>Na abertura do app: deixa a tarefa como a manutenção pede e tira a entrada antiga da chave Run.</summary>
     public static void Sync(bool wanted)
     {
-        if (HasLegacyRunEntry() || IsRegistered() != wanted) Set(wanted);
+        if (HasLegacyRunEntry() || IsRegistered() != wanted || (wanted && PointsElsewhere())) Set(wanted);
+    }
+
+    /// <summary>A tarefa abre outro caminho (ex.: a pasta antiga BLACK HOLE, antes da 1.2): refaz no lançador atual.</summary>
+    private static bool PointsElsewhere()
+    {
+        var launcher = InstalledLauncher();
+        if (launcher is null || !IsRegistered()) return false;
+        try { return !File.ReadAllText(Path.Combine(Environment.SystemDirectory, "Tasks", TaskName.TrimStart('\\'))).Contains(launcher, StringComparison.OrdinalIgnoreCase); }
+        catch (Exception) { return false; }
     }
 
     /// <summary>Liga ou desliga. Devolve nulo quando deu certo, senão o motivo em português.</summary>
@@ -51,9 +60,9 @@ public static partial class AutoStart
                 if (IsRegistered()) WindowsProcess.Run("schtasks.exe", "/Delete", "/TN", TaskName, "/F");
                 return null;
             }
-            if (!Elevation.IsElevated) return "Abra o Hermes como administrador para ele abrir com o Windows.";
+            if (!Elevation.IsElevated) return "Abra o HIDRA como administrador para ele abrir com o Windows.";
             var launcher = InstalledLauncher();
-            if (launcher is null || !IsProtectedInstall(launcher)) return "Só a versão instalada do Hermes abre com o Windows.";
+            if (launcher is null || !IsProtectedInstall(launcher)) return "Só a versão instalada do HIDRA abre com o Windows.";
             var sid = WindowsIdentity.GetCurrent().User?.Value;
             if (sid is null || !UserSid.IsMatch(sid)) return "O Windows não informou a conta para a abertura automática.";
 

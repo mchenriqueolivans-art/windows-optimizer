@@ -86,7 +86,7 @@ public static class SetupCommands
             case SetupAction.Uninstall:
             {
                 if (!command.Quiet && !SafeConfirm(env,
-                        "Desinstalar o Hermes Optimizer?\n\nAntes de remover, tudo o que ele alterou no Windows volta ao original."))
+                        "Desinstalar o HIDRA Optimizer?\n\nAntes de remover, tudo o que ele alterou no Windows volta ao original."))
                     return SetupExitCodes.Cancelled;
                 var result = UninstallFlow.Run(env).Result;
                 if (!command.Quiet)
@@ -101,7 +101,7 @@ public static class SetupCommands
 
     /// <summary>
     /// Para o App perguntar "Instalar neste PC?" ao abrir a cópia publicada (BlackHole.exe) fora de Arquivos de Programas.
-    /// O build de desenvolvimento (ResetExplode.exe) nunca pergunta.
+    /// O build de desenvolvimento (HIDRA.exe) nunca pergunta.
     /// </summary>
     public static bool ShouldOfferInstall(string? currentExecutable, SetupLayout layout) =>
         SetupPaths.IsLocalAbsolute(currentExecutable) &&

@@ -123,6 +123,7 @@ static class ChangeJournalTests
         // --- every kind of change in the tweak catalog is representable ------------------
         var catalogTargets = new (ChangeTarget Target, ChangeValue Before, ChangeValue Applied)[]
         {
+            (TrimAccessor.Target, TrimAccessor.Disabled, TrimAccessor.Enabled),
             (new(ChangeKind.PolicyValue, @"HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU", "NoAutoUpdate"), ChangeValue.Missing, Dword(1)),
             (new(ChangeKind.IfeoPerfOptions, @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\jogo.exe\PerfOptions", "CpuPriorityClass"), ChangeValue.Missing, Dword(3)),
             (new(ChangeKind.ServiceStartType, "wuauserv"), ChangeValue.Of("demand", ChangeDataKinds.ServiceStart), ChangeValue.Of("disabled", ChangeDataKinds.ServiceStart)),
@@ -136,6 +137,7 @@ static class ChangeJournalTests
             (new(ChangeKind.PagefileSetting, "C:"), ChangeValue.Of("automatico"), ChangeValue.Of("16384-16384")),
             (new(ChangeKind.WindowsFeature, "DirectPlay"), ChangeValue.Of("Disabled"), ChangeValue.Of("Enabled")),
             (new(ChangeKind.ScheduledTaskState, @"\Microsoft\Windows\Application Experience\Microsoft Compatibility Appraiser"), ChangeValue.Of("Ready"), ChangeValue.Of("Disabled")),
+            (new(ChangeKind.DeviceOption, "compression"), ChangeValue.Of("1"), ChangeValue.Of("0")),
             (new(ChangeKind.Other, "outro"), ChangeValue.Of("a"), ChangeValue.Of("b")),
             (new(ChangeKind.NonRestorable, "logs-de-eventos"), ChangeValue.Missing, ChangeValue.Of("Logs limpos; cópia exportada", ChangeDataKinds.Info)),
         };

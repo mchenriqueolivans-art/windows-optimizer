@@ -181,7 +181,7 @@ public static class WindowsUpdateReenable
     /// <summary>Uma linha para a tela da conta: avisa das políticas que não são do app.</summary>
     public static string? ForeignPolicyNote(WindowsUpdateReenableResult result) =>
         result.ForeignPolicies.Count == 0 ? null
-        : "Ficaram políticas do Windows Update que o Hermes Optimizer não gravou: " + string.Join(", ", result.ForeignPolicies.Select(p => p[(p.LastIndexOf('\\') + 1)..])) + ".";
+        : "Ficaram políticas do Windows Update que o HIDRA Optimizer não gravou: " + string.Join(", ", result.ForeignPolicies.Select(p => p[(p.LastIndexOf('\\') + 1)..])) + ".";
 }
 
 /// <summary>"OTIMIZAÇÃO APLICADA" do relatório TXT, lida do diário: só o que está aplicado, sem dados pessoais.</summary>
@@ -445,18 +445,18 @@ public sealed record GameModeUnlockStep(string Label, bool Done);
 /// </summary>
 public static class GameModePanelText
 {
-    public static readonly IReadOnlyList<string> UnlockLabels = new[] { "Etapa 1 · Preparar", "1º reinício", "Etapa 2 · Otimizar", "2º reinício" };
+    public static readonly IReadOnlyList<string> UnlockLabels = new[] { "Etapa 1 · Preparar", "Etapa 2 · Otimizar", "Reiniciar" };
 
-    /// <summary>Os 4 passos com o que já foi feito. Vazio quando o estado não diz quanto falta (relógio atrasado, reinício não confirmado).</summary>
+    /// <summary>Os passos com o que já foi feito. Vazio quando o estado não diz quanto falta (relógio atrasado, reinício não confirmado).</summary>
     public static IReadOnlyList<GameModeUnlockStep> UnlockSteps(OptimizationStage stage)
     {
         int done = stage switch
         {
             OptimizationStage.Prepare => 0,
             OptimizationStage.AwaitingFirstRestart => 1,
-            OptimizationStage.Finish => 2,
-            OptimizationStage.AwaitingSecondRestart => 3,
-            OptimizationStage.GameMode => 4,
+            OptimizationStage.Finish => 1,
+            OptimizationStage.AwaitingSecondRestart => 2,
+            OptimizationStage.GameMode => 3,
             _ => -1,
         };
         if (done < 0) return Array.Empty<GameModeUnlockStep>();

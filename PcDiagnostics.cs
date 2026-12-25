@@ -32,6 +32,12 @@ public sealed record SecurityReading(int? TpmMajorVersion, bool? SecureBoot);
 public sealed record GpuDriverReading(string Name, string? Version, DateTime? Date, bool Basic);
 
 /// <summary>
+/// Compressão de vídeo H.264 feita pela placa (a que transmitir a tela usa). Available nulo = não lido.
+/// Cpu = nome do processador (para saber se ele tem vídeo integrado que pode estar desligado).
+/// </summary>
+public sealed record VideoEncoderReading(bool? Available, string? Cpu);
+
+/// <summary>
 /// Mouse e teclado (configurações do Windows desta conta; nulo = não lido). PointerPrecision = "Aprimorar precisão do
 /// ponteiro" (aceleração). FilterKeys = Teclas de Filtragem ligadas (ignoram toques rápidos). StickyHotkey = Shift 5x abre
 /// as Teclas de Aderência no meio do jogo.
@@ -52,7 +58,10 @@ public sealed record DiagnosticsInput(
     DateTime? Now = null,
     bool? BackgroundCapture = null,
     string? PowerScheme = null,
-    ValorantReading? Valorant = null);
+    ValorantReading? Valorant = null,
+    FortniteReading? Fortnite = null,
+    bool IntegratedGraphicsOnly = false,
+    VideoEncoderReading? VideoEncoder = null);
 
 /// <summary>Leitura de um pente de memória, já com o que o diagnóstico precisa (puro, sem WMI).</summary>
 public sealed record MemoryModuleReading(long CapacityBytes, int RunningSpeed, int RatedSpeed, int PartNumberSpeed, string? Channel);
@@ -149,11 +158,83 @@ public static class PcDiagnostics
             .Concat(AnalyzeMonitor(input.Monitor))
             .Concat(AnalyzeSecurity(input.Security))
             .Concat(AnalyzeGpuDrivers(input.Gpus, input.Now ?? DateTime.Now))
+            .Concat(AnalyzeVideoEncoder(input.VideoEncoder, input.Gpus))
             .Concat(AnalyzeInput(input.Input))
             .Concat(AnalyzeGameCapture(input.BackgroundCapture))
             .Concat(AnalyzePowerPlan(input.PowerScheme))
             .Concat(AnalyzeValorant(input.Valorant, input.Monitor))
+            .Concat(AnalyzeFortnite(input.Fortnite, input.Monitor, input.IntegratedGraphicsOnly))
             .OrderByDescending(f => f.Severity).ToList();
+
+    /// <summary>NVIDIA de entrada que saem de fábrica sem NVENC (tabela oficial de NVENC da NVIDIA).</summary>
+    private static readonly Regex NvidiaWithoutNvenc = new(@"\b(GT\s?10[13]0|MX\s?(1[13]0|150|2[35]0|3[35]0|450))\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>Modelo do Intel: "i5-12400F" / "Ultra 7 265KF" (letras do fim: F = vem sem vídeo integrado).</summary>
+    private static readonly Regex IntelModel = new(@"\b(?:i[3579]-|Ultra \d |Pentium\b.*?|Celeron\b.*?)(\d{3,5})([A-Z]{0,3})\b",
+        RegexOptions.CultureInvariant);
+
+    /// <summary>Intel Core/Ultra/Pentium/Celeron com vídeo integrado (o modelo não termina em F). Puro.</summary>
+    public static bool IntelHasGraphics(string? cpu)
+    {
+        if (cpu is null || !cpu.Contains("Intel", StringComparison.OrdinalIgnoreCase)) return false;
+        var m = IntelModel.Match(cpu);
+        return m.Success && !m.Groups[2].Value.EndsWith('F');
+    }
+
+    /// <summary>
+    /// Compressão de vídeo na placa (14 Dez 2026, pedido do dono depois de um jogador não conseguir transmitir no
+    /// HIDRA CORE): sem ela, transmitir a tela usa o processador e pesa no jogo. Informa e explica o motivo provável;
+    /// não desconta da nota (não muda o FPS de quem só joga). Puro.
+    /// </summary>
+    public static IEnumerable<DiagnosticFinding> AnalyzeVideoEncoder(VideoEncoderReading? r, IReadOnlyList<GpuDriverReading>? gpus)
+    {
+        if (r?.Available is not bool available) yield break;
+        if (available)
+        {
+            yield return new DiagnosticFinding("video-encoder-ok", "Compressão de vídeo na placa",
+                "Disponível: transmitir a tela (HIDRA CORE, Discord, OBS) usa a placa de vídeo, sem pesar no jogo.",
+                DiagnosticSeverity.Good, DiagnosticFix.None);
+            yield break;
+        }
+        var list = gpus ?? Array.Empty<GpuDriverReading>();
+        const string title = "Sem compressão de vídeo na placa";
+        const string cpuLoad = " Transmitir a tela (HIDRA CORE, Discord, OBS) vai usar o processador e pode pesar no jogo.";
+        if (list.FirstOrDefault(g => g.Basic) is not null)
+        {
+            yield return new DiagnosticFinding("video-encoder-missing", title,
+                "A placa de vídeo está sem driver, então a compressão de vídeo dela não funciona." + cpuLoad,
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "Instale o driver da placa pelo site oficial (NVIDIA, AMD ou Intel). Com o driver, a compressão de vídeo volta sozinha.",
+                Scored: false);
+            yield break;
+        }
+        if (list.FirstOrDefault(g => NvidiaWithoutNvenc.IsMatch(g.Name)) is { } weak)
+        {
+            yield return new DiagnosticFinding("video-encoder-missing", title,
+                $"{weak.Name}: este modelo sai de fábrica sem compressão de vídeo (NVENC); a NVIDIA tira esse recurso dos modelos de entrada." + cpuLoad,
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "Não tem conserto por programa. Se o processador tiver vídeo integrado (Intel sem \"F\" no modelo ou AMD com \"G\"), ligue ele na BIOS (opção \"iGPU Multi-Monitor\" ou \"Integrated Graphics\") e instale o driver dele: a transmissão passa a usar a compressão dele. Senão, transmita em 720p e 30 FPS para pesar menos.",
+                Scored: false);
+            yield break;
+        }
+        bool intelGpu = list.Any(g => g.Name.Contains("Intel", StringComparison.OrdinalIgnoreCase));
+        if (!intelGpu && IntelHasGraphics(r.Cpu))
+        {
+            yield return new DiagnosticFinding("video-encoder-missing", title,
+                "O processador Intel tem vídeo integrado (com compressão de vídeo), mas ele está desligado ou sem driver." + cpuLoad,
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "1) Entre na BIOS/UEFI (tecla Del ou F2 ao ligar). 2) Ligue \"iGPU Multi-Monitor\" (ou \"Internal Graphics: Enabled\"). 3) No Windows, instale o driver de vídeo da Intel. O monitor continua na sua placa de vídeo: o vídeo integrado só ajuda na transmissão.",
+                Scored: false);
+            yield break;
+        }
+        var names = string.Join(", ", list.Select(g => g.Name));
+        yield return new DiagnosticFinding("video-encoder-missing", title,
+            (names.Length > 0 ? names + ": nenhuma" : "Nenhuma") + " compressão de vídeo foi encontrada na placa. Costuma ser driver de vídeo com problema." + cpuLoad,
+            DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+            "Reinstale o driver de vídeo pelo site oficial (NVIDIA, AMD ou Intel), escolhendo a instalação limpa se o instalador oferecer, e reinicie o PC.",
+            Scored: false);
+    }
 
     private static readonly string[] Months = { "Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez" };
     private static string Day(DateTime d) => $"{d.Day} {Months[d.Month - 1]} {d.Year}";
@@ -172,15 +253,15 @@ public static class PcDiagnostics
                 yield return new DiagnosticFinding("gpu-no-driver", "Placa de vídeo sem driver",
                     "O Windows está usando o Adaptador de Vídeo Básico da Microsoft: sem o driver da placa, os jogos rodam muito mal ou nem abrem.",
                     DiagnosticSeverity.Critical, DiagnosticFix.Guide,
-                    "Instale o driver pelo site oficial: NVIDIA (nvidia.com/drivers), AMD (amd.com/support) ou Intel (intel.com, Assistente de Driver e Suporte). Em notebook, o site do fabricante do notebook também serve.");
+                    "Instale o driver pelo site oficial: NVIDIA (nvidia.com/drivers), AMD (página do seu modelo, instalador completo AMD Software: Adrenalin Edition) ou Intel (intel.com, Assistente de Driver e Suporte). Na AMD, evite o instalador pequeno de detecção automática: ele costuma travar. Em notebook, o site do fabricante do notebook também serve.");
                 continue;
             }
             var version = string.IsNullOrWhiteSpace(g.Version) ? "" : " " + g.Version!.Trim();
             if (g.Date is { } date && date <= now && now - date > GpuDriverMaxAge)
-                yield return new DiagnosticFinding("gpu-old-driver", "Driver de vídeo desatualizado",
-                    $"{g.Name}: driver{version} de {Day(date)}, com mais de 6 meses. Drivers novos trazem correções e desempenho para jogos recentes.",
+                yield return new DiagnosticFinding("gpu-old-driver", "Driver de vídeo com mais de 6 meses",
+                    $"{g.Name}: driver{version} de {Day(date)}. Confira se o fabricante oferece uma versão mais recente.",
                     DiagnosticSeverity.Warning, DiagnosticFix.Guide,
-                    "Atualize pelo site oficial: NVIDIA App / nvidia.com/drivers, AMD Software / amd.com/support, ou Intel Assistente de Driver e Suporte. Escolha a instalação limpa se o instalador oferecer.");
+                    "Atualize pelo site oficial: NVIDIA App / nvidia.com/drivers, AMD (página do seu modelo, instalador completo AMD Software: Adrenalin Edition; evite o instalador pequeno de detecção automática, que costuma travar), ou Intel Assistente de Driver e Suporte. Escolha a instalação limpa se o instalador oferecer.");
             else
                 yield return new DiagnosticFinding("gpu-driver-ok", "Driver de vídeo",
                     $"{g.Name}: driver{version}" + (g.Date is { } d ? $" de {Day(d)}." : " (data não informada)."),
@@ -383,11 +464,26 @@ public static class PcDiagnostics
             yield return new DiagnosticFinding(QuickFixes.PowerSaver, "Plano de energia em economia",
                 "O Windows está no plano \"Economia de energia\": o processador e a placa de vídeo ficam limitados mesmo na tomada, e os jogos rodam com menos FPS.",
                 DiagnosticSeverity.Warning, DiagnosticFix.AutoFix,
-                "Abra Painel de Controle › Opções de Energia e escolha \"Equilibrado\" (ou rode a otimização do Hermes).");
+                "Abra Painel de Controle › Opções de Energia e escolha \"Equilibrado\" (ou rode a otimização do HIDRA).");
     }
 
     /// <summary>Prefixo dos achados do VALORANT: lidos de novo a cada abertura (fora do cache de 24 h).</summary>
     public const string ValorantPrefix = "valorant-";
+
+    /// <summary>BitLocker ligado no disco do sistema (pedido do dono, 11 Dez 2026): vermelho e primeiro da lista; RESOLVER
+    /// desliga (manage-bde -off) só com o consentimento do jogador. Lido a cada abertura. Puro.</summary>
+    public const string BitLockerId = "bitlocker-on";
+
+    /// <summary>Só para ver o cartão num PC sem BitLocker: HIDRA_PREVIEW_BITLOCKER=1 mostra o achado e o RESOLVER não roda nada.</summary>
+    public static bool BitLockerPreview => Environment.GetEnvironmentVariable("HIDRA_PREVIEW_BITLOCKER") == "1";
+
+    public static IEnumerable<DiagnosticFinding> AnalyzeBitLocker(bool? on)
+    {
+        if (on != true) yield break;
+        yield return new DiagnosticFinding(BitLockerId, "BitLocker ligado no disco C:",
+            "A criptografia do BitLocker processa cada leitura e gravação do disco e pode causar pequenas quedas de FPS e travadinhas nos jogos.",
+            DiagnosticSeverity.Critical, DiagnosticFix.None);
+    }
 
     /// <summary>
     /// VALORANT (Fase 1, 5 Dez 2026), SÓ LEITURA: trava de FPS abaixo da taxa da tela, VSync ligado e os níveis de
@@ -428,11 +524,55 @@ public static class PcDiagnostics
                 v.Scalability.Values.Count(level => level == 0), v.Scalability.Values.Count(level => level == 1),
                 v.Scalability.Values.Count(level => level >= 2));
             var source = v.Accounts > 1
-                ? string.Format("Conta usada por último ({0} neste PC). O Hermes só lê; nada muda no jogo.", v.Accounts)
-                : "O Hermes só lê este arquivo; nada muda no jogo.";
+                ? string.Format("Conta usada por último ({0} neste PC). O HIDRA só lê; nada muda no jogo.", v.Accounts)
+                : "O HIDRA só lê este arquivo; nada muda no jogo.";
             yield return new DiagnosticFinding(ValorantPrefix + "graphics-info", "Gráficos do VALORANT", levels + "\n" + source,
                 DiagnosticSeverity.Good, DiagnosticFix.None, Scored: false);
         }
+    }
+
+    public const string FortnitePrefix = "fortnite-";
+
+    /// <summary>
+    /// Fortnite (dono, 14 Dez 2026), SÓ LEITURA como o VALORANT: trava de FPS abaixo da tela, VSync, arquivo travado e o
+    /// modo de renderização. Em PC só com vídeo integrado (APU/Intel), o modo "Desempenho" é o maior ganho de FPS que
+    /// existe no jogo, então vira aviso; nos outros PCs só informa. Nada desconta da nota. Puro.
+    /// </summary>
+    public static IEnumerable<DiagnosticFinding> AnalyzeFortnite(FortniteReading? f, MonitorReading? m, bool integratedOnly)
+    {
+        if (f is null) yield break;
+        if (f.FpsCap is double capValue && capValue >= 1 && m is { CurrentHz: > 1 } && (int)Math.Round(capValue) < m.CurrentHz - 2)
+        {
+            var cap = (int)Math.Round(capValue);
+            yield return new DiagnosticFinding(FortnitePrefix + "fps-cap", "Trava de FPS no Fortnite",
+                string.Format("O Fortnite está limitado a {0} FPS e a tela mostra até {1} Hz. Enquanto a trava existir, o jogo não passa de {0} FPS, mesmo otimizado. Se foi de propósito (calor ou bateria do notebook), pode deixar.", cap, m.CurrentHz),
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                string.Format("1) No Fortnite, abra Configurações › Vídeo. 2) Em Limite de taxa de quadros, escolha {0} FPS ou Ilimitado. 3) Clique em Aplicar.", m.CurrentHz),
+                Scored: false);
+        }
+        if (f.VSync == true)
+            yield return new DiagnosticFinding(FortnitePrefix + "vsync", "VSync ligado no Fortnite",
+                "A sincronização vertical (VSync) está ligada: ela segura o FPS na taxa da tela e aumenta o atraso entre o clique e a imagem.",
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "1) No Fortnite, abra Configurações › Vídeo. 2) Desligue a Sincronização vertical. 3) Clique em Aplicar.",
+                Scored: false);
+        if (integratedOnly && !f.PerformanceMode)
+            yield return new DiagnosticFinding(FortnitePrefix + "render-mode", "Fortnite fora do modo Desempenho",
+                "Este PC usa vídeo integrado (no processador). No Fortnite, o modo de renderização Desempenho é o ajuste que mais aumenta o FPS nesse tipo de PC: deixa o visual mais simples e alivia muito o processador e a memória.",
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "1) No Fortnite, abra Configurações › Vídeo. 2) Em Modo de renderização, escolha Desempenho. 3) Clique em Aplicar e reinicie o jogo.",
+                Scored: false);
+        if (f.ReadOnly)
+            yield return new DiagnosticFinding(FortnitePrefix + "readonly", "Configurações do Fortnite travadas",
+                "O arquivo de configurações do Fortnite está como somente leitura: o jogo não consegue salvar nele o que você muda no menu. Tem jogador que trava de propósito para nada mudar; se foi o seu caso, pode deixar.",
+                DiagnosticSeverity.Warning, DiagnosticFix.Guide,
+                "1) Abra a pasta %LOCALAPPDATA%\\FortniteGame\\Saved\\Config\\WindowsClient. 2) Clique com o botão direito em GameUserSettings.ini › Propriedades. 3) Desmarque \"Somente leitura\" e clique em OK.",
+                Scored: false);
+        var mode = f.PerformanceMode ? "Desempenho" : f.Rhi == "dx12" ? "DirectX 12" : f.Rhi == "dx11" ? "DirectX 11" : null;
+        if (mode is not null)
+            yield return new DiagnosticFinding(FortnitePrefix + "graphics-info", "Gráficos do Fortnite",
+                string.Format("Modo de renderização: {0}.", mode) + "\n" + "O HIDRA só lê este arquivo; nada muda no jogo.",
+                DiagnosticSeverity.Good, DiagnosticFix.None, Scored: false);
     }
 
     /// <summary>Achado "em ordem" que só informa (id termina em "-info"): ícone de informação no app e INFO no relatório.</summary>

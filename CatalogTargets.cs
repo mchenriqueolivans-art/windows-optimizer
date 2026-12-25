@@ -16,6 +16,13 @@ public static class CatalogTargets
     public const string PagefileLocation = "sistema";
     public const string BootEntry = "{current}";
 
+    public const string StoreState = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData\";
+    public const string AppleTask = @"AppleInc.AppleDevices_nzyj5cx40ttqa\AppleInc.AppleDevices.AppleMobileDeviceLauncher";
+    public static bool ValidOption(ChangeTarget t) => t.Kind == ChangeKind.DeviceOption &&
+        (t.Name == null && t.Location is "fast-start" or "compression" ||
+         t.Name is "*EEE" or "*SelectiveSuspend" && Guid.TryParseExact(t.Location, "D", out _));
+    public const string EdgePolicy = Hkcu + @"Software\Policies\Microsoft\Edge";
+    public const string DiagnosticsKey = Hklm + @"SOFTWARE\Policies\Microsoft\Windows\DataCollection";
     private const string Hkcu = @"HKEY_CURRENT_USER\";
     private const string Hklm = @"HKEY_LOCAL_MACHINE\";
     private const string SystemProfile = Hklm + @"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile";
@@ -31,6 +38,7 @@ public static class CatalogTargets
         {
             ["tela"] = ("7516b95f-f776-4464-8c53-06167f40cc99", "3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e"),
             ["suspensao"] = ("238c9fa8-0aad-41ed-83f4-97be242c8f20", "29f6c1db-86da-48c5-9fdb-f2b67b1f44da"),
+            ["wifi"] = ("19cbb8fa-5279-450e-9fac-8a3d5fedd0c1", "12bbebe6-58d6-4636-95bb-3217ef867c1a"),
             ["usb-seletiva"] = ("2a737441-1930-4402-8d77-b2bebba308a3", "48e6b7a6-50f5-4782-a5d4-53bb8f07e226"),
             ["pcie-aspm"] = ("501a4d13-42af-4429-9fd1-a8218c268e20", "ee12f906-d277-404b-b6da-e5fa1a576df5"),
             // Subgrupo Processador (54533251-...): núcleos mínimos desestacionados (core parking), modo de boost e
@@ -57,7 +65,7 @@ public static class CatalogTargets
     {
         "DiagTrack", "dmwappushservice",
         "wuauserv", "UsoSvc", "WaaSMedicSvc",
-        "NvTelemetryContainer",
+        "NvTelemetryContainer", "IntelTelemetryAgent", "AUEPLauncher", "CoworkVMService",
         "MapsBroker", "WMPNetworkSvc", "Fax", "RetailDemo", "PhoneSvc", "WalletService",
         "XblAuthManager", "XblGameSave", "XboxNetApiSvc", "XboxGipSvc",
     };
@@ -112,9 +120,15 @@ public static class CatalogTargets
             "SubscribedContent-338388Enabled", "SubscribedContent-338389Enabled", "SubscribedContent-353694Enabled",
             "SystemPaneSuggestionsEnabled", "SilentInstalledAppsEnabled");
         Reg("privacidade", "Sugestões e anúncios", Hkcu + @"Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled");
+        Policy("privacidade", "Pré-inicialização do Edge", EdgePolicy, "StartupBoostEnabled");
+        Policy("privacidade", "Limitar logs de diagnóstico", DiagnosticsKey, "LimitDiagnosticLogCollection");
+        Policy("privacidade", "Limitar despejos de memória", DiagnosticsKey, "LimitDumpCollection");
+        Reg("privacidade", "Inicialização do Apple Devices", Hkcu + StoreState + AppleTask, "State");
         Policy("privacidade", "Telemetria mínima", Hklm + @"SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry");
         Policy("privacidade", "Histórico de atividades", Hklm + @"SOFTWARE\Policies\Microsoft\Windows\System",
             "EnableActivityFeed", "PublishUserActivities", "UploadUserActivities");
+        Reg("privacidade", "Integridade de Memória (HVCI) desligada",
+            Hklm + @"SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity", "Enabled");
         foreach (var task in ScheduledTasks)
             list.Add(new PlannedChange("privacidade", "Tarefa de telemetria", new ChangeTarget(ChangeKind.ScheduledTaskState, task)));
 
@@ -137,6 +151,8 @@ public static class CatalogTargets
         Reg("energia", "Limitação de energia", Hklm + @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff");
 
         // 1.9 Pagefile; 1.3 Componentes; 2.8 Boot.
+        Reg("jogos", "Steam · renderização web", Hkcu + @"Software\Valve\Steam", "GPUAccelWebViewsV3");
+        list.Add(new PlannedChange("pagefile", "TRIM do NTFS", TrimAccessor.Target));
         list.Add(new PlannedChange("pagefile", "Arquivo de paginação", new ChangeTarget(ChangeKind.PagefileSetting, PagefileLocation)));
         foreach (var feature in WindowsFeatures)
             list.Add(new PlannedChange("componentes", "Recurso do Windows", new ChangeTarget(ChangeKind.WindowsFeature, feature)));
@@ -216,5 +232,43 @@ public static class CatalogTargets
         var seen = new HashSet<string>(StringComparer.Ordinal);
         return tweakTargets.Concat(Fixed(activeScheme)).Concat(machineTargets ?? Array.Empty<PlannedChange>())
             .Where(change => seen.Add(change.Target.Key)).ToArray();
+    }
+}
+
+// Exclusivo do Diagnóstico. Não faz parte das etapas automáticas.
+public sealed class AdvancedVideoSetting
+{
+    public static readonly AdvancedVideoSetting Mpo = new("mpo", "Sobreposição de vídeo (MPO)",
+        @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode", "5");
+    public static readonly AdvancedVideoSetting Wpf = new("wpf", "Aceleração gráfica WPF",
+        @"HKEY_CURRENT_USER\Software\Microsoft\Avalon.Graphics", "DisableHWAcceleration", "1");
+
+    private readonly string _id;
+    public string Title { get; }
+    public ChangeTarget Target { get; }
+    public ChangeValue Disabled { get; }
+
+    private AdvancedVideoSetting(string id, string title, string path, string name, string disabled)
+    {
+        _id = id;
+        Title = title;
+        Target = new(ChangeKind.RegistryValue, path, name);
+        Disabled = ChangeValue.Of(disabled, ChangeDataKinds.DWord);
+    }
+
+    public bool Known(ChangeValue value) => value == ChangeValue.Missing || value == Disabled ||
+        this == Wpf && value == ChangeValue.Of("0", ChangeDataKinds.DWord);
+
+    public void Toggle(ISystemStateAccessor accessor, ChangeRecorder recorder, ChangeValue expected)
+    {
+        if (!Known(expected) || accessor.Read(Target) != expected || recorder == ChangeRecorder.Disabled)
+            throw new InvalidOperationException("A configuração mudou. Confira o estado atual antes de tentar novamente.");
+        var desired = expected == Disabled ? ChangeValue.Missing : Disabled;
+        recorder.Run([new PlannedChange("diagnostico." + _id, Title, Target)], () =>
+        {
+            if (accessor.Read(Target) != expected) throw new InvalidOperationException("O valor de vídeo foi alterado fora do HIDRA.");
+            accessor.Write(Target, desired);
+            if (accessor.Read(Target) != desired) throw new InvalidOperationException("Não foi possível confirmar a configuração de vídeo.");
+        }, accessor);
     }
 }

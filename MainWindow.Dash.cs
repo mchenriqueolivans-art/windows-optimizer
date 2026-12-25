@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -127,8 +127,10 @@ public partial class MainWindow
     private void RefreshDashLive()
     {
         if (DashCpuValue is null) return;
+        double? cpuNow = null, ramNow = null;
         if (_cpuSampler.Sample() is { } cpu)
         {
+            cpuNow = cpu;
             DashCpuValue.Text = $"{cpu:0}%";
             DashCpuBar.Value = cpu;
         }
@@ -138,6 +140,7 @@ public partial class MainWindow
         {
             long used = total - available;
             double pct = 100.0 * used / total;
+            ramNow = pct;
             DashRamValue.Text = $"{pct:0}%";
             DashRamBar.Value = pct;
             DashRamUsed.Text = $"{Gb(used)} em uso  •  {Gb(available)} livres";
@@ -148,7 +151,11 @@ public partial class MainWindow
         DashSysUptime.Text = up;
 
         RefreshDashGpuLoad();
+        var c = _drives.FirstOrDefault(d => d.Letter.StartsWith("C", StringComparison.OrdinalIgnoreCase));
+        RecordDashSample(cpuNow, ramNow, _gpuSeen ? _gpuNow : null, c is { Total: > 0 } ? c.UsedFraction * 100 : null);
     }
+
+    private double _gpuNow;
 
     private readonly GpuLoadSampler _gpuSampler = new();
     private bool _gpuSampling;
@@ -165,12 +172,13 @@ public partial class MainWindow
             if (gpu is { } pct)
             {
                 _gpuSeen = true;
+                _gpuNow = pct;
                 DashGpuValue.Text = $"{pct:0}%";
                 DashGpuBar.Value = pct;
             }
             else if (!_gpuSeen && _dashTimer is { } t && t.Interval.TotalSeconds >= 2)
             {
-                DashGpuValue.Text = "–";
+                DashGpuValue.Text = Loc.T("Indisponível");
                 DashGpuValue.ToolTip = "O Windows não informou o uso da GPU neste PC.";
             }
         }
@@ -242,7 +250,7 @@ public partial class MainWindow
         DashSysArch.Text = f is null ? "Lendo…" : Or(f.Architecture);
 
         var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "";
-        DashFooter.Text = $"Hermes Optimizer {version}  •  Tudo o que muda no Windows pede confirmação e pode ser desfeito em Restauração";
+        DashFooter.Text = $"HIDRA Optimizer {version}  •  Tudo o que muda no Windows pede confirmação e pode ser desfeito no Perfil";
     }
 
     /// <summary>Disco principal = a unidade C: (lida por DriveMap, a mesma da página Meu PC).</summary>
@@ -252,7 +260,7 @@ public partial class MainWindow
         var c = _drives.FirstOrDefault(d => d.Letter.StartsWith("C", StringComparison.OrdinalIgnoreCase));
         if (c is null || c.Total <= 0)
         {
-            DashDiskValue.Text = "–";
+            DashDiskValue.Text = Loc.T("Indisponível");
             DashDiskFree.Text = "Lendo…";
             return;
         }
@@ -275,7 +283,7 @@ public partial class MainWindow
     /// <summary>Roda o diagnóstico só uma vez por abertura (a leitura de hardware não muda enquanto o app está aberto).</summary>
     private void EnsureDiagnostics()
     {
-        if (_diagStarted) return;
+        if (_diagStarted) { RefreshAdvancedRows(); return; }
         _diagStarted = true;
         RefreshDiagnostics();
     }
@@ -288,6 +296,7 @@ public partial class MainWindow
     /// </summary>
     private async void RefreshDiagnostics(bool force = false)
     {
+        RefreshAdvancedRows();
         DiagWhen.Text = "Analisando…";
         DiagRefresh.IsEnabled = false;
         IReadOnlyList<DiagnosticFinding> findings;
@@ -309,9 +318,8 @@ public partial class MainWindow
         var local = readAt.ToLocalTime();
         DiagWhen.Text = local.Date == DateTime.Today ? $"Lido hoje às {local:HH:mm}" : $"Lido em {ShortDate.Day(local)}, {local:HH:mm}";
         ShowFindings(findings);
-        _lastFindings = findings;
+        _lastFindings = findings.Where(f => f.Id != PcDiagnostics.BitLockerId).ToArray();
         RefreshHealthScore();
-        RefreshParts();
     }
 
     /// <summary>Listas do Diagnóstico (em ordem e com problema). Também chamada na troca de tema, com as cores novas.</summary>
@@ -326,17 +334,16 @@ public partial class MainWindow
                 Res(Info(f) ? "Muted" : "Ok"), Res(Info(f) ? "VioletWash" : "OkWash"))).ToList();
         DiagOkSection.Visibility = DiagOkList.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        var rows = findings.Where(f => f.Severity != DiagnosticSeverity.Good).Select(f => new DiagRow(
+        var rows = findings.Where(f => f.Severity != DiagnosticSeverity.Good && f.Id != PcDiagnostics.BitLockerId &&
+            (f.Fix == DiagnosticFix.AutoFix || QuickFixes.CanFix(f.Id))).Select(f => new DiagRow(
             f.Title, f.Detail,
             Res(f.Severity == DiagnosticSeverity.Critical ? "Danger" : "Warn"),
             Res(f.Severity == DiagnosticSeverity.Critical ? "DangerWash" : "WarnWash"),
             (Geometry)FindResource(f.Severity == DiagnosticSeverity.Critical ? "Ico.AlertOctagon" : "Ico.Alert"),
             f.Severity == DiagnosticSeverity.Critical ? "CRÍTICO" : "ATENÇÃO",
-            f.Fix == DiagnosticFix.AutoFix || QuickFixes.CanFix(f.Id) ? "CORRIGIR" : "COMO RESOLVER",
             f)).ToList();
 
         DiagList.ItemsSource = rows;
-        DiagEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private IReadOnlyList<DiagnosticFinding>? _lastFindings;
@@ -344,7 +351,7 @@ public partial class MainWindow
     /// <summary>Depois de otimizar, o Dashboard mostra "em dia" por este tempo e então volta a recomendar.</summary>
     private static readonly TimeSpan OptimizationRecommendAgain = TimeSpan.FromDays(10);
 
-    /// <summary>Se as 2 otimizações já estão aplicadas (estágio Modo de Jogo = janela de 6 dias ativa).</summary>
+    /// <summary>Se as 2 otimizações já estão aplicadas (estágio Modo de Jogo = janela de 10 dias ativa).</summary>
     private bool OptimizationApplied()
     {
         try { return CurrentPageState().Stage == OptimizationStage.GameMode; }
@@ -421,8 +428,8 @@ public partial class MainWindow
                 (Geometry)FindResource("Ico.CheckCircle"), Res("Ok"), Res("OkWash")));
         else
             recs.Add(new RecRow("Otimização do Windows",
-                done is null ? "As 2 etapas ainda não foram aplicadas neste PC. Clique em OTIMIZAR AGORA."
-                             : $"A última foi em {ShortDate.Day(done.Value.ToLocalTime())}, há mais de 10 dias. Clique em OTIMIZAR AGORA para refazer.",
+                done is null ? "As 2 etapas ainda não foram aplicadas neste PC. Abra a aba Otimização."
+                             : $"A última foi em {ShortDate.Day(done.Value.ToLocalTime())}, há mais de 10 dias. Abra a aba Otimização para refazer.",
                 (Geometry)FindResource("Ico.Zap"), Res("Violet"), Res("VioletWash")));
         if (_startupEnabled is int startup and > 0 && !_lastFindings.Any(f => f.Id == "startup-heavy"))
             recs.Add(new RecRow(startup == 1 ? "1 programa na inicialização" : $"{startup} programas na inicialização",
@@ -459,9 +466,6 @@ public partial class MainWindow
         DashHealthRing.TrackBrush = Frozen(t.Wash);
         var main = Frozen(t.Main);
         DashHealthRingZap.Foreground = main;
-        DashHealthShieldZap.Foreground = main;
-        DashHealthShieldFill.Foreground = Frozen(t.Wash);
-        DashHealthShieldEdge.Foreground = Frozen(t.Edge);
         var dark = Frozen(t.Dark);
         DashHealthValue.Foreground = dark;
     }
@@ -477,7 +481,7 @@ public partial class MainWindow
         return brush;
     }
 
-    /// <summary>Botão do achado: "Corrigir" leva à aba que resolve; "Como resolver" abre o passo a passo (hardware/BIOS).</summary>
+    /// <summary>Mostra apenas correções disponíveis pelo HIDRA.</summary>
     private void DiagAction_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: DiagRow row }) return;
@@ -492,14 +496,13 @@ public partial class MainWindow
             if (f.Id == "startup-heavy") NavStartup.IsChecked = true;
             else NavOptimizeMain.IsChecked = true;
         }
-        else
-            ShowHowTo(f);
     }
 
     // ---------------- Como resolver: painel no meio com passo a passo + atalho do Windows ----------------
 
     private DiagnosticShortcut? _howToShortcut;
     private bool _howToKeysHooked;
+    private bool _keepGuideOpen;
 
     private sealed record HowToStep(int Number, string Text);
 
@@ -507,10 +510,24 @@ public partial class MainWindow
     {
         bool critical = f.Severity == DiagnosticSeverity.Critical;
         HowToTitle.Text = f.Title;
+        HowToDetail.Visibility = Visibility.Visible;
         HowToDetail.Text = f.Detail;
         HowToIcon.Data = (Geometry)FindResource(critical ? "Ico.AlertOctagon" : "Ico.Alert");
         HowToIcon.Foreground = Res(critical ? "Danger" : "Warn");
         HowToIconWash.Background = Res(critical ? "DangerWash" : "WarnWash");
+        _keyboardGuide = f.Id == DiagnosticShortcuts.KeyboardGuide.Id;
+        bool guide = _keyboardGuide || f.Id == DiagnosticShortcuts.MicrophoneGuide.Id;
+        _keepGuideOpen = guide;
+        GuideLabel.Foreground = Res(guide ? "Muted" : "Violet");
+        HowToOpen.Style = (Style)FindResource(guide ? "GuideShortcut" : "PrimaryButton");
+        HowToList.Visibility = HowToFooter.Visibility = guide ? Visibility.Collapsed : Visibility.Visible;
+        MicWalkthrough.Visibility = MicNavigation.Visibility = guide ? Visibility.Visible : Visibility.Collapsed;
+        if (guide)
+        {
+            HowToIcon.Data = (Geometry)FindResource(_keyboardGuide ? "Ico.Keyboard" : "Ico.Headphones");
+            HowToIcon.Foreground = Res("Muted");
+            HowToIconWash.Background = Res("Track");
+        }
         HowToSteps.ItemsSource = DiagnosticShortcuts.Steps(f.HowTo).Select((s, i) => new HowToStep(i + 1, s)).ToList();
 
         _howToShortcut = DiagnosticShortcuts.For(f);
@@ -521,6 +538,7 @@ public partial class MainWindow
             HowToCommand.Text = $"Abre: {s.Where}\nComando: {s.Command}";
         }
 
+        if (guide) ShowMicPage(0);
         if (!_howToKeysHooked)
         {
             _howToKeysHooked = true;
@@ -534,6 +552,7 @@ public partial class MainWindow
             };
         }
         HowToSheet.Visibility = Visibility.Visible;
+        if (guide) MicNext.Focus();
         if (IsLoaded) Entrance.Play(HowToCard);
     }
 
@@ -547,7 +566,7 @@ public partial class MainWindow
         try
         {
             System.Diagnostics.Process.Start(DiagnosticShortcuts.StartInfo(s))?.Dispose();
-            HowToSheet.Visibility = Visibility.Collapsed;
+            if (!_keepGuideOpen) HowToSheet.Visibility = Visibility.Collapsed;
         }
         catch (Exception ex)
         {
@@ -557,7 +576,7 @@ public partial class MainWindow
 
     /// <summary>Uma linha do painel de diagnóstico, já pronta para a UI (cor, ícone, rótulo e ação).</summary>
     private sealed record DiagRow(string Title, string Detail, Brush Accent, Brush Wash, Geometry Icon,
-        string SeverityText, string ActionText, DiagnosticFinding Finding);
+        string SeverityText, DiagnosticFinding Finding);
 
     /// <summary>Uma recomendação do Dashboard (ícone num círculo colorido + título + texto).</summary>
     private sealed record RecRow(string Title, string Detail, Geometry Icon, Brush Accent, Brush Wash);
@@ -572,21 +591,6 @@ public partial class MainWindow
 
         bool gameModeUsed = state.Stage == OptimizationStage.GameMode && buttons.GameMode == StageButtonState.WaitingRestart;
 
-        // O botão azul abre os 2 módulos (MainWindow.Modules); a legenda diz qual está liberado agora.
-        bool waitingRestart = buttons.Finish == StageButtonState.WaitingRestart ||
-                              (buttons.GameMode == StageButtonState.WaitingRestart && !gameModeUsed);
-        (DashGoText.Text, DashGoSub.Text) =
-            running != StageAction.None ? ("VER ANDAMENTO", "Uma etapa está rodando agora") :
-            available == StageAction.Prepare ? ("OTIMIZAR AGORA", "Módulo 1 liberado · Preparar o Windows") :
-            available == StageAction.Finish ? ("OTIMIZAR AGORA", "Módulo 2 liberado · Aplicar a otimização") :
-            available == StageAction.GameMode ? ("OTIMIZAR AGORA", "Etapas concluídas · Modo de Jogo pronto") :
-            gameModeUsed ? ("OTIMIZAR AGORA", "Etapas concluídas · Modo de Jogo ativado") :
-            waitingRestart ? ("OTIMIZAR AGORA", "Reinicie o PC para liberar o próximo módulo") :
-            ("OTIMIZAR AGORA", "Ver os módulos da otimização");
-        // Versão nova (MainWindow.Update): o mesmo botão vira ATUALIZAR AGORA enquanto nenhuma etapa roda.
-        var update = UpdateButtonText(running);
-        if (update is { } u) (DashGoText.Text, DashGoSub.Text) = u;
-        PaintUpdateIcon(update is not null);
 
         PaintGameLock(state, buttons, gameModeUsed);
 
@@ -616,42 +620,56 @@ public partial class MainWindow
                 OptimizationStage.Finish => ("Falta a etapa 2",
                     "A etapa 1 está pronta. Rode a etapa 2 em Otimizações e reinicie o PC para liberar o Modo de Jogo."),
                 OptimizationStage.AwaitingSecondRestart => ("Só falta reiniciar",
-                    "As 2 etapas estão feitas. Reinicie o PC e o Modo de Jogo libera aqui."),
+                    "Otimização concluída. Reinicie o PC e o Modo de Jogo libera aqui."),
                 OptimizationStage.Prepare => ("Otimize primeiro",
-                    "O Modo de Jogo usa o Windows já otimizado. Faça as 2 etapas em Otimizações (com um reinício entre elas) e ele libera aqui."),
+                    "O Modo de Jogo usa o Windows já otimizado. Use Otimizar e reinicie ao final."),
                 _ => ("Ainda bloqueado", "Abra Otimizações para ver o que falta para liberar o Modo de Jogo."),
             };
         PaintSideGameMode(buttons.GameMode, used);
     }
 
-    /// <summary>Cartão "Modo de Jogo" do rodapé: o estado real (cadeado quando bloqueado; o clique abre a tela ou o aviso).</summary>
     private void PaintSideGameMode(StageButtonState state, bool used)
     {
-        if (SideGameModeState is null) return;
-        (string title, string hint, bool on) = state switch
+        // "Online" = o Modo de Jogo vale nesta inicialização do PC.
+        bool online = state == StageButtonState.Done || (state == StageButtonState.WaitingRestart && used);
+        PaintGameHub(state, used, online);
+    }
+
+    /// <summary>Painel de vidro do Modo de Jogo na aba Otimização: só aparece com as 2 etapas feitas (pedido do dono, 11 Dez 2026).</summary>
+    private void PaintGameHub(StageButtonState state, bool used, bool online)
+    {
+        if (GameHub is null) return;
+        // HIDRA_PREVIEW_GAMEHUB=1: só mostra o painel para conferência visual (não libera nada).
+        bool show = OptimizationApplied() || Environment.GetEnvironmentVariable("HIDRA_PREVIEW_GAMEHUB") == "1";
+        GameHub.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+        // Com as 2 etapas feitas, os cartões das etapas somem e fica só o Modo de Jogo (voltam quando a janela de 10 dias acaba).
+        if (StageCards is not null) StageCards.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
+        if (!show) return;
+        var done = IsOptimizationTestMode ? null : _settings.OptimizationWorkflow?.CompletedAtUtc;
+        GameHubBody.Text = done is { } d
+            ? $"PC otimizado em {ShortDate.Day(d.ToLocalTime())}. Escolha o jogo e ative o Modo de Jogo sem reiniciar o PC."
+            : "PC otimizado. Escolha o jogo e ative o Modo de Jogo sem reiniciar o PC.";
+        GameHubRenew.Text = done is { } r
+            ? $"Nova otimização disponível em {ShortDate.Day(r.Add(OptimizationLifecycle.GameAccessWindow).ToLocalTime())}"
+            : "Nova otimização disponível em 10 dias";
+        (string text, bool enabled, string hint) = state switch
         {
-            StageButtonState.Running when _gameModePlanning && !_gameModeRunning => ("Pronto", "Escolhendo o jogo…", false),
-            StageButtonState.Running => ("Ativando…", "Abrindo o jogo escolhido", true),
-            StageButtonState.Available => ("Pronto", "Clique para escolher o jogo", false),
-            StageButtonState.WaitingRestart when used => ("Online", "Ativo até reiniciar o PC", true),
-            StageButtonState.Done => ("Online", "Ativo até reiniciar o PC", true),
-            _ => ("Bloqueado", "Veja o que falta", false),
+            StageButtonState.Running => ("Ativando…", false, ""),
+            StageButtonState.Available => ("Ativar Modo de Jogo", true, ""),
+            _ when online => ("Ver resultado", true, "Online · ativo até reiniciar o PC"),
+            StageButtonState.WaitingRestart => ("Modo de Jogo ativo", false, "Ativado nesta sessão"),
+            _ => ("Ativar Modo de Jogo", false, ""),
         };
-        // Bloqueado: o próximo passo que falta, em vez do genérico "Veja o que falta".
-        if (_gameLock is not null && state is not (StageButtonState.Running or StageButtonState.Available or StageButtonState.Done)
-            && GameModePanelText.NextStep(_unlockSteps) is { } next)
-            hint = "Falta: " + next;
-        SideGameModeState.Text = title;
-        SideGameModeHint.Text = hint;
-        // Online (pedido do dono, 3 Dez 2026): chave e título em verde enquanto o Modo de Jogo vale nesta sessão.
-        bool online = title == "Online";
-        SideGameModeDot.Background = online ? ThemeManager.Brush("#22C55E", ColorRole.Foreground) : on ? Res("VioletFill") : ThemeManager.Brush("#E5EAF1", ColorRole.Background);
-        SideGameModeDot.BorderBrush = online ? ThemeManager.Brush("#16A34A", ColorRole.Foreground) : on ? Res("Violet") : ThemeManager.Brush("#CBD5E1", ColorRole.Border);
-        if (online) SideGameModeState.Foreground = ThemeManager.Brush("#16A34A", ColorRole.Foreground);
-        else SideGameModeState.ClearValue(TextBlock.ForegroundProperty);
-        SideGameModeKnob.HorizontalAlignment = on ? HorizontalAlignment.Right : HorizontalAlignment.Left;
-        SideGameModeLockIcon.Visibility = _gameLock is null ? Visibility.Collapsed : Visibility.Visible;
-        SideGameMode.ToolTip = _gameLock is not null ? "Bloqueado: libera depois das 2 etapas" : online ? "Ver o resultado do Modo de Jogo" : "Abrir o Modo de Jogo";
+        GameHubButtonText.Text = text;
+        GameHubButton.IsEnabled = enabled || !OptimizationApplied();
+        bool live = GameHubButton.IsEnabled;
+        var fg = live ? Brushes.White : Res("Muted");
+        GameHubButtonText.Foreground = fg;
+        GameHubButtonIcon.Foreground = fg;
+        GameHubButton.Background = live ? CtaBlue : CtaMuted;
+        GameHubButton.BorderBrush = live ? CtaBlue : CtaMutedEdge;
+        GameHubState.Text = hint;
+        GameHubState.Visibility = hint.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
     }
 
 }

@@ -6,7 +6,7 @@ namespace ResetExplode;
 
 /// <summary>
 /// Faixa do Dashboard trazida do NEXT: monitor (Hz e resolução da tela onde a janela está), GPU (nome e VRAM),
-/// temperatura da CPU (só quando o sensor responde), Wi-Fi (rede e sinal) e ping real. Atualiza a cada ~10 s
+/// temperatura da CPU (só quando o sensor responde), Wi-Fi (rede e sinal) e ping real. Atualiza a cada ~20 s
 /// enquanto o Dashboard está na tela; sem leitura, mostra "Indisp." e o motivo.
 /// </summary>
 public partial class MainWindow
@@ -17,7 +17,7 @@ public partial class MainWindow
     /// <summary>Chamado a cada tique do relógio do Dashboard (2 s): roda na 1ª vez e depois a cada 5 tiques.</summary>
     private void TickDashExtras()
     {
-        if (_extrasTick++ % 5 == 0) RefreshDashExtras();
+        if (_extrasTick++ % 10 == 0) RefreshDashExtras();
     }
 
     private async void RefreshDashExtras()
@@ -28,23 +28,6 @@ public partial class MainWindow
         {
             ShowMonitorInfo();
             ShowTemperature();
-
-            var (wlan, cable) = await Task.Run(() => (DashNetwork.ReadWlan(), DashNetwork.EthernetUp()));
-            if (wlan is not null)
-            {
-                DashNetValue.Text = wlan.Ssid;
-                DashNetSub.Text = wlan.Signal is int s ? $"Conectado, {DashNetwork.SignalWord(s)}  •  {s}%" : "Conectado";
-            }
-            else if (cable)
-            {
-                DashNetValue.Text = "Cabo";
-                DashNetSub.Text = "Conectado por Ethernet";
-            }
-            else
-            {
-                DashNetValue.Text = "Sem rede";
-                DashNetSub.Text = "Wi-Fi e cabo desconectados";
-            }
 
             var ms = await DashNetwork.PingAsync();
             DashPingValue.Text = ms is int v ? $"{v} ms" : "Indisp.";

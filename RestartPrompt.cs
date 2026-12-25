@@ -12,7 +12,7 @@ public sealed record RestartPrompt(DateTimeOffset? NextShowAtUtc = null, bool Di
     public static readonly TimeSpan PostponeDelay = TimeSpan.FromMinutes(10);
 
     /// <summary>Quanto o aviso espera, contando na tela, antes de reiniciar sozinho.</summary>
-    public static readonly TimeSpan AutoRestartDelay = TimeSpan.FromSeconds(60);
+    public static readonly TimeSpan AutoRestartDelay = TimeSpan.FromSeconds(10); // dono, 11 Dez 2026
 
     /// <summary>A contagem como "m:ss" (60 → "1:00", 5 → "0:05"), nunca negativa. Puro.</summary>
     public static string FormatCountdown(int secondsLeft) =>

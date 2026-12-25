@@ -7,7 +7,14 @@ namespace ResetExplode;
 /// <summary>O que o app sabe do PC antes de rodar os botões 1 e 2 (lido sem alterar nada).</summary>
 public sealed record MachineProfile
 {
-    /// <summary>Notebook: tem bateria. Recebe o plano Alto desempenho (desktop recebe Desempenho máximo), mas não os itens "só desktop".</summary>
+    // A ausência de confirmação sempre preserva os aplicativos.
+    public bool EdgeInstalled { get; init; }
+    public bool AmdSurveyVerified { get; init; }
+    public bool IntelAgentVerified { get; init; }
+    public bool CoworkVerified { get; init; }
+    public bool AppleTaskVerified { get; init; }
+    public bool HasSsd { get; init; }
+    public bool SteamInstalled { get; init; }
     public bool HasBattery { get; init; }
     /// <summary>"NVIDIA", "AMD", "Intel".</summary>
     public IReadOnlyList<string> GpuVendors { get; init; } = Array.Empty<string>();
@@ -18,6 +25,7 @@ public sealed record MachineProfile
     /// <summary>BitLocker protegendo o disco do sistema; nulo quando não deu para saber (o BCD não é tocado).</summary>
     public bool? BitLockerOn { get; init; }
     public long RamBytes { get; init; }
+    public int LogicalProcessors { get; init; }
     public string SystemDrive { get; init; } = "C:";
     public long SystemDriveTotalBytes { get; init; }
     public long SystemDriveFreeBytes { get; init; }
@@ -41,10 +49,18 @@ public sealed record MachineProfile
     /// <summary>Caminho completo dos mesmos executáveis (o "pacote" de cada jogo), para as preferências gráficas por jogo.</summary>
     public IReadOnlyList<string> GamePaths { get; init; } = Array.Empty<string>();
 
+    /// <summary>Tempo de VALORANT lido dos logs do jogo (15 Dez 2026); nulo = sem logs ou não lido.</summary>
+    public ValorantPlay? Valorant { get; init; }
+
     /// <summary>Nome do processador (ProcessorNameString), ex.: "AMD Ryzen 9 7950X3D 16-Core Processor"; nulo = não lido.</summary>
     public string? CpuName { get; init; }
 
     public bool IsDesktop => !HasBattery;
+
+    /// <summary>Nomes das placas de vídeo (DXGI), para saber se o PC só tem vídeo integrado.</summary>
+    public IReadOnlyList<string> GpuNames { get; init; } = Array.Empty<string>();
+    /// <summary>Só vídeo integrado: o HIDRA aplica a versão leve (<see cref="IntegratedGraphics"/>).</summary>
+    public bool IntegratedGraphicsOnly => IntegratedGraphics.Only(GpuNames);
 
     /// <summary>
     /// Ryzen X3D com dois CCDs (7900X3D, 7950X3D, 9900X3D, 9950X3D): o driver da AMD estaciona os núcleos do CCD sem o
@@ -62,6 +78,8 @@ public sealed record AppliedValue(ChangeTarget Target, ChangeValue Value);
 /// <summary>Resultado de um item: aplicado, já estava, pulado (com motivo) ou falhou (com motivo).</summary>
 public sealed record ItemOutcome(string StepId, string ItemId, string Title, ItemOutcomeKind Kind, string Detail)
 {
+    public bool CanRetry { get; init; }
+    public int Retries { get; init; }
     public IReadOnlyList<AppliedValue> AppliedValues { get; init; } = Array.Empty<AppliedValue>();
 
     public string Label => Kind switch
@@ -176,6 +194,8 @@ public sealed class TweakContext
     public MachineProfile Profile { get; }
     public ITweakSystem System { get; }
     public Func<DateTimeOffset> Clock { get; }
+    public IReadOnlyList<AppliedValue> PreviousValues { get; set; } = Array.Empty<AppliedValue>();
+    public Action<int>? Pause { get; init; }
     public List<ItemOutcome> Outcomes { get; } = new();
 
     /// <summary>
@@ -215,7 +235,7 @@ public static class TweakReport
         var utc = ranAtUtc.UtcDateTime;
         int Count(ItemOutcomeKind kind) => outcomes.Count(outcome => outcome.Kind == kind);
         var text = new System.Text.StringBuilder();
-        text.AppendLine("Hermes Optimizer — " + title);
+        text.AppendLine("HIDRA Optimizer — " + title);
         text.AppendLine($"Data: {utc.Day} {Months[utc.Month - 1]} {utc.Year} {utc:HH:mm} (UTC)");
         text.AppendLine($"Resultado: {(failure is null ? "concluído" : "interrompido — " + failure)} · " +
                         $"{Count(ItemOutcomeKind.Applied)} aplicado(s), {Count(ItemOutcomeKind.AlreadySet)} já estavam, " +
@@ -240,7 +260,7 @@ public static class TweakRunner
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { Converters = { new JsonStringEnumConverter() } };
 
-    private sealed record CapturedValue(ChangeTarget Target, ChangeValue? Value, string? Error, string ActionId = "desfazer", string Title = "Desfazer");
+    public sealed record CapturedValue(ChangeTarget Target, ChangeValue? Value, string? Error, string ActionId = "desfazer", string Title = "Desfazer");
 
     public static IReadOnlyList<ItemOutcome> RunStep(TweakStep step, TweakContext context)
     {
@@ -253,6 +273,17 @@ public static class TweakRunner
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
                 result = new[] { Outcome(step, item, ItemOutcomeKind.Failed, ex.Message) };
+            }
+            if (context.Pause is { } pause)
+            {
+                if (item.Restorable && item.Action is null && result.Count == 1 && result[0].CanRetry)
+                {
+                    var first = result[0];
+                    pause(600);
+                    var retry = RunSet(step, item, context);
+                    result = new[] { retry with { Retries = 1, Detail = $"Primeira tentativa — {first.Detail} Nova tentativa — {retry.Detail}" } };
+                }
+                if (result.Any(o => o.Kind is ItemOutcomeKind.Applied or ItemOutcomeKind.Failed)) pause(120);
             }
             outcomes.AddRange(result);
             context.Outcomes.AddRange(result);
@@ -288,7 +319,7 @@ public static class TweakRunner
             try { befores.Add((value, context.Accessor.Read(value.Target))); }
             catch (Exception ex)
             {
-                return Outcome(step, item, ItemOutcomeKind.Failed, $"Não foi possível ler {value.Target.Describe()}: {ex.Message}. Nada foi alterado.");
+                return Outcome(step, item, ItemOutcomeKind.Failed, $"Não foi possível ler {value.Target.Describe()}: {ex.Message}. Nada foi alterado.") with { CanRetry = ex is IOException or TimeoutException };
             }
         }
 
@@ -297,6 +328,7 @@ public static class TweakRunner
 
         var planned = diffs.Select(pair => new PlannedChange(item.ActionId, item.Title, pair.Desired.Target)).ToArray();
         var started = false;
+        bool transient = false;
         string? failure = null;
         try
         {
@@ -316,6 +348,7 @@ public static class TweakRunner
         }
         catch (Exception ex)
         {
+            transient = ex is IOException or TimeoutException;
             failure = "Não aplicado: " + ex.Message;
         }
 
@@ -327,11 +360,13 @@ public static class TweakRunner
                 try { current = context.Accessor.Read(pair.Desired.Target); }
                 catch (Exception ex)
                 {
+                    transient = ex is IOException or TimeoutException;
                     failure = "A releitura falhou: " + ex.Message;
                     break;
                 }
                 if (!current.SameAs(pair.Desired.Value))
                 {
+                    transient = true;
                     failure = $"O Windows não confirmou {pair.Desired.Target.Describe()}.";
                     break;
                 }
@@ -345,7 +380,8 @@ public static class TweakRunner
             };
 
         var undo = Undo(item, context, diffs.Select(pair => (pair.Desired.Target, pair.Before)).ToArray());
-        return Outcome(step, item, ItemOutcomeKind.Failed, failure + (undo is null ? " O valor anterior foi mantido." : " " + undo));
+        return Outcome(step, item, ItemOutcomeKind.Failed, failure + (undo is null ? " O valor anterior foi mantido." : " " + undo))
+            with { CanRetry = transient && undo is null };
     }
 
     /// <summary>Devolve os valores anteriores do que mudou; nulo quando tudo voltou, senão o motivo.</summary>

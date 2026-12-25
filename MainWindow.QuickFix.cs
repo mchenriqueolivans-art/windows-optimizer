@@ -4,7 +4,7 @@ namespace ResetExplode;
 
 /// <summary>
 /// Botão CORRIGIR do Diagnóstico (<see cref="QuickFixes"/>): diz o que muda, pede confirmação, aplica, confere de
-/// verdade e mostra o resultado. O valor de antes fica guardado e volta em Restauração › Desfazer correções.
+/// verdade e mostra o resultado. O valor de antes fica guardado e volta no Perfil › Desfazer correções.
 /// </summary>
 public partial class MainWindow
 {
@@ -13,7 +13,7 @@ public partial class MainWindow
     private async void RunQuickFix(DiagnosticFinding finding)
     {
         if (_quickFixBusy || AnySystemOperationInProgress) return;
-        var body = Loc.T(QuickFixes.WhatChanges(finding.Id)) + "\n\n" + Loc.T("O valor de antes fica guardado: dá para desfazer em Restauração.");
+        var body = Loc.T(QuickFixes.WhatChanges(finding.Id)) + "\n\n" + Loc.T("O valor de antes fica guardado: dá para desfazer no Perfil.");
         var title = Loc.T(finding.Title);
         if (IsOptimizationTestMode)
         {
@@ -38,7 +38,7 @@ public partial class MainWindow
         RefreshDiagnostics(force: true); // lê de novo: o achado só some se o Windows confirmou a mudança
     }
 
-    /// <summary>Linha "Desfazer correções do Diagnóstico" em Restauração: só aparece com algo para desfazer.</summary>
+    /// <summary>Linha "Desfazer correções do Diagnóstico" no Perfil: só aparece com algo para desfazer.</summary>
     private void RefreshQuickFixUndo()
     {
         if (QuickFixUndoRow is null) return;

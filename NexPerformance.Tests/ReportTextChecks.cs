@@ -48,7 +48,7 @@ public static class ReportTextChecks
         string[] lines = text.Split("\r\n");
         if (Environment.GetEnvironmentVariable("NEX_SHOW_REPORT") == "1") Console.WriteLine(text);
 
-        check(lines[0] == "Hermes Optimizer · RELATÓRIO DO PC" && lines[1] == "Gerado em 22 Nov 2026, 14:05 · Hermes Optimizer v1.0.0", "TXT report is branded Hermes Optimizer with a short date");
+        check(lines[0] == "HIDRA Optimizer · RELATÓRIO DO PC" && lines[1] == "Gerado em 22 Nov 2026, 14:05 · HIDRA Optimizer v1.0.0", "TXT report is branded HIDRA Optimizer with a short date");
         string[] sections = { "== SISTEMA ==", "== PROCESSADOR ==", "== MEMÓRIA ==", "== PLACA DE VÍDEO ==", "== ARMAZENAMENTO ==", "== ENERGIA ==", "== REDE ==", "== OTIMIZAÇÃO APLICADA ==" };
         var positions = sections.Select(s => Array.IndexOf(lines, s)).ToList();
         check(positions.All(p => p > 0) && positions.SequenceEqual(positions.OrderBy(p => p)), "TXT report has every section in order");

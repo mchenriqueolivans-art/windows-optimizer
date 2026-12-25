@@ -30,6 +30,9 @@ public partial class LoginWindow : Window
     public bool LoggedIn { get; private set; }
     /// <summary>Falso só quando entrou pelo recibo guardado, sem internet.</summary>
     public bool CheckedOnline { get; private set; } = true;
+
+    /// <summary>Oferta de atualização que veio na renovação do login (a janela principal a usa logo ao abrir).</summary>
+    public HermesUpdateJson? Update { get; private set; }
     public HermesSession? Session { get; private set; }
 
     public LoginWindow(LoginStart start, string? notice = null)
@@ -97,7 +100,7 @@ public partial class LoginWindow : Window
         _cts = new CancellationTokenSource();
         _cancelled = false;
         Show("Termine no navegador",
-            "Abrimos o site da BLACK HOLE. Entre com o Discord e clique em Conectar ao Hermes.",
+            "Abrimos o site da BLACK HOLE. Entre com o Discord e clique em Conectar ao HIDRA.",
             "ABRIR O SITE DE NOVO", ReopenBrowser, secondary: "CANCELAR", secondaryAction: CancelSignIn, speed: 1.8);
         var code = await HermesAuth.WaitBrowserCode(url => _browserUrl = url, _cts.Token);
         if (!IsLoaded) return;
@@ -125,7 +128,7 @@ public partial class LoginWindow : Window
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var reply = await HermesAuth.Renew(cts.Token);
         if (!IsLoaded) return;
-        if (reply.Ok && HermesAuth.Load() is { } session) { Success(session, quick: true); return; }
+        if (reply.Ok && HermesAuth.Load() is { } session) { Update = reply.Update; Success(session, quick: true); return; }
         // Sem internet: o recibo guardado (assinado pelo site na última conferência, desta conta e deste PC) segura
         // até vencer. Site respondeu que acabou: nunca abre.
         if (reply.Error == HermesErrors.Offline && HermesAuth.Load() is { } saved && HermesGate.Opens(HermesAuth.OfflineVerdict(saved)))
@@ -142,6 +145,7 @@ public partial class LoginWindow : Window
     {
         if (reply.Ok)
         {
+            Update = reply.Update;
             var session = HermesSession.FromReply(reply, null, DateTimeOffset.UtcNow);
             if (session is null) { ShowFailed("Não deu certo", "Resposta incompleta do site. Tente de novo.", "ENTRAR COM DISCORD", () => _ = SignInAsync()); return; }
             try { HermesAuth.Save(session); }
@@ -199,7 +203,7 @@ public partial class LoginWindow : Window
     {
         var account = reply.Account?.Name is { Length: > 0 } n ? n : null;
         Show("Sem licença ativa",
-            reply.Message.Length > 0 ? reply.Message : "Esta conta não tem o Hermes ativo.",
+            reply.Message.Length > 0 ? reply.Message : "Esta conta não tem o HIDRA ativo.",
             "VER PLANOS", OpenPlans, secondary: "ENTRAR COM OUTRA CONTA", secondaryAction: () => _ = SignInAsync(),
             detailLabel: account is null ? null : "CONTA", detail: account, speed: 0.4);
         FootText.Text = Loc.T("Assinou agora? Clique em Entrar com outra conta e entre de novo.");
@@ -308,4 +312,6 @@ public partial class LoginWindow : Window
     }
 
     private static readonly DependencyProperty Shape_StrokeDashOffset = System.Windows.Shapes.Shape.StrokeDashOffsetProperty;
+
+    private void Terms_MouseUp(object sender, System.Windows.Input.MouseButtonEventArgs e) => LinkOpener.Open(MainWindow.TermsUrl);
 }

@@ -18,7 +18,7 @@ public static class StartupAdvisorChecks
         check(A("FACEIT") == StartupAdvice.Keep && A("RtkAudUService", @"C:\Windows\System32\RtkAudUService64.exe") == StartupAdvice.Keep
               && A("SecurityHealth") == StartupAdvice.Keep && A("Logitech G HUB", @"C:\Program Files\LGHUB\lghub.exe") == StartupAdvice.Keep,
             "Startup: anti-cheat, sound, security and mouse software are always kept");
-        check(A("Hermes Optimizer") == StartupAdvice.Keep, "Startup: Hermes never turns itself off");
+        check(A("Hermes Optimizer") == StartupAdvice.Keep && A("HIDRA Optimizer") == StartupAdvice.Keep, "Startup: the app never turns itself off (old and new name)");
         check(A("Claude", @"C:\Users\x\AppData\Local\AnthropicClaude\claude.exe") == StartupAdvice.Suggest
               && A("Discord") == StartupAdvice.Suggest && A("Steam") == StartupAdvice.Suggest
               && A(@"\NoPing\NoPing") == StartupAdvice.Suggest && A("Docker Desktop") == StartupAdvice.Suggest,
@@ -28,6 +28,65 @@ public static class StartupAdvisorChecks
             "Startup: an unknown program is the person's call; a missing file can be turned off");
         check(A("Jobs", @"C:\Tools\jobs.exe") == StartupAdvice.Decide && A("obs") == StartupAdvice.Suggest,
             "Startup: short keys only match the whole name ('obs' does not hit 'jobs')");
+        // App do mouse (dono, 14 Dez 2026): nunca é desligado nem fechado (o DPI voltaria ao de fábrica).
+        check(A("ATK Hub", @"C:\Program Files\ATK\ATK Hub.exe") == StartupAdvice.Keep && A("Attack Shark Driver") == StartupAdvice.Keep
+              && A("VXE Hub") == StartupAdvice.Keep && A("Redragon") == StartupAdvice.Keep
+              && GameModeCatalog.ProtectedGroupOf(GameModeCatalog.Normalize("ATK Hub.exe"), @"C:\Program Files\ATK\ATK Hub.exe")?.Id == "entrada"
+              && GameModeCatalog.ProtectedGroupOf(GameModeCatalog.Normalize("lghub.exe"), null)?.Id == "entrada",
+            "Mouse software (ATK/Attack Shark, VXE, Redragon, G HUB) stays at startup and is never closed by Game Mode");
+        // Fortnite (dono, 14 Dez 2026): só leitura; trava, VSync e modo Desempenho em vídeo integrado.
+        const string fnIni = "[/Script/FortniteGame.FortGameUserSettings]\r\nbUseVSync=True\r\nFrameRateLimit=60.000000\r\n[D3DRHIPreference]\r\nPreferredRHI=dx12\r\n";
+        var fn = FortniteConfig.Parse(fnIni, readOnly: false);
+        var fnFindings = PcDiagnostics.AnalyzeFortnite(fn, new MonitorReading(1920, 1080, 144, 144), integratedOnly: true).Select(f => f.Id).ToList();
+        var fnPerf = FortniteConfig.Parse("[/Script/FortniteGame.FortGameUserSettings]\nFrameRateLimit=0.000000\n[D3DRHIPreference]\nPreferredRHI=dx11\nPreferredFeatureLevel=es31\n", readOnly: false);
+        var fnPerfIds = PcDiagnostics.AnalyzeFortnite(fnPerf, new MonitorReading(1920, 1080, 144, 144), integratedOnly: true).Select(f => f.Id).ToList();
+        check(fn.FpsCap == 60 && fn.VSync == true && fn.Rhi == "dx12" && !fn.PerformanceMode
+              && fnFindings.Contains("fortnite-fps-cap") && fnFindings.Contains("fortnite-vsync") && fnFindings.Contains("fortnite-render-mode")
+              && fnPerf.PerformanceMode && fnPerfIds.SequenceEqual(new[] { "fortnite-graphics-info" })
+              && !PcDiagnostics.AnalyzeFortnite(fn, new MonitorReading(1920, 1080, 144, 144), integratedOnly: false).Any(f => f.Id == "fortnite-render-mode")
+              && !PcDiagnostics.AnalyzeFortnite(null, null, true).Any(),
+            "Fortnite: reads FPS cap, VSync and rendering mode; Performance mode advice only on integrated-graphics PCs; unlimited cap is fine");
+        // Etapa 2 mexe no Saved (dono, 14 Dez 2026): sg.* acima de 1 vira 1, 0 fica, ResolutionQuality nunca; VSync desliga.
+        const string valIni = "\uFEFF[ScalabilityGroups]\r\nsg.ResolutionQuality=100.000000\r\nsg.ShadowQuality=3\r\nsg.TextureQuality=0\r\nsg.EffectsQuality=2\r\n\r\n[/Script/ShooterGame.ShooterGameUserSettings]\r\nbUseVSync=True\r\nResolutionSizeX=1920\r\nsg.ShadowQuality=3\r\n";
+        var valOut = GameConfigTweaks.Edit(GameConfigTweaks.Valorant, valIni, out var valG, out var valV);
+        const string fnIni2 = "[/Script/FortniteGame.FortGameUserSettings]\nbUseVSync=True\nFrameRateLimit=60.000000\n[ScalabilityGroups]\nsg.ViewDistanceQuality=3\nsg.ResolutionQuality=100.000000\nsg.ShadowQuality=1\n";
+        var fnOut = GameConfigTweaks.Edit(GameConfigTweaks.Fortnite, fnIni2, out var fnG, out var fnV);
+        var again = GameConfigTweaks.Edit(GameConfigTweaks.Fortnite, fnOut, out var g2, out var v2);
+        check(valG == 2 && valV && valOut.Contains("sg.ShadowQuality=1\r\nsg.TextureQuality=0\r\nsg.EffectsQuality=1\r\n")
+              && valOut.Contains("sg.ResolutionQuality=100.000000\r\n") && valOut.Contains("bUseVSync=False\r\nResolutionSizeX=1920\r\nsg.ShadowQuality=3\r\n")
+              && valOut.StartsWith("\uFEFF[ScalabilityGroups]\r\n") && valOut.Length == valIni.Length + 1
+              && fnG == 1 && fnV && fnOut.Contains("FrameRateLimit=60.000000\n") && fnOut.Contains("sg.ViewDistanceQuality=1\n") && fnOut.Contains("sg.ResolutionQuality=100.000000\n")
+              && again == fnOut && g2 == 0 && !v2,
+            "Game config: graphics above 1 drop to 1, 0 stays, resolution scale and other sections untouched, VSync off, line endings kept, second run changes nothing");
+        const string bdir = @"C:\Users\x\AppData\Roaming\NexPerformance\jogos-backup";
+        const string vfile = @"C:\Users\x\AppData\Local\VALORANT\Saved\Config\a-br\WindowsClient\GameUserSettings.ini";
+        check(GameConfigTweaks.BackupIsSafe(new("VALORANT", vfile, bdir + @"\VALORANT-20261214010203.ini", default), vfile, bdir)
+              && !GameConfigTweaks.BackupIsSafe(new("VALORANT", @"C:\Windows\System32\drivers\etc\hosts", bdir + @"\VALORANT-20261214010203.ini", default), vfile, bdir)
+              && !GameConfigTweaks.BackupIsSafe(new("VALORANT", vfile, @"C:\Windows\System32\config\SAM", default), vfile, bdir)
+              && !GameConfigTweaks.BackupIsSafe(new("VALORANT", vfile, bdir + @"\..\x\VALORANT-20261214010203.ini", default), vfile, bdir)
+              && !GameConfigTweaks.BackupIsSafe(new("Fortnite", vfile, bdir + @"\VALORANT-20261214010203.ini", default), vfile, bdir)
+              && !GameConfigTweaks.BackupIsSafe(new("Outro", vfile, bdir + @"\Outro-20261214010203.ini", default), vfile, bdir),
+            "Game config undo: only a backup in the backup folder, named for its game, restoring onto the recomputed game file");
+        // Launcher obrigatório (dono, 14 Dez 2026).
+        var now = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
+        const string launcher = @"C:\Users\x\AppData\Local\Programs\BLACK HOLE\BlackHole.exe";
+        string T(DateTime at, int pid = 42) => $"{at.Ticks}|{pid}|0123456789ABCDEF0123";
+        Func<int, string?> alive = pid => pid == 42 ? launcher : pid == 7 ? @"C:\evil\BlackHole.exe" : null;
+        check(LauncherPass.Valid(T(now.AddSeconds(-5)), now, launcher, alive)
+              && !LauncherPass.Valid(T(now.AddSeconds(-90)), now, launcher, alive)
+              && !LauncherPass.Valid(T(now.AddSeconds(-5), 99), now, launcher, alive)
+              && !LauncherPass.Valid(T(now.AddSeconds(-5), 7), now, launcher, alive)
+              && !LauncherPass.Valid(T(now.AddSeconds(-5)), now, @"C:\x\Outro.exe", alive)
+              && !LauncherPass.Valid(null, now, launcher, alive) && !LauncherPass.Valid("lixo", now, launcher, alive)
+              && LauncherPass.Exempt(new[] { "--tray" }) && LauncherPass.Exempt(new[] { "--atualizado" }) && !LauncherPass.Exempt(new[] { "--qualquer" }),
+            "Launcher pass: only a fresh pass from the live registered launcher opens HIDRA; logon tray start and post-update reopen are exempt");
+        // AMD Software (dono, 14 Dez 2026): a janela/bandeja pode fechar no Modo de Jogo; os serviços do driver não.
+        const string rs = @"C:\Program Files\AMD\CNext\CNext\RadeonSoftware.exe";
+        check(GameModeCatalog.ProtectedGroupOf("radeonsoftware", rs) is null
+              && GameModeCatalog.ClosableGroupOf("radeonsoftware", rs, lowMemory: false)?.Id == "amd-software"
+              && GameModeCatalog.ProtectedGroupOf("amdrsserv", @"C:\Program Files\AMD\CNext\CNext\amdrsserv.exe")?.Id == "video"
+              && GameModeCatalog.ProtectedGroupOf("atieclxx", @"C:\Windows\System32\DriverStore\x\atieclxx.exe")?.Id == "video",
+            "Game Mode closes the AMD Software window/tray, never the AMD driver services");
         check(StartupAdvisor.Classify("Discord", null).Tag == "PODE DESLIGAR" && StartupAdvisor.Classify("FACEIT", null).Tag == "PRECISA"
               && StartupAdvisor.Classify("x", null).Tag == "VOCÊ DECIDE",
             "Startup: tags read PRECISA / PODE DESLIGAR / VOCÊ DECIDE");

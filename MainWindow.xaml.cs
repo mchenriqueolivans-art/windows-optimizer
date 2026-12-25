@@ -1,4 +1,4 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -68,7 +68,6 @@ public partial class MainWindow : Window
         SideVersion.Text = "v" + HermesAuth.AppVersion;
         RefreshAccount();
         StartLicenseWatch();
-        InitThemeToggle();
         UpdateDashboard();
 
         if (App.StartInOptimizationTestMode)
@@ -87,8 +86,16 @@ public partial class MainWindow : Window
                 // settings.json danificado foi guardado à parte e recuperado (ou recomeçado): avisa uma vez.
                 if (_settings.RecoveryNote is { } recovered && !App.StartInOptimizationTestMode) Toast("Configurações", recovered, "");
                 PaintDashFromCache();
+                if (_openGameOnLoad || StagePreview.Requested(App.StartInOptimizationTestMode)?.Stage == OptimizationStage.GameMode)
+                {
+                    _openGameOnLoad = false;
+                    OpenOptimizeView(game: false);
+                    RefreshWorkflow();
+                }
                 FinishUpdateCleanup();
                 await LoadHardwareAsync();
+                await CheckOptimizedBootAsync();
+                StartTelemetry(); // só faz algo se a pessoa ligou "Ativar Telemetria"
             }
             catch (Exception ex) { App.ReportUnexpected(ex, "Abertura da janela"); }
         };
@@ -100,6 +107,7 @@ public partial class MainWindow : Window
             bool max = WindowState == WindowState.Maximized;
             Root.BorderThickness = max ? new Thickness(0) : new Thickness(1);
             SyncLiveTimer();
+            SyncOptimizeNeon();
             BtnMax.Content = max ? "" : "";
         };
         // Fechar (X, Alt+F4) não encerra: recolhe para a bandeja e o app segue rodando em segundo plano.
@@ -175,7 +183,7 @@ public partial class MainWindow : Window
             {
                 var info = await Task.Run(SystemInfoCollector.Collect);
                 ShowSystemInfo(info);
-                SystemSub.Text = $"{Environment.MachineName} · {info.Count} categorias";
+                SystemSub.Text = "O que não aparece nos painéis acima, lido do Windows.";
             }
             catch (Exception ex) { SystemSub.Text = $"Não foi possível ler as informações do sistema: {ex.Message}"; }
         }
@@ -260,6 +268,12 @@ public partial class MainWindow : Window
         Topmost = true; Topmost = false; // garante que venha para a frente
     }
 
+    /// <summary>Popup com dono escondido na bandeja aparece solto na tela: traz o app de volta antes de abrir.</summary>
+    private void ShowAppForPopup()
+    {
+        if (!IsVisible) RestoreFromTray();
+    }
+
     /// <summary>"Sair" no menu da bandeja: encerra de verdade — mas segura se uma etapa estiver rodando.</summary>
     private void RequestExit()
     {
@@ -289,9 +303,10 @@ public partial class MainWindow : Window
             if (switching && IsLoaded) Entrance.Play(PageOptimize);
         }
         ShowPage(page);
+        if (page != "PageDevices") LeaveDevices();
 
         // O nome do item do menu aparece na barra de título, ao lado da marca.
-        TitlePage.Text = ReferenceEquals(item, NavAccount) ? "Conta"
+        TitlePage.Text = ReferenceEquals(item, NavAccount) ? Loc.T("Perfil")
             : item is ContentControl { Content: Panel panel } ? panel.Children.OfType<TextBlock>().LastOrDefault()?.Text ?? "" : "";
 
         // Algumas páginas carregam dados só quando abertas.
@@ -305,20 +320,21 @@ public partial class MainWindow : Window
             case "PageMyPc": RefreshMyPc(); break;
             case "PageStartup": ScanStartup(); break;
             case "PageOptimize": InitOptimize(); break;
-            case "PageAccount":
-            case "PageRestore": RefreshAccount(); break;
+            case "PageAccount": RefreshAccount(); break;
+            case "PageDevices": EnsureDevices(); break;
         }
     }
 
     private FrameworkElement[] ContentPages => new FrameworkElement[]
     {
-        PageDash, PageDefender, PageMyPc, PageAccount, PageRestore,
+        PageDash, PageMyPc, PageAccount,
         PageOptimize,
         PageDiag,
         PageAntiCheat,
         PageBench,
         PageStartup,
-        PageMaintenance
+        PageMaintenance,
+        PageDevices
     };
 
     private void ShowPage(string name)
@@ -364,20 +380,6 @@ public partial class MainWindow : Window
         catch (TimeoutException) { }
     }
 
-    /// <summary>Abre a página Meu PC já rolada até uma seção (usado pelos atalhos da visão geral).</summary>
-    private void OpenMyPcSection(string sectionName)
-    {
-        NavMyPc.IsChecked = true;
-        if (FindName(sectionName) is not FrameworkElement section) return;
-        // A seção só tem posição depois que a página aparece e é medida.
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            if (!PageMyPc.IsVisible || !section.IsDescendantOf(PageMyPc)) return;
-            double top = section.TransformToAncestor(PageMyPc).Transform(new Point(0, 0)).Y;
-            PageMyPc.ScrollToVerticalOffset(PageMyPc.VerticalOffset + top - 20);
-        }), DispatcherPriority.Loaded);
-    }
-
     // ---------------- Sistema ----------------
 
     /// <summary>Categorias lidas na abertura (seção Sistema e relatório exportado).</summary>
@@ -390,7 +392,7 @@ public partial class MainWindow : Window
     {
         _systemInfo = info;
         var storage = StorageNode;
-        SystemCards.ItemsSource = info.Where(n => n != storage).ToList();
+        SystemCards.ItemsSource = InfoDedup.ForDisplay(info.Where(n => n != storage));
         if (storage == null) return;
         StorageTitle.Text = storage.HeaderUpper;
         StorageDetails.ItemsSource = storage.Children;
@@ -420,6 +422,7 @@ public partial class MainWindow : Window
 
     private void Toast(string title, string text, string icon)
     {
+        if (GameOrFullScreenRunning()) return; // nunca por cima de jogo ou tela cheia
         _toast ??= new ToastWindow();
         _toast.Notify(title, text, icon);
     }
@@ -561,46 +564,11 @@ public partial class MainWindow : Window
         RefreshWorkflow();
     }
 
-    /// <summary>
-    /// Ajuste individual. A lista de interruptores saiu da página Otimizar (META, 22 Nov 2026), então nada chama
-    /// este método hoje; ele fica intacto para não mexer no caminho que aplica e grava.
-    /// </summary>
-    private void Tweak_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is not CheckBox { Tag: Tweak t } box) return;
-        bool turnOn = box.IsChecked == true;
-        if (IsOptimizationTestMode)
-        {
-            t.IsOn = turnOn;
-            t.Status = turnOn
-                ? "Simulação: seria ativado; nenhuma alteração foi aplicada."
-                : "Simulação: seria desativado; nenhuma alteração foi aplicada.";
-            box.IsChecked = turnOn;
-            return;
-        }
-
-        try
-        {
-            t.Write(turnOn, _settings);
-            _settings.Save();
-            t.Refresh();
-            t.Status = t.IsOn == turnOn
-                ? (turnOn ? "Aplicado." : "Desligado.") + (t.NeedsRestart ? " Reinicie o PC para valer." : "")
-                : "O Windows não aceitou a mudança (pode exigir administrador).";
-        }
-        catch (Exception ex)
-        {
-            t.Refresh();
-            t.Status = $"Falhou: {ex.Message}";
-        }
-        box.IsChecked = t.IsOn; // o binding é só leitura: volta ao estado real
-    }
-
     private bool RequireAdmin()
     {
         if (SensorMonitor.IsElevated) return true;
         if (!GlassDialog.Ask(this, "Precisa de administrador",
-                "Esta ação altera o Windows. O Hermes Optimizer vai reabrir como administrador (o Windows pede a confirmação); " +
+                "Esta ação altera o Windows. O HIDRA Optimizer vai reabrir como administrador (o Windows pede a confirmação); " +
                 "depois é só clicar de novo.", "REABRIR COMO ADM", "AGORA NÃO"))
             return false;
         if (!Elevation.TryRelaunchElevated())
