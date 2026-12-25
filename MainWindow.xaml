@@ -326,12 +326,20 @@
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Grid>
                         <ControlTemplate.Triggers>
+                            <Trigger Property="IsEnabled" Value="True">
+                                <Setter TargetName="root" Property="Effect">
+                                    <Setter.Value><DropShadowEffect Color="#3DFFB0" BlurRadius="20" ShadowDepth="0" Opacity="0.30"/></Setter.Value>
+                                </Setter>
+                            </Trigger>
                             <MultiTrigger>
                                 <MultiTrigger.Conditions>
                                     <Condition Property="IsMouseOver" Value="True"/>
                                     <Condition Property="IsEnabled" Value="True"/>
                                 </MultiTrigger.Conditions>
                                 <Setter TargetName="wash" Property="Opacity" Value="0.12"/>
+                                <Setter TargetName="root" Property="Effect">
+                                    <Setter.Value><DropShadowEffect Color="#3DFFB0" BlurRadius="28" ShadowDepth="0" Opacity="0.55"/></Setter.Value>
+                                </Setter>
                             </MultiTrigger>
                             <Trigger Property="IsPressed" Value="True">
                                 <Setter TargetName="root" Property="RenderTransform">
