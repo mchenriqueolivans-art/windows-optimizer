@@ -14,10 +14,13 @@
     <AssemblyTitle>HIDRA Optimizer</AssemblyTitle>
     <Company>BLACK HOLE</Company>
     <Copyright>© 2026 BLACK HOLE. Todos os direitos reservados.</Copyright>
-    <Version>1.1.24</Version>
+    <Version>1.1.25</Version>
     <DefaultItemExcludes>$(DefaultItemExcludes);NexPerformance.Core\**;NexPerformance.Tests\**</DefaultItemExcludes>
     <!-- Sempre otimizado, também em Debug -->
     <Optimize>true</Optimize>
+    <!-- App de janela, quase sempre parado: coletor simples e sem perfil em tempo real (menos RAM e CPU, 25 Dez 2026). -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
     <!--
       Segurança (auditoria I1): o app e o restaurador rodam como administrador. Sem isto, DOTNET_STARTUP_HOOKS
       (que qualquer programa da conta grava em HKCU\Environment) carregaria uma DLL antes do Main.
@@ -54,11 +57,9 @@
   <ItemGroup>
     <Resource Include="Assets\app.ico" />
     <Resource Include="Assets\hermes-logo.png" />
-    <Resource Include="Assets\hermes-watermark.png" />
     <Resource Include="Assets\hidra-logo-horizontal.png" />
     <Resource Include="Assets\hidra-simbolo-transparente.png" />
     <Resource Include="Assets\hidra-dragao-dashboard.png" />
-    <Resource Include="Assets\optimize-bg-singularity.png" />
   </ItemGroup>
 
   <!-- Traduções da interface (Loc.cs): português → idioma, embutidas no exe. -->

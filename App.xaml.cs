@@ -77,6 +77,9 @@ public partial class App : Application
     {
         // Auditoria R5: o núcleo publicado (BlackHole.Core.exe, asInvoker) só faz trabalho de administrador quando foi
         // aberto pelo lançador nativo (BlackHole.exe), que limpa CORECLR_*/DOTNET_*/COMPlus_*; aberto direto, passa a vez.
+        // Antes de qualquer janela: em telas comuns o app não usa a placa de vídeo (RenderPolicy).
+        if (RenderPolicy.UseSoftware(GetSystemMetrics(0), GetSystemMetrics(1)))
+            System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
         if (!PassesLauncherGate(e.Args)) return;
         // Auditoria R4: antes de tudo, trava (FileShare.Read) e tira o hash do exe, das DLLs e do lançador; o
         // restaurador e a instalação só copiam o que confere com estes hashes.
@@ -227,6 +230,9 @@ public partial class App : Application
         }
         finally { Current.ShutdownMode = previous; }
     }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int index);
 
     /// <summary>Verdadeiro quando segue; falso quando já encerrou (recusou ou abriu o lançador). Ver <see cref="LauncherContract"/>.</summary>
     private bool PassesLauncherGate(string[] args)

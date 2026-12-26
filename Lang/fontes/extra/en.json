@@ -393,5 +393,6 @@
  "Sem aumento de prioridade neste PC.": "Priority won’t be raised on this PC.",
  "Liberar espaço": "Free up space",
  "Prioridade para o seu jogo": "Priority for your game",
- "Limpar cache DNS": "Clear DNS cache"
+ "Limpar cache DNS": "Clear DNS cache",
+ "Permite que aplicativos WPF usem a GPU para desenhar a interface.": "Lets WPF apps use the GPU to draw their interface."
 }

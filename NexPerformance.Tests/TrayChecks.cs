@@ -24,6 +24,12 @@ static class TrayChecks
         check(!BackgroundModeRules.ShouldBeLight(hidden: true, minimized: false, busy: true) &&
               !BackgroundModeRules.ShouldBeLight(hidden: false, minimized: true, busy: true),
             "Modo leve: uma etapa ou manutenção rodando nunca é desacelerada");
+        check(RenderPolicy.UseSoftware(1366, 768) && RenderPolicy.UseSoftware(1920, 1080) && RenderPolicy.UseSoftware(2560, 1440) &&
+              !RenderPolicy.UseSoftware(3440, 1440) && !RenderPolicy.UseSoftware(3840, 2160) && !RenderPolicy.UseSoftware(0, 0),
+            "The window is drawn without the video card up to 2560x1440; larger screens keep using it");
+        var publishProfile = Fix2Checks.Source(Path.Combine("Properties", "PublishProfiles", "BlackHole.pubxml"));
+        check(publishProfile.Contains("<EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>"),
+            "The published exe is not unpacked into memory on every start");
         check(BackgroundModeRules.ShouldAnimate(hidden: false, minimized: false) &&
               !BackgroundModeRules.ShouldAnimate(hidden: true, minimized: false) &&
               !BackgroundModeRules.ShouldAnimate(hidden: false, minimized: true),

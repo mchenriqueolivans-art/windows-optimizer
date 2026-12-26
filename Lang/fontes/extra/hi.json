@@ -393,5 +393,6 @@
  "Sem aumento de prioridade neste PC.": "इस PC पर प्राथमिकता नहीं बढ़ाई जाएगी।",
  "Liberar espaço": "जगह खाली करें",
  "Prioridade para o seu jogo": "आपके गेम को प्राथमिकता",
- "Limpar cache DNS": "DNS कैश साफ़ करें"
+ "Limpar cache DNS": "DNS कैश साफ़ करें",
+ "Permite que aplicativos WPF usem a GPU para desenhar a interface.": "WPF ऐप्स को इंटरफ़ेस बनाने के लिए GPU का उपयोग करने देता है।"
 }

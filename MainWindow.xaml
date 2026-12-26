@@ -173,44 +173,11 @@
             </ControlTemplate.Triggers>
         </ControlTemplate>
 
-        <Style x:Key="RowButton" TargetType="Button">
-            <Setter Property="Foreground" Value="{DynamicResource Fg}"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRingLarge}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="b" Style="{StaticResource CardBorder}" Padding="20,16">
-                            <ContentPresenter/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource GlassRaisedEdge}"/>
-                                <Setter TargetName="b" Property="Background" Value="{DynamicResource GlassRaised}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
 
         <!-- Selo pequeno de etapa (cartão Otimização do Dashboard) -->
-        <Style x:Key="StepChip" TargetType="Border" BasedOn="{StaticResource Pill}">
-            <Setter Property="Padding" Value="8,3,9,4"/>
-            <Setter Property="CornerRadius" Value="10"/>
-            <Setter Property="Margin" Value="0,0,6,0"/>
-        </Style>
 
         <!-- ===== Peças do Dashboard (iguais às do Hermes) ===== -->
         <!-- Cartão de métrica: borda clara, cantos 18, ícone em círculo azul-claro -->
-        <Style x:Key="MetricCard" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource Card}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource GlassEdge}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="18"/>
-            <Setter Property="Padding" Value="20,16,20,14"/>
-        </Style>
         <!-- Cartão de vidro branco (os 4 do topo): sombra azul suave numa camada à parte (o texto continua nítido),
              base fosca branco→azul-gelo, brilho diagonal no alto, reflexo de 1 px na borda de cima e um halo azul no canto. -->
         <Style x:Key="GlassCard" TargetType="ContentControl">
@@ -286,30 +253,6 @@
             <Setter Property="Padding" Value="12,0"/>
             <Setter Property="MinHeight" Value="50"/>
             <Setter Property="Margin" Value="0,0,10,10"/>
-        </Style>
-        <Style x:Key="OptChipNum" TargetType="Border">
-            <Setter Property="Width" Value="24"/>
-            <Setter Property="Height" Value="24"/>
-            <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Background" Value="{DynamicResource B.bg.FFE8F0FF}"/>
-            <Setter Property="Margin" Value="0,0,10,0"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
-        <Style x:Key="OptChipText" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="12.5"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Foreground" Value="{DynamicResource B.fg.FF1E293B}"/>
-            <Setter Property="TextWrapping" Value="Wrap"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
-        <Style x:Key="OptPill" TargetType="Border">
-            <Setter Property="CornerRadius" Value="15"/>
-            <Setter Property="Padding" Value="12,6"/>
-            <Setter Property="Background" Value="{DynamicResource B.bg.FFFFFFFF}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource B.bd.FFD9E2EF}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="VerticalAlignment" Value="Top"/>
-            <Setter Property="HorizontalAlignment" Value="Right"/>
         </Style>
         <!-- Botão grande da etapa: cores e texto vêm do código (PaintStageCards), conforme o estado. -->
         <Style x:Key="OptCta" TargetType="Button">
@@ -976,44 +919,6 @@
                     <!-- ===== DIAGNÓSTICO ===== -->
                     <ScrollViewer x:Name="PageDiag" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Margin="0,30,0,0">
                         <StackPanel Margin="36,10,32,24" MaxWidth="1400">
-                            <!-- O que foi conferido e está em ordem (3 Dez 2026): mostra o que o Hermes olhou, com o período real do histórico -->
-                            <Grid>
-                                <StackPanel Margin="0,0,220,0">
-                                    <TextBlock Text="CONFERIDO NESTE PC" Style="{StaticResource Eyebrow}"/>
-                                </StackPanel>
-                                <!-- Diagnóstico guardado 24 h (DiagnosticsCache). Pedido do dono (3 Dez 2026): canto limpo, uma linha só —
-                                     quando foi lido + ícone de ler de novo. A contagem já se vê na lista. -->
-                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,2,2">
-                                    <TextBlock x:Name="DiagWhen" FontSize="11.5" Foreground="{DynamicResource Faint}" VerticalAlignment="Center"/>
-                                    <Button x:Name="DiagRefresh" Click="DiagRefresh_Click" Cursor="Hand" Margin="8,0,0,0" Width="28" Height="28"
-                                            ToolTip="Analisar de novo" AutomationProperties.Name="Analisar de novo" FocusVisualStyle="{StaticResource FocusRing}">
-                                        <Button.Template>
-                                            <ControlTemplate TargetType="Button">
-                                                <Border x:Name="b" CornerRadius="14" Background="Transparent">
-                                                    <local:LineIcon Data="{StaticResource Ico.Refresh}" Foreground="{DynamicResource Muted}" Width="14" Height="14" StrokeThickness="2"/>
-                                                </Border>
-                                                <ControlTemplate.Triggers>
-                                                    <Trigger Property="IsMouseOver" Value="True">
-                                                        <Setter TargetName="b" Property="Background" Value="{DynamicResource B.bg.FFEEF2F8}"/>
-                                                    </Trigger>
-                                                    <Trigger Property="IsEnabled" Value="False">
-                                                        <Setter TargetName="b" Property="Opacity" Value="0.4"/>
-                                                    </Trigger>
-                                                </ControlTemplate.Triggers>
-                                            </ControlTemplate>
-                                        </Button.Template>
-                                    </Button>
-                                </StackPanel>
-                            </Grid>
-                            <StackPanel x:Name="DiagOkSection" Visibility="Collapsed" Margin="0,0,0,22">
-                                <Border Style="{StaticResource CardBorder}" Padding="20,16,20,6" Margin="0,10,0,0">
-                                    <ItemsControl x:Name="DiagOkList" ItemTemplate="{StaticResource RecRow}">
-                                        <ItemsControl.ItemsPanel>
-                                            <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
-                                        </ItemsControl.ItemsPanel>
-                                    </ItemsControl>
-                                </Border>
-                            </StackPanel>
                             <TextBlock Text="DESEMPENHO E ESTABILIDADE" Style="{StaticResource PanelTitle}" Margin="0,0,0,12"/>
                             <Border Style="{StaticResource CardBorder}" Padding="22,16" Margin="0,0,0,24">
                                 <StackPanel>

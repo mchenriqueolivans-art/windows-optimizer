@@ -197,15 +197,6 @@ public static class MaintenanceRules
         return $"{DayShortName(at.DayOfWeek)}, {ShortDate.Day(at, (DateTimeOffset)now)} às {at.Hour}h";
     }
 
-    /// <summary>"Hoje às 20:14" / "Ontem às 9:02" / "7 Dez às 20:00" — para o histórico.</summary>
-    public static string PastText(DateTime at, DateTime now)
-    {
-        string time = at.ToString("H:mm");
-        if (at.Date == now.Date) return "Hoje às " + time;
-        if (at.Date == now.Date.AddDays(-1)) return "Ontem às " + time;
-        return $"{ShortDate.Day(at, (DateTimeOffset)now)} às {time}";
-    }
-
     /// <summary>"4 de 4 feitas · 245 MB liberados" (só conta o que foi medido).</summary>
     public static string Summary(MaintenanceRunRecord run)
     {

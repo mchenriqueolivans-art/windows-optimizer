@@ -7,14 +7,12 @@
         C.papel.AARRGGBB / B.papel.AARRGGBB = cor fixa de um lugar só (papel: bg fundo, fg texto, bd borda, glow sombra).
     -->
     <Color x:Key="CViolet">#2563EB</Color>
-    <Color x:Key="CVioletBright">#2F6FF0</Color>
     <Color x:Key="CVioletSoft">#2563EB</Color>
     <Color x:Key="CVioletDeep">#1E40AF</Color>
     <SolidColorBrush x:Key="Bg" Color="#F3F6FB"/>
     <SolidColorBrush x:Key="Fg" Color="#172033"/>
     <SolidColorBrush x:Key="Muted" Color="#5B6678"/>
     <SolidColorBrush x:Key="Faint" Color="#7A8598"/>
-    <SolidColorBrush x:Key="Ink" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="OnPrimary" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="Line" Color="#E6EBF2"/>
     <SolidColorBrush x:Key="LineStrong" Color="#C7D8FA"/>
@@ -22,8 +20,6 @@
     <SolidColorBrush x:Key="Surface" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="Track" Color="#E8EDF4"/>
     <SolidColorBrush x:Key="Violet" Color="{StaticResource CViolet}"/>
-    <SolidColorBrush x:Key="VioletHover" Color="#1D4ED8"/>
-    <SolidColorBrush x:Key="VioletBright" Color="{StaticResource CVioletBright}"/>
     <SolidColorBrush x:Key="VioletSoft" Color="{StaticResource CVioletSoft}"/>
     <SolidColorBrush x:Key="VioletDeep" Color="{StaticResource CVioletDeep}"/>
     <SolidColorBrush x:Key="VioletWash" Color="#EAF1FF"/>
@@ -104,23 +100,10 @@
     </LinearGradientBrush>
     <DropShadowEffect x:Key="SoftShadow" BlurRadius="26" ShadowDepth="6" Direction="270" Opacity="0.10" Color="#1E3A8A" RenderingBias="Performance"/>
     <DropShadowEffect x:Key="BlueShadow" BlurRadius="22" ShadowDepth="8" Direction="270" Opacity="0.35" Color="#2563EB" RenderingBias="Performance"/>
-    <BitmapImage x:Key="HermesLogo" UriSource="pack://application:,,,/Assets/hermes-logo.png" DecodePixelWidth="420"/>
-    <BitmapImage x:Key="HermesWatermark" UriSource="pack://application:,,,/Assets/hermes-watermark.png" DecodePixelWidth="450"/>
     <BitmapImage x:Key="HidraLogo" UriSource="pack://application:,,,/Assets/hidra-logo-horizontal.png" DecodePixelWidth="520"/>
     <BitmapImage x:Key="HidraSymbol" UriSource="pack://application:,,,/Assets/hidra-simbolo-transparente.png" DecodePixelWidth="256"/>
     <!-- Arte do topo do Dashboard (dragão enviado pelo dono, 11 Dez 2026) -->
     <BitmapImage x:Key="DashArt" UriSource="pack://application:,,,/Assets/hidra-dragao-dashboard.png" DecodePixelWidth="800"/>
-    <DrawingImage x:Key="LogoMark">
-        <DrawingImage.Drawing>
-            <DrawingGroup>
-                <GeometryDrawing Brush="Transparent" Geometry="M0,0 H24 V24 H0 Z"/>
-                <GeometryDrawing Brush="#EAF1FF" Geometry="M12,2 L20,5 V11 C20,16 16.6,19.8 12,22 C7.4,19.8 4,16 4,11 V5 Z">
-                    <GeometryDrawing.Pen><Pen Brush="#9DBBF7" Thickness="1.2" LineJoin="Round"/></GeometryDrawing.Pen>
-                </GeometryDrawing>
-                <GeometryDrawing Brush="#2563EB" Geometry="M13,6 L8,13 H11.6 L10.6,18 L15.8,10.6 H12.2 Z"/>
-            </DrawingGroup>
-        </DrawingImage.Drawing>
-    </DrawingImage>
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#332563EB"/>
     <SolidColorBrush x:Key="{x:Static SystemColors.InactiveSelectionHighlightBrushKey}" Color="#1F2563EB"/>
@@ -161,7 +144,6 @@
         <GradientStop Color="#4DFFFFFF" Offset="0.48"/>
         <GradientStop Color="#9EFFFFFF" Offset="1"/>
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="SideKnob" Color="#FFFFFF"/>
     <!-- Séries do gráfico "Desempenho do Sistema" (CPU e RAM) -->
     <SolidColorBrush x:Key="ChartCpu" Color="#2563EB"/>
     <SolidColorBrush x:Key="ChartRam" Color="#06B6D4"/>
@@ -172,33 +154,19 @@
     <SolidColorBrush x:Key="B.bd.40FFFFFF" Color="#40FFFFFF"/>
     <SolidColorBrush x:Key="B.bd.802563EB" Color="#802563EB"/>
     <SolidColorBrush x:Key="B.bd.FF1D5EEA" Color="#FF1D5EEA"/>
-    <SolidColorBrush x:Key="B.bd.FF2563EB" Color="#FF2563EB"/>
-    <SolidColorBrush x:Key="B.bd.FF4D7CF6" Color="#FF4D7CF6"/>
     <SolidColorBrush x:Key="B.bd.FF7FA6F3" Color="#FF7FA6F3"/>
-    <SolidColorBrush x:Key="B.bd.FF93C5FD" Color="#FF93C5FD"/>
     <SolidColorBrush x:Key="B.bd.FF9DBBF5" Color="#FF9DBBF5"/>
-    <SolidColorBrush x:Key="B.bd.FF9DBBF7" Color="#FF9DBBF7"/>
-    <SolidColorBrush x:Key="B.bd.FFA9C3F2" Color="#FFA9C3F2"/>
-    <SolidColorBrush x:Key="B.bd.FFBFD2F8" Color="#FFBFD2F8"/>
     <SolidColorBrush x:Key="B.bd.FFCBD5E1" Color="#FFCBD5E1"/>
     <SolidColorBrush x:Key="B.bd.FFD3DCE8" Color="#FFD3DCE8"/>
     <SolidColorBrush x:Key="B.bd.FFD6DEEA" Color="#FFD6DEEA"/>
     <SolidColorBrush x:Key="B.bd.FFD6E4FB" Color="#FFD6E4FB"/>
-    <SolidColorBrush x:Key="B.bd.FFD9E2EF" Color="#FFD9E2EF"/>
     <SolidColorBrush x:Key="B.bd.FFDCE3EE" Color="#FFDCE3EE"/>
-    <SolidColorBrush x:Key="B.bd.FFDCE7FD" Color="#FFDCE7FD"/>
     <SolidColorBrush x:Key="B.bd.FFE0E5ED" Color="#FFE0E5ED"/>
     <SolidColorBrush x:Key="B.bd.FFE0E6EF" Color="#FFE0E6EF"/>
     <SolidColorBrush x:Key="B.bd.FFE1E6EE" Color="#FFE1E6EE"/>
-    <SolidColorBrush x:Key="B.bd.FFE1E8F2" Color="#FFE1E8F2"/>
     <SolidColorBrush x:Key="B.bd.FFE2E8F0" Color="#FFE2E8F0"/>
-    <SolidColorBrush x:Key="B.bd.FFE2E9F4" Color="#FFE2E9F4"/>
     <SolidColorBrush x:Key="B.bd.FFE3E9F2" Color="#FFE3E9F2"/>
-    <SolidColorBrush x:Key="B.bd.FFE3EAF7" Color="#FFE3EAF7"/>
     <SolidColorBrush x:Key="B.bd.FFE4E8EF" Color="#FFE4E8EF"/>
-    <SolidColorBrush x:Key="B.bd.FFE4EBF5" Color="#FFE4EBF5"/>
-    <SolidColorBrush x:Key="B.bd.FFE6EBF2" Color="#FFE6EBF2"/>
-    <SolidColorBrush x:Key="B.bd.FFEEF1F6" Color="#FFEEF1F6"/>
     <SolidColorBrush x:Key="B.bd.FFFFFFFF" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="B.bg.14FFFFFF" Color="#14FFFFFF"/>
     <SolidColorBrush x:Key="B.bg.1AFFFFFF" Color="#1AFFFFFF"/>
@@ -206,10 +174,8 @@
     <SolidColorBrush x:Key="B.bg.22000000" Color="#22000000"/>
     <SolidColorBrush x:Key="B.bg.26FFFFFF" Color="#26FFFFFF"/>
     <SolidColorBrush x:Key="B.bg.730F172A" Color="#730F172A"/>
-    <SolidColorBrush x:Key="B.bg.80FFFFFF" Color="#80FFFFFF"/>
     <SolidColorBrush x:Key="B.bg.B8FFFFFF" Color="#B8FFFFFF"/>
     <SolidColorBrush x:Key="B.bg.C7FFFFFF" Color="#C7FFFFFF"/>
-    <SolidColorBrush x:Key="B.bg.E6FFFFFF" Color="#E6FFFFFF"/>
     <SolidColorBrush x:Key="B.bg.FF94A3B8" Color="#FF94A3B8"/>
     <SolidColorBrush x:Key="B.bg.FFCBD5E1" Color="#FFCBD5E1"/>
     <SolidColorBrush x:Key="B.bg.FFD7E4FC" Color="#FFD7E4FC"/>
@@ -220,9 +186,6 @@
     <SolidColorBrush x:Key="B.bg.FFE6EBF2" Color="#FFE6EBF2"/>
     <SolidColorBrush x:Key="B.bg.FFE7ECF4" Color="#FFE7ECF4"/>
     <SolidColorBrush x:Key="B.bg.FFE8EDF4" Color="#FFE8EDF4"/>
-    <SolidColorBrush x:Key="B.bg.FFE8EDF5" Color="#FFE8EDF5"/>
-    <SolidColorBrush x:Key="B.bg.FFE8EEF8" Color="#FFE8EEF8"/>
-    <SolidColorBrush x:Key="B.bg.FFE8F0FF" Color="#FFE8F0FF"/>
     <SolidColorBrush x:Key="B.bg.FFEAF1FF" Color="#FFEAF1FF"/>
     <SolidColorBrush x:Key="B.bg.FFEEF1F6" Color="#FFEEF1F6"/>
     <SolidColorBrush x:Key="B.bg.FFEEF2F8" Color="#FFEEF2F8"/>
@@ -233,32 +196,22 @@
     <SolidColorBrush x:Key="B.bg.FFF4F6FA" Color="#FFF4F6FA"/>
     <SolidColorBrush x:Key="B.bg.FFF5F8FE" Color="#FFF5F8FE"/>
     <SolidColorBrush x:Key="B.bg.FFF5F8FF" Color="#FFF5F8FF"/>
-    <SolidColorBrush x:Key="B.bg.FFF6F8FC" Color="#FFF6F8FC"/>
-    <SolidColorBrush x:Key="B.bg.FFF8FBFF" Color="#FFF8FBFF"/>
     <SolidColorBrush x:Key="B.bg.FFFFF4E5" Color="#FFFFF4E5"/>
     <SolidColorBrush x:Key="B.bg.FFFFFFFF" Color="#FFFFFFFF"/>
     <SolidColorBrush x:Key="B.fg.FF0F172A" Color="#FF0F172A"/>
     <SolidColorBrush x:Key="B.fg.FF0F1B33" Color="#FF0F1B33"/>
-    <SolidColorBrush x:Key="B.fg.FF1D4ED8" Color="#FF1D4ED8"/>
     <SolidColorBrush x:Key="B.fg.FF1E293B" Color="#FF1E293B"/>
-    <SolidColorBrush x:Key="B.fg.FF1F5135" Color="#FF1F5135"/>
     <SolidColorBrush x:Key="B.fg.FF24324A" Color="#FF24324A"/>
     <SolidColorBrush x:Key="B.fg.FF334155" Color="#FF334155"/>
     <SolidColorBrush x:Key="B.fg.FF3B4659" Color="#FF3B4659"/>
     <SolidColorBrush x:Key="B.fg.FF5B6B85" Color="#FF5B6B85"/>
     <SolidColorBrush x:Key="B.fg.FF64748B" Color="#FF64748B"/>
     <SolidColorBrush x:Key="B.fg.FF93B4FF" Color="#FF93B4FF"/>
-    <SolidColorBrush x:Key="B.fg.FF94A3B8" Color="#FF94A3B8"/>
     <SolidColorBrush x:Key="B.fg.FFB9C8E8" Color="#FFB9C8E8"/>
-    <SolidColorBrush x:Key="B.fg.FFBFD4FA" Color="#FFBFD4FA"/>
-    <SolidColorBrush x:Key="B.fg.FFDCEBFF" Color="#FFDCEBFF"/>
-    <SolidColorBrush x:Key="B.fg.FFEAF2FF" Color="#FFEAF2FF"/>
     <SolidColorBrush x:Key="B.fg.FFFFFFFF" Color="#FFFFFFFF"/>
     <Color x:Key="C.bd.00FFFFFF">#00FFFFFF</Color>
-    <Color x:Key="C.bd.FF8FB2F7">#FF8FB2F7</Color>
     <Color x:Key="C.bd.FFC7D6F2">#FFC7D6F2</Color>
     <Color x:Key="C.bd.FFD3DFF1">#FFD3DFF1</Color>
-    <Color x:Key="C.bd.FFD6E2F8">#FFD6E2F8</Color>
     <Color x:Key="C.bd.FFE3EBF7">#FFE3EBF7</Color>
     <Color x:Key="C.bd.FFFFFFFF">#FFFFFFFF</Color>
     <Color x:Key="C.bg.000EA5E9">#000EA5E9</Color>
@@ -269,28 +222,16 @@
     <Color x:Key="C.bg.1F3B82F6">#1F3B82F6</Color>
     <Color x:Key="C.bg.33EAF2FF">#33EAF2FF</Color>
     <Color x:Key="C.bg.40FFFFFF">#40FFFFFF</Color>
-    <Color x:Key="C.bg.4DFFFFFF">#4DFFFFFF</Color>
     <Color x:Key="C.bg.55DCE8FF">#55DCE8FF</Color>
     <Color x:Key="C.bg.99FFFFFF">#99FFFFFF</Color>
-    <Color x:Key="C.bg.9EFFFFFF">#9EFFFFFF</Color>
-    <Color x:Key="C.bg.B3FFFFFF">#B3FFFFFF</Color>
     <Color x:Key="C.bg.E6FFFFFF">#E6FFFFFF</Color>
-    <Color x:Key="C.bg.F2FFFFFF">#F2FFFFFF</Color>
     <Color x:Key="C.bg.FF0B1530">#FF0B1530</Color>
     <Color x:Key="C.bg.FF13285C">#FF13285C</Color>
-    <Color x:Key="C.bg.FF1D4ED8">#FF1D4ED8</Color>
     <Color x:Key="C.bg.FF1E46B4">#FF1E46B4</Color>
-    <Color x:Key="C.bg.FF2457E6">#FF2457E6</Color>
-    <Color x:Key="C.bg.FF3B82F6">#FF3B82F6</Color>
-    <Color x:Key="C.bg.FF4F86FF">#FF4F86FF</Color>
     <Color x:Key="C.bg.FFD6E4FF">#FFD6E4FF</Color>
     <Color x:Key="C.bg.FFEAF1FF">#FFEAF1FF</Color>
     <Color x:Key="C.bg.FFEEF4FF">#FFEEF4FF</Color>
-    <Color x:Key="C.bg.FFEFF5FF">#FFEFF5FF</Color>
-    <Color x:Key="C.bg.FFF1F5FB">#FFF1F5FB</Color>
-    <Color x:Key="C.bg.FFF7F9FD">#FFF7F9FD</Color>
     <Color x:Key="C.bg.FFF7FAFF">#FFF7FAFF</Color>
     <Color x:Key="C.bg.FFFDFEFF">#FFFDFEFF</Color>
     <Color x:Key="C.glow.FF2F5FD0">#FF2F5FD0</Color>
-    <Color x:Key="C.glow.FF2F6BFF">#FF2F6BFF</Color>
 </ResourceDictionary>

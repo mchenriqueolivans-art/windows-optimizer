@@ -14,8 +14,6 @@ public enum ColorRole { Background, Foreground, Border, Glow }
 public static class ThemeColors
 {
     public const string HidraId = "hidra";
-    /// <summary>Valor antigo salvo nas configurações (tema branco); hoje abre o HIDRA.</summary>
-    public const string HermesId = "hermes";
 
     /// <summary>Normaliza o valor salvo nas configurações (qualquer coisa estranha, inclusive o antigo "hermes", abre o HIDRA).</summary>
     public static string Normalize(string? id) =>

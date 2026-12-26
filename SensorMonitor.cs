@@ -77,49 +77,9 @@ public sealed class SensorMonitor : IDisposable
         }
     }
 
-    /// <summary>
-    /// Driver PawnIO (necessário para temperatura/consumo da CPU via MSR/SMN).
-    /// A biblioteca procura exatamente esta chave de desinstalação.
-    /// </summary>
-    public static bool IsPawnIOInstalled
-    {
-        get
-        {
-            using var hklm = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine,
-                                                                     Microsoft.Win32.RegistryView.Registry64);
-            using var key = hklm.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO");
-            return key != null;
-        }
-    }
-
     public static bool IsElevated =>
         new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent())
             .IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
-
-    public enum CpuSensorProblem { None, NotElevated, PawnIOMissing, ReadFailed }
-
-    /// <summary>Por que a temperatura/consumo da CPU não aparecem (o motivo mais provável primeiro).</summary>
-    public CpuSensorProblem DiagnoseCpuSensors()
-    {
-        if (CpuTemperature != null) return CpuSensorProblem.None;
-        if (!IsElevated) return CpuSensorProblem.NotElevated;
-        if (!IsPawnIOInstalled) return CpuSensorProblem.PawnIOMissing;
-        return CpuSensorProblem.ReadFailed;
-    }
-
-    public static string Explain(CpuSensorProblem p) => p switch
-    {
-        CpuSensorProblem.NotElevated =>
-            "O HIDRA Optimizer não está rodando como administrador, e o Windows só libera os sensores internos da CPU " +
-            "nesse modo. Feche e abra de novo aceitando o pedido de administrador.",
-        CpuSensorProblem.PawnIOMissing =>
-            "Falta o driver PawnIO, que lê a temperatura e o consumo da CPU. Ele é gratuito, assinado e usado também " +
-            "pelo LibreHardwareMonitor e pelo FanControl. Depois de instalar, feche e abra o HIDRA Optimizer.",
-        CpuSensorProblem.ReadFailed =>
-            "O PawnIO está instalado, mas a leitura falhou. Se acabou de instalar, reinicie o PC. Se continuar, " +
-            "confira se o antivírus não bloqueou o driver ou se a CPU é muito antiga/recente para a biblioteca de sensores.",
-        _ => ""
-    };
 
     public void Dispose()
     {

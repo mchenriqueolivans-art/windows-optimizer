@@ -313,7 +313,7 @@ public partial class MainWindow : Window
         switch (page)
         {
             case "PageDash": UpdateDashboard(); break;
-            case "PageDiag": EnsureDiagnostics(); break;
+            case "PageDiag": OpenDiagnostics(); break;
             case "PageAntiCheat": EnsureAntiCheat(); break;
             case "PageMaintenance": PaintMaintenance(); break;
             case "PageBench": EnsureBench(); break;

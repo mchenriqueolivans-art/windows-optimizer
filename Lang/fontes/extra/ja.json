@@ -397,5 +397,6 @@
  "Sem aumento de prioridade neste PC.": "この PC では優先度を上げません。",
  "Liberar espaço": "空き容量を増やす",
  "Prioridade para o seu jogo": "ゲームを優先",
- "Limpar cache DNS": "DNS キャッシュを消去"
+ "Limpar cache DNS": "DNS キャッシュを消去",
+ "Permite que aplicativos WPF usem a GPU para desenhar a interface.": "WPF アプリがインターフェースの描画に GPU を使えるようにします。"
 }

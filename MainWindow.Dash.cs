@@ -288,7 +288,15 @@ public partial class MainWindow
         RefreshDiagnostics();
     }
 
-    private void DiagRefresh_Click(object sender, RoutedEventArgs e) => RefreshDiagnostics(force: true);
+    private bool _diagBusy;
+    private DateTimeOffset _diagReadAt;
+
+    /// <summary>Abrir a página Diagnóstico: leitura com mais de 10 minutos é refeita sozinha (o botão de reler saiu da tela, 25 Dez 2026).</summary>
+    private void OpenDiagnostics()
+    {
+        if (_diagStarted && !_diagBusy && DateTimeOffset.Now - _diagReadAt > TimeSpan.FromMinutes(10)) RefreshDiagnostics(force: true);
+        else EnsureDiagnostics();
+    }
 
     /// <summary>
     /// Lê o PC fora da UI, monta as linhas e colore cada achado pela gravidade. Honesto: só o que o PC realmente tem.
@@ -297,8 +305,7 @@ public partial class MainWindow
     private async void RefreshDiagnostics(bool force = false)
     {
         RefreshAdvancedRows();
-        DiagWhen.Text = "Analisando…";
-        DiagRefresh.IsEnabled = false;
+        _diagBusy = true;
         IReadOnlyList<DiagnosticFinding> findings;
         DateTimeOffset readAt = DateTimeOffset.Now;
         try
@@ -314,9 +321,8 @@ public partial class MainWindow
             });
         }
         catch { findings = System.Array.Empty<DiagnosticFinding>(); }
-        finally { DiagRefresh.IsEnabled = true; }
-        var local = readAt.ToLocalTime();
-        DiagWhen.Text = local.Date == DateTime.Today ? $"Lido hoje às {local:HH:mm}" : $"Lido em {ShortDate.Day(local)}, {local:HH:mm}";
+        finally { _diagBusy = false; }
+        _diagReadAt = readAt;
         ShowFindings(findings);
         _lastFindings = findings.Where(f => f.Id != PcDiagnostics.BitLockerId).ToArray();
         RefreshHealthScore();
@@ -325,15 +331,6 @@ public partial class MainWindow
     /// <summary>Listas do Diagnóstico (em ordem e com problema). Também chamada na troca de tema, com as cores novas.</summary>
     private void ShowFindings(IReadOnlyList<DiagnosticFinding> findings)
     {
-        // Conferido e em ordem (Good): lista à parte, verde, sem botão (3 Dez 2026).
-        // Não lido ou só informativo (ex.: gráficos do VALORANT): ícone de informação, sem o verde de "em ordem".
-        static bool Info(DiagnosticFinding f) => f.Id.EndsWith("-unread") || PcDiagnostics.IsInfoOnly(f);
-        DiagOkList.ItemsSource = findings.Where(f => f.Severity == DiagnosticSeverity.Good)
-            .Select(f => new RecRow(f.Title, f.Detail,
-                (Geometry)FindResource(Info(f) ? "Ico.Info" : "Ico.CheckCircle"),
-                Res(Info(f) ? "Muted" : "Ok"), Res(Info(f) ? "VioletWash" : "OkWash"))).ToList();
-        DiagOkSection.Visibility = DiagOkList.Items.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-
         var rows = findings.Where(f => f.Severity != DiagnosticSeverity.Good && f.Id != PcDiagnostics.BitLockerId &&
             (f.Fix == DiagnosticFix.AutoFix || QuickFixes.CanFix(f.Id))).Select(f => new DiagRow(
             f.Title, f.Detail,

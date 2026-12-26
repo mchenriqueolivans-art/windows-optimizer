@@ -36,7 +36,7 @@ public partial class MainWindow
             rows.Add(new(video.Title, mpo ? "REINICIE O PC" : "REABRA OS APPS",
                 !known ? "Configuração personalizada ou leitura indisponível. O HIDRA vai manter o valor atual." :
                 mpo ? "Quando ativado, o Windows decide se usa o MPO para combinar imagens na tela." :
-                    "Permite que aplicativos WPF, como o HIDRA, usem a GPU para desenhar a interface.",
+                    "Permite que aplicativos WPF usem a GPU para desenhar a interface.",
                 mpo ? "Desativar pode reduzir piscadas ao alternar entre o jogo e outras janelas." :
                     "Desativar pode corrigir falhas visuais ligadas ao driver.",
                 mpo ? "Sem MPO, o vídeo pode perder fluidez ou consumir mais energia." :

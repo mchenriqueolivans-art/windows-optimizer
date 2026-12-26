@@ -393,5 +393,6 @@
  "Sem aumento de prioridade neste PC.": "La prioridad no aumentará en este PC.",
  "Liberar espaço": "Liberar espacio",
  "Prioridade para o seu jogo": "Prioridad para tu juego",
- "Limpar cache DNS": "Limpiar caché DNS"
+ "Limpar cache DNS": "Limpiar caché DNS",
+ "Permite que aplicativos WPF usem a GPU para desenhar a interface.": "Permite que las aplicaciones WPF usen la GPU para dibujar la interfaz."
 }

@@ -46,7 +46,7 @@ public partial class MainWindow
         double perimeter = 2 * (bounds.Width + bounds.Height - 4 * radius) + 2 * Math.PI * radius;
 
         // As camadas percorrem o mesmo contorno. O traço do WPF é medido em múltiplos da espessura.
-        void Trace(double length, double thickness, Color color, double blur = 0)
+        void Trace(double length, double thickness, Color color)
         {
             double dash = length / thickness;
             double cycle = perimeter / thickness;
@@ -55,17 +55,19 @@ public partial class MainWindow
                 Data = outline, Stroke = new SolidColorBrush(color), StrokeThickness = thickness,
                 StrokeDashArray = new DoubleCollection { dash, cycle - dash }, StrokeDashCap = PenLineCap.Round
             };
-            if (blur > 0) stroke.Effect = new System.Windows.Media.Effects.BlurEffect { Radius = blur };
             canvas.Children.Add(stroke);
             var orbit = new DoubleAnimation(dash, dash - cycle, TimeSpan.FromSeconds(3.6))
             {
                 RepeatBehavior = RepeatBehavior.Forever
             };
-            Timeline.SetDesiredFrameRate(orbit, 30);
+            Timeline.SetDesiredFrameRate(orbit, 24);
             stroke.BeginAnimation(Shape.StrokeDashOffsetProperty, orbit);
         }
 
-        Trace(94, 8, Color.FromArgb(165, 0, 255, 181), 11);
+        // Brilho em camadas translúcidas: mesmo efeito do desfoque, sem recalcular a imagem a cada quadro.
+        Trace(88, 16, Color.FromArgb(22, 0, 255, 181));
+        Trace(92, 10, Color.FromArgb(34, 0, 255, 181));
+        Trace(98, 5.5, Color.FromArgb(62, 0, 255, 181));
         Trace(105, 2, Color.FromArgb(150, 70, 255, 201));
         Trace(63, 2.4, Color.FromRgb(97, 255, 221));
         Trace(26, 2.5, Color.FromRgb(225, 255, 249));

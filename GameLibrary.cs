@@ -17,7 +17,6 @@ public sealed class LibGame
     public string Args { get; init; } = "";
     public string Key => Store + ":" + Id;
     public string Subtitle => Store;
-    public bool IsSteam => Store == "Steam";
 
     /// <summary>Identidade usada pelo Modo de Jogo (planejador e detector de jogo aberto).</summary>
     public GameIdentity ToIdentity() => new(Name, Store, ExePath, string.IsNullOrWhiteSpace(InstallDir) ? null : InstallDir);

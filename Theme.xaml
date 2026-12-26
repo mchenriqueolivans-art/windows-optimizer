@@ -41,7 +41,6 @@
 
     <!-- Controles nativos -->
 
-    <BooleanToVisibilityConverter x:Key="BoolVis"/>
 
     <!-- ===== Anel de foco (teclado) ===== -->
     <Style x:Key="FocusRing">
@@ -133,22 +132,6 @@
         <Setter Property="Padding" Value="16,14"/>
     </Style>
     <!-- Ícone em ladrilho azul-claro (bg-primary-soft) -->
-    <Style x:Key="IconTile" TargetType="Border">
-        <Setter Property="Width" Value="42"/>
-        <Setter Property="Height" Value="42"/>
-        <Setter Property="CornerRadius" Value="14"/>
-        <Setter Property="Background" Value="{DynamicResource VioletWash}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource B.bd.FFDCE7FD}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="VerticalAlignment" Value="Center"/>
-    </Style>
-    <Style x:Key="TileIcon" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
-        <Setter Property="FontSize" Value="18"/>
-        <Setter Property="Foreground" Value="{DynamicResource Violet}"/>
-        <Setter Property="HorizontalAlignment" Value="Center"/>
-        <Setter Property="VerticalAlignment" Value="Center"/>
-    </Style>
     <Style x:Key="Pill" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource B.bg.FFF1F4F9}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource B.bd.FFE0E6EF}"/>
@@ -300,27 +283,6 @@
     </Style>
 
     <!-- Link azul sem moldura ("Ver todas →") -->
-    <Style x:Key="LinkButton" TargetType="Button">
-        <Setter Property="Foreground" Value="{DynamicResource Violet}"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="FontSize" Value="12"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Border Background="Transparent" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter x:Name="c" RecognizesAccessKey="False"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter Property="Foreground" Value="{DynamicResource VioletDeep}"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
 
     <!-- Perigo: vermelho, usado só em DESINSTALAR -->
     <Style x:Key="DangerButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
@@ -550,14 +512,6 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <Style x:Key="StageNumeral" TargetType="TextBlock">
-        <Setter Property="FontFamily" Value="{StaticResource Display}"/>
-        <Setter Property="FontSize" Value="46"/>
-        <Setter Property="FontWeight" Value="Light"/>
-        <Setter Property="Foreground" Value="{DynamicResource Violet}"/>
-        <Setter Property="LineHeight" Value="48"/>
-        <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
-    </Style>
     <Style x:Key="StageTitle" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource Display}"/>
         <Setter Property="FontSize" Value="19"/>
@@ -642,29 +596,6 @@
     </Style>
 
     <!-- Conta no rodapé do menu -->
-    <Style x:Key="AccountNavItem" TargetType="RadioButton" BasedOn="{StaticResource NavItem}">
-        <Setter Property="Margin" Value="14,0"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="RadioButton">
-                    <Grid>
-                        <Border Background="{DynamicResource B.bg.E6FFFFFF}" BorderBrush="{DynamicResource B.bd.FFE1E8F2}" BorderThickness="1" CornerRadius="16"/>
-                        <Border x:Name="active" Background="{DynamicResource VioletWash}" BorderBrush="{DynamicResource B.bd.FF9DBBF7}" BorderThickness="1" CornerRadius="16" Opacity="0"/>
-                        <Border x:Name="hover" Background="{DynamicResource B.bg.FFF5F8FF}" BorderBrush="{DynamicResource B.bd.FFBFD2F8}" BorderThickness="1" CornerRadius="16" Opacity="0"/>
-                        <ContentPresenter Margin="12,10" VerticalAlignment="Center"/>
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="hover" Property="Opacity" Value="1"/>
-                        </Trigger>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="active" Property="Opacity" Value="1"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
 
     <!-- ===== Chips ===== -->
     <Style x:Key="Chip" TargetType="RadioButton">
@@ -923,7 +854,6 @@
     <Geometry x:Key="Ico.History">M3,12 A9,9 0 1 0 12,3 A9.75,9.75 0 0 0 5.3,5.7 L3,8 M3,3 V8 H8 M12,7 V12 L16,14</Geometry>
     <Geometry x:Key="Ico.Gamepad">M6,7 H18 A4,4 0 0 1 22,11 V14.5 A3.5,3.5 0 0 1 15.6,16.5 L14.6,15 H9.4 L8.4,16.5 A3.5,3.5 0 0 1 2,14.5 V11 A4,4 0 0 1 6,7 Z M6,11.5 H10 M8,9.5 V13.5 M15,11 H15.01 M18,13 H18.01</Geometry>
     <Geometry x:Key="Ico.User">M19,21 V19 A4,4 0 0 0 15,15 H9 A4,4 0 0 0 5,19 V21 M8,7 A4,4 0 1 0 16,7 A4,4 0 1 0 8,7 Z</Geometry>
-    <Geometry x:Key="Ico.Heart">M19,14 C20.5,12.5 22,10.8 22,8.5 A5.5,5.5 0 0 0 16.5,3 C14.7,3 13.5,3.5 12,5 C10.5,3.5 9.3,3 7.5,3 A5.5,5.5 0 0 0 2,8.5 C2,10.8 3.5,12.5 5,14 L12,21 Z</Geometry>
     <Geometry x:Key="Ico.Cpu">M6,4 H18 A2,2 0 0 1 20,6 V18 A2,2 0 0 1 18,20 H6 A2,2 0 0 1 4,18 V6 A2,2 0 0 1 6,4 Z M10,9 H14 A1,1 0 0 1 15,10 V14 A1,1 0 0 1 14,15 H10 A1,1 0 0 1 9,14 V10 A1,1 0 0 1 10,9 Z M15,2 V4 M15,20 V22 M2,15 H4 M2,9 H4 M20,15 H22 M20,9 H22 M9,2 V4 M9,20 V22</Geometry>
     <Geometry x:Key="Ico.Ram">M4,6 H20 A2,2 0 0 1 22,8 V9.2 A1.9,1.9 0 0 0 22,12.8 V16 A2,2 0 0 1 20,18 H4 A2,2 0 0 1 2,16 V12.8 A1.9,1.9 0 0 0 2,9.2 V8 A2,2 0 0 1 4,6 Z M6,18 V15 M10,18 V15 M14,18 V15 M18,18 V15 M7,9.5 H9 V12 H7 Z M11,9.5 H13 V12 H11 Z M15,9.5 H17 V12 H15 Z</Geometry>
     <Geometry x:Key="Ico.Disk">M22,12 H2 M5.5,5.1 L2,12 V18 A2,2 0 0 0 4,20 H20 A2,2 0 0 0 22,18 V12 L18.5,5.1 A2,2 0 0 0 16.8,4 H7.2 A2,2 0 0 0 5.5,5.1 Z M6,16 H6.01 M10,16 H10.01</Geometry>
@@ -935,11 +865,7 @@
     <Geometry x:Key="Ico.Clock">M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M12,6 V12 L16,14</Geometry>
     <!-- Manutenção Programada (3 Dez 2026): calendário com relógio, e os três horários (manhã, tarde, noite). -->
     <Geometry x:Key="Ico.CalendarClock">M21,7.5 V6 A2,2 0 0 0 19,4 H5 A2,2 0 0 0 3,6 V20 A2,2 0 0 0 5,22 H8.5 M16,2 V6 M8,2 V6 M3,10 H8 M12,17.5 A5.5,5.5 0 1 0 23,17.5 A5.5,5.5 0 1 0 12,17.5 Z M17.5,15.2 V17.7 L19.2,18.7</Geometry>
-    <Geometry x:Key="Ico.Sunrise">M12,2 V5 M4.2,10.2 L5.6,11.6 M2,18 H4 M20,18 H22 M18.4,11.6 L19.8,10.2 M22,22 H2 M8,6 L12,2 L16,6 M16,18 A4,4 0 0 0 8,18</Geometry>
-    <Geometry x:Key="Ico.Sun">M8,12 A4,4 0 1 0 16,12 A4,4 0 1 0 8,12 Z M12,2 V4 M12,20 V22 M4.9,4.9 L6.3,6.3 M17.7,17.7 L19.1,19.1 M2,12 H4 M20,12 H22 M6.3,17.7 L4.9,19.1 M19.1,4.9 L17.7,6.3</Geometry>
-    <Geometry x:Key="Ico.Moon">M12,3 A6,6 0 0 0 21,12 A9,9 0 1 1 12,3 Z</Geometry>
     <Geometry x:Key="Ico.Play">M6,3 L20,12 L6,21 Z</Geometry>
-    <Geometry x:Key="Ico.Timer">M10,2 H14 M12,14 L15,11 M4,14 A8,8 0 1 0 20,14 A8,8 0 1 0 4,14 Z</Geometry>
     <Geometry x:Key="Ico.Shield">M20,13 C20,18 16.5,20.5 12.3,22 A1,1 0 0 1 11.7,22 C7.5,20.5 4,18 4,13 V6 A1,1 0 0 1 5,5 C7,5 9.5,3.8 11.2,2.3 A1.2,1.2 0 0 1 12.8,2.3 C14.5,3.8 17,5 19,5 A1,1 0 0 1 20,6 Z</Geometry>
     <Geometry x:Key="Ico.ShieldCheck">M20,13 C20,18 16.5,20.5 12.3,22 A1,1 0 0 1 11.7,22 C7.5,20.5 4,18 4,13 V6 A1,1 0 0 1 5,5 C7,5 9.5,3.8 11.2,2.3 A1.2,1.2 0 0 1 12.8,2.3 C14.5,3.8 17,5 19,5 A1,1 0 0 1 20,6 Z M9,12 L11,14 L15,10</Geometry>
     <Geometry x:Key="Ico.Refresh">M3,12 A9,9 0 0 1 12,3 A9.75,9.75 0 0 1 18.7,5.7 L21,8 M21,3 V8 H16 M21,12 A9,9 0 0 1 12,21 A9.75,9.75 0 0 1 5.3,18.3 L3,16 M8,16 H3 V21</Geometry>
@@ -950,8 +876,6 @@
     <Geometry x:Key="Ico.ArrowRight">M5,12 H19 M12,5 L19,12 L12,19</Geometry>
     <Geometry x:Key="Ico.Chevron">M9,18 L15,12 L9,6</Geometry>
     <Geometry x:Key="Ico.Lock">M5,11 H19 A2,2 0 0 1 21,13 V20 A2,2 0 0 1 19,22 H5 A2,2 0 0 1 3,20 V13 A2,2 0 0 1 5,11 Z M7,11 V7 A5,5 0 0 1 17,7 V11</Geometry>
-    <Geometry x:Key="Ico.Unlock">M5,11 H19 A2,2 0 0 1 21,13 V20 A2,2 0 0 1 19,22 H5 A2,2 0 0 1 3,20 V13 A2,2 0 0 1 5,11 Z M7,11 V7 A5,5 0 0 1 16.9,6</Geometry>
-    <Geometry x:Key="Ico.File">M15,2 H6 A2,2 0 0 0 4,4 V20 A2,2 0 0 0 6,22 H18 A2,2 0 0 0 20,20 V7 Z M14,2 V6 A2,2 0 0 0 16,8 H20 M8,13 H16 M8,17 H13</Geometry>
     <Geometry x:Key="Ico.Globe">M2,12 A10,10 0 1 0 22,12 A10,10 0 1 0 2,12 Z M2,12 H22 M12,2 A15,15 0 0 1 12,22 A15,15 0 0 1 12,2 Z</Geometry>
     <Geometry x:Key="Ico.Check">M5,12.5 L10,17.5 L19,7.5</Geometry>
     <Geometry x:Key="Ico.Headphones">M3,14 H6 A2,2 0 0 1 8,16 V19 A2,2 0 0 1 6,21 H5 A2,2 0 0 1 3,19 Z M21,14 H18 A2,2 0 0 0 16,16 V19 A2,2 0 0 0 18,21 H19 A2,2 0 0 0 21,19 Z M3,14 V12 A9,9 0 0 1 21,12 V14</Geometry>
@@ -963,7 +887,6 @@
     <Geometry x:Key="Ico.Battery">M4,7 H16 A2,2 0 0 1 18,9 V15 A2,2 0 0 1 16,17 H4 A2,2 0 0 1 2,15 V9 A2,2 0 0 1 4,7 Z M22,11 V13 M6,10.5 V13.5 M10,10.5 V13.5</Geometry>
     <Geometry x:Key="Ico.Trash">M3,6 H21 M19,6 V20 A2,2 0 0 1 17,22 H7 A2,2 0 0 1 5,20 V6 M8,6 V4 A2,2 0 0 1 10,2 H14 A2,2 0 0 1 16,4 V6 M10,11 V17 M14,11 V17</Geometry>
     <Geometry x:Key="Ico.Search">M3,11 A8,8 0 1 0 19,11 A8,8 0 1 0 3,11 Z M21,21 L16.7,16.7</Geometry>
-    <Geometry x:Key="Ico.Swap">M16,3 L20,7 L16,11 M20,7 H4 M8,21 L4,17 L8,13 M4,17 H20</Geometry>
     <Geometry x:Key="Ico.Rocket">M4.5,16.5 C3,17.8 2.5,21.5 2.5,21.5 C2.5,21.5 6.2,21 7.5,19.5 C8.2,18.7 8.2,17.4 7.4,16.6 A2.2,2.2 0 0 0 4.5,16.5 Z M12,15 L9,12 A22,22 0 0 1 11,8 A12.9,12.9 0 0 1 22,2 C22,4.7 21.2,9.5 16,13 A22.4,22.4 0 0 1 12,15 Z M9,12 H4 C4,12 4.6,9 6,8 C7.6,6.9 11,8 11,8 M12,15 V20 C12,20 15,19.5 16,18 C17.1,16.4 16,13 16,13</Geometry>
 
     <!-- Ícone de traço pronto: <local:LineIcon Style="{StaticResource PanelIcon}" Data="{StaticResource Ico.Cpu}"/> -->

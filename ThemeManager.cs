@@ -19,7 +19,6 @@ public static class ThemeManager
 
     /// <summary>Sempre verdadeiro hoje: os dois temas são escuros (o branco do Hermes não aparece mais).</summary>
     public static bool IsDark => true;
-    public static string CurrentId => _currentId;
 
     /// <summary>Depois que a paleta trocou (no thread da interface).</summary>
     public static event EventHandler? Changed;

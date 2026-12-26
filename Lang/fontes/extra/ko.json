@@ -394,5 +394,6 @@
  "Sem aumento de prioridade neste PC.": "이 PC에서는 우선순위를 높이지 않습니다.",
  "Liberar espaço": "공간 확보",
  "Prioridade para o seu jogo": "내 게임 우선",
- "Limpar cache DNS": "DNS 캐시 지우기"
+ "Limpar cache DNS": "DNS 캐시 지우기",
+ "Permite que aplicativos WPF usem a GPU para desenhar a interface.": "WPF 앱이 인터페이스를 그릴 때 GPU를 사용하도록 허용합니다."
 }

@@ -21,3 +21,16 @@ public static class BackgroundModeRules
     /// <summary>Espera antes de devolver a memória: minimizar e voltar logo em seguida não deve custar nada.</summary>
     public static readonly TimeSpan TrimDelay = TimeSpan.FromSeconds(3);
 }
+
+/// <summary>
+/// Quem desenha a janela. Pela placa de vídeo, só o driver dela ocupa mais de 100 MB de RAM dentro do app e disputa a
+/// placa com o jogo. As telas são quase paradas: até 2560 x 1440 o processador desenha com a mesma fluidez (medido em
+/// 25 Dez 2026). Acima disso são pixels demais, e a placa continua sendo usada.
+/// </summary>
+public static class RenderPolicy
+{
+    public const long MaxSoftwarePixels = 2560L * 1440;
+
+    public static bool UseSoftware(int width, int height) =>
+        width > 0 && height > 0 && (long)width * height <= MaxSoftwarePixels;
+}

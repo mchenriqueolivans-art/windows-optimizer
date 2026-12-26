@@ -9,7 +9,6 @@
         Brilho contido: borda de vidro fina e clara, verde só onde há destaque.
     -->
     <Color x:Key="CViolet">#00D68F</Color>
-    <Color x:Key="CVioletBright">#3BE8AE</Color>
     <Color x:Key="CVioletSoft">#00D68F</Color>
     <Color x:Key="CVioletDeep">#00744E</Color>
 
@@ -17,7 +16,6 @@
     <SolidColorBrush x:Key="Fg" Color="#F5F5F5"/>
     <SolidColorBrush x:Key="Muted" Color="#9CA3AF"/>
     <SolidColorBrush x:Key="Faint" Color="#6B7280"/>
-    <SolidColorBrush x:Key="Ink" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="OnPrimary" Color="#04140E"/>
     <SolidColorBrush x:Key="Line" Color="#30383D"/>
     <SolidColorBrush x:Key="LineStrong" Color="#4D00D68F"/>
@@ -26,8 +24,6 @@
     <SolidColorBrush x:Key="Track" Color="#22292E"/>
 
     <SolidColorBrush x:Key="Violet" Color="#00D68F"/>
-    <SolidColorBrush x:Key="VioletHover" Color="#3BE8AE"/>
-    <SolidColorBrush x:Key="VioletBright" Color="#3BE8AE"/>
     <SolidColorBrush x:Key="VioletSoft" Color="#00D68F"/>
     <SolidColorBrush x:Key="VioletDeep" Color="#00744E"/>
     <SolidColorBrush x:Key="VioletWash" Color="#0B2A20"/>
@@ -124,11 +120,8 @@
     <DropShadowEffect x:Key="SoftShadow" BlurRadius="24" ShadowDepth="6" Direction="270" Opacity="0.55" Color="#000000" RenderingBias="Performance"/>
     <DropShadowEffect x:Key="BlueShadow" BlurRadius="18" ShadowDepth="2" Direction="270" Opacity="0.35" Color="#00D68F" RenderingBias="Performance"/>
 
-    <BitmapImage x:Key="HermesLogo" UriSource="pack://application:,,,/Assets/hidra-logo-horizontal.png" DecodePixelWidth="520"/>
-    <BitmapImage x:Key="HermesWatermark" UriSource="pack://application:,,,/Assets/hidra-simbolo-transparente.png" DecodePixelWidth="512"/>
     <BitmapImage x:Key="HidraLogo" UriSource="pack://application:,,,/Assets/hidra-logo-horizontal.png" DecodePixelWidth="520"/>
     <BitmapImage x:Key="HidraSymbol" UriSource="pack://application:,,,/Assets/hidra-simbolo-transparente.png" DecodePixelWidth="256"/>
-    <BitmapImage x:Key="OptimizeArt" UriSource="pack://application:,,,/Assets/optimize-bg-singularity.png"/>
 
     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="#090B0D"/>
     <SolidColorBrush x:Key="{x:Static SystemColors.HighlightBrushKey}" Color="#4D00D68F"/>
@@ -165,7 +158,6 @@
         <GradientStop Color="#00000000" Offset="0"/>
         <GradientStop Color="#00000000" Offset="1"/>
     </LinearGradientBrush>
-    <SolidColorBrush x:Key="SideKnob" Color="#2A3236"/>
 
     <!-- Brilho de vidro dos cartões (GlassCard): no escuro fica só um reflexo leve no canto de cima -->
     <Color x:Key="C.bg.E6FFFFFF">#0EFFFFFF</Color>
